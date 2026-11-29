@@ -1,0 +1,755 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>06 · Дублёры: Mock и patch — Урок 18</title>
+<meta name="description" content="Тесты без интернета: зачем нужны заглушки, как работает Mock, как patch подменяет объект на время теста и как запускать pytest в PyCharm. С примерами кода и разбором ошибок.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="mock">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">18</span>
+      <span class="brand__title">Данные, которые путешествуют<small>Урок 18 · JSON и API</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 6 · Mock и patch</div>
+      <h1>Дублёры: <span class="accent">Mock</span> и patch</h1>
+      <p class="hero__lead">Как проверить код, который ходит в интернет, не платя за запросы и не завися от чужого сервера. Знакомимся с тестами, заглушками и подменой на время.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~30 минут</span>
+        <span class="chip">🐍 Python 3.12</span>
+        <span class="chip">🧰 PyCharm + pytest</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/mock-rehearsal.webp" alt="Репетиция в театре: два одинаковых робота-актёра, один из них дублёр на ниточках" width="1200" height="800">
+      <figcaption>Дублёр играет ту же роль, но за ошибку не расплачивается настоящий актёр.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Представь репетицию спектакля. Настоящий актёр занят, поэтому на сцену выходит дублёр. Он говорит те же слова, стоит на той же сцене и делает те же движения.</p>
+        <p>Спектакль идёт по-настоящему: свет, кулисы, команды. Но если дублёр ошибётся, настоящий актёр не пострадает. Так же устроена тренировка пожарной тревоги: дым ненастоящий, а действия проверяются настоящие.</p>
+        <p><b>Тест с заглушкой</b> работает так же. Код запускается по-настоящему, а вместо интернета и чужих серверов подставляется дублёр.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Тест</div>
+      <p>Функция, которая проверяет поведение другой функции. Внутри — обычный <code class="inl">assert</code>: условие верно — тест молчит и идёт дальше; неверно — падает с ошибкой.</p>
+      <p class="term__example">Имена тестов начинаются с <code class="inl">test_</code>, файлы — <code class="inl">test_*.py</code>. Так pytest находит их сам.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Заглушка и Mock</div>
+      <p>Заглушка — объект-дублёр. Он принимает вызовы, возвращает то, что ему сказали, и запоминает, как его вызывали.</p>
+      <p class="term__example">Класс <code class="inl">Mock</code> живёт в стандартной библиотеке <code class="inl">unittest.mock</code>. Ставить ничего не нужно.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">patch</div>
+      <p>Инструмент, который временно подменяет объект заглушкой и сам возвращает оригинал. На время теста — дублёр, после теста — настоящая функция.</p>
+      <p class="term__example">Тоже из <code class="inl">unittest.mock</code>. Есть два способа: декоратор <code class="inl">@patch(...)</code> и контекстный менеджер <code class="inl">with patch(...)</code>.</p>
+    </div>
+
+    <section class="section" id="why-tests">
+      <h2 class="h2"><span class="badge">🧪</span>Зачем писать тесты</h2>
+      <p>Код ломается. Сегодня всё работает, завтра ты поправил одну функцию — и отвалилась соседняя. Если проверять руками, поломку найдёшь не сразу.</p>
+      <p>Тест запускается за секунды и говорит: «здесь сломалось». Чем раньше найден сломанный кусок, тем дешевле починить. А ещё тест не устаёт: его можно запускать хоть сто раз в день, и он каждый раз проверит одно и то же.</p>
+      <p>Польза не только в проверке. Хороший тест показывает, <b>что</b> функция обещает делать. По нему видно, какие аргументы она ждёт и какой результат возвращает.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Тест — это тоже код</div>
+        <p>Тесты лежат рядом с проектом и запускаются так же, как обычные программы. Ошибка в тесте — такая же ошибка, как везде: читай текст и чини.</p>
+      </div>
+    </section>
+
+    <section class="section" id="test-anatomy">
+      <h2 class="h2"><span class="badge">🧠</span>Как устроен тест: подготовил → вызвал → проверил</h2>
+      <p>Проверка в жизни всегда идёт по одному маршруту. Ты варишь кофе: наливаешь воду, вставляешь капсулу, ставишь чашку. Потом нажимаешь кнопку. И только после этого смотришь в чашку: кофе есть или нет.</p>
+      <p>Если пропустить подготовку, проверять нечего: кофеварка не включится. Если не нажать кнопку, чашка останется пустой. Тест устроен так же, и в нём всегда три шага.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Шаг</th><th>Что делаешь в тесте</th><th>В кофеварке</th></tr></thead>
+          <tbody>
+            <tr><td><b>Подготовил</b> (arrange)</td><td>готовишь данные, заглушки и ожидаемый ответ</td><td>вода, капсула, чашка</td></tr>
+            <tr><td><b>Вызвал</b> (act)</td><td>вызываешь функцию, которую проверяешь</td><td>нажимаешь кнопку</td></tr>
+            <tr><td><b>Проверил</b> (assert)</td><td>сравниваешь результат с ожиданием</td><td>смотришь, есть ли кофе</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Вот как это выглядит в коде. Пока без заглушек — проверяем обычную функцию сложения:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">tests/test_calc.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">def add(a: int, b: int) -&gt; int:
+    return a + b
+
+
+def test_add():
+    # 1. Подготовили
+    a, b = 2, 3
+
+    # 2. Вызвали
+    result = add(a, b)
+
+    # 3. Проверили
+    assert result == 5</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в терминале</div>
+        <pre><code>tests/test_calc.py .                                         [100%]
+
+1 passed in 0.01s</code></pre>
+      </div>
+
+      <p>Порядок шагов важен. Если проверять до вызова, результата ещё нет. Если вызвать функцию дважды, непонятно, какой из вызовов сломался. Один тест — один сценарий.</p>
+      <p>В тесте с API шаги те же, только в подготовке появляется <code class="inl">patch</code> и настройка заглушки. Ниже увидишь это на примере GitHub.</p>
+    </section>
+
+    <section class="section" id="why-mock">
+      <h2 class="h2"><span class="badge">🔌</span>Почему в тестах не зовут настоящий API</h2>
+      <p>Кажется: зачем дублёр, если можно отправить настоящий запрос? Причин несколько.</p>
+      <ul>
+        <li><b>Медленно.</b> Каждый тест ждёт ответ из сети, а сеть — это секунды.</li>
+        <li><b>Платно.</b> У API есть лимиты и тарифы. Сотня тестовых запросов съест бесплатный запас.</li>
+        <li><b>Нестабильно.</b> Чужой сервер может лежать, тормозить или ответить иначе.</li>
+        <li><b>Иногда нельзя.</b> Нет интернета, ключа или доступа к сервису — тест не запустится.</li>
+      </ul>
+      <p>И главное: тест должен быть предсказуемым. Настоящий курс валют меняется каждый час, а тест, который зависит от курса, — лотерея.</p>
+      <p>Поэтому в тестах настоящий объект заменяют заглушкой. Ответ известен заранее, а запрос никуда не уходит.</p>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Что откуда берётся</div>
+        <p><code class="inl">Mock</code> и <code class="inl">patch</code> — стандартная библиотека Python: <code class="inl">import unittest.mock</code>, ставить не надо. А <code class="inl">pytest</code> — отдельный пакет. В учебном проекте он уже добавлен в dev-зависимости.</p>
+      </div>
+    </section>
+
+    <section class="section" id="mock">
+      <h2 class="h2"><span class="badge">🧩</span>Mock: заглушка, которая отвечает</h2>
+      <p>Начнём с маленького примера. Сделаем дублёра, который на любой вызов отвечает числом 5, и подменим им <code class="inl">random.randint</code>.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">mock_demo.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">import random
+from unittest.mock import Mock
+
+mock_random = Mock(return_value=5)   # 1
+random.randint = mock_random         # 2
+
+print(random.randint(0, 10))                # 3
+mock_random.assert_called_once_with(0, 10)  # 4</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>5</code></pre>
+      </div>
+
+      <p>Разберём по шагам:</p>
+      <ol>
+        <li><code class="inl">Mock(return_value=5)</code> создаёт дублёра. Параметр <code class="inl">return_value</code> говорит, что он вернёт при вызове.</li>
+        <li><code class="inl">random.randint = mock_random</code> подменяет функцию в модуле. Теперь все вызовы идут к заглушке.</li>
+        <li><code class="inl">random.randint(0, 10)</code> возвращает 5. Настоящая случайность не нужна.</li>
+        <li><code class="inl">assert_called_once_with(0, 10)</code> проверяет: заглушку позвали ровно один раз и с аргументами 0 и 10.</li>
+      </ol>
+      <p>Если аргументы окажутся другими, <code class="inl">assert</code> упадёт и покажет оба вызова: ожидаемый и настоящий. Это и есть проверка поведения.</p>
+
+      <h3 class="h3">Что Mock запоминает</h3>
+      <p>Mock умеет три вещи: подменить объект, вернуть заданное значение и запомнить каждый вызов. Третье особенно полезно — у заглушки можно спросить, как её звали.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">mock_memory.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">from unittest.mock import Mock
+
+mock = Mock(return_value=5)
+
+print(mock(0, 10))       # 5
+print(mock.call_count)   # 1
+print(mock.call_args)    # call(0, 10)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>5
+1
+call(0, 10)</code></pre>
+      </div>
+
+      <p><code class="inl">call_count</code> — сколько раз позвали. <code class="inl">call_args</code> — с какими аргументами был последний вызов. В тесте с <code class="inl">patch</code> то же самое, только заглушка приходит аргументом.</p>
+
+      <h3 class="h3">side_effect: когда ответов несколько</h3>
+      <p><code class="inl">return_value</code> отвечает одним и тем же на каждый вызов. Если нужны разные ответы, есть <code class="inl">side_effect</code> — список значений, по одному на вызов.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">mock_side_effect.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">from unittest.mock import Mock
+
+mock = Mock(side_effect=[10, 20])
+
+print(mock())   # 10
+print(mock())   # 20</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>10
+20</code></pre>
+      </div>
+
+      <p><code class="inl">side_effect</code> умеет и бросать исключение: <code class="inl">Mock(side_effect=ValueError("нет данных"))</code> при вызове выбросит <code class="inl">ValueError: нет данных</code>. Так проверяют ветку «API упал». Для обрыва сети подойдёт <code class="inl">side_effect=requests.ConnectionError</code>.</p>
+
+      <h3 class="h3">Методы, которые проверяют вызовы</h3>
+      <p>У заглушки много способов задать вопрос «а как её звали?». Вот самые нужные:</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Метод или атрибут</th><th>Что делает</th></tr></thead>
+          <tbody>
+            <tr><td><code>return_value</code></td><td>значение, которое вернёт заглушка</td></tr>
+            <tr><td><code>side_effect</code></td><td>список ответов, исключение или функция — поведение на каждый вызов</td></tr>
+            <tr><td><code>call_count</code></td><td>сколько раз заглушку вызывали</td></tr>
+            <tr><td><code>call_args</code></td><td>аргументы последнего вызова</td></tr>
+            <tr><td><code>assert_called()</code></td><td>проверяет, что её вызывали хотя бы раз</td></tr>
+            <tr><td><code>assert_called_once()</code></td><td>проверяет, что вызов был ровно один</td></tr>
+            <tr><td><code>assert_called_with(...)</code></td><td>последний вызов был с такими аргументами</td></tr>
+            <tr><td><code>assert_called_once_with(...)</code></td><td>вызов ровно один и именно с такими аргументами</td></tr>
+            <tr><td><code>assert_not_called()</code></td><td>её не вызывали ни разу</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Подменять вручную неудобно: можно забыть вернуть функцию обратно, и следующий тест получит дублёра вместо настоящей функции. Для этого есть <code class="inl">patch</code>.</p>
+    </section>
+
+    <section class="section" id="patch">
+      <h2 class="h2"><span class="badge">🩹</span>patch: подмена на время</h2>
+      <p><code class="inl">patch</code> — это заглушка, которая сама ставит себя на место объекта и сама убирает. Есть две формы записи, и делают они одно и то же:</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Форма записи</th><th>Когда действует подмена</th><th>Когда выбирать</th></tr></thead>
+          <tbody>
+            <tr><td><code>@patch("...")</code></td><td>весь тест, с первой строки до последней</td><td>тест целиком про один подменённый вызов</td></tr>
+            <tr><td><code>with patch("...") as mock:</code></td><td>только внутри блока <code>with</code></td><td>нужно несколько подмен подряд или важно видеть место подмены</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Декоратор короче: подпись теста сразу говорит, что здесь подменяется. <code class="inl">with</code> гибче: можно подменить один вызов, проверить, потом подменить другой. Начнём с декоратора.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">tests/test_random.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">import random
+from unittest.mock import patch
+
+
+@patch("random.randint")
+def test_random_number(mock_random):
+    mock_random.return_value = 5
+
+    result = random.randint(0, 10)
+
+    assert result == 5
+    mock_random.assert_called_once_with(0, 10)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в терминале</div>
+        <pre><code>tests/test_random.py .                                        [100%]
+
+1 passed in 0.01s</code></pre>
+      </div>
+
+      <p>Что здесь происходит:</p>
+      <ol>
+        <li>Строка <code class="inl">"random.randint"</code> — путь до функции. <code class="inl">patch</code> находит её по этому пути.</li>
+        <li>В тест приходит аргумент <code class="inl">mock_random</code> — это и есть заглушка.</li>
+        <li>Мы настраиваем <code class="inl">return_value = 5</code> и запускаем код.</li>
+        <li>После теста <code class="inl">patch</code> возвращает настоящий <code class="inl">random.randint</code>. Дублёр уходит со сцены.</li>
+      </ol>
+      <p>Правило короткое: <b>patch заменяет объект на время теста и возвращает обратно</b>. Даже если тест упал, оригинал вернётся.</p>
+
+      <h3 class="h3">Тот же patch через with</h3>
+      <p>Если подменить нужно только часть функции, удобнее контекстный менеджер. Он действует ровно до конца блока.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo_get.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">import requests
+from unittest.mock import patch
+
+with patch("requests.get") as mock_get:
+    mock_get.return_value.status_code = 200
+
+    response = requests.get(
+        "https://api.github.com/users/skypro-008"
+    )
+
+    print(response.status_code)
+    mock_get.assert_called_once_with(
+        "https://api.github.com/users/skypro-008"
+    )</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>200</code></pre>
+      </div>
+
+      <p><code class="inl">as mock_get</code> даёт заглушке имя. <code class="inl">mock_get.return_value</code> — тот объект, который «вернётся» из <code class="inl">requests.get</code>. У него можно менять любые атрибуты: <code class="inl">status_code</code>, <code class="inl">text</code>, <code class="inl">json</code>.</p>
+      <p>После выхода из <code class="inl">with</code> настоящий <code class="inl">requests.get</code> снова на месте. Проверять и чинить ничего не надо.</p>
+
+      <h3 class="h3">Куда указывать путь</h3>
+      <p>Самая частая причина «мок не сработал» — неверный путь в <code class="inl">patch</code>. Смотри не на то, где функция живёт, а на то, откуда её зовут.</p>
+      <p><code class="inl">requests.get</code> — адрес функции в библиотеке. Но твой код вызывает её из модуля <code class="inl">src.external_api</code>, где написано <code class="inl">import requests</code>. Поэтому путь в тесте начинается с модуля под тестом: <code class="inl">src.external_api.requests.get</code>.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что написано в модуле</th><th>Как вызывают</th><th>Куда патчить</th></tr></thead>
+          <tbody>
+            <tr><td><code>import requests</code></td><td><code>requests.get(url)</code></td><td><code>src.external_api.requests.get</code></td></tr>
+            <tr><td><code>from requests import get</code></td><td><code>get(url)</code></td><td><code>src.external_api.get</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Во втором случае путь <code class="inl">requests.get</code> не сработает: модуль уже держит у себя ссылку на настоящую функцию, и подмена в библиотеке её не заменит.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Если патчить не там</div>
+        <p>Тест не упадёт сразу. Он тихо пойдёт в настоящую сеть: медленно, с ключом из <code class="inl">.env</code> и шансом на <code class="inl">ConnectionError</code>. Если сеть есть, тест может даже пройти — и это хуже всего, потому что поломку он не поймает.</p>
+        <p>Заметить легко по строке <code class="inl">Expected 'get' to be called once. Called 0 times.</code> — заглушку никто не позвал, потому что код звал настоящую функцию.</p>
+      </div>
+
+      <figure class="art">
+        <img src="assets/maps/mock-swap.svg" alt="Схема: реальный объект и его дублёр Mock, patch подменяет объект на время теста" width="1000" height="620" loading="lazy">
+        <figcaption>Схема: реальный объект и Mock. <code>patch</code> ставит дублёра только на время теста, а после возвращает оригинал.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="api-example">
+      <h2 class="h2"><span class="badge">🌐</span>Пример: тестируем функцию с API</h2>
+      <p>Соберём функцию, которая получает профиль пользователя GitHub, и тест для неё — без единого настоящего запроса.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">import requests
+
+
+def get_github_user_info(username: str) -&gt; dict:
+    url = f"https://api.github.com/users/{username}"
+    response = requests.get(url)
+    return response.json()</code></pre>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">tests/test_demo.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">from unittest.mock import patch
+
+from demo import get_github_user_info
+
+
+@patch("requests.get")
+def test_get_github_user_info(mock_get):
+    mock_get.return_value.json.return_value = {
+        "login": "skypro-008"
+    }
+
+    result = get_github_user_info("skypro-008")
+
+    assert result == {"login": "skypro-008"}
+    mock_get.assert_called_once_with(
+        "https://api.github.com/users/skypro-008"
+    )</code></pre>
+      </div>
+
+      <p>Разберём по шагам, что делает тест:</p>
+      <ol>
+        <li><code class="inl">@patch("requests.get")</code> подменяет функцию из модуля <code class="inl">requests</code> на время теста.</li>
+        <li><code class="inl">mock_get</code> — сама заглушка. Всё, что «вернёт» запрос, лежит в <code class="inl">mock_get.return_value</code>.</li>
+        <li><code class="inl">mock_get.return_value.json.return_value = {...}</code> — цепочка: <code class="inl">requests.get(...)</code> вернёт объект, у которого <code class="inl">.json()</code> вернёт наш словарь.</li>
+        <li>Вызываем <code class="inl">get_github_user_info("skypro-008")</code>, будто интернет есть.</li>
+        <li><code class="inl">assert result == {...}</code> — проверяем, что функция правильно достала данные.</li>
+        <li><code class="inl">assert_called_once_with(...)</code> — проверяем, что запрос ушёл ровно один раз и на правильный адрес.</li>
+      </ol>
+      <p>Тест проходит за миллисекунды. Ни ключа, ни интернета, ни лимитов.</p>
+
+      <h3 class="h3">Полный цикл одного теста</h3>
+      <p>Соберём всё вместе. В тесте с заглушкой всегда один маршрут из пяти шагов:</p>
+      <ol>
+        <li>Подготовить данные: то, что нужно функции для работы.</li>
+        <li>Настроить заглушку внутри <code class="inl">with patch(...) as mock_get</code>.</li>
+        <li>Вызвать функцию — ровно один раз.</li>
+        <li>Проверить результат через <code class="inl">assert</code>.</li>
+        <li>Проверить вызов: с какими аргументами и сколько раз позвали заглушку.</li>
+      </ol>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">tests/test_demo_with.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">from unittest.mock import patch
+
+from demo import get_github_user_info
+
+
+def test_get_github_user_info():
+    # 1. Подготовили данные
+    username = "skypro-008"
+    expected = {"login": "skypro-008"}
+
+    with patch("requests.get") as mock_get:
+        # 2. Настроили заглушку
+        mock_get.return_value.json.return_value = expected
+
+        # 3. Вызвали
+        result = get_github_user_info(username)
+
+        # 4. Проверили результат
+        assert result == expected
+
+        # 5. Проверили вызов
+        mock_get.assert_called_once_with(
+            f"https://api.github.com/users/{username}"
+        )</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в терминале</div>
+        <pre><code>tests/test_demo_with.py .                                    [100%]
+
+1 passed in 0.01s</code></pre>
+      </div>
+
+      <p>Пятый шаг иногда пропускают. А он ловит ошибку «функция сходила не туда»: результат может совпасть случайно, а адрес — нет. Две проверки вместе надёжнее одной.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ В домашке — полный путь</div>
+        <p>В проекте <code class="inl">requests.get</code> вызывается из <code class="inl">src/external_api.py</code>. Поэтому в тесте пиши <code class="inl">@patch("src.external_api.requests.get")</code>. Правило то же: путь начинается с модуля, который вызывает функцию.</p>
+      </div>
+    </section>
+
+    <section class="section" id="pycharm">
+      <h2 class="h2"><span class="badge">🧰</span>Тест в PyCharm</h2>
+      <p>Тест — обычный файл в папке <code class="inl">tests</code>. PyCharm умеет запускать его без терминала.</p>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step__title">Создай файл теста</div>
+          <p>В папке <code class="inl">tests</code> создай <code class="inl">test_demo.py</code>. Имя файла и функций — с <code class="inl">test_</code>: так pytest находит тесты сам.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Запусти тест</div>
+          <p>Правой кнопкой по файлу или по зелёной стрелке у функции → <b>Run 'pytest in test_demo.py'</b>. Либо выполни <code class="inl">poetry run pytest</code> в терминале — результат появится там же.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Прочитай результат</div>
+          <p>Зелёная галочка — тест прошёл. Красный крестик — упал: в панели видно, какой <code class="inl">assert</code> не сошёлся и какие значения были на самом деле.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Запусти все тесты и проверь покрытие</div>
+          <p>В терминале: <code class="inl">poetry run pytest</code> — все тесты сразу. С покрытием: <code class="inl">poetry run pytest --cov=src --cov-report=term-missing</code>.</p>
+        </div>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Если Poetry не завёлся</div>
+        <p><b>Temporary:</b> активируй <code class="inl">.venv</code> и запусти <code class="inl">pytest</code> или <code class="inl">pytest --cov=src --cov-report=term-missing</code> — но сначала почини Poetry по <a href="00-start.html">остановке 0</a>. Основной путь — те же команды через <code class="inl">poetry run</code>.</p>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s15-pytest.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s15-pytest.webp" alt="Терминал PyCharm: запуск pytest, все тесты прошли, внизу написано passed" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Запуск <code>pytest</code> в терминале: точка у каждого пройденного теста, внизу — <code>passed</code>. Если тест падает, вместо точки будет <code>F</code>.</figcaption>
+      </figure>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s16-coverage.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s16-coverage.webp" alt="Терминал PyCharm: отчёт о покрытии pytest-cov с таблицей процентов и непокрытых строк" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> Отчёт о покрытии: столбец <code>Cover</code> показывает, сколько кода проверили тесты, а <code>Missing</code> — строки, до которых тесты не добрались.</figcaption>
+      </figure>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Ускоряйся</div>
+        <p>Запускай не весь набор, а один тест: правой кнопкой по функции → <b>Run</b>. Так быстрее искать одну поломку. А когда всё зелёное — прогони весь набор целиком.</p>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Пять задач: три с кодом и две на понимание. Сначала пробуй сам, потом открывай ответ — так запоминается лучше.</p>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · return_value</div>
+        <h3>Тест на бросок кубика</h3>
+        <p>Есть функция, которая зовёт <code class="inl">random.randint(1, 6)</code>. Напиши тест: заглушка возвращает 4, а ты проверяешь результат и аргументы вызова.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">dice.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">import random
+
+
+def roll_dice() -&gt; int:
+    return random.randint(1, 6)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">tests/test_dice.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">from unittest.mock import patch
+
+import dice
+
+
+@patch("random.randint")
+def test_roll_dice(mock_random):
+    mock_random.return_value = 4
+
+    result = dice.roll_dice()
+
+    assert result == 4
+    mock_random.assert_called_once_with(1, 6)</code></pre>
+          </div>
+          <p>Второй <code class="inl">assert</code> проверяет, что функция попросила у <code class="inl">random</code> именно диапазон от 1 до 6, а не, скажем, от 1 до 100.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · requests</div>
+        <h3>Замокай запрос к GitHub</h3>
+        <p>Функция собирает URL и вызывает <code class="inl">requests.get</code>. Напиши тест без сети: подмени запрос заглушкой и проверь адрес.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">users.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">import requests
+
+
+def get_user(username: str) -&gt; dict:
+    url = f"https://api.github.com/users/{username}"
+    return requests.get(url).json()</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">tests/test_users.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">from unittest.mock import patch
+
+from users import get_user
+
+
+@patch("requests.get")
+def test_get_user(mock_get):
+    mock_get.return_value.json.return_value = {
+        "login": "skypro-008"
+    }
+
+    result = get_user("skypro-008")
+
+    assert result["login"] == "skypro-008"
+    mock_get.assert_called_once_with(
+        "https://api.github.com/users/skypro-008"
+    )</code></pre>
+          </div>
+          <p>Если URL собрался неправильно, второй <code class="inl">assert</code> покажет оба варианта: ожидаемый и настоящий. По ним сразу видно, где ошибка — в функции или в тесте.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · assert_not_called</div>
+        <h3>Докажи, что для RUB API не нужен</h3>
+        <p>В домашке <code class="inl">convert_to_rub</code> возвращает рубли без запроса. Напиши тест и докажи, что <code class="inl">requests.get</code> не вызывался ни разу.</p>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">tests/test_external_api.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">from unittest.mock import patch
+
+from src.external_api import convert_to_rub
+
+RUB_TRANSACTION = {
+    "operationAmount": {
+        "amount": "8221.37",
+        "currency": {"name": "руб.", "code": "RUB"},
+    },
+}
+
+
+@patch("src.external_api.requests.get")
+def test_rub_does_not_call_api(mock_get):
+    result = convert_to_rub(RUB_TRANSACTION)
+
+    assert result == 8221.37
+    mock_get.assert_not_called()</code></pre>
+          </div>
+          <p><code class="inl">assert_not_called()</code> — здесь главная проверка. Рубли не должны тянуть курс из интернета. Если кто-то случайно уберёт условие с <code class="inl">RUB</code>, тест сразу покраснеет.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 4 · найди ошибку</div>
+        <h3>Почему заглушка не отвечает?</h3>
+        <p>Тест должен подменить ответ <code class="inl">requests.get</code> и проверить логин. Но что-то пошло не так. Найди ошибку до запуска.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">tests/test_broken.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">from unittest.mock import patch
+
+from users import get_user
+
+
+@patch("requests.get")
+def test_get_user(mock_get):
+    mock_get.json.return_value = {"login": "skypro-008"}
+    assert get_user("skypro-008")["login"] == "skypro-008"</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать ответ</summary>
+          <p>Ошибка в настройке: <code class="inl">mock_get.json</code> — атрибут самой заглушки, а не того объекта, который она вернёт. Нужно <code class="inl">mock_get.return_value.json.return_value</code>.</p>
+          <p>Без этого <code class="inl">requests.get(...)</code> вернёт один Mock, а <code class="inl">.json()</code> — другой. Сравнение сломается, и pytest покажет вместо словаря заглушку.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 5 · выбери путь</div>
+        <h3>Куда патчить теперь?</h3>
+        <p>В файле <code class="inl">src/external_api.py</code> написано <code class="inl">from requests import get</code>, а функция вызывает <code class="inl">get(url)</code>. Какой путь указать в <code class="inl">patch</code>?</p>
+        <details class="answer">
+          <summary>Показать ответ</summary>
+          <p><code class="inl">@patch("src.external_api.get")</code>.</p>
+          <p>Модуль сделал <code class="inl">from requests import get</code> — значит, в его пространстве имён появилось своё имя <code class="inl">get</code>. Именно его и надо подменить. Путь <code class="inl">requests.get</code> здесь не сработает: код смотрит не в библиотеку, а в свой модуль.</p>
+        </details>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">🏁 Домашка</div>
+        <p>Тесты с <code class="inl">Mock</code> и <code class="inl">patch</code> в домашке — отдельный критерий приёмки. Эта остановка — подготовка к нему: те же приёмы понадобятся в <code class="inl">tests/test_external_api.py</code>.</p>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">🏁 Какие сценарии покрыть в домашке</div>
+        <p>Полного набора тестов здесь нет — это твоя домашка. Но сценарии стоит расписать заранее, чтобы не проверять одно и то же дважды:</p>
+        <ul>
+          <li><b>RUB:</b> сумма возвращается как есть, а API не вызывается. Главная проверка — <code class="inl">assert_not_called()</code>.</li>
+          <li><b>USD:</b> запрос уходит, ответ берётся из поля <code class="inl">result</code>, аргументы совпадают: URL, заголовок с ключом, <code class="inl">params</code>.</li>
+          <li><b>EUR:</b> то же, но в <code class="inl">params</code> стоит <code class="inl">from="EUR"</code>.</li>
+          <li><b>Неизвестная валюта</b> (например, GBP): без запроса, сумма без изменений.</li>
+          <li><b>Ошибка API:</b> сервер ответил ошибкой или странным JSON — проверь, что функция делает по заданию.</li>
+        </ul>
+        <p>Смотри не на количество тестов, а на то, что каждый доказывает. Два разных сценария полезнее десяти одинаковых.</p>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Что ломается в тестах</h2>
+      <p>Тест упал — это хорошая новость: он нашёл проблему. Плохо, когда тест зелёный, а на самом деле ничего не проверяет.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ patch не туда: опечатка</div>
+          <div class="error-card__row"><b>Причина:</b> путь в <code class="inl">patch</code> не совпадает с именем модуля или функции. Опечатка вроде <code class="inl">"random.randit"</code> даёт <code class="inl">AttributeError: ... does not have the attribute 'randit'</code>.</div>
+          <div class="error-card__row"><b>Лечение:</b> проверь имя модуля и функции по буквам. Начинай с пути, который использует код, а не с того, что помнишь по памяти.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Патчишь не тот объект</div>
+          <div class="error-card__row"><b>Причина:</b> тест проверяет <code class="inl">requests.get</code>, а код обращается к <code class="inl">src.external_api.get</code>. Если модуль написан <code class="inl">from requests import get</code>, подмена в библиотеке не сработает — код держит свою ссылку.</div>
+          <div class="error-card__row"><b>Лечение:</b> патчи там, где объект используется. Признак ошибки: <code class="inl">Expected 'get' to be called once. Called 0 times.</code>, а тест при этом идёт в настоящую сеть или падает с <code class="inl">ConnectionError</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Забыл настроить return_value</div>
+          <div class="error-card__row"><b>Причина:</b> заглушка возвращает другой <code class="inl">Mock</code>, а не данные. <code class="inl">assert</code> падает с сообщением про <code class="inl">&lt;MagicMock ...&gt;</code>, а <code class="inl">response.json()</code> отдаёт заглушку вместо словаря.</div>
+          <div class="error-card__row"><b>Лечение:</b> настрой ответ заранее: <code class="inl">mock_get.return_value.json.return_value = {...}</code>. Пока не настроил — заглушка отвечает по-своему, и это почти никогда не то, что ждёт код.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Тест зависит от .env</div>
+          <div class="error-card__row"><b>Причина:</b> код берёт <code class="inl">os.getenv("API_KEY")</code>, а тест переменную не задал. Локально спасает твой <code class="inl">.env</code>, в другом окружении ключа нет — и запрос уходит с пустой строкой.</div>
+          <div class="error-card__row"><b>Лечение:</b> подмени окружение прямо в тесте: <code class="inl">@patch.dict(os.environ, {"API_KEY": "test_api_key"})</code>. Тогда тест не зависит от файла на компьютере.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ assert падает из-за аргументов</div>
+          <div class="error-card__row"><b>Причина:</b> функция вызвала заглушку с другими аргументами — URL, параметры или заголовки отличаются на символ.</div>
+          <div class="error-card__row"><b>Лечение:</b> читай два блока в ошибке: <code class="inl">Expected</code> и <code class="inl">Actual</code>. Сравни их и пойми, кто прав — код или ожидание в тесте.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ assert без сообщения</div>
+          <div class="error-card__row"><b>Причина:</b> <code class="inl">assert result == 1291.54</code> при падении покажет только два значения, и придётся гадать, что сломалось.</div>
+          <div class="error-card__row"><b>Лечение:</b> добавь пояснение: <code class="inl">assert result == 1291.54, f"получили {result}"</code>. В отчёте сразу видно, что пошло не так.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Тест зелёный, но пустой</div>
+          <div class="error-card__row"><b>Причина:</b> в тесте нет <code class="inl">assert</code> или проверка всегда проходит. Код может быть сломан, а тест этого не замечает.</div>
+          <div class="error-card__row"><b>Лечение:</b> проверяй результат и вызовы. Если тест не может упасть — он бесполезен.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Зачем в тестах заменять настоящий API заглушкой?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Чтобы код работал быстрее в интернете</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Чтобы тест не зависел от сети, денег и чужого сервера</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Чтобы не писать саму функцию</button>
+        </div>
+        <p class="quiz__why" hidden>Заглушка делает тест предсказуемым: ответ известен заранее, а запрос никуда не уходит.</p>
+      </div>
+
+      <div class="quiz" data-answer="v">
+        <p class="quiz__q">Что сделает <code>@patch("requests.get")</code> после окончания теста?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Оставит заглушку навсегда</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Удалит функцию из модуля requests</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Вернёт настоящую функцию на место</button>
+        </div>
+        <p class="quiz__why" hidden>patch подменяет объект только на время теста. После теста оригинал возвращается — даже если тест упал.</p>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li>Тест — это «подготовил → вызвал → проверил»; pytest находит файлы <code>test_*.py</code>.</li>
+        <li><code>Mock</code> подменяет объект, отвечает заданным и запоминает вызовы: <code>call_count</code>, <code>call_args</code>.</li>
+        <li><code>return_value</code> — один ответ; <code>side_effect</code> — несколько ответов или исключение.</li>
+        <li><code>assert_called_once_with</code> — как позвали; <code>assert_not_called</code> — что не звали.</li>
+        <li><code>patch</code> заменяет объект на время теста и возвращает обратно: декоратор — на весь тест, <code>with</code> — на блок.</li>
+        <li>Патчим там, где объект используется: <code>src.external_api.requests.get</code>. Иначе тест тихо уйдёт в сеть.</li>
+        <li>Тест не должен зависеть от сети и <code>.env</code>; проверяй результат и вызовы, а к <code>assert</code> добавляй сообщение.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 18 · «Данные, которые путешествуют»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>04 · requests: курьер из Python — Урок 18</title>
+<meta name="description" content="Библиотека requests простыми словами: GET и POST, параметры, заголовки, разбор ответа и типичные ошибки. Учимся отправлять HTTP-запросы из Python с примерами и PyCharm.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="requests">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">18</span>
+      <span class="brand__title">Данные, которые путешествуют<small>Урок 18 · JSON и API</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 4 · requests</div>
+      <h1>requests: <span class="accent">курьер</span> из Python</h1>
+      <p class="hero__lead">Одна строка — и Python сам сходит на сервер, принесёт ответ и разложит JSON по словарю. Разбираем GET и POST, параметры, заголовки и ошибки, на которых спотыкаются все.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~30 минут</span>
+        <span class="chip">🐍 Python 3.12</span>
+        <span class="chip">🧰 PyCharm</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/requests-courier.webp" alt="Робот-курьер на велосипеде везёт конверт к облачному серверу" width="1200" height="800">
+      <figcaption>Курьер: отнёс записку на сервер и вернулся с ответом.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Представь: тебе нужно узнать курс валют в соседнем офисе. Ты не идёшь сам — пишешь записку, отдаёшь курьеру. Он едет по адресу, отдаёт записку, забирает ответ и возвращает тебе.</p>
+        <p><b>requests</b> — такой курьер для Python. Ты говоришь ему адрес и что спросить, а он приносит ответ. Собирать HTTP-сообщение по кусочкам, как на остановке 2, больше не нужно.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Библиотека (пакет)</div>
+      <p>Готовый код, который подключают к своей программе. <b>requests</b> — библиотека для HTTP-запросов: весь скучный код уже написан, тебе осталось вызвать функцию.</p>
+      <p class="term__example">Ставится один раз: <code class="inl">poetry add requests</code>. В коде подключается через <code class="inl">import requests</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">HTTP-запрос</div>
+      <p>Сообщение, которое программа отправляет серверу. В нём есть метод, адрес, заголовки и иногда тело — как в конверте: кому, что и от кого.</p>
+      <p class="term__example">GET — «дай мне данные». POST — «прими мои данные». Остальные методы встретишь реже.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Ответ (Response)</div>
+      <p>То, что сервер прислал назад. В requests это объект <code class="inl">Response</code>: у него есть статус-код, заголовки и тело ответа.</p>
+      <p class="term__example">В строке <code class="inl">r = requests.get(...)</code> переменная <code class="inl">r</code> — это и есть ответ.</p>
+    </div>
+
+    <section class="section" id="install">
+      <h2 class="h2"><span class="badge">🧰</span>Ставим курьера</h2>
+      <p>Библиотека ставится в проект один раз. Открой терминал внизу PyCharm (клавиши <span class="kbd">Alt</span> + <span class="kbd">F12</span>) и выполни:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Терминал</span><span class="codecard__badge">Bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">poetry add requests</code></pre>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Если Poetry не завёлся</div>
+        <p><b>Temporary:</b> активируй <code class="inl">.venv</code> и поставь <code class="inl">pip install requests</code> — но сначала почини Poetry по <a href="00-start.html">остановке 0</a>. Основной путь — <code class="inl">poetry add requests</code>: Poetry сам создаст окружение проекта и запишет зависимость.</p>
+      </div>
+    </section>
+
+    <section class="section" id="get">
+      <h2 class="h2"><span class="badge">🚴</span>GET: сходи и принеси</h2>
+      <p>Самый частый запрос — GET. Он просит у сервера данные. Начнём с обычной страницы комиксов xkcd:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">import requests
+
+r = requests.get("https://xkcd.com/353/")
+
+print(r.status_code)
+print(r.text)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>200
+&lt;!DOCTYPE html&gt;
+&lt;html&gt;
+&lt;head&gt;
+...</code></pre>
+      </div>
+
+      <p><code class="inl">r.text</code> — это HTML-страница: длинный текст с тегами. Он не похож на словарь, потому что сайт сделан для людей, а не для программ. Достать из него данные можно, но это отдельная наука — парсинг.</p>
+      <p>Сайт для людей отдаёт HTML, API для программ — JSON. Поэтому дальше сразу идём к API: там ответ уже разложен по полям. Вот тот же Python и настоящий API GitHub:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">github.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">import requests
+
+r = requests.get("https://api.github.com/users/skypro-008")
+
+print(r.status_code)
+
+data = r.json()
+print(data["login"])
+print(data["type"])
+print(data["public_repos"])</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>200
+skypro-008
+Organization
+137</code></pre>
+      </div>
+
+      <p><code class="inl">r.json()</code> превратил текст ответа в словарь Python. Дальше — как с обычным словарём: берём поля по ключам, перебираем списки, складываем числа.</p>
+      <p>Обрати внимание: адрес — обычная строка. Никаких кнопок и мышки. Тот же запрос делает браузер, когда ты открываешь страницу, только requests возвращает ответ прямо в код.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s08-requests-get.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s08-requests-get.webp" alt="PyCharm: запуск файла с requests.get и вывод статуса и полей ответа в терминале PyCharm" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Запускаем файл в PyCharm: зелёный треугольник → внизу видно статус <code>200</code> и поля профиля.</figcaption>
+      </figure>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s09-browser-github-api.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s09-browser-github-api.webp" alt="Браузер: JSON-ответ GitHub API по адресу api.github.com/users/skypro-008" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> Тот же адрес в браузере. Браузер показывает JSON текстом — это ровно то, что получает <code>requests</code>.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="attributes">
+      <h2 class="h2"><span class="badge">🔍</span>Четыре свойства ответа</h2>
+      <p>У объекта <code class="inl">r</code> есть несколько полезных свойств. Запомни, что каждое возвращает, — это экономит часы отладки.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Свойство</th><th>Что возвращает</th><th>Когда нужно</th></tr></thead>
+          <tbody>
+            <tr><td><code>r.status_code</code></td><td>число: 200, 404, 500…</td><td>проверить, всё ли прошло хорошо</td></tr>
+            <tr><td><code>r.text</code></td><td>строку с телом ответа</td><td>HTML или обычный текст</td></tr>
+            <tr><td><code>r.content</code></td><td>байты (<code>bytes</code>)</td><td>картинки, файлы, PDF</td></tr>
+            <tr><td><code>r.json()</code></td><td><code>dict</code> или <code>list</code></td><td>данные из API</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Не печатай <code class="inl">r.text</code>, если ответ большой: консоль превратится в кашу из тегов. Сначала посмотри на статус, потом достань нужные поля через <code class="inl">r.json()</code>.</p>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Хитрость</div>
+        <p><code class="inl">r.json()</code> внутри делает то же, что <code class="inl">json.loads(r.text)</code>. Только за тебя и с той же ошибкой <code class="inl">JSONDecodeError</code>, если сервер прислал не JSON.</p>
+      </div>
+    </section>
+
+    <section class="section" id="params">
+      <h2 class="h2"><span class="badge">🎛️</span>Параметры: адрес собирается сам</h2>
+      <p>У API APILayer (остановка 3) endpoint конвертации принимает три параметра: <code class="inl">amount</code>, <code class="inl">from</code>, <code class="inl">to</code>. Склеивать адрес руками не нужно — передай словарь:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">convert.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">import requests
+
+url = "https://api.apilayer.com/exchangerates_data/convert"
+
+params = {"amount": "1200", "from": "EUR", "to": "USD"}
+headers = {"apikey": "ваш_токен"}   # ключ из личного кабинета
+
+r = requests.get(url, headers=headers, params=params, timeout=10)
+
+print(r.status_code)
+print(r.json()["result"])</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>200
+1291.5372</code></pre>
+      </div>
+
+      <p><code class="inl">requests</code> превратит словарь в хвост адреса: <code class="inl">?amount=1200&amp;from=EUR&amp;to=USD</code>. Сервер прочитает его так же, как если бы ты открыл такую ссылку в браузере.</p>
+      <p>Если в значении есть пробел или русская буква, <code class="inl">requests</code> закодирует их сам. Собирать такой адрес вручную опасно: легко забыть <code class="inl">&amp;</code> или перепутать порядок параметров.</p>
+      <p>Параметры — это не часть пути, а отдельная «анкета» после знака вопроса. Сервер читает её как словарь: имя → значение.</p>
+      <p>Число <b>1291.5372</b> — курс из конспекта. Курс меняется каждый день, поэтому у тебя результат будет другим. Важно, что <code class="inl">status_code</code> равен 200, а в ответе есть ключ <code class="inl">result</code>.</p>
+    </section>
+
+    <section class="section" id="headers">
+      <h2 class="h2"><span class="badge">🪪</span>Заголовки и авторизация</h2>
+      <p>Заголовок — пара «имя: значение». Это визитка, которую курьер показывает на входе. Одни заголовки говорят, что за данные едут, другие — кто их просит.</p>
+      <p>APILayer ждёт ключ в заголовке <code class="inl">apikey</code> — так и было в примере выше. GitHub устроен иначе: ключ идёт в заголовке <code class="inl">Authorization</code>, со словом <code class="inl">token</code> перед ним:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">github_auth.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">import requests
+
+headers = {"Authorization": "token ваш_токен"}
+
+r = requests.get("https://api.github.com/user", headers=headers, timeout=10)
+print(r.status_code)</code></pre>
+      </div>
+
+      <p>С таким заголовком GitHub понимает, кто пришёл. Без токена или с испорченным токеном он ответит <b>401 Unauthorized</b> — «не знаю, кто ты». Заголовки не видны в адресе страницы, поэтому ключ в заголовке чуть безопаснее, чем в URL. Но в коде ему всё равно не место.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Токен в коде — плохо</div>
+        <p>Код попадёт в Git, а токен — в историю коммитов. Скриншот с экрана может уехать в чат. Пока мы просто показываем, как передать заголовок; правильное хранение — на остановке 5: <a href="05-secrets.html">прячем ключи в файл .env</a>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="post">
+      <h2 class="h2"><span class="badge">📮</span>POST: привези данные на сервер</h2>
+      <p>GET просит данные, POST — отправляет. Например, создать задачу или отправить форму. Для проверки есть httpbin.org: он возвращает то, что ты ему послал.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">post.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">import requests
+
+payload = {"name": "Медянка", "role": "курьер"}
+
+r = requests.post("https://httpbin.org/post", json=payload, timeout=10)
+
+print(r.status_code)
+print(r.json()["json"])</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>200
+{'name': 'Медянка', 'role': 'курьер'}</code></pre>
+      </div>
+
+      <p><code class="inl">json=</code> отправляет тело в формате JSON. Если сервер ждёт обычную форму (как в браузере), используют <code class="inl">data=payload</code> — тогда httpbin вернёт поля в ключе <code class="inl">form</code>.</p>
+      <p>При <code class="inl">json=</code> requests сам ставит заголовок <code class="inl">Content-Type: application/json</code>. Сервер сразу понимает, что пришёл JSON, а не форма. Поэтому не нужно прописывать этот заголовок руками.</p>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Когда курьер спотыкается</h2>
+      <p>Запросы падают по разным причинам: пропал Wi-Fi, сервер ответил 404, сайт задумался. У requests есть отдельное исключение почти для каждого случая.</p>
+      <p>Запомни группы кодов: 4xx — проблема в запросе (401 — не тот токен, 403 — нет прав, 404 — нет такого адреса), 5xx — сломался сервер, и тут поможет только повтор позже.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ ConnectionError</div>
+          <div class="error-card__row"><b>Причина:</b> нет сети, сервер недоступен или адрес не существует.</div>
+          <div class="error-card__row"><b>Лечение:</b> проверь интернет и адрес, повтори запрос позже, поставь <code class="inl">timeout</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ HTTPError</div>
+          <div class="error-card__row"><b>Причина:</b> сервер ответил кодом 4xx или 5xx: 404, 401, 500. Сам по себе requests не падает — код ответа надо проверить.</div>
+          <div class="error-card__row"><b>Лечение:</b> вызови <code class="inl">r.raise_for_status()</code> — он бросит <code class="inl">HTTPError</code> на плохом коде. Потом смотри статус и текст ошибки.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Timeout</div>
+          <div class="error-card__row"><b>Причина:</b> сервер не ответил за отведённое время.</div>
+          <div class="error-card__row"><b>Лечение:</b> укажи <code class="inl">timeout=10</code> и лови <code class="inl">requests.Timeout</code>. Повтори запрос позже.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ TooManyRedirects</div>
+          <div class="error-card__row"><b>Причина:</b> сервер бесконечно перекидывает с адреса на адрес.</div>
+          <div class="error-card__row"><b>Лечение:</b> проверь URL. Обычно это кривая ссылка или защита от автоматических запросов.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ RequestException</div>
+          <div class="error-card__row"><b>Причина:</b> это общий родитель всех ошибок requests. Ловит любую из них.</div>
+          <div class="error-card__row"><b>Лечение:</b> используй, когда не важно, что именно сломалось. Если важно — лови конкретное исключение.</div>
+        </div>
+      </div>
+
+      <p>Вот как выглядит безопасный запрос:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">safe_request.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">import requests
+
+try:
+    r = requests.get("https://api.github.com/users/skypro-008", timeout=10)
+    r.raise_for_status()
+    print(r.json()["login"])
+except requests.HTTPError:
+    print("Сервер ответил ошибкой — смотри статус")
+except requests.ConnectionError:
+    print("Нет связи с сервером")
+except requests.Timeout:
+    print("Сервер не ответил вовремя")</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>skypro-008</code></pre>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Про timeout</div>
+        <p><code class="inl">timeout</code> — это не «сколько ждать ответа», а «сколько секунд ждать, прежде чем сдаться». Без него программа может висеть бесконечно. Ставь <code class="inl">timeout=10</code> в каждом запросе.</p>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три задачи. Первую разбери по подсказке, вторую и третью — сам.</p>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · список репозиториев</div>
+        <h3>Только Python</h3>
+        <p>Получи репозитории пользователя <code class="inl">skypro-008</code> и напечатай только те, где язык — Python. Формат строки: имя и ссылка.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">repos.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">import requests
+
+url = "https://api.github.com/users/skypro-008/repos"
+
+r = requests.get(url, timeout=10)
+
+for repo in r.json():
+    if repo["language"] == "Python":
+        print(repo["name"], "—", repo["html_url"])</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать ответ</summary>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>algorithms-hw — https://github.com/skypro-008/algorithms-hw
+all_solutions — https://github.com/skypro-008/all_solutions
+binary_search_tree — https://github.com/skypro-008/binary_search_tree
+...</code></pre>
+          </div>
+          <p>GitHub отдаёт репозитории порциями по 30. Цикл идёт по списку и печатает только те, у которых <code class="inl">language</code> равно <code class="inl">"Python"</code>. У части репозиториев языка нет — там <code class="inl">None</code>, условие их пропустит.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · скачать файл</div>
+        <h3>Картинка на диск</h3>
+        <p>Скачай <code class="inl">https://imgs.xkcd.com/comics/python.png</code> и сохрани в файл <code class="inl">python.png</code>. Подсказка: текст здесь не подойдёт — картинка это байты.</p>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">download.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">import requests
+
+r = requests.get("https://imgs.xkcd.com/comics/python.png", timeout=10)
+r.raise_for_status()
+
+with open("python.png", "wb") as f:
+    f.write(r.content)
+
+print("Скачано байт:", len(r.content))</code></pre>
+          </div>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>Скачано байт: 90835</code></pre>
+          </div>
+          <p><code class="inl">r.content</code> — байты, поэтому файл открываем в режиме <code class="inl">wb</code> («write binary»). Если открыть как текст, картинка сломается.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · ошибка 404</div>
+        <h3>Поймай плохой ответ</h3>
+        <p>Запроси несуществующего пользователя GitHub и обработай 404 через <code class="inl">raise_for_status()</code>.</p>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">not_found.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">import requests
+
+url = "https://api.github.com/users/not-a-real-user-12345"
+
+try:
+    r = requests.get(url, timeout=10)
+    r.raise_for_status()
+    print("Пользователь найден")
+except requests.HTTPError as error:
+    print("Ошибка запроса:", error)</code></pre>
+          </div>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>Ошибка запроса: 404 Client Error: Not Found for url: https://api.github.com/users/not-a-real-user-12345</code></pre>
+          </div>
+          <p><code class="inl">raise_for_status()</code> смотрит на статус-код и бросает <code class="inl">HTTPError</code>, если код 400 или больше. Без неё requests спокойно вернёт ответ 404, и код продолжит работать с пустым словарём.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="a">
+        <p class="quiz__q">Чем <code>r.text</code> отличается от <code>r.json()</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">text — строка, json — словарь или список</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">text — словарь, json — строка</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Это одно и то же, разницы нет</button>
+        </div>
+        <p class="quiz__why" hidden><code>text</code> — сырое тело ответа строкой. <code>json()</code> разбирает эту строку в объекты Python. Если ответ не JSON, <code>json()</code> бросит <code>JSONDecodeError</code>.</p>
+      </div>
+
+      <div class="quiz" data-answer="v">
+        <p class="quiz__q">Зачем указывать <code>timeout</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Чтобы сервер отвечал быстрее</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Чтобы получить JSON вместо HTML</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Чтобы запрос не висел бесконечно</button>
+        </div>
+        <p class="quiz__why" hidden><code>timeout</code> — предельное время ожидания. Если сервер молчит дольше, requests бросит <code>Timeout</code>, и программа продолжит работу.</p>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li><code>requests</code> — библиотека, чтобы отправлять HTTP-запросы из Python.</li>
+        <li><code>requests.get</code> просит данные, <code>requests.post</code> отправляет.</li>
+        <li><code>r.status_code</code> — код ответа, <code>r.text</code> — строка, <code>r.content</code> — байты, <code>r.json()</code> — словарь.</li>
+        <li><code>params</code> собирает хвост URL, <code>headers</code> передают ключ и формат.</li>
+        <li>Токен в коде — плохо: на остановке 5 уберём его в <a href="05-secrets.html">файл .env</a>.</li>
+        <li><code>raise_for_status()</code> и <code>timeout</code> — минимальная защита запроса.</li>
+        <li>Ошибки ловятся через <code>try/except</code>: <code>HTTPError</code>, <code>ConnectionError</code>, <code>Timeout</code>.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 18 · «Данные, которые путешествуют»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+</body>
+</html>

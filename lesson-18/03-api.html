@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>03 · API: меню для данных — Урок 18</title>
+<meta name="description" content="API простыми словами: endpoint, токен и документация. Как зарегистрироваться в APILayer, собрать запрос на конвертацию валют и найти ответ в JSON.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="api">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">18</span>
+      <span class="brand__title">Данные, которые путешествуют<small>Урок 18 · JSON и API</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 3 · API</div>
+      <h1>API: <span class="accent">меню</span>, по которому заказывают данные</h1>
+      <p class="hero__lead">Чужой сервис не пустит тебя в свою кухню. Зато даст меню и официанта: называешь блюдо — получаешь данные. Это и есть API, и оно проще, чем кажется.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~30 минут</span>
+        <span class="chip">🔑 Нужен токен</span>
+        <span class="chip">🐍 Python 3.12</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/api-restaurant.webp" alt="Кафе: официант с подносом, меню на столике, окошко кухни" width="1200" height="800">
+      <figcaption>Ты выбираешь по меню, а на кухню не заходишь.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Представь кафе. Ты садишься за столик, открываешь меню и выбираешь блюдо. Говоришь официанту — он уходит на кухню и приносит тарелку.</p>
+        <p>Ты не заходишь на кухню и не трогаешь кастрюли — и в базу чужого сервиса ты тоже не лезешь. <b>Меню</b> — это документация API: что вообще можно заказать. <b>Официант</b> — твой запрос. <b>Кухня</b> — сервер. <b>Блюдо</b> — ответ с данными.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">API</div>
+      <p>Набор правил, по которым одна программа заказывает данные у другой. В нём описано, какие бывают просьбы, как их называть и что придёт в ответ.</p>
+      <p class="term__example">Application Programming Interface. Если по-человечески — меню и правила заказа.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Base URL</div>
+      <p>Общий адрес сервиса — «входная дверь», за которой живут все его операции. У APILayer для курсов валют это <code class="inl">https://api.apilayer.com/exchangerates_data</code>.</p>
+      <p class="term__example">Endpoint дописывается к base URL, как комната — к адресу здания.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Endpoint</div>
+      <p>Конкретный «пункт меню»: адрес, по которому живёт одна операция. Например, <code class="inl">GET /convert</code> — «сконвертируй сумму».</p>
+      <p class="term__example">Endpoint = base URL + путь. Слово длинное, а смысл простой: адрес одной операции.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Токен</div>
+      <p>Пропуск, который сервис выдал тебе лично. По нему сервер узнаёт, кто пришёл, и считает твои запросы. Нет токена — сервер отвечает <code class="inl">401</code>.</p>
+      <p class="term__example">У APILayer токен едет в заголовке <code class="inl">apikey</code>: «покажи пропуск» написано прямо на конверте.</p>
+    </div>
+
+    <section class="section" id="why">
+      <h2 class="h2"><span class="badge">🤝</span>Зачем вообще нужны API</h2>
+      <p>Погода, карты, курсы валют, оплата картой — это чужие данные. Своими силами их не собрать: нужны спутники, банки, миллионы запросов.</p>
+      <p>Сервисы дают доступ через API: ты просишь по правилам — они отвечают. Один и тот же API используют тысячи приложений: сайт банка, мобильное приложение, скрипт студента.</p>
+      <p>API — это ещё и договор. Сервис обещает: попросишь по правилам — получишь ответ вот такой структуры. Ты обещаешь не заваливать его запросами. Поэтому просьбы и описаны заранее — чтобы обе стороны понимали друг друга без переписки.</p>
+
+      <ul>
+        <li><b>Погода</b> — температура и прогноз на завтра.</li>
+        <li><b>Курсы валют</b> — сколько рублей в одном евро.</li>
+        <li><b>Карты</b> — где находится адрес и сколько ехать.</li>
+        <li><b>Оплата</b> — списать деньги за заказ.</li>
+      </ul>
+
+      <figure class="art">
+        <img src="assets/maps/api-flow.svg" alt="Схема: клиент отправляет запрос с токеном в заголовке, API-сервер идёт в базу и возвращает ответ" width="1000" height="620" loading="lazy">
+        <figcaption>Клиент → API → база → ответ. Токен едет в заголовке запроса.</figcaption>
+      </figure>
+
+      <div class="tip">
+        <div class="callout__title">🧰 API — это не сайт</div>
+        <p>Сайт рисует страницу для человека, а API отдаёт голые данные для программы. Одни и те же данные могут лежать в API, а сайт уже сам решает, как их показать.</p>
+      </div>
+    </section>
+
+    <section class="section" id="token">
+      <h2 class="h2"><span class="badge">🔑</span>Регистрация и токен</h2>
+      <p>Пользоваться чужим API — как получить читательский билет: сначала записываешься, потом тебе выдают пропуск. У нас это будет сервис курсов валют.</p>
+
+      <ol class="steps">
+        <li class="step">
+          <div class="step__title">Открой APILayer</div>
+          <p>Открой <a href="https://apilayer.com/marketplace/exchangerates_data-api" target="_blank" rel="noopener">карточку Exchange Rates Data API</a>. Это каталог сервисов, нам нужен именно этот.</p>
+        </li>
+        <li class="step">
+          <div class="step__title">Зарегистрируйся</div>
+          <p>Нажми «Sign Up» или «Get Free API Key», введи почту и пароль, подтверди адрес по ссылке из письма.</p>
+        </li>
+        <li class="step">
+          <div class="step__title">Выбери бесплатный план</div>
+          <p>Для учёбы хватает плана Free: количество запросов в месяц ограничено, но для примеров этого с запасом.</p>
+        </li>
+        <li class="step">
+          <div class="step__title">Скопируй API Key</div>
+          <p>В личном кабинете будет длинная строка из букв и цифр. Это твой токен — тот самый пропуск.</p>
+        </li>
+      </ol>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s10-browser-apilayer-token.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s10-browser-apilayer-token.webp" alt="APILayer: карточка Exchange Rates Data API, тариф Free Plan и блок API Key (ключ скрыт)" width="2521" height="1663" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Карточка Exchange Rates Data API: тариф <b>Free Plan</b> и блок <b>API Key</b>. Ключ на снимке скрыт; у тебя он будет длинной строкой и только твоим.</figcaption>
+      </figure>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Токен — как пароль</div>
+        <p>Не вставляй его в код, в чат и в репозиторий: так его увидят все. Любой, кто получил ключ, тратит твои запросы и твой лимит. На остановке 5 спрячем токен в файл <code class="inl">.env</code> и закроем его от Git через <code class="inl">.gitignore</code>.</p>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Если ключ потерялся</div>
+        <p>В личном кабинете можно выпустить новый ключ. Старый после этого перестанет работать — так и надо, если ключ случайно попал не туда.</p>
+      </div>
+    </section>
+
+    <section class="section" id="docs">
+      <h2 class="h2"><span class="badge">📖</span>Документация: как читать меню</h2>
+      <p>У каждого API есть документация — меню с правилами. Читать её целиком не нужно. Достаточно ответить на три вопроса. Документация выглядит скучно, но это единственное место, где написано, как сервис устроен на самом деле.</p>
+
+      <ol>
+        <li><b>Какой base URL?</b> Это общий адрес сервиса. У APILayer — <code class="inl">https://api.apilayer.com/exchangerates_data</code>.</li>
+        <li><b>Какой endpoint и какие параметры?</b> Что просим и с какими уточнениями: <code class="inl">GET /convert</code>, параметры <code class="inl">amount</code>, <code class="inl">from</code>, <code class="inl">to</code>.</li>
+        <li><b>Что придёт в ответ?</b> Из каких полей брать нужное и как выглядит пример.</li>
+      </ol>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s11-browser-api-docs.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s11-browser-api-docs.webp" alt="Документация APILayer: endpoint GET /convert и параметры amount, from, to" width="2521" height="1663" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> Документация APILayer: endpoint <code>GET /convert</code> и параметры <code>amount</code>, <code>from</code>, <code>to</code>. Ключ в примере кода скрыт.</figcaption>
+      </figure>
+
+      <h3 class="h3">Разбираем <code>GET /convert</code></h3>
+      <p>Нас интересует один endpoint — конвертация суммы. Вот его расшифровка.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что видим</th><th>Что это значит</th></tr></thead>
+          <tbody>
+            <tr><td><code>GET</code></td><td>метод: просим данные, ничего не меняем</td></tr>
+            <tr><td><code>/convert</code></td><td>endpoint: «сконвертируй»</td></tr>
+            <tr><td><code>amount</code></td><td>сколько конвертировать — обязательный</td></tr>
+            <tr><td><code>from</code></td><td>из какой валюты — обязательный, например <code>EUR</code></td></tr>
+            <tr><td><code>to</code></td><td>в какую валюту — обязательный, нам нужен <code>RUB</code></td></tr>
+            <tr><td><code>apikey</code></td><td>не параметр, а заголовок: в нём едет токен</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Собираем полный запрос: base URL, endpoint и параметры после <code class="inl">?</code>. Токен кладём отдельно, в заголовок.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">запрос.http</span><span class="codecard__badge">HTTP</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">GET https://api.apilayer.com/exchangerates_data/convert?amount=742.2&amp;from=EUR&amp;to=RUB
+apikey: твой_ключ</code></pre>
+      </div>
+
+      <p>Параметры идут в адресе, а токен — отдельно, в заголовке. Перепутаешь — сервер ответит <code class="inl">401</code>: «не вижу пропуска».</p>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Подсказка в документации</div>
+        <p>Почти в каждой документации есть готовый пример запроса или кнопка «Try it». Это самый быстрый способ проверить, что адрес собран правильно: подставь свои значения и посмотри на ответ.</p>
+      </div>
+    </section>
+
+    <section class="section" id="build">
+      <h2 class="h2"><span class="badge">🧩</span>Собери запрос</h2>
+      <p>Проверим на примере: конвертируем 742,20 евро в рубли.</p>
+
+      <div class="try">
+        <div class="try__label">Мини-практика · адрес</div>
+        <h3>Из деталей — в полный URL</h3>
+        <p>Дано: base URL <code class="inl">https://api.apilayer.com/exchangerates_data</code>, endpoint <code class="inl">/convert</code>, параметры <code class="inl">amount=742.2</code>, <code class="inl">from=EUR</code>, <code class="inl">to=RUB</code>. Собери полный адрес запроса.</p>
+        <details class="answer">
+          <summary>Показать ответ</summary>
+          <p><code class="inl">https://api.apilayer.com/exchangerates_data/convert?amount=742.2&amp;from=EUR&amp;to=RUB</code></p>
+          <p>Первый параметр идёт после <code class="inl">?</code>, каждый следующий присоединяем через <code class="inl">&amp;</code>. Имена параметров пишем точно как в документации — <code class="inl">amount</code>, а не <code class="inl">sum</code>.</p>
+        </details>
+      </div>
+
+      <p>Сервер отвечает JSON-ом. В сокращённом виде это выглядит так:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">ответ.json</span><span class="codecard__badge">JSON</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-json">{
+  "success": true,
+  "query": {
+    "from": "EUR",
+    "to": "RUB",
+    "amount": 742.2
+  },
+  "info": {
+    "timestamp": 1795000000,
+    "rate": 97.682294
+  },
+  "date": "2026-11-29",
+  "result": 72500.0
+}</code></pre>
+      </div>
+
+      <p>Пять полей — и в каждом свой смысл:</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Поле</th><th>Что значит</th><th>В примере</th></tr></thead>
+          <tbody>
+            <tr><td><code>success</code></td><td>получилось ли</td><td><code>true</code> — да</td></tr>
+            <tr><td><code>query</code></td><td>твой заказ, как его понял сервер</td><td>из EUR в RUB, сумма 742.2</td></tr>
+            <tr><td><code>info</code></td><td>служебное: когда считали и по какому курсу</td><td>курс 97.682294</td></tr>
+            <tr><td><code>date</code></td><td>на какую дату курс</td><td>2026-11-29</td></tr>
+            <tr><td><code>result</code></td><td>главное: сколько рублей получилось</td><td><code>72500.0</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p><code class="inl">result</code> — то, за чем мы пришли. Остальные поля нужны для проверки: тот ли курс, тот ли заказ. У другого API структура ответа будет другой — поэтому её всегда смотрят в документации, а не угадывают.</p>
+      <p>Достать результат можно тем же <code class="inl">json.loads</code>, что и на первой остановке:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">get_result.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">import json
+
+response = '''
+{
+  "success": true,
+  "query": {"from": "EUR", "to": "RUB", "amount": 742.2},
+  "info": {"timestamp": 1795000000, "rate": 97.682294},
+  "date": "2026-11-29",
+  "result": 72500.0
+}
+'''
+
+data = json.loads(response)
+print(data["result"])</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>72500.0</code></pre>
+      </div>
+
+      <p>Строка JSON → <code class="inl">loads</code> → словарь → нужное поле. API всего лишь присылает такую строку по сети, а дальше работаем как с обычным словарём.</p>
+      <p>В учебном проекте программа печатает результат короче и понятнее:</p>
+
+      <div class="output">
+        <div class="output__label">Что напечатает программа (сокращённо)</div>
+        <pre><code>RUB 100.00 -&gt; 100.0
+EUR 742.20 -&gt; 72500.0</code></pre>
+      </div>
+
+      <p>Рубли конвертировать не нужно — они и так рубли. А для евро программа идёт в API и берёт оттуда <code class="inl">result</code>.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Точка, а не запятая</div>
+        <p>В адресе и в JSON дробную сумму пишут с точкой: <code class="inl">742.2</code>, а не <code class="inl">742,2</code>. Запятая сломает параметр — сервер ждёт число в стандартном формате. Сумма в ответе тоже дробная (<code class="inl">72500.0</code>): в Python это float, и с ним можно считать как с обычным числом.</p>
+      </div>
+    </section>
+
+    <section class="section" id="codes">
+      <h2 class="h2"><span class="badge">🚦</span>Что значат коды при работе с API</h2>
+      <p>Ответ API — это не только JSON. Сначала сервер называет код, и по нему сразу видно, всё ли в порядке.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Три кода, которые важны</div>
+        <p><b>200</b> — заказ принят, данные в теле. <b>401</b> — не показал пропуск: токена нет, он неверный или истёк. <b>403</b> — пропуск показал, но не пускают: кончился лимит бесплатного плана или операция запрещена. Увидел 401 или 403 — первым делом проверь заголовок <code class="inl">apikey</code> и остаток лимита.</p>
+      </div>
+
+      <p>Код ответа и поле <code class="inl">success</code> — разные вещи. Код <code class="inl">200</code> говорит, что сервер тебя услышал. А <code class="inl">success</code> внутри JSON уточняет, удалось ли выполнить саму операцию. Смотреть надо на оба.</p>
+      <p>Помни деление из прошлой остановки: <b>4xx</b> — ошибка в запросе (адрес, параметры, токен), <b>5xx</b> — сломалось на сервере. При 4xx есть смысл перечитать документацию, при 5xx — просто повторить позже.</p>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Две задачи по документации. Адрес собирать ты уже тренировался выше — теперь посмотрим, что делать с ответом. Сначала ответь себе, потом открывай ответ.</p>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · документация</div>
+        <h3>Найди параметры</h3>
+        <p>У <code class="inl">GET /convert</code> три обязательных параметра. Какие? И где при этом едет токен — среди параметров или отдельно?</p>
+        <details class="answer">
+          <summary>Показать ответ</summary>
+          <p>Параметры: <code class="inl">amount</code> (сколько), <code class="inl">from</code> (из какой валюты), <code class="inl">to</code> (в какую). Токен — не параметр: он едет в заголовке <code class="inl">apikey</code>. Поэтому в адресе его не видно.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · ответ</div>
+        <h3>Где результат</h3>
+        <p>Сервер вернул JSON. Какое поле взять, если нужна сумма в рублях? И что проверить, если <code class="inl">success</code> равно <code class="inl">false</code>?</p>
+        <details class="answer">
+          <summary>Показать ответ</summary>
+          <p>Сумма лежит в поле <code class="inl">result</code>. Если <code class="inl">success</code> — <code class="inl">false</code>, значит заказ не выполнен: смотри описание ошибки в ответе. Чаще всего виноваты токен или исчерпанный лимит.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Что такое endpoint?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Ключ доступа к сервису</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Конкретный адрес одной операции API</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">База данных, которую сервис прячет</button>
+        </div>
+        <p class="quiz__why" hidden>Endpoint — «пункт меню»: base URL плюс путь. Например, <code>/convert</code> у APILayer. Ключ — это токен, а база спрятана за кухонной дверью.</p>
+      </div>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Куда положить токен и что придёт в ответ на запрос конвертации?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">В параметр <code>to</code>; в ответе будет HTML-страница</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">В заголовок <code>apikey</code>; в ответе будет JSON с полем <code>result</code></button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">В имя файла; в ответе будет картинка</button>
+        </div>
+        <p class="quiz__why" hidden>Токен едет в заголовке <code>apikey</code>, а данные приходят в JSON. Сумму в рублях берём из поля <code>result</code>.</p>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li>API — меню и правила заказа: как просить данные у чужого сервиса.</li>
+        <li>Endpoint — адрес одной операции: base URL + путь.</li>
+        <li>Токен — пропуск. У APILayer он едет в заголовке <code>apikey</code>, а не в адресе.</li>
+        <li>Документация отвечает на три вопроса: base URL, endpoint с параметрами, структура ответа.</li>
+        <li>Параметры GET-запроса идут в адресе после <code>?</code> и разделяются <code>&amp;</code>.</li>
+        <li>Ответ — JSON. У конвертации главное поле — <code>result</code>, в нём сумма в рублях.</li>
+        <li>200 — успех, 401 — нет пропуска, 403 — доступ или лимит не позволяют.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 18 · «Данные, которые путешествуют»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+</body>
+</html>

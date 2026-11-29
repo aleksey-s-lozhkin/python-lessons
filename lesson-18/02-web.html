@@ -1,0 +1,380 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02 · Как данные едут по интернету — Урок 18</title>
+<meta name="description" content="Клиент и сервер, HTTP-запрос и ответ, методы GET и POST, устройство URL и статус-коды — простыми словами. Разбираем адрес на части и понимаем, что значит 404 и 401.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="web">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">18</span>
+      <span class="brand__title">Данные, которые путешествуют<small>Урок 18 · JSON и API</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 2 · Сеть</div>
+      <h1>Как данные <span class="accent">доезжают</span> по интернету</h1>
+      <p class="hero__lead">Ты нажимаешь кнопку — и через миг видишь погоду. Между этими двумя событиями просьба уходит на другой конец планеты и возвращается с ответом. Разберём, из чего состоит этот путь.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~25 минут</span>
+        <span class="chip">🌐 Браузер</span>
+        <span class="chip">🐍 Python 3.12</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/http-post.webp" alt="Уютная почта: конверты в ячейках, за окном облако-сервер" width="1200" height="800">
+      <figcaption>Письмо доходит, когда отправитель и адресат играют по одним правилам.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Представь обычную почту. Ты пишешь письмо, подписываешь конверт и опускаешь в ящик. Через день адресат достаёт его из своего ящика.</p>
+        <p>В интернете всё так же. Ты — <b>клиент</b>, компьютер с данными — <b>сервер</b>. Надписи на конверте — <b>заголовки</b>, письмо внутри — <b>тело</b>, а правила переписки — <b>HTTP</b>. Ошибаешься в адресе — письмо возвращается с пометкой «нет такого получателя». Это и есть ошибка 404.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">HTTP</div>
+      <p>Набор правил, по которым клиент и сервер обмениваются сообщениями. В этих правилах описано, как начинать письмо, какие писать заголовки и что делать, если получатель не найден.</p>
+      <p class="term__example">HyperText Transfer Protocol — «протокол передачи гипертекста». Придумали для веба, но теперь так общаются почти все программы.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Клиент</div>
+      <p>Программа, которая <b>просит</b> данные. Браузер, мобильное приложение, твой будущий скрипт на Python — все они клиенты. Клиент начинает разговор: отправляет запрос и ждёт ответ.</p>
+      <p class="term__example">Клиент — тот, кто пишет и отправляет письмо.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Сервер</div>
+      <p>Компьютер (точнее, программа на нём), который <b>хранит данные и отвечает</b> на запросы. Он работает круглосуточно и ждёт, пока кто-нибудь постучится.</p>
+      <p class="term__example">Сервер — адресат с ящиком: письмо приходит, пока он дома.</p>
+    </div>
+
+    <section class="section" id="way">
+      <h2 class="h2"><span class="badge">🗺️</span>Что происходит, когда ты открываешь сайт</h2>
+      <p>Пять остановок — и всё это меньше чем за секунду. Пробежимся по ним, чтобы дальше было понятно.</p>
+
+      <ol class="steps">
+        <li class="step">
+          <div class="step__title">Браузер читает адрес</div>
+          <p>Ты ввёл <code class="inl">pogoda.ru</code>. Браузер разбирает адрес: к какому серверу идти и что именно попросить.</p>
+        </li>
+        <li class="step">
+          <div class="step__title">Имя превращается в номер</div>
+          <p>Компьютеры находят друг друга по IP-адресам, а не по именам. Служба DNS — как телефонная книга — подсказывает: «pogoda.ru живёт вот по такому адресу».</p>
+        </li>
+        <li class="step">
+          <div class="step__title">Уходит запрос</div>
+          <p>Браузер собирает HTTP-запрос: метод, путь, заголовки. И отправляет его на найденный адрес по сети.</p>
+        </li>
+        <li class="step">
+          <div class="step__title">Сервер готовит ответ</div>
+          <p>Сервер читает запрос, достаёт данные из своей базы, собирает ответ: статус-код, заголовки и тело с данными.</p>
+        </li>
+        <li class="step">
+          <div class="step__title">Браузер рисует страницу</div>
+          <p>Браузер смотрит на статус: <code class="inl">200</code> — данные пришли, можно рисовать. Тело ответа превращается в текст, картинки и кнопки, которые ты видишь.</p>
+        </li>
+      </ol>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Сравнение</div>
+        <p>IP-адрес — это номер дома, а доменное имя — название улицы. Людям удобнее помнить название, компьютеру — номер. DNS переводит одно в другое.</p>
+      </div>
+    </section>
+
+    <section class="section" id="http">
+      <h2 class="h2"><span class="badge">✉️</span>Письмо туда и письмо обратно</h2>
+      <p>HTTP-сообщение — обычный текст. Сначала служебная строка, потом заголовки, потом пустая строка, потом тело. Вот как выглядит запрос:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">запрос.http</span><span class="codecard__badge">HTTP</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">GET /users HTTP/1.1
+Host: api.example.com
+Accept: application/json</code></pre>
+      </div>
+
+      <p>Первое слово <code class="inl">GET</code> — метод. Дальше путь <code class="inl">/users</code>: что именно просим. <code class="inl">HTTP/1.1</code> — версия правил. Ниже заголовки: <code class="inl">Host</code> говорит, на каком сайте мы, а <code class="inl">Accept</code> — в каком формате хотим ответ.</p>
+
+      <p>Сервер отвечает таким же письмом:</p>
+
+      <div class="output">
+        <div class="output__label">Что ответит сервер</div>
+        <pre><code>HTTP/1.1 200 OK
+Content-Type: application/json
+
+{"name": "John"}</code></pre>
+      </div>
+
+      <p><code class="inl">200 OK</code> — всё получилось. <code class="inl">Content-Type</code> подсказывает, что в теле лежит JSON. Ну а <code class="inl">{"name": "John"}</code> — сами данные.</p>
+
+      <figure class="art">
+        <img src="assets/maps/http-message.svg" alt="Схема HTTP-сообщения: стартовая строка, заголовки, пустая строка и тело у запроса и у ответа" width="1000" height="620" loading="lazy">
+        <figcaption>Заголовки — подписи на конверте, тело — само письмо. Пустая строка разделяет их.</figcaption>
+      </figure>
+
+      <div class="note">
+        <div class="callout__title">💡 Заголовки — это не данные</div>
+        <p>По заголовкам сервер понимает, кто ты и что тебе нужно, но сами данные лежат в теле. У GET-запроса тела обычно нет совсем: все уточнения спрятаны в адресе.</p>
+      </div>
+    </section>
+
+    <section class="section" id="methods">
+      <h2 class="h2"><span class="badge">🎯</span>Методы: что именно ты просишь сделать</h2>
+      <p>Метод — первое слово в запросе. Он говорит серверу, какое действие ты задумал. В наших задачах встречаются два.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Метод</th><th>Смысл</th><th>Где данные</th><th>Пример</th></tr></thead>
+          <tbody>
+            <tr><td><code>GET</code></td><td>«дай мне данные»</td><td>в адресе, в параметрах после <code>?</code></td><td><code>GET /weather?city=Moscow</code></td></tr>
+            <tr><td><code>POST</code></td><td>«прими и сохрани»</td><td>в теле запроса</td><td><code>POST /users</code> + тело <code>{"name": "John"}</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p><b>GET</b> ничего не меняет: его можно повторять сколько угодно, данные на сервере останутся прежними. <b>POST</b> меняет: добавит запись, отправит сообщение. Поэтому POST не повторяют наугад — можно случайно создать два заказа.</p>
+      <p>Есть ещё <code class="inl">PUT</code> — «замени целиком» — и <code class="inl">DELETE</code> — «удали». В нашем уроке они почти не встречаются, но в документации попадутся.</p>
+    </section>
+
+    <section class="section" id="url">
+      <h2 class="h2"><span class="badge">🧭</span>URL: адрес, в котором спрятано всё</h2>
+      <p>URL — это адрес. По нему видно, к какому серверу идти, что именно попросить и с какими уточнениями.</p>
+
+      <figure class="art">
+        <img src="assets/maps/url-parts.svg" alt="Анатомия URL: протокол, хост, порт, путь и параметры запроса цветными сегментами" width="1000" height="560" loading="lazy">
+        <figcaption>Адрес состоит из кусочков. Каждый отвечает на свой вопрос.</figcaption>
+      </figure>
+
+      <p>Разберём адрес <code class="inl">https://petstore.com:8080/store/orders?sort=desc&amp;group=client</code> по частям.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Часть</th><th>Что это</th><th>В нашем адресе</th></tr></thead>
+          <tbody>
+            <tr><td>протокол</td><td>как разговариваем</td><td><code>https</code></td></tr>
+            <tr><td>хост</td><td>имя сервера</td><td><code>petstore.com</code></td></tr>
+            <tr><td>порт</td><td>«дверь» на сервере</td><td><code>8080</code></td></tr>
+            <tr><td>путь</td><td>куда внутри сервера</td><td><code>/store/orders</code></td></tr>
+            <tr><td>параметры</td><td>уточнения к просьбе</td><td><code>sort=desc&amp;group=client</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Порт — как номер квартиры в доме: по одному адресу живёт много сервисов. Для <code class="inl">https</code> порт по умолчанию <b>443</b>, для <code class="inl">http</code> — <b>80</b>. Если в адресе порта нет, браузер подставит его сам. В примере <code class="inl">8080</code> — нестандартный порт, так часто запускают тестовые серверы.</p>
+      <p>Параметры начинаются после знака <code class="inl">?</code>. Каждый из них — пара «имя=значение», а между собой они разделяются <code class="inl">&amp;</code>. Для сервера это почти словарь: <code class="inl">sort</code> → <code class="inl">desc</code>, <code class="inl">group</code> → <code class="inl">client</code>.</p>
+
+      <p>Python умеет разбирать адрес на части. Вот как это выглядит:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">parse_url.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">from urllib.parse import urlparse, parse_qs
+
+url = "https://petstore.com:8080/store/orders?sort=desc&amp;group=client"
+parts = urlparse(url)
+
+print(parts.scheme)
+print(parts.hostname)
+print(parts.port)
+print(parts.path)
+print(parse_qs(parts.query))</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>https
+petstore.com
+8080
+/store/orders
+{'sort': ['desc'], 'group': ['client']}</code></pre>
+      </div>
+
+      <p>Читается ровно как таблица выше. Это пригодится, когда будем собирать адрес в коде: ошибиться в одном символе — и сервер не поймёт просьбу.</p>
+    </section>
+
+    <section class="section" id="status">
+      <h2 class="h2"><span class="badge">🚦</span>Статус-коды: три цифры вместо объяснений</h2>
+      <p>На каждый запрос сервер отвечает кодом из трёх цифр. Первая цифра — класс, и по ней уже понятно, кто виноват.</p>
+
+      <figure class="art">
+        <img src="assets/maps/http-status.svg" alt="Лестница статус-кодов: пять классов ответов от 1xx до 5xx" width="1000" height="560" loading="lazy">
+        <figcaption>Пять классов ответов. Первая цифра говорит о смысле, две другие — о деталях.</figcaption>
+      </figure>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Класс</th><th>Смысл</th><th>Пример</th></tr></thead>
+          <tbody>
+            <tr><td><b>1xx</b></td><td>«принял, ещё работаю»</td><td><code>100 Continue</code></td></tr>
+            <tr><td><b>2xx</b></td><td>«всё хорошо»</td><td><code>200 OK</code></td></tr>
+            <tr><td><b>3xx</b></td><td>«сходи по другому адресу»</td><td><code>301 Moved Permanently</code></td></tr>
+            <tr><td><b>4xx</b></td><td>«в запросе ошибка»</td><td><code>404 Not Found</code></td></tr>
+            <tr><td><b>5xx</b></td><td>«ошибка на сервере»</td><td><code>500 Internal Server Error</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 1xx и 3xx в наших задачах — редкость</div>
+        <p><b>1xx</b> — служебные сообщения, их молча обрабатывает браузер. <b>3xx</b> — редиректы: «переехало, иди по новому адресу», их тоже разбирает браузер. По-настоящему тебе нужны три класса: <b>2xx</b> — успех, <b>4xx</b> — проблема в запросе, <b>5xx</b> — проблема на сервере.</p>
+      </div>
+
+      <p>Вот коды, которые встречаются чаще всего. Колонка справа — что с этим делать.</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Код</th><th>Что случилось</th><th>Что делать</th></tr></thead>
+          <tbody>
+            <tr><td><code>200 OK</code></td><td>Всё получилось, данные в теле ответа</td><td>Читать тело и брать нужные поля</td></tr>
+            <tr><td><code>301 Moved Permanently</code></td><td>Страница переехала на новый адрес</td><td>Браузер сходит по адресу из заголовка <code>Location</code> сам</td></tr>
+            <tr><td><code>400 Bad Request</code></td><td>Сервер не понял запрос: опечатка в параметрах</td><td>Проверить адрес и тело запроса</td></tr>
+            <tr><td><code>401 Unauthorized</code></td><td>Не представился: токена нет или он неверный</td><td>Добавить заголовок с ключом</td></tr>
+            <tr><td><code>403 Forbidden</code></td><td>Пропуск видел, но доступ запрещён</td><td>Проверить права токена и лимит тарифа</td></tr>
+            <tr><td><code>404 Not Found</code></td><td>Нет такого адреса или объекта</td><td>Проверить путь и написание</td></tr>
+            <tr><td><code>500 Internal Server Error</code></td><td>Сломалось на стороне сервера</td><td>Повторить позже: чинить не тебе</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Не путай 401 и 403</div>
+        <p><b>401</b> — «кто ты? покажи пропуск»: токена нет, он истёк или не подошёл. <b>403</b> — «пропуск твой видел, но сюда нельзя»: не хватает прав или кончился лимит тарифа.</p>
+      </div>
+    </section>
+
+    <section class="section" id="story">
+      <h2 class="h2"><span class="badge">📖</span>История одного запроса</h2>
+      <p>Ты открыл страницу погоды. Браузер разобрал адрес, DNS нашёл сервер, ушёл GET-запрос. Сервер ответил <code class="inl">200</code> и положил в тело JSON с температурой. Браузер прочитал JSON и нарисовал карточку — ту самую, что ты видишь.</p>
+      <p>А теперь трюк: браузер — такой же клиент, как будущий скрипт на Python. Если открыть в нём адрес API, он покажет сырой ответ — без кнопок и картинок.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s09-browser-github-api.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s09-browser-github-api.webp" alt="Браузер: JSON-ответ api.github.com/users/skypro-008" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Браузер открыл адрес API и показал ответ как текст. Никакой вёрстки — только данные.</figcaption>
+      </figure>
+
+      <p>Сокращённо тело этого ответа выглядит так:</p>
+
+      <div class="output">
+        <div class="output__label">Что в теле ответа</div>
+        <pre><code>{
+  "login": "skypro-008",
+  "name": null,
+  "type": "Organization",
+  "public_repos": 137
+}</code></pre>
+      </div>
+
+      <p>Почему <code class="inl">name</code> — <code class="inl">null</code>? Потому что поле не заполнено: значения нет. А <code class="inl">public_repos</code> — число. Обычный JSON, который мы разбирали на прошлой остановке.</p>
+      <p>Осталось одно: научить Python отправлять такие запросы и читать ответ. Но сначала — остановка про API: где брать адреса и как получить разрешение.</p>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три маленькие задачи. Сначала ответь себе, потом открывай ответ — так запоминается в разы лучше.</p>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · адрес</div>
+        <h3>Разбери URL на части</h3>
+        <p>Вот адрес интернет-магазина: <code class="inl">https://shop.example.com:8443/catalog/items?category=books&amp;sort=price</code>. Назови протокол, хост, порт, путь и оба параметра.</p>
+        <details class="answer">
+          <summary>Показать ответ</summary>
+          <p>Протокол — <code class="inl">https</code>, хост — <code class="inl">shop.example.com</code>, порт — <code class="inl">8443</code>, путь — <code class="inl">/catalog/items</code>. Параметры: <code class="inl">category=books</code> и <code class="inl">sort=price</code>. Порт нестандартный: у https по умолчанию 443.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · кто виноват</div>
+        <h3>404 или 500?</h3>
+        <p>Сервис ответил <code class="inl">404</code>, а через час — <code class="inl">500</code>. В каком случае проблема в твоём запросе, а в каком — на стороне сервера? Что делать в каждом случае?</p>
+        <details class="answer">
+          <summary>Показать ответ</summary>
+          <p><b>404</b> — в адресе нет такого объекта: проверь путь, опечатки и параметры. <b>500</b> — сломалось на сервере: твой запрос не виноват, попробуй позже и загляни в тело ответа — там иногда пишут причину.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · собери адрес</div>
+        <h3>URL с параметрами</h3>
+        <p>Есть база <code class="inl">https://api.weather.com/v1/forecast</code>. Нужно попросить прогноз для города Moscow на 3 дня: параметры <code class="inl">city=Moscow</code> и <code class="inl">days=3</code>. Собери полный URL.</p>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <p><code class="inl">https://api.weather.com/v1/forecast?city=Moscow&amp;days=3</code></p>
+          <p>Первый параметр идёт после <code class="inl">?</code>, каждый следующий присоединяем через <code class="inl">&amp;</code>. Порядок параметров обычно не важен, а вот опечатка в имени — важна.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Как GET и POST передают данные?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Оба передают данные в теле запроса</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">GET — в адресе после <code>?</code>, POST — в теле</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">GET — в теле, POST — в адресе</button>
+        </div>
+        <p class="quiz__why" hidden>У GET тела обычно нет, поэтому уточнения едут в адресе. POST кладёт данные в тело: там они не видны в строке браузера и можно передать много.</p>
+      </div>
+
+      <div class="quiz" data-answer="v">
+        <p class="quiz__q">Сервер ответил <code>401</code>. Что это значит?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Такого адреса нет</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Сервер сломался</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Не хватает авторизации: токен не передан или неверный</button>
+        </div>
+        <p class="quiz__why" hidden><code>401</code> — «кто ты?». Проблема не в адресе, а в пропуске. <code>404</code> — нет такого адреса, <code>500</code> — ошибка на сервере.</p>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li><b>Клиент</b> просит, <b>сервер</b> отвечает. Правила разговора — HTTP.</li>
+        <li>Сообщение = стартовая строка + заголовки + пустая строка + тело.</li>
+        <li><b>GET</b> брать данные — уточнения в адресе. <b>POST</b> отправить данные — они в теле.</li>
+        <li>URL: протокол, хост, порт, путь и параметры после <code>?</code> через <code>&amp;</code>.</li>
+        <li>Порты по умолчанию: 443 для https, 80 для http.</li>
+        <li>Коды: 2xx — успех, 4xx — ошибка в запросе, 5xx — на сервере. 404 — нет адреса, 401 — нет пропуска.</li>
+        <li>1xx и 3xx в наших задачах — редкость: с ними разбирается браузер.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 18 · «Данные, которые путешествуют»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+</body>
+</html>

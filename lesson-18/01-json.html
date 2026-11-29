@@ -1,0 +1,603 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01 · JSON: коробка для данных — Урок 18</title>
+<meta name="description" content="JSON простыми словами: зачем нужен, из чего состоит, как читать и записывать его в Python. Разбираем loads, dumps, load, dump и типичные ошибки — с примерами и PyCharm.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="json">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">18</span>
+      <span class="brand__title">Данные, которые путешествуют<small>Урок 18 · JSON и API</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 1 · JSON</div>
+      <h1>JSON: <span class="accent">коробка</span>, в которой едут данные</h1>
+      <p class="hero__lead">Одна программа отправляет другой словарь, список и число — и по дороге ничего не теряется. Разбираемся, как устроена эта «коробка» и как открыть её в Python.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~25 минут</span>
+        <span class="chip">🐍 Python 3.12</span>
+        <span class="chip">🧰 PyCharm</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/json-box.webp" alt="Открытая посылка с цветными карточками данных" width="1200" height="800">
+      <figcaption>Данные — как вещи в посылке: их нужно аккуратно упаковать.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Представь, что ты отправляешь другу посылку. Внутри — коробочки, на каждой написано, что лежит. Друг в другом городе открывает и видит: вот имя, вот телефон, вот список почт.</p>
+        <p><b>JSON</b> — это те самые правила упаковки. Программа-отправитель кладёт данные в «коробку», а программа-получатель их достаёт. Главное: обе понимают одни и те же правила.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">JSON</div>
+      <p>Текстовый формат обмена данными. Расшифровывается как <b>JavaScript Object Notation</b> — «запись объектов из JavaScript».</p>
+      <p class="term__example">Читается «джейсон». Придуман для JavaScript, но понимают его все языки — поэтому программы общаются именно текстом в этом формате.</p>
+    </div>
+
+    <section class="section" id="why">
+      <h2 class="h2"><span class="badge">🎒</span>Зачем данные вообще упаковывать</h2>
+      <p>Программа на Python не умеет напрямую «отдать» свой словарь программе на другом языке. У каждой программы в памяти свои объекты, и они не совместимы.</p>
+      <p>Зато все умеют читать <b>текст</b>. Поэтому данные превращают в текст по общим правилам, отправляют, а на другом конце превращают обратно в объекты. Этот текст и есть JSON.</p>
+
+      <div class="term">
+        <div class="term__word">Сериализация</div>
+        <p>Превращение объекта Python (например, словаря) в строку JSON. Словно упаковать вещи в коробку.</p>
+        <p class="term__example">В Python — метод <code class="inl">dumps</code>. «Dump» — сваливать, выгружать.</p>
+      </div>
+      <div class="term">
+        <div class="term__word">Десериализация</div>
+        <p>Обратный процесс: строка JSON превращается в объект Python. Словно распаковать коробку.</p>
+        <p class="term__example">В Python — метод <code class="inl">loads</code>. Буква «s» на конце — от слова string, «строка».</p>
+      </div>
+
+      <figure class="art">
+        <img src="assets/img/json-translator.webp" alt="Змея-питон и фигурные скобки, между ними конвейер с карточками данных" width="1200" height="800" loading="lazy">
+        <figcaption>JSON — общий язык: Python упаковывает данные в текст, а получатель распаковывает их в свои объекты.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="structure">
+      <h2 class="h2"><span class="badge">🧱</span>Из чего состоит JSON</h2>
+      <p>В JSON есть всего два «контейнера» и несколько видов значений.</p>
+      <ul>
+        <li><b>Объект</b> — пары «ключ: значение» в фигурных скобках <code class="inl">{ }</code>. Это как словарь.</li>
+        <li><b>Массив</b> — список значений в квадратных скобках <code class="inl">[ ]</code>. Это как список.</li>
+        <li><b>Значения</b> — строка, число, <code class="inl">true</code>, <code class="inl">false</code>, <code class="inl">null</code>, объект или массив.</li>
+      </ul>
+
+      <figure class="art">
+        <img src="assets/maps/json-tree.svg" alt="Схема вложенности JSON: объект, массив, объекты, ключи и значения" width="1040" height="810" loading="lazy">
+        <figcaption>Схема: объект → массив → два объекта → ключи и значения. Внутри одного JSON может быть сколько угодно уровней.</figcaption>
+      </figure>
+
+      <p>Вот пример из конспекта — строка с данными двух людей:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">people_json.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">people_string = '''
+{
+    "people": [
+        {
+            "name": "John Smith",
+            "phone": "666-555-444",
+            "emails": ["johnsmith@home.com", "john.smith@work.com"],
+            "has_license": false
+        },
+        {
+            "name": "Jane Doe",
+            "phone": "111-222-333",
+            "emails": null,
+            "has_license": true
+        }
+    ]
+}
+'''</code></pre>
+      </div>
+
+      <p>Разберём по слоям, как матрёшку:</p>
+      <ol>
+        <li>Снаружи — объект: <code class="inl">{ ... }</code>.</li>
+        <li>Внутри один ключ <code class="inl">"people"</code>, а его значение — массив <code class="inl">[ ... ]</code>.</li>
+        <li>В массиве два объекта — по одному на человека.</li>
+        <li>У каждого объекта свои ключи: <code class="inl">name</code>, <code class="inl">phone</code>, <code class="inl">emails</code>, <code class="inl">has_license</code>.</li>
+      </ol>
+      <p>Обрати внимание: вложенный список почт — это ещё один массив, а <code class="inl">null</code> означает «значения нет». Не пустая строка, а именно «ничего».</p>
+    </section>
+
+    <section class="section" id="rules">
+      <h2 class="h2"><span class="badge">📏</span>Пять правил, без которых не работает</h2>
+      <p>Компьютер не догадывается, что ты имел в виду. Он проверяет каждый символ. Вот что чаще всего ломает JSON:</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Правило</th><th>Так нельзя</th><th>Так можно</th></tr></thead>
+          <tbody>
+            <tr><td>Только двойные кавычки</td><td><code>{'name': 'John'}</code></td><td><code>{"name": "John"}</code></td></tr>
+            <tr><td>Ключ — всегда строка в кавычках</td><td><code>{name: "John"}</code></td><td><code>{"name": "John"}</code></td></tr>
+            <tr><td>Никаких лишних запятых</td><td><code>{"a": 1,}</code></td><td><code>{"a": 1}</code></td></tr>
+            <tr><td>Скобки закрыты парами</td><td><code>{"a": [1, 2}</code></td><td><code>{"a": [1, 2]}</code></td></tr>
+            <tr><td>Пустое значение — <code>null</code></td><td><code>{"city": None}</code></td><td><code>{"city": null}</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Почему это важно</div>
+        <p>Одна лишняя запятая или пропущенная скобка — и строка перестаёт быть JSON. Программа выдаст ошибку и не станет «угадывать». Зато ошибку легко найти: в тексте ошибки будет сказано, в какой строке и в каком символе проблема.</p>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Ловушка с русским языком</div>
+        <p>Кириллица в JSON — обычные символы, но по умолчанию Python при сохранении превращает их в <code class="inl">\u0418</code> и подобные коды. Читать это можно, но неудобно. Как сделать красиво — покажем ниже, параметр <code class="inl">ensure_ascii</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="translate">
+      <h2 class="h2"><span class="badge">🔁</span>Переводчик JSON ↔ Python</h2>
+      <p>Когда JSON попадает в Python, его типы превращаются в знакомые объекты. Вот таблица перевода:</p>
+
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>В JSON</th><th>В Python</th><th>Пример</th></tr></thead>
+          <tbody>
+            <tr><td>объект <code>{}</code></td><td><code>dict</code></td><td><code>{"a": 1}</code> → <code>{'a': 1}</code></td></tr>
+            <tr><td>массив <code>[]</code></td><td><code>list</code></td><td><code>[1, 2, 3]</code> → <code>[1, 2, 3]</code></td></tr>
+            <tr><td>строка <code>""</code></td><td><code>str</code></td><td><code>"hi"</code> → <code>'hi'</code></td></tr>
+            <tr><td>целое число</td><td><code>int</code></td><td><code>42</code> → <code>42</code></td></tr>
+            <tr><td>дробное число</td><td><code>float</code></td><td><code>3.14</code> → <code>3.14</code></td></tr>
+            <tr><td><code>true</code> / <code>false</code></td><td><code>True</code> / <code>False</code></td><td><code>true</code> → <code>True</code></td></tr>
+            <tr><td><code>null</code></td><td><code>None</code></td><td><code>null</code> → <code>None</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Поэтому после <code class="inl">json.loads</code> с данными работают как с обычным словарём: берут значения по ключу, перебирают списки, складывают числа.</p>
+    </section>
+
+    <section class="section" id="loads">
+      <h2 class="h2"><span class="badge">📥</span>Распаковка: <code>json.loads()</code></h2>
+      <p>Самый частый сценарий: у тебя есть строка с JSON (например, ответ сервера) и нужно получить из неё словарь.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">import json
+
+data = '{"name": "John Smith", "age": 30, "city": "New York"}'
+parsed_data = json.loads(data)
+
+print(parsed_data["name"])
+print(parsed_data["age"] + 5)
+print(type(parsed_data))</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>John Smith
+35
+&lt;class 'dict'&gt;</code></pre>
+      </div>
+
+      <p>Здесь важно: <code class="inl">data</code> — это строка. Она просто выглядит как словарь. А <code class="inl">parsed_data</code> — уже настоящий словарь, с которым можно работать: брать элементы, складывать числа, перебирать списки.</p>
+
+      <h3 class="h3">Вложенный пример</h3>
+      <p>А теперь распакуем тот самый список людей и достанем имена:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">people.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">import json
+
+people_string = '''
+{
+    "people": [
+        {"name": "John Smith", "phone": "666-555-444"},
+        {"name": "Jane Doe", "phone": "111-222-333"}
+    ]
+}
+'''
+
+data = json.loads(people_string)
+
+for person in data["people"]:
+    print(person["name"])</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>John Smith
+Jane Doe</code></pre>
+      </div>
+    </section>
+
+    <section class="section" id="dumps">
+      <h2 class="h2"><span class="badge">📤</span>Упаковка: <code>json.dumps()</code></h2>
+      <p>Теперь наоборот: есть объект Python, нужно получить строку JSON — чтобы отправить её на сервер или сохранить в файл.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">import json
+
+data = {
+    "name": "John Smith",
+    "age": 30,
+    "city": "New York"
+}
+
+json_data = json.dumps(data)
+print(json_data)
+print(type(json_data))</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>{"name": "John Smith", "age": 30, "city": "New York"}
+&lt;class 'str'&gt;</code></pre>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Не путай со <code>str()</code></div>
+        <p><code class="inl">str(data)</code> тоже сделает строку, но по правилам Python: с одинарными кавычками. Это не JSON, и другая программа его не поймёт. Для обмена данными — только <code class="inl">json.dumps</code>.</p>
+      </div>
+
+      <h3 class="h3">Два полезных параметра</h3>
+      <p><b>indent</b> добавляет отступы — строку становится удобно читать глазами:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">pretty.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">import json
+
+data = {"name": "John Smith", "age": 30, "city": "New York"}
+json_data = json.dumps(data, indent=4)
+print(json_data)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>{
+    "name": "John Smith",
+    "age": 30,
+    "city": "New York"
+}</code></pre>
+      </div>
+
+      <p><b>ensure_ascii</b> отвечает за русские буквы. По умолчанию он включён, и кириллица превращается в коды. Выключим — увидим нормальный текст:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">russian.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">import json
+
+data = {"name": "Иван Иванов", "age": 30, "city": "Москва"}
+json_data = json.dumps(data, ensure_ascii=False)
+print(json_data)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>{"name": "Иван Иванов", "age": 30, "city": "Москва"}</code></pre>
+      </div>
+    </section>
+
+    <section class="section" id="files">
+      <h2 class="h2"><span class="badge">🗂️</span>JSON в файле: <code>load</code> и <code>dump</code></h2>
+      <p>Чаще всего JSON лежит не в строке, а в файле. Для файлов есть отдельные методы — без буквы «s».</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Метод</th><th>Что делает</th><th>Где данные</th></tr></thead>
+          <tbody>
+            <tr><td><code>json.load(f)</code></td><td>читает JSON из файла</td><td>файл → объект Python</td></tr>
+            <tr><td><code>json.dump(data, f)</code></td><td>записывает объект в файл</td><td>объект Python → файл</td></tr>
+            <tr><td><code>json.loads(s)</code></td><td>читает JSON из строки</td><td>строка → объект Python</td></tr>
+            <tr><td><code>json.dumps(d)</code></td><td>делает JSON-строку</td><td>объект Python → строка</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Запоминалка: <b>s</b> — <b>s</b>tring, строка. Есть «s» — работаем со строкой, нет «s» — с файлом.</p>
+
+      <h3 class="h3">Чтение файла</h3>
+      <p>Пусть в проекте есть файл <code class="inl">data.json</code> с таким содержимым:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">data/data.json</span><span class="codecard__badge">JSON</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-json">{
+    "name": "John",
+    "age": 30,
+    "city": "New York"
+}</code></pre>
+      </div>
+
+      <p>Открываем его в Python и превращаем в словарь:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">read_json.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">import json
+
+with open("data/data.json", encoding="utf-8") as f:
+    data = json.load(f)
+
+print(data)
+print(type(data))</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>{'name': 'John', 'age': 30, 'city': 'New York'}
+&lt;class 'dict'&gt;</code></pre>
+      </div>
+
+      <p>Файл с данными обычно выглядит объёмнее. Вот как он смотрится в PyCharm — настоящий файл с банковскими операциями:</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s06-operations-json.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s06-operations-json.webp" alt="PyCharm: файл data/operations.json с банковскими операциями" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> JSON-файл в редакторе PyCharm. PyCharm сам подсвечивает ключи, строки и числа — ошибки в структуре видно сразу по красным подчёркиваниям.</figcaption>
+      </figure>
+
+      <div class="tip">
+        <div class="callout__title">🧰 В PyCharm</div>
+        <p>Файл можно создать прямо в проекте: правой кнопкой по папке <code class="inl">data</code> → <b>New → File</b> → имя <code class="inl">data.json</code>. PyCharm распознает расширение и включит подсветку JSON.</p>
+      </div>
+
+      <h3 class="h3">Запись файла</h3>
+      <p>Чтобы сохранить объект в файл, открываем его на запись и вызываем <code class="inl">json.dump</code>:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">write_json.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">import json
+
+data = {"name": "John", "age": 30, "city": "New York"}
+
+with open("output.json", "w", encoding="utf-8") as f:
+    json.dump(data, f)
+
+print("Файл записан")</code></pre>
+      </div>
+
+      <p>После запуска появится файл <code class="inl">output.json</code> с содержимым:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">output.json</span><span class="codecard__badge">JSON</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-json">{"name": "John", "age": 30, "city": "New York"}</code></pre>
+      </div>
+
+      <p>Чтобы файл был красивым и с русскими буквами, добавь параметры: <code class="inl">json.dump(data, f, indent=4, ensure_ascii=False)</code>.</p>
+
+      <h3 class="h3">Как изменить JSON-файл</h3>
+      <p>Файл нельзя «отредактировать на месте» одной командой. Работа всегда идёт в три шага:</p>
+      <ol>
+        <li><b>Прочитать:</b> <code class="inl">data = json.load(f)</code>.</li>
+        <li><b>Изменить словарь:</b> <code class="inl">data["age"] = 32</code>.</li>
+        <li><b>Записать обратно:</b> открыть файл на запись и вызвать <code class="inl">json.dump(data, f)</code>.</li>
+      </ol>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">update.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">import json
+
+with open("data/data.json", encoding="utf-8") as f:
+    data = json.load(f)
+
+data["age"] = 32
+
+with open("data/data.json", "w", encoding="utf-8") as f:
+    json.dump(data, f, indent=4, ensure_ascii=False)</code></pre>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Не забудь encoding</div>
+        <p>Если в файле есть русские буквы, указывай <code class="inl">encoding="utf-8"</code> и при чтении, и при записи. На разных компьютерах кодировка по умолчанию может отличаться — и тогда вместо текста появятся «кракозябры».</p>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Когда JSON сломан: четыре ошибки</h2>
+      <p>Ошибки — это нормальная часть работы. Главное — понимать, что каждая из них значит.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ JSONDecodeError</div>
+          <div class="error-card__row"><b>Причина:</b> строка не является валидным JSON — одинарные кавычки, пропущена скобка, лишняя запятая.</div>
+          <div class="error-card__row"><b>Лечение:</b> проверь кавычки, скобки и запятые. В тексте ошибки указаны строка и колонка.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ TypeError</div>
+          <div class="error-card__row"><b>Причина:</b> пытаешься сериализовать то, чего в JSON не бывает. Например, <code class="inl">set</code>.</div>
+          <div class="error-card__row"><b>Лечение:</b> замени множество списком: <code class="inl">list(my_set)</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ KeyError</div>
+          <div class="error-card__row"><b>Причина:</b> обращаешься к ключу, которого нет в словаре.</div>
+          <div class="error-card__row"><b>Лечение:</b> проверь ключи через <code class="inl">print(data)</code> или используй <code class="inl">data.get("city")</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ ValueError</div>
+          <div class="error-card__row"><b>Причина:</b> в <code class="inl">loads</code> попало не JSON, а что-то другое. Например, просто слово <code class="inl">John</code>.</div>
+          <div class="error-card__row"><b>Лечение:</b> убедись, что строка действительно в формате JSON, начинается с <code class="inl">{</code> или <code class="inl">[</code>.</div>
+        </div>
+      </div>
+
+      <p>Вот как выглядит <code class="inl">JSONDecodeError</code> в PyCharm. Красный текст пугает только первый раз — читай последнюю строку, там суть:</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s07-json-error.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s07-json-error.webp" alt="PyCharm: traceback JSONDecodeError в терминале PyCharm" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> Ошибка в терминале PyCharm: <code>json.decoder.JSONDecodeError</code>. Внизу написано, какой символ ожидался и где.</figcaption>
+      </figure>
+
+      <p>Ошибку можно поймать и обработать, чтобы программа не падала:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">safe_json.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">import json
+
+json_string = '{"name": "Alice", "age": 25'
+
+try:
+    data = json.loads(json_string)
+except json.JSONDecodeError:
+    print("Это не JSON — проверь строку")</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Это не JSON — проверь строку</code></pre>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три маленькие задачи. Сначала попробуй сам, потом открывай ответ — так запоминается в разы лучше.</p>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · распаковка</div>
+        <h3>Достань почту</h3>
+        <p>В строке ниже — JSON с массивом людей. Напечатай почту второго человека.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task1.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">import json
+
+data = '{"users": [{"email": "a@mail.ru"}, {"email": "b@mail.ru"}]}'</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">task1.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">parsed = json.loads(data)
+print(parsed["users"][1]["email"])   # b@mail.ru</code></pre>
+          </div>
+          <p>Сначала <code class="inl">loads</code> превращает строку в словарь, потом по ключу <code class="inl">"users"</code> берём список, индекс <code class="inl">[1]</code> — второй элемент, и из него — ключ <code class="inl">"email"</code>.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · упаковка</div>
+        <h3>Сохрани красиво</h3>
+        <p>Сделай из словаря строку JSON с отступами в 2 пробела и русскими буквами в читаемом виде.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task2.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">data = {"город": "Москва", "население": 13000000}</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">task2.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">import json
+
+print(json.dumps(data, indent=2, ensure_ascii=False))</code></pre>
+          </div>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · файл</div>
+        <h3>Посчитай операции</h3>
+        <p>Прочитай <code class="inl">data/operations.json</code> и напечатай, сколько в нём операций. Подсказка: в файле лежит список.</p>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">task3.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">import json
+
+with open("data/operations.json", encoding="utf-8") as f:
+    operations = json.load(f)
+
+print("Операций:", len(operations))</code></pre>
+          </div>
+          <p>Если файл не найден — проверь, что путь правильный и что ты запускаешь код из корня проекта. В PyCharm это видно по рабочей папке внизу.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 4 · найди ошибку</div>
+        <h3>Почини JSON</h3>
+        <p>Почему этот текст не станет JSON?</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">broken.json</span><span class="codecard__badge">JSON</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-json">{
+  "name": "Alice",
+  "age": 25,
+  "pets": ["cat", "dog",],
+}</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать ответ</summary>
+          <p>Две лишние запятые: после последнего элемента массива <code class="inl">"dog"</code> и после последней пары <code class="inl">"pets": [...]</code>. В JSON запятая — разделитель, после последнего элемента её быть не должно.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="v">
+        <p class="quiz__q">Что получится после <code>json.loads('{"a": [1, 2]}')</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Строка</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Список</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Словарь, внутри которого список</button>
+        </div>
+        <p class="quiz__why" hidden>Снаружи объект <code>{...}</code> — значит словарь. Значение по ключу <code>"a"</code> — массив, то есть список.</p>
+      </div>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Чем <code>json.dump</code> отличается от <code>json.dumps</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Ничем, это одно и то же</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">dump пишет в файл, dumps возвращает строку</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">dump читает файл, dumps читает строку</button>
+        </div>
+        <p class="quiz__why" hidden><b>s</b> — <b>s</b>tring. С «s» работаем со строкой, без «s» — с файлом.</p>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li>JSON — текстовый формат обмена данными, понятный всем языкам.</li>
+        <li>Два контейнера: объект <code>{}</code> и массив <code>[]</code>. Внутри — строки, числа, <code>true/false</code>, <code>null</code>.</li>
+        <li>Только двойные кавычки, без лишних запятых, скобки закрыты парами.</li>
+        <li><code>loads</code> — строка → объект Python, <code>dumps</code> — объект → строка.</li>
+        <li><code>load</code> и <code>dump</code> — то же самое, но для файлов.</li>
+        <li><code>indent</code> делает JSON красивым, <code>ensure_ascii=False</code> — русским.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 18 · «Данные, которые путешествуют»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,795 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>08 · Домашка по шагам — Урок 18</title>
+<meta name="description" content="Домашка урока 18 по шагам: ветка homework, data/operations.json, read_json, convert_to_rub, .env, тесты с Mock, покрытие, flake8, коммит и pull request в develop. План, подсказки и реальные выводы команд.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="homework">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">18</span>
+      <span class="brand__title">Данные, которые путешествуют<small>Урок 18 · JSON и API</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 8 · Домашка</div>
+      <h1>Домашка: от <span class="accent">ветки</span> до готового PR</h1>
+      <p class="hero__lead">Девять шагов, которые превращают пустую папку в сданную работу. С алгоритмами вместо готовых решений, командами и настоящими выводами — код пишешь ты, а страница подсказывает.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~60–90 минут</span>
+        <span class="chip">🐍 Python 3.12</span>
+        <span class="chip">🧰 PyCharm и Git</span>
+        <span class="chip">🏁 12 критериев</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/homework-desk.webp" alt="Стол студента сверху: ноутбук, папки, блокнот и чек-лист с галочками" width="1200" height="800">
+      <figcaption>Домашка — это не один прыжок, а девять маленьких шагов.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Представь, что ты собираешь посылку по инструкции. Сначала берёшь коробку, потом кладёшь вещи по списку, потом заклеиваешь и подписываешь. Если пропустить шаг — посылка не доедет.</p>
+        <p>С домашкой так же: каждый шаг — маленькая часть одной большой работы. Пропустил <code class="inl">.env</code> — и ключ утёк. Пропустил тесты — и проверяющий вернул работу.</p>
+      </div>
+    </div>
+
+    <div class="note">
+      <div class="callout__title">✍️ Почему без готового кода</div>
+      <p>Списать чужой код легко. Но на защите попросят объяснить каждую строку — и сразу видно, кто писал сам, а кто вставил листинг. Ниже — план, а не решение: сигнатуры, шаги алгоритма, тест-кейсы и подсказки. Код пишешь ты, а страница помогает не заблудиться.</p>
+    </div>
+
+    <section class="section" id="what">
+      <h2 class="h2"><span class="badge">🎯</span>Что нужно сдать</h2>
+      <p>Ты собираешь проект <code class="inl">bank-operations</code>. В нём четыре главные части, и каждая проверяется отдельно.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Часть</th><th>Что делает</th><th>Как проверяют</th></tr></thead>
+          <tbody>
+            <tr><td><code>data/operations.json</code></td><td>список банковских операций</td><td>файл на месте, JSON валидный</td></tr>
+            <tr><td><code>src/utils.py</code></td><td><code>read_json</code> читает файл и возвращает список словарей</td><td>тесты: 7 штук</td></tr>
+            <tr><td><code>src/external_api.py</code></td><td><code>convert_to_rub</code> конвертирует сумму в рубли</td><td>тесты с Mock: 4 штуки</td></tr>
+            <tr><td><code>tests/</code></td><td>проверки, которые запускаются командой <code>poetry run pytest</code></td><td>11 passed, покрытие ≥ 80%</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <figure class="art">
+        <img src="assets/maps/homework-pipeline.svg" alt="Схема: operations.json, read_json, convert_to_rub и тесты" width="1000" height="560" loading="lazy">
+        <figcaption>Весь проект — один конвейер: файл → чтение → конвертация → проверка тестами.</figcaption>
+      </figure>
+
+      <p>Критерии сдачи — ниже, в чек-листе из 12 пунктов. Это то же самое, что смотрит проверяющий. Пройди по нему перед отправкой, как по списку покупок.</p>
+      <p>Готового решения в гайде нет: ниже — критерии, алгоритмы и тест-кейсы, код пишешь ты сам. Сверяйся с критериями и запускай свои тесты.</p>
+    </section>
+
+    <section class="section" id="criteria">
+      <h2 class="h2"><span class="badge">✅</span>Критерии: двенадцать галочек</h2>
+      <p>Отмечай пункты по мере готовности. Галочки сохраняются в браузере — можно закрыть страницу и вернуться.</p>
+
+      <div class="checklist">
+        <label class="check"><input type="checkbox" data-check="hw-01"><span><b>Есть ветка <code>homework</code> и PR в <code>develop</code>.</b> Где смотреть: вкладка Pull requests на GitHub, у PR база — <code>develop</code>, а не <code>main</code>.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-02"><span><b>В корне лежит <code>data/operations.json</code>.</b> Где смотреть: дерево проекта в PyCharm, файл открывается без красных подчёркиваний.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-03"><span><b>В <code>src/utils.py</code> есть функция <code>read_json(path)</code>.</b> Где смотреть: имя файла, имя функции, возвращаемый тип <code>list[dict[str, Any]]</code>.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-04"><span><b><code>read_json</code> не падает на плохом файле, а возвращает <code>[]</code>.</b> Где смотреть: тесты на отсутствующий, пустой и битый файл.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-05"><span><b>В <code>src/external_api.py</code> есть <code class="inl">convert_to_rub(transaction)</code>.</b> Где смотреть: функция принимает словарь операции и возвращает <code>float</code>.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-06"><span><b>Токен берётся из <code>.env</code>, в коде ключа нет.</b> Где смотреть: <code>load_dotenv()</code> и <code>os.getenv("API_KEY")</code> в модуле.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-07"><span><b><code>.env</code> в <code>.gitignore</code>, а <code>.env.example</code> в репозитории.</b> Где смотреть: <code>git ls-files | grep env</code> — должен найтись только <code>.env.example</code>.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-08"><span><b>Тесты подменяют сеть через Mock и patch.</b> Где смотреть: декоратор <code>@patch</code> в <code class="inl">tests/test_external_api.py</code>, внутри него — путь к <code>requests.get</code> из модуля <code>external_api</code>.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-09"><span><b>Покрытие <code>src</code> не меньше 80%.</b> Где смотреть: последняя строка таблицы <code>poetry run pytest --cov=src</code>, колонка Cover.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-10"><span><b><code>pytest</code> зелёный.</b> Где смотреть: «11 passed» в конце вывода и ни одного «failed».</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-11"><span><b>flake8: не больше 5 замечаний, PEP 8 соблюдён.</b> Где смотреть: <code>poetry run flake8 --count src tests</code> — последняя строка с числом.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-12"><span><b>У функций есть docstring, isort чистый.</b> Где смотреть: первая строка после <code>def</code>; <code>poetry run isort --check-only src tests</code> без вывода.</span></label>
+      </div>
+    </section>
+
+    <section class="section" id="steps">
+      <h2 class="h2"><span class="badge">🛠</span>Девять шагов</h2>
+      <p>Иди сверху вниз. После каждого шага сохраняй файл — так проще откатиться, если что-то пошло не так.</p>
+
+      <div class="steps">
+
+        <div class="step">
+          <div class="step__title">Ветка <code>homework</code> от <code>develop</code></div>
+          <p>Работать в <code class="inl">develop</code> нельзя: там лежит общий код. Сделай свою ветку — как отдельный черновик, который потом покажешь старшим.</p>
+
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">терминал</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+            <pre><code class="lang-bash">git switch develop
+git pull
+git switch -c homework
+git branch</code></pre>
+          </div>
+
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>Switched to a new branch 'homework'
+  develop
+* homework</code></pre>
+          </div>
+
+          <p>Звёздочка в <code class="inl">git branch</code> — это «ты сейчас здесь». Команда <code class="inl">git switch -c</code> создаёт ветку и сразу переключается на неё.</p>
+
+          <figure class="shot wide">
+            <a href="assets/shots/s17-git-branch.webp" target="_blank" rel="noopener">
+              <img src="assets/shots/focus/s17-git-branch.webp" alt="Меню Git в PyCharm: ветка homework и команды Commit, New Branch" width="1280" height="760" loading="lazy">
+            </a>
+            <figcaption><b>Рис. 1.</b> Вверху слева видна ветка <code>homework</code>, меню Git предлагает <b>Commit…</b> и <b>New Branch…</b>. Так же можно создать ветку мышкой, без терминала.</figcaption>
+          </figure>
+
+          <div class="tip">
+            <div class="callout__title">🧰 Если что-то не так</div>
+            <p>«not a git repository» — ты не в папке проекта. «pathspec 'develop' did not match» — ветки <code>develop</code> нет локально: сделай <code>git fetch</code> и проверь <code>git branch -a</code>.</p>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step__title">Папки <code>data</code>, <code>src</code>, <code>tests</code> и файл <code>operations.json</code></div>
+          <p>Папки — это полки. На каждой лежит своё: данные, код, проверки. Создай три папки в корне проекта.</p>
+
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">терминал</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+            <pre><code class="lang-bash">mkdir data src tests</code></pre>
+          </div>
+
+          <p>Как должно выглядеть в дереве PyCharm:</p>
+
+          <div class="output">
+            <div class="output__label">Структура проекта</div>
+            <pre><code>bank-operations/
+├── data/
+│   └── operations.json
+├── src/
+│   ├── __init__.py
+│   ├── utils.py
+│   └── external_api.py
+└── tests/
+    ├── test_utils.py
+    └── test_external_api.py</code></pre>
+          </div>
+
+          <p>Теперь сам файл с операциями. В задании к уроку есть ссылка на <code class="inl">operations.json</code> — скачай его и положи в папку <code class="inl">data</code>. Если ссылка не открывается, <a href="homework/data/operations.json">посмотри, как этот файл устроен</a>, и создай свой с такими же полями.</p>
+
+          <p>Внутри — обычный JSON-массив объектов. Первая операция выглядит так:</p>
+
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">data/operations.json</span><span class="codecard__badge">JSON</span><button class="copy" type="button">Копировать</button></div>
+            <pre><code class="lang-json">[
+  {
+    "id": 441945886,
+    "state": "EXECUTED",
+    "date": "2024-08-26T10:50:58.294041+03:00",
+    "operationAmount": {
+      "amount": "8221.37",
+      "currency": {
+        "name": "руб.",
+        "code": "RUB"
+      }
+    },
+    "description": "Перевод организации",
+    "from": "Maestro 1596837868705199",
+    "to": "Счет 64686473678894779589"
+  }
+]</code></pre>
+          </div>
+
+          <div class="note">
+            <div class="callout__title">💡 На что смотреть</div>
+            <p>Сумма <code class="inl">"amount"</code> — это <b>строка</b>, а не число: API банка часто отдаёт суммы текстом. Поэтому в коде её придётся превращать в <code class="inl">float</code>. А <code class="inl">date</code> — строка в формате ISO 8601.</p>
+          </div>
+
+          <figure class="shot wide">
+            <a href="assets/shots/s06-operations-json.webp" target="_blank" rel="noopener">
+              <img src="assets/shots/focus/s06-operations-json.webp" alt="PyCharm: файл data/operations.json с массивом банковских операций" width="1280" height="760" loading="lazy">
+            </a>
+            <figcaption><b>Рис. 2.</b> Файл в редакторе PyCharm: ключи подсвечены, структура видна по отступам. Если PyCharm ругается красным — где-то в JSON лишняя запятая.</figcaption>
+          </figure>
+        </div>
+
+        <div class="step">
+          <div class="step__title"><code>src/utils.py</code>: функция <code>read_json</code></div>
+          <p>Зачем она нужна: чтобы в одном месте решать, что делать с плохим файлом. Остальной код получает готовый список и не думает про ошибки.</p>
+
+          <h3 class="h3">Что должна делать функция</h3>
+          <div class="table-wrap">
+            <table class="table--compact">
+              <thead><tr><th>Вопрос</th><th>Ответ</th><th>Почему так</th></tr></thead>
+              <tbody>
+                <tr><td>Что принимает</td><td><code>path: str</code> — путь к JSON-файлу</td><td>функция не знает, откуда файл: из корня проекта или из временной папки теста</td></tr>
+                <tr><td>Что возвращает</td><td><code>list[dict[str, Any]]</code> — список словарей с транзакциями</td><td>остальной код ждёт список и не проверяет каждый элемент</td></tr>
+                <tr><td>Что делает с плохим файлом</td><td>возвращает <code>[]</code>, а не выбрасывает исключение</td><td>решение об ошибке принимается в одном месте</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 class="h3">План по шагам</h3>
+          <p>Готового листинга здесь нет специально. Собери функцию сам — в ней около десяти строк.</p>
+          <ol>
+            <li><b>Объяви функцию и docstring.</b> В docstring — что принимает, что возвращает и что будет при плохом файле.</li>
+            <li><b>Начни с <code class="inl">try</code>.</b> Внутри открой файл через <code class="inl">with open(path, encoding="utf-8")</code>: <code class="inl">with</code> сам закроет файл, даже если что-то пойдёт не так.</li>
+            <li><b>Прочитай JSON.</b> Внутри <code class="inl">with</code> вызови <code class="inl">json.load(file)</code> — он читает именно из файла, а не из строки.</li>
+            <li><b>Поймай две ошибки.</b> В <code class="inl">except</code> перечисли <code class="inl">OSError</code> (файла нет, нет прав, это папка) и <code class="inl">json.JSONDecodeError</code> (внутри не JSON). В обоих случаях верни <code class="inl">[]</code>.</li>
+            <li><b>Проверь тип.</b> После <code class="inl">try</code> убедись через <code class="inl">isinstance(data, list)</code>, что пришёл список. Объект, строка или число — тоже повод вернуть <code class="inl">[]</code>.</li>
+            <li><b>Отфильтруй мусор.</b> Пройди по элементам и оставь только словари: проверка <code class="inl">isinstance(item, dict)</code>. Так код не упадёт на <code class="inl">operation["operationAmount"]</code> из-за строки или числа в массиве.</li>
+            <li><b>Верни результат и проверь себя.</b> У функции есть docstring, строки короче 100 символов, типы в сигнатуре совпадают с тем, что реально возвращается.</li>
+          </ol>
+
+          <div class="warn">
+            <div class="callout__title">⚠️ Где обычно спотыкаются</div>
+            <ul>
+              <li>Вернуть <code class="inl">None</code> вместо <code class="inl">[]</code> — тогда тесты на пустой список покраснеют.</li>
+              <li>Ловить только <code class="inl">FileNotFoundError</code>: путь к папке или запрет чтения даёт другие <code class="inl">OSError</code>. Ловить нужно <code class="inl">OSError</code>.</li>
+              <li>Забыть <code class="inl">encoding="utf-8"</code> — на другой системе кириллица сломается.</li>
+              <li>Вернуть <code class="inl">data</code> как есть, не проверив список: на JSON-объекте следующий код упадёт.</li>
+              <li>Перепутать <code class="inl">json.load</code> и <code class="inl">json.loads</code>: <code class="inl">loads</code> работает со строкой, а не с файлом.</li>
+            </ul>
+          </div>
+
+          <h3 class="h3">Тесты для <code>read_json</code></h3>
+          <p>Тест — это маленькая программа, которая проверяет большую. Каждый тест отвечает на один вопрос: «а что будет, если…».</p>
+
+          <h3 class="h3">Семь тест-кейсов для <code>read_json</code></h3>
+          <p>Имена тестов придумай сам, а сценарии проверь обязательно — по одному тесту на строку таблицы.</p>
+
+          <div class="table-wrap">
+            <table class="table--compact">
+              <thead><tr><th>Что подаём</th><th>Что ожидаем</th></tr></thead>
+              <tbody>
+                <tr><td>обычный JSON-массив из двух объектов</td><td>тот же список словарей</td></tr>
+                <tr><td>путь к несуществующему файлу</td><td><code>[]</code></td></tr>
+                <tr><td>пустой файл</td><td><code>[]</code></td></tr>
+                <tr><td>битый JSON: не закрыта скобка</td><td><code>[]</code></td></tr>
+                <tr><td>JSON-объект <code>{...}</code> вместо массива</td><td><code>[]</code></td></tr>
+                <tr><td>массив с мусором: словарь, строка, число, <code>null</code></td><td>только словарь</td></tr>
+                <tr><td>настоящий <code>data/operations.json</code></td><td>непустой список, у каждого элемента есть <code>operationAmount</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p>Подсказки по pytest: временные файлы создавай через фикстуру <code class="inl">tmp_path</code> — pytest выдаёт уникальную папку на каждый тест; путь к реальному файлу собирай от папки теста через <code class="inl">Path(__file__).resolve().parents[1]</code>; проверяй результат через <code class="inl">assert</code>, а не через печать. И не забывай docstring: одна строка о том, какой сценарий проверяется.</p>
+
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">терминал</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+            <pre><code class="lang-bash">poetry run pytest tests/test_utils.py -q</code></pre>
+          </div>
+
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>.......                                                                  [100%]
+7 passed in 0.01s</code></pre>
+          </div>
+
+          <p>Точки — это пройденные тесты. Каждая точка = один зелёный тест.</p>
+        </div>
+
+        <div class="step">
+          <div class="step__title"><code>src/external_api.py</code>: функция <code>convert_to_rub</code></div>
+          <p>Задача функции: взять операцию, посмотреть на валюту и вернуть сумму в рублях. Рубли и незнакомые валюты — без интернета. Доллары и евро — через API.</p>
+
+          <h3 class="h3">Что должна делать функция</h3>
+          <div class="table-wrap">
+            <table class="table--compact">
+              <thead><tr><th>Вопрос</th><th>Ответ</th></tr></thead>
+              <tbody>
+                <tr><td>Что принимает</td><td><code>transaction: dict[str, Any]</code> — одна операция из <code>operations.json</code></td></tr>
+                <tr><td>Что возвращает</td><td><code>float</code> — сумму в рублях</td></tr>
+                <tr><td>RUB</td><td>сумма возвращается как есть, без запроса к API</td></tr>
+                <tr><td>USD и EUR</td><td>сумма конвертируется через API APILayer</td></tr>
+                <tr><td>Остальные валюты</td><td>сумма возвращается как есть, без запроса</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 class="h3">План по шагам</h3>
+          <p>Готового листинга нет: собери модуль по плану. В нём одна функция и несколько констант.</p>
+          <ol>
+            <li><b>Импорты и константы.</b> Понадобятся <code class="inl">os</code>, <code class="inl">typing.Any</code>, <code class="inl">requests</code> и <code class="inl">load_dotenv</code>. Вынеси наверх адрес API, таймаут и кортеж валют, которые конвертируем.</li>
+            <li><b>Загрузи секреты.</b> Вызови <code class="inl">load_dotenv()</code> один раз на уровне модуля — до того, как ключ понадобится.</li>
+            <li><b>Объяви функцию и docstring.</b> Напиши, что принимает, что возвращает и что будет с рублями и остальными валютами.</li>
+            <li><b>Разбери операцию.</b> Достань <code class="inl">operationAmount</code>, преврати <code class="inl">amount</code> в <code class="inl">float</code>, возьми код валюты из <code class="inl">currency</code>.</li>
+            <li><b>Ранний выход.</b> Если код валюты не входит в список конвертируемых — сразу верни сумму. Так рублёвые операции не ходят в сеть.</li>
+            <li><b>Собери запрос.</b> <code class="inl">requests.get</code>: адрес API; <code class="inl">headers</code> с ключом из <code class="inl">os.getenv("API_KEY", "")</code>; <code class="inl">params</code> с суммой, исходной валютой и <code class="inl">"RUB"</code>; <code class="inl">timeout</code>, чтобы не ждать вечно.</li>
+            <li><b>Разбери ответ.</b> Сначала проверь статус: <code class="inl">response.raise_for_status()</code> превратит 401 и 500 в понятную ошибку. Потом возьми <code class="inl">response.json()["result"]</code> и верни его как <code class="inl">float</code>.</li>
+          </ol>
+
+          <h3 class="h3">Подсказки по деталям</h3>
+          <div class="table-wrap">
+            <table class="table--compact">
+              <thead><tr><th>Деталь</th><th>Зачем она</th></tr></thead>
+              <tbody>
+                <tr><td><code>load_dotenv()</code></td><td>читает <code>.env</code> и раскладывает его в переменные окружения</td></tr>
+                <tr><td><code>os.getenv("API_KEY", "")</code></td><td>достаёт ключ; второй аргумент — запасное значение, если переменной нет</td></tr>
+                <tr><td><code>headers={"apikey": ...}</code></td><td>заголовок, в котором API получает твой ключ</td></tr>
+                <tr><td><code>params={...}</code></td><td>три вопроса серверу: сколько, из какой валюты, в какую</td></tr>
+                <tr><td><code>timeout</code></td><td>если сервер молчит, запрос прервётся и не повесит программу</td></tr>
+                <tr><td><code>response.json()["result"]</code></td><td>в ответе приходит JSON-объект, нужное число лежит в поле <code>result</code></td></tr>
+                <tr><td><code>raise_for_status()</code></td><td>проверка статуса: 4xx и 5xx дают <code>HTTPError</code> с понятным текстом</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="warn">
+            <div class="callout__title">⚠️ Где обычно спотыкаются</div>
+            <ul>
+              <li>Оставить ключ строкой в коде — токен уедет в Git. Только <code class="inl">.env</code> и <code class="inl">os.getenv</code>.</li>
+              <li>Забыть <code class="inl">load_dotenv()</code>: <code class="inl">getenv</code> вернёт пустую строку, API ответит 401, а код упадёт на <code class="inl">["result"]</code>.</li>
+              <li>Не превратить <code class="inl">amount</code> в <code class="inl">float</code>: в параметры уйдёт строка <code class="inl">"100.00"</code>, и тест с ожиданием <code class="inl">100.0</code> покраснеет.</li>
+              <li>Проверять статус <b>после</b> разбора JSON: сначала <code class="inl">raise_for_status()</code>, потом <code class="inl">response.json()</code>.</li>
+              <li>Забыть <code class="inl">timeout</code> — программа может зависнуть навсегда.</li>
+            </ul>
+          </div>
+
+        <div class="step">
+          <div class="step__title"><code>.env</code>, <code>.env.example</code> и <code>.gitignore</code></div>
+          <p>Ключ — как пароль от почты. Его нельзя держать в коде: код уезжает в Git, а вместе с ним уезжает и пароль.</p>
+
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">.env · только локально</span><span class="codecard__badge">env</span><button class="copy" type="button">Копировать</button></div>
+            <pre><code class="lang-bash"># Токен APILayer (Exchange Rates Data API). Настоящий ключ в Git не попадает.
+API_KEY=demo_key_for_tests</code></pre>
+          </div>
+
+          <p>Вместо <code class="inl">demo_key_for_tests</code> впиши свой ключ. А рядом создай шаблон — его можно показывать всем:</p>
+
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">.env.example</span><span class="codecard__badge">env</span><button class="copy" type="button">Копировать</button></div>
+            <pre><code class="lang-bash"># Скопируй этот файл в .env и подставь свой ключ с https://apilayer.com
+# Файл .env в Git не попадает (он в .gitignore), а этот шаблон — попадает.
+API_KEY=your_api_key_here</code></pre>
+          </div>
+
+          <p>Теперь запрети Git следить за <code class="inl">.env</code>. Открой <code class="inl">.gitignore</code> и убедись, что там есть нужная строка:</p>
+
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">.gitignore</span><span class="codecard__badge">env</span><button class="copy" type="button">Копировать</button></div>
+            <pre><code class="lang-bash">.venv/
+.env
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.coverage
+htmlcov/
+.idea/</code></pre>
+          </div>
+
+          <p>Проверь, что работает. Команда <code class="inl">git status</code> показывает, что Git собирается закоммитить. В списке должно быть <code class="inl">.env.example</code> и не должно быть <code class="inl">.env</code>:</p>
+
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>?? .env.example
+?? .gitignore
+?? data/
+?? src/
+?? tests/</code></pre>
+          </div>
+
+          <p>Так и должно быть: <code class="inl">.env</code> спрятан, шаблон на виду. Если <code class="inl">.env</code> уже успел попасть в Git — это тревога: удали файл из отслеживания командой <code class="inl">git rm --cached .env</code>, добавь в <code class="inl">.gitignore</code> и смени ключ.</p>
+
+          <figure class="shot wide">
+            <a href="assets/shots/s12-env-file.webp" target="_blank" rel="noopener">
+              <img src="assets/shots/focus/s12-env-file.webp" alt="PyCharm: файл .env с ключом и .env.example рядом, .env серый в дереве" width="1280" height="760" loading="lazy">
+            </a>
+            <figcaption><b>Рис. 3.</b> Слева открыт <code>.env</code>, справа — <code>.env.example</code>. Внизу терминал: <code>git status</code> не показывает <code>.env</code>, значит Git его игнорирует.</figcaption>
+          </figure>
+        </div>
+
+        <div class="step">
+          <div class="step__title">Тесты с Mock, <code>pytest</code> и покрытие</div>
+          <p>Тесты не должны ходить в интернет: это медленно, платно и нестабильно. Поэтому сеть подменяем дублёром — Mock.</p>
+
+          <h3 class="h3">Четыре тест-кейса для <code>convert_to_rub</code></h3>
+          <p>Готового файла тестов здесь нет. Ниже — сценарии: на каждый напиши свою функцию <code class="inl">test_...</code> с docstring и <code class="inl">assert</code>.</p>
+
+          <div class="table-wrap">
+            <table class="table--compact">
+              <thead><tr><th>Сценарий</th><th>Что проверяем</th></tr></thead>
+              <tbody>
+                <tr><td>RUB</td><td>функция возвращает ту же сумму, API <b>не вызывается</b>; результат — <code>float</code></td></tr>
+                <tr><td>USD</td><td>функция возвращает число из поля <code>result</code>; запрос ушёл ровно один раз и с правильными аргументами</td></tr>
+                <tr><td>EUR</td><td>то же для евро: в параметрах <code>from="EUR"</code>, сумма — <code>float</code></td></tr>
+                <tr><td>GBP (или другая валюта)</td><td>сумма возвращается как есть, API <b>не вызывается</b></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <h3 class="h3">Подсказки по Mock и patch</h3>
+          <div class="table-wrap">
+            <table class="table--compact">
+              <thead><tr><th>Инструмент</th><th>Что с ним делать</th></tr></thead>
+              <tbody>
+                <tr><td><code>@patch(...)</code></td><td>патчь функцию <b>там, где она используется</b>: в модуле <code>src.external_api</code>, а не в самом <code>requests</code>. В скобках — путь до <code>requests.get</code> внутри этого модуля</td></tr>
+                <tr><td><code>@patch.dict</code></td><td>подменяет переменные окружения (<code>os.environ</code>) на время теста, чтобы он не зависел от твоего <code>.env</code></td></tr>
+                <tr><td><code>return_value</code></td><td>ответ «сервера»: цепочка <code>get()</code> → <code>response</code> → <code>json()</code> → словарь. Настрой <code>json.return_value</code>, иначе функция получит объект <code>Mock</code> и упадёт</td></tr>
+                <tr><td><code>assert_called_once_with(...)</code></td><td>проверяет сам звонок: адрес, <code>headers</code> с ключом, <code>params</code>, <code>timeout</code>. Сравнивай с тем, что функция реально передаёт: сумма — <code>float</code> <code>100.0</code>, а не строка <code>"100.00"</code></td></tr>
+                <tr><td><code>assert_not_called()</code></td><td>для RUB и прочих валют: проверяет, что сеть вообще не трогали</td></tr>
+                <tr><td>Порядок декораторов</td><td>выполняются снизу вверх: нижний <code>@patch</code> даёт первый аргумент-заглушку в функцию</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <div class="tip">
+            <div class="callout__title">🧰 С чего начать тесты</div>
+            <p>Сначала тест на RUB: он самый простой. Потом тест на USD — он заставит превратить сумму в <code class="inl">float</code> и правильно собрать <code class="inl">params</code>. Дальше EUR и «другая валюта» почти повторяют предыдущие сценарии.</p>
+          </div>
+
+          <div class="warn">
+            <div class="callout__title">⚠️ Где обычно спотыкаются</div>
+            <ul>
+              <li>Патчат <code class="inl">requests.get</code> вместо <code class="inl">src.external_api.requests.get</code> — подмена не подействует, тест пойдёт в сеть.</li>
+              <li>Не настроить <code class="inl">json.return_value</code> — получишь <code class="inl">Mock</code> вместо числа.</li>
+              <li>Сравнить результат со строкой: <code class="inl">"100.00"</code> и <code class="inl">100.0</code> — разные вещи.</li>
+              <li>Проверить только результат и забыть <code class="inl">assert_called_once_with</code> — тогда тест не заметит лишний запрос или неверный URL.</li>
+              <li>Забыть, что тесты должны быть быстрыми: если тест идёт в интернет — он медленный и нестабильный.</li>
+            </ul>
+          </div>
+
+          <div class="term">
+            <div class="term__word">Покрытие</div>
+            <p>Процент строк твоего кода, которые выполнились во время тестов. Если строка ни разу не запускалась — она не проверена.</p>
+            <p class="term__example">Покрытие 100% значит: каждая строка <code class="inl">src</code> хотя бы раз выполнилась в тестах.</p>
+          </div>
+
+          <p>Запусти все тесты проекта:</p>
+
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">терминал</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+            <pre><code class="lang-bash">poetry run pytest -q</code></pre>
+          </div>
+
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>...........                                                              [100%]
+11 passed in 0.08s</code></pre>
+          </div>
+
+          <p>Одиннадцать точек — одиннадцать зелёных тестов: семь для <code class="inl">read_json</code> и четыре для <code class="inl">convert_to_rub</code>. Если вместо этого видишь <code class="inl">failed</code> — читай последнюю строку: там написано, какой тест упал и почему.</p>
+
+          <div class="note">
+            <div class="callout__title">💡 Если Poetry не завёлся</div>
+            <p><b>Temporary:</b> активируй <code class="inl">.venv</code>, поставь пакеты через <code class="inl">pip</code> и запускай команды без префикса: <code class="inl">pytest -q</code>, <code class="inl">pytest --cov=src</code>, <code class="inl">flake8 --count src tests</code>, <code class="inl">isort --check-only src tests</code>. Но сначала почини Poetry по <a href="00-start.html">остановке 0</a>.</p>
+          </div>
+
+          <p>Теперь посмотри, насколько тесты покрывают код:</p>
+
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">терминал</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+            <pre><code class="lang-bash">poetry run pytest --cov=src --cov-report=term-missing -q</code></pre>
+          </div>
+
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>Name                  Stmts   Miss  Cover   Missing
+---------------------------------------------------
+src/__init__.py           0      0   100%
+src/external_api.py      16      0   100%
+src/utils.py             11      0   100%
+---------------------------------------------------
+TOTAL                    27      0   100%
+11 passed in 0.23s</code></pre>
+          </div>
+
+          <p>Читаем таблицу: <b>Stmts</b> — сколько строк кода, <b>Miss</b> — сколько не выполнилось, <b>Cover</b> — процент, <b>Missing</b> — номера непокрытых строк. Строка <b>TOTAL</b> — итог: 27 строк, 0 пропущено, 100%.</p>
+          <p>Критерий — не меньше 80%. Здесь 100%: тесты покрывают и рублёвую ветку, и конвертацию, и все плохие файлы. Если у тебя получилось меньше 80% — запусти с <code class="inl">--cov-report=term-missing</code> и добавь тест на те строки, которые попали в колонку <b>Missing</b>.</p>
+
+          <figure class="shot wide">
+            <a href="assets/shots/s15-pytest.webp" target="_blank" rel="noopener">
+              <img src="assets/shots/focus/s15-pytest.webp" alt="Терминал: pytest -q, 11 passed" width="1280" height="760" loading="lazy">
+            </a>
+            <figcaption><b>Рис. 4.</b> <code>pytest -q</code>: одиннадцать тестов, все прошли. Время — доли секунды, потому что сеть замокана.</figcaption>
+          </figure>
+
+          <figure class="shot wide">
+            <a href="assets/shots/s16-coverage.webp" target="_blank" rel="noopener">
+              <img src="assets/shots/focus/s16-coverage.webp" alt="Терминал: таблица покрытия pytest-cov, TOTAL 100%" width="1280" height="760" loading="lazy">
+            </a>
+            <figcaption><b>Рис. 5.</b> Таблица покрытия: <code>TOTAL 27 0 100%</code>. Колонка Missing пустая — непокрытых строк нет.</figcaption>
+          </figure>
+        </div>
+
+        <div class="step">
+          <div class="step__title">Линтеры и стиль: flake8, isort, docstring</div>
+          <p>Линтер — это строгий учитель стиля. Он не ищет логические ошибки, зато замечает длинные строки, лишние импорты и забытые пустые строки.</p>
+
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">терминал</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+            <pre><code class="lang-bash">poetry run flake8 src tests
+poetry run flake8 --count src tests</code></pre>
+          </div>
+
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>0</code></pre>
+          </div>
+
+          <p>Ноль в последней строке — замечаний нет. Длина строки настраивается в <code class="inl">setup.cfg</code>: <code class="inl">max-line-length = 100</code>. В критериях допускается до пяти замечаний, но цель — ноль.</p>
+
+          <p>Если flake8 всё-таки ругается, это выглядит так. Пример с учебными ошибками:</p>
+
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>bad_style.py:1:1: F401 'os' imported but unused
+bad_style.py:2:1: F401 'sys' imported but unused
+bad_style.py:3:1: E302 expected 2 blank lines, found 0
+bad_style.py:4:80: E501 line too long (91 &gt; 79 characters)</code></pre>
+          </div>
+
+          <p>Формат: <b>файл:строка:колонка: код правила и объяснение</b>. Лечение простое:</p>
+          <ul>
+            <li><b>F401</b> — импорт не используется. Удали строку.</li>
+            <li><b>E302</b> — перед функцией нужно две пустые строки.</li>
+            <li><b>E501</b> — строка длиннее лимита. Перенеси часть выражения на новую строку.</li>
+            <li><b>W291</b> — пробел в конце строки. Убери.</li>
+          </ul>
+
+          <p>Теперь порядок импортов. isort раскладывает их по группам: сначала стандартная библиотека, потом сторонние пакеты, потом свои модули.</p>
+
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">терминал</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+            <pre><code class="lang-bash">poetry run isort --check-only src tests</code></pre>
+          </div>
+
+          <p>Если команда ничего не вывела и завершилась с кодом 0 — всё отсортировано. Если вывела <code class="inl">ERROR: ... Imports are incorrectly sorted</code> — запусти <code class="inl">poetry run isort src tests</code>, и он поправит сам.</p>
+
+          <figure class="shot wide">
+            <a href="assets/shots/s20-lint.webp" target="_blank" rel="noopener">
+              <img src="assets/shots/focus/s20-lint.webp" alt="Терминал: flake8 и isort отработали без ошибок" width="1280" height="760" loading="lazy">
+            </a>
+            <figcaption><b>Рис. 6.</b> flake8 выдал <code>0</code>, isort ничего не ответил — оба довольны кодом.</figcaption>
+          </figure>
+
+          <div class="tip">
+            <div class="callout__title">🧰 Docstring — тоже критерий</div>
+            <p>У каждой функции должна быть первая строка в тройных кавычках: что функция делает. И у тестов тоже — по docstring сразу видно, что именно проверяет тест.</p>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step__title">Коммит, пуш и pull request в <code>develop</code></div>
+          <p>Сначала сохрани работу в своей ветке. <code class="inl">git add</code> готовит файлы, <code class="inl">commit</code> делает снимок, <code class="inl">push</code> отправляет на GitHub.</p>
+
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">терминал</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+            <pre><code class="lang-bash">git add .
+git commit -m "Домашка 18: JSON, API, тесты и .env"
+git push -u origin homework</code></pre>
+          </div>
+
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>[homework 6ebec1f] Домашка 18: JSON, API, тесты и .env
+ 7 files changed, 714 insertions(+)
+ create mode 100644 .env.example
+ create mode 100644 data/operations.json
+ create mode 100644 src/external_api.py
+ create mode 100644 src/utils.py
+ create mode 100644 tests/test_external_api.py
+ create mode 100644 tests/test_utils.py</code></pre>
+          </div>
+
+          <p>Проверь, что <code class="inl">.env</code> не попал в коммит: <code class="inl">git ls-files | grep env</code> должен показать только <code class="inl">.env.example</code>. Первый пуш с <code class="inl">-u</code> связывает локальную ветку с серверной — дальше хватит и <code class="inl">git push</code>.</p>
+
+          <div class="term">
+            <div class="term__word">Pull request</div>
+            <p>Заявка «влей мою ветку в общую». Ты показываешь изменения, проверяющий смотрит и либо принимает, либо просит поправить.</p>
+            <p class="term__example">PR из <code class="inl">homework</code> в <code class="inl">develop</code> — это способ сдать домашку, не ломая общий код.</p>
+          </div>
+
+          <p>Дальше — на GitHub. Открой репозиторий: появится кнопка <b>Compare &amp; pull request</b>. Проверь две вещи: <b>base</b> — <code class="inl">develop</code>, <b>compare</b> — <code class="inl">homework</code>. Если base стоит <code class="inl">main</code>, поменяй его на <code class="inl">develop</code>.</p>
+
+          <figure class="shot wide">
+            <a href="assets/shots/s18-git-commit.webp" target="_blank" rel="noopener">
+              <img src="assets/shots/focus/s18-git-commit.webp" alt="Терминал PyCharm: git log показывает коммиты и ветки homework/master" width="1280" height="760" loading="lazy">
+            </a>
+            <figcaption><b>Рис. 7.</b> <code>git log</code> в терминале PyCharm: ветка <code>homework</code> и два коммита. Секреты и настройки IDE в историю не попали — их отсекает <code>.gitignore</code>.</figcaption>
+          </figure>
+
+          <figure class="shot wide">
+            <a href="assets/shots/s19-browser-github-pr.webp" target="_blank" rel="noopener">
+              <img src="assets/shots/focus/s19-browser-github-pr.webp" alt="GitHub: сравнение веток; сообщение There isn't anything to compare" width="2521" height="1663" loading="lazy">
+            </a>
+            <figcaption><b>Рис. 8.</b> Если base и compare — не те ветки или у них нет общей истории, GitHub пишет <b>There isn't anything to compare</b>. Для домашки нужны base <code>develop</code> и compare <code>homework</code>.</figcaption>
+          </figure>
+
+          <p>На снимке выбраны <code class="inl">main</code> и <code class="inl">develop</code> — у них нет общей истории, поэтому GitHub и пишет «нечего сравнивать». У тебя должны быть <code class="inl">develop</code> и <code class="inl">homework</code>. Если ошибка осталась — проверь, что <code class="inl">homework</code> создана от <code class="inl">develop</code> и запушена: <code class="inl">git push -u origin homework</code>. Когда ветки связаны, вместо ошибки появится список коммитов и кнопка <b>Create pull request</b>.</p>
+
+          <p>В описании PR напиши коротко, что сделано и как проверять. Так проверяющему не придётся догадываться:</p>
+
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">описание PR</span><span class="codecard__badge">text</span><button class="copy" type="button">Копировать</button></div>
+            <pre><code class="lang-text">## Что сделано
+- read_json читает data/operations.json и не падает на плохом файле
+- convert_to_rub конвертирует USD/EUR через APILayer, RUB возвращает как есть
+- ключ лежит в .env, в репозитории только .env.example
+- 11 тестов с Mock/patch, покрытие 100%, flake8 0
+
+## Как проверить
+poetry run pytest -q
+poetry run pytest --cov=src
+poetry run flake8 --count src tests</code></pre>
+          </div>
+
+          <p>После создания PR скопируй ссылку из адресной строки и приложи её в личный кабинет — если там есть поле для ссылки. Ссылку можно скопировать и позже: она не меняется.</p>
+        </div>
+
+        <div class="step">
+          <div class="step__title">Самопроверка перед сдачей</div>
+          <p>Последний шаг — пройтись по таблице и честно ответить на каждый вопрос. Это быстрее, чем ждать возврат работы.</p>
+
+          <div class="table-wrap">
+            <table class="table--compact">
+              <thead><tr><th>Критерий</th><th>Как проверить</th><th>Где смотреть</th></tr></thead>
+              <tbody>
+                <tr><td>Ветка <code>homework</code> и PR</td><td><code>git branch</code>; вкладка Pull requests</td><td>GitHub, база PR — <code>develop</code></td></tr>
+                <tr><td><code>data/operations.json</code></td><td><code class="inl">poetry run python -c "import json; print(len(json.load(open('data/operations.json'))))"</code></td><td>корень проекта, 32 операции</td></tr>
+                <tr><td><code>read_json</code> в <code>src/utils.py</code></td><td>открыть файл, проверить сигнатуру</td><td><code>src/utils.py</code></td></tr>
+                <tr><td>Пустой список на плохом файле</td><td><code>poetry run pytest tests/test_utils.py -q</code></td><td>7 passed</td></tr>
+                <tr><td><code>convert_to_rub</code> в <code>src/external_api.py</code></td><td>открыть файл, проверить возвращаемый тип</td><td><code>src/external_api.py</code></td></tr>
+                <tr><td>Ключ из <code>.env</code></td><td><code>git ls-files | grep env</code></td><td>только <code>.env.example</code></td></tr>
+                <tr><td><code>.env</code> в <code>.gitignore</code></td><td>открыть <code>.gitignore</code></td><td>строка <code>.env</code></td></tr>
+                <tr><td>Тесты с Mock/patch</td><td><code>grep patch tests/test_external_api.py</code></td><td>4 теста с <code>@patch</code></td></tr>
+                <tr><td>Покрытие ≥ 80%</td><td><code>poetry run pytest --cov=src</code></td><td>строка <b>TOTAL</b>, колонка Cover</td></tr>
+                <tr><td><code>pytest</code> зелёный</td><td><code>poetry run pytest -q</code></td><td>«11 passed»</td></tr>
+                <tr><td>flake8 ≤ 5</td><td><code>poetry run flake8 --count src tests</code></td><td>последняя строка — число</td></tr>
+                <tr><td>Docstring и isort</td><td><code>poetry run isort --check-only src tests</code></td><td>без вывода, код 0</td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <figure class="shot wide">
+            <a href="assets/shots/s24-final-project.webp" target="_blank" rel="noopener">
+              <img src="assets/shots/focus/s24-final-project.webp" alt="Финальный вид проекта: структура файлов, тесты и зелёные проверки" width="1280" height="760" loading="lazy">
+            </a>
+            <figcaption><b>Рис. 9.</b> Финальный вид проекта: все файлы на местах, тесты зелёные, проверки чистые.</figcaption>
+          </figure>
+        </div>
+
+      </div>
+    </section>
+
+    <section class="section" id="reject">
+      <h2 class="h2"><span class="badge">🚫</span>Почему работу могут не принять</h2>
+      <p>Шесть причин, которые встречаются чаще всего. Проверь каждую до отправки ссылки.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ Тесты не запускаются</div>
+          <div class="error-card__row"><b>Причина:</b> pytest не видит <code>src</code>: запускаешь не из корня проекта или не настроен <code>pythonpath</code>.</div>
+          <div class="error-card__row"><b>Лечение:</b> запускай команды из корня; проверь <code>[tool.pytest.ini_options]</code> с <code>pythonpath = ["."]</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ <code>.env</code> в репозитории</div>
+          <div class="error-card__row"><b>Причина:</b> файл закоммитили до того, как добавили его в <code>.gitignore</code>.</div>
+          <div class="error-card__row"><b>Лечение:</b> <code>git rm --cached .env</code>, добавить <code>.env</code> в <code>.gitignore</code> и сменить ключ.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Покрытие меньше 80%</div>
+          <div class="error-card__row"><b>Причина:</b> тесты проверяют только happy path, а ветки с ошибками — нет.</div>
+          <div class="error-card__row"><b>Лечение:</b> <code>--cov-report=term-missing</code> и тесты на строки из колонки Missing.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ flake8 больше 5 замечаний</div>
+          <div class="error-card__row"><b>Причина:</b> длинные строки, лишние импорты, пробелы в конце строк.</div>
+          <div class="error-card__row"><b>Лечение:</b> читать <code>файл:строка:код</code> и править по одному; прогнать <code>isort</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Нет docstring</div>
+          <div class="error-card__row"><b>Причина:</b> функции и тесты написаны без описания.</div>
+          <div class="error-card__row"><b>Лечение:</b> первая строка после <code>def</code> — в тройных кавычках, 1–2 предложения.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ PR не в <code>develop</code></div>
+          <div class="error-card__row"><b>Причина:</b> при создании PR base остался <code>main</code>.</div>
+          <div class="error-card__row"><b>Лечение:</b> в PR нажать Edit рядом с base и выбрать <code>develop</code>.</div>
+        </div>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Проверка до отправки</div>
+        <h3>Пять команд — пять ответов</h3>
+        <p>Запусти команды и запиши результат. Если все пять совпали с ожидаемыми — можно сдавать.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">терминал</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-bash">poetry run pytest -q
+poetry run pytest --cov=src --cov-report=term-missing -q
+poetry run flake8 --count src tests
+poetry run isort --check-only src tests
+git ls-files | grep env</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать ожидаемые ответы</summary>
+          <ul>
+            <li><code>poetry run pytest -q</code> → <b>11 passed</b>.</li>
+            <li>покрытие → <b>TOTAL</b>, Cover <b>100%</b> (27 строк, 0 пропущено).</li>
+            <li><code>poetry run flake8 --count</code> → <b>0</b>.</li>
+            <li><code>poetry run isort --check-only</code> → <b>пусто</b>, код 0.</li>
+            <li><code>git ls-files | grep env</code> → только <b>.env.example</b>.</li>
+          </ul>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="mypy">
+      <h2 class="h2"><span class="badge">🧠</span>Бонус: mypy проверяет типы</h2>
+      <p>Ты уже написал подсказки типов в сигнатурах. mypy читает их и ищет места, где код обещает одно, а делает другое. Это как второй учитель, только очень дотошный.</p>
+
+      <p>В проекте включён строгий режим и одна послабка:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">pyproject.toml</span><span class="codecard__badge">toml</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-text">[tool.mypy]
+python_version = "3.12"
+strict = true
+ignore_missing_imports = true</code></pre>
+      </div>
+
+      <p><code class="inl">strict = true</code> требует указывать типы везде. <code class="inl">ignore_missing_imports</code> нужен, потому что у <code class="inl">requests</code> нет файлов типов — без этой строки mypy ругался бы на сам импорт, а не на твой код.</p>
+
+      <p>Ещё один момент: при строгом режиме «голый» <code class="inl">dict</code> не годится — нужны параметры: <code class="inl">dict[str, Any]</code>. Поэтому в сигнатурах написано именно так.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">терминал</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">poetry run mypy src</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Success: no issues found in 3 source files</code></pre>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s23-mypy.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s23-mypy.webp" alt="Терминал: mypy src, Success: no issues found in 3 source files" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 10.</b> mypy проверил три файла в <code>src</code> и не нашёл проблем. Это бонус, но с ним код выглядит взрослее.</figcaption>
+      </figure>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Что ты теперь умеешь</div>
+      <ul>
+        <li>Создавать ветку от <code>develop</code> и делать PR в правильную базу.</li>
+        <li>Читать JSON-файл так, чтобы плохой файл не ронял программу.</li>
+        <li>Брать токен из <code>.env</code> и не коммитить секреты.</li>
+        <li>Писать тесты с <code>Mock</code> и <code>patch</code>, которые не ходят в интернет.</li>
+        <li>Читать таблицу покрытия и добивать её до 80% и выше.</li>
+        <li>Наводить порядок линтерами и не спорить с flake8.</li>
+        <li>Проверять себя по критериям до того, как работу увидит проверяющий.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 18 · «Данные, которые путешествуют»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+</body>
+</html>

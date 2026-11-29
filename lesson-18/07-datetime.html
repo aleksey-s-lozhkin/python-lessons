@@ -1,0 +1,482 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>07 · Время: библиотека datetime — Урок 18</title>
+<meta name="description" content="Даты и время в Python: создание момента, атрибуты, strftime и strptime, now(), replace и timedelta. Разбираем datetime с примерами, выводом и типичными ошибками.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="datetime">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">18</span>
+      <span class="brand__title">Данные, которые путешествуют<small>Урок 18 · JSON и API</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 7 · Время</div>
+      <h1>Время: <span class="accent">библиотека</span> datetime</h1>
+      <p class="hero__lead">Дата и время в Python — не строка, а объект. Его можно создать, разобрать по частям, отформатировать и сдвинуть на час вперёд.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~25 минут</span>
+        <span class="chip">🐍 Python 3.12</span>
+        <span class="chip">🧰 PyCharm</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/datetime-clock.webp" alt="Большие дружелюбные часы, календарь с пустой сеткой, табло расписания и песочные часы" width="1200" height="800">
+      <figcaption>Время можно хранить, считать и показывать — библиотека datetime умеет всё это.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Представь три вещи на стене: календарь, будильник и табло на вокзале. Календарь показывает дату, будильник звенит в нужную минуту, табло говорит, когда уходит электричка.</p>
+        <p>В Python всё это — один инструмент. Время здесь не надпись на бумажке, а <b>объект</b>. С ним можно считать: прибавить 90 минут, узнать, сколько дней прошло, сравнить два момента.</p>
+        <p>А ещё время можно превращать в текст и обратно — чтобы сохранить в файл или показать человеку.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">datetime</div>
+      <p>Момент времени: год, месяц, день, час, минута, секунда и микросекунда. Живёт в модуле <code class="inl">datetime</code>, класс называется так же — поэтому пишут <code class="inl">datetime.datetime</code>.</p>
+      <p class="term__example"><code class="inl">datetime.datetime(2022, 3, 8, 15, 45)</code> — 8 марта 2022 года, 15:45.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">timedelta</div>
+      <p>Длительность, отрезок времени: 1 час 30 минут, 7 дней, 90 секунд. Это не момент, а «сколько времени».</p>
+      <p class="term__example"><code class="inl">datetime.timedelta(hours=1, minutes=30)</code> — полтора часа. Прибавим к моменту — получим новый момент.</p>
+    </div>
+
+    <figure class="art">
+      <img src="assets/maps/datetime-parts.svg" alt="Схема: момент времени из шести чисел, strftime и strptime, сдвиг через timedelta" width="1000" height="620" loading="lazy">
+      <figcaption>Схема: из шести чисел — года, месяца, дня, часа, минуты и секунды — собирается один момент. <code>strftime</code> делает из него текст, <code>strptime</code> — наоборот, а <code>timedelta</code> сдвигает время.</figcaption>
+    </figure>
+
+    <section class="section" id="why-time">
+      <h2 class="h2"><span class="badge">🧠</span>Зачем считать время, а не хранить строку</h2>
+      <p>Строка <code class="inl">"08-03-2022"</code> удобна человеку, но не компьютеру. Строки сравниваются по буквам, а не по смыслу. Поэтому <code class="inl">"2 января"</code> в текстовом виде может оказаться «больше», чем <code class="inl">"10 декабря"</code>.</p>
+      <p>К строке нельзя прибавить день. Из неё нельзя узнать, сколько времени прошло между двумя событиями. Нельзя сравнить две даты и понять, какая раньше.</p>
+      <p>Объект <code class="inl">datetime</code> умеет всё это. Поэтому дату из текста сначала разбирают в объект, потом считают, а на экран снова выводят строкой. Так и устроена работа с датами: текст → объект → вычисления → текст.</p>
+      <p>Пример из жизни: банк показывает операции за последние 7 дней. Чтобы их отобрать, он берёт сегодняшний момент, вычитает <code class="inl">timedelta(days=7)</code> и сравнивает с этой границей даты операций. Без объектов такую задачу не решить.</p>
+    </section>
+
+    <section class="section" id="create">
+      <h2 class="h2"><span class="badge">🕰️</span>Создаём момент времени</h2>
+      <p>Импортируем модуль и создаём объект. Порядок аргументов — как в жизни: год, месяц, день, час, минута, секунда.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo_datetime.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">import datetime
+
+moment = datetime.datetime(2022, 3, 8, 15, 45, 0)
+
+print(moment)
+print(type(moment))</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>2022-03-08 15:45:00
+&lt;class 'datetime.datetime'&gt;</code></pre>
+      </div>
+
+      <p>На экране дата выглядит строкой, но это объект. Он знает про себя всё: год, месяц, день и остальное.</p>
+      <p>Секунды можно не указывать: <code class="inl">datetime.datetime(2022, 3, 8, 15, 45)</code> даст тот же момент.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Поле</th><th>Диапазон</th><th>Пример</th></tr></thead>
+          <tbody>
+            <tr><td>год</td><td>от 1 до 9999</td><td>2022</td></tr>
+            <tr><td>месяц</td><td>от 1 до 12</td><td>3</td></tr>
+            <tr><td>день</td><td>от 1 до 31</td><td>8</td></tr>
+            <tr><td>час</td><td>от 0 до 23</td><td>15</td></tr>
+            <tr><td>минута</td><td>от 0 до 59</td><td>45</td></tr>
+            <tr><td>секунда</td><td>от 0 до 59</td><td>0</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Почему числа, а не названия месяцев? Потому что так не бывает двух прочтений. Запись <code class="inl">03/04</code> в разных странах читают по-разному, а <code class="inl">datetime.datetime(2022, 3, 4)</code> — всегда 4 марта. Названия появляются только на выводе, когда работает <code class="inl">strftime</code>.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ 31 февраля не существует</div>
+        <p>Python проверяет дату по-настоящему. <code class="inl">datetime.datetime(2022, 2, 31)</code> не создастся: будет <code class="inl">ValueError: day is out of range for month</code>. Диапазон «1–31» подходит не каждому месяцу.</p>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Два стиля импорта</div>
+        <p>Можно писать <code class="inl">import datetime</code> и потом <code class="inl">datetime.datetime(...)</code>. А можно <code class="inl">from datetime import datetime</code> и писать короче: <code class="inl">datetime(...)</code>. Это одно и то же. Выбери один стиль и держись его, чтобы не путаться. В демо-скрипте из проекта на скриншоте ниже как раз второй стиль — на результат это не влияет.</p>
+      </div>
+    </section>
+
+    <section class="section" id="attrs">
+      <h2 class="h2"><span class="badge">🔍</span>Что внутри: атрибуты</h2>
+      <p>У момента есть свойства. Их читают через точку — как поля объекта.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo_datetime.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">print(moment.year, moment.month, moment.day,
+      moment.hour, moment.minute, moment.second)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>2022 3 8 15 45 0</code></pre>
+      </div>
+
+      <p>Это числа, а не строки. Поэтому их можно сравнивать, складывать и подставлять в f-строку. Есть ещё <code class="inl">.microsecond</code> — миллионные доли секунды. Он понадобится, когда дойдём до <code class="inl">now()</code>.</p>
+      <p>Сами моменты тоже сравниваются: <code class="inl">moment &gt; datetime.datetime(2000, 1, 1)</code> вернёт <code class="inl">True</code>. Python знает, что март 2022 года позже января 2000-го. Со строками такой уверенности не было бы.</p>
+    </section>
+
+    <section class="section" id="strftime">
+      <h2 class="h2"><span class="badge">🎨</span>strftime: превращаем время в текст</h2>
+      <p>Чтобы показать дату человеку или сохранить в файл, объект превращают в строку методом <code class="inl">strftime</code>. Внутри — шаблон из кодов.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo_datetime.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">formatted = moment.strftime("%d-%m-%Y %H:%M:%S")
+
+print(formatted)
+print(type(formatted))</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>08-03-2022 15:45:00
+&lt;class 'str'&gt;</code></pre>
+      </div>
+
+      <p>Шаблон читается как конструктор: <code class="inl">%d</code> — день, дефис остаётся дефисом, <code class="inl">%m</code> — месяц. Всё, что не код, остаётся как есть.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Код</th><th>Что подставит</th><th>Для нашего момента</th></tr></thead>
+          <tbody>
+            <tr><td><code>%d</code></td><td>день месяца, две цифры</td><td>08</td></tr>
+            <tr><td><code>%m</code></td><td>месяц, две цифры</td><td>03</td></tr>
+            <tr><td><code>%Y</code></td><td>год, четыре цифры</td><td>2022</td></tr>
+            <tr><td><code>%H</code></td><td>часы в сутках, 00–23</td><td>15</td></tr>
+            <tr><td><code>%M</code></td><td>минуты</td><td>45</td></tr>
+            <tr><td><code>%S</code></td><td>секунды</td><td>00</td></tr>
+            <tr><td><code>%B</code></td><td>название месяца</td><td>March</td></tr>
+            <tr><td><code>%A</code></td><td>день недели</td><td>Tuesday</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p><code class="inl">%B</code> и <code class="inl">%A</code> зависят от локали. По умолчанию Python пишет их по-английски — отсюда <code class="inl">March</code> и <code class="inl">Tuesday</code>.</p>
+      <p>Один и тот же момент можно показать по-разному. <code class="inl">%d.%m.%Y</code> удобен человеку, <code class="inl">%Y-%m-%d</code> — для имён файлов и сортировки: такой текст сортируется как обычная строка и остаётся в правильном порядке. А <code class="inl">%H:%M</code> — когда нужны только часы и минуты.</p>
+      <p>Шаблон лучше проверять на маленьком примере: запусти <code class="inl">strftime</code> и посмотри на результат. Две секунды работы — и видно, где ошибся.</p>
+    </section>
+
+    <section class="section" id="strptime">
+      <h2 class="h2"><span class="badge">📥</span>strptime: читаем время из текста</h2>
+      <p>Обратная задача: у тебя строка, а нужен объект. <code class="inl">strptime</code> разбирает строку по шаблону.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo_datetime.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">date_string = "08-03-2022 15:45:00"
+
+parsed = datetime.datetime.strptime(
+    date_string, "%d-%m-%Y %H:%M:%S"
+)
+
+print(parsed)
+print(type(parsed))</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>2022-03-08 15:45:00
+&lt;class 'datetime.datetime'&gt;</code></pre>
+      </div>
+
+      <p>Направление запоминай по буквам: <code class="inl">strftime</code> — <b>f</b>, format: объект → строка. <code class="inl">strptime</code> — <b>p</b>, parse: строка → объект.</p>
+      <p>Строки с датами приходят отовсюду: из JSON-файла, из ответа API, из логов. Формат обычно известен заранее — в <code class="inl">operations.json</code> это <code class="inl">%Y-%m-%dT%H:%M:%S</code> с буквой <code class="inl">T</code> между датой и временем. Поэтому первое, что делают с датой из данных, — разбирают её через <code class="inl">strptime</code>.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Формат должен совпасть символ в символ</div>
+        <p>Вот что будет, если шаблон не подходит к строке:</p>
+        <p><code class="inl">datetime.datetime.strptime("2022-03-08", "%d-%m-%Y")</code></p>
+        <p><code class="inl">ValueError: time data '2022-03-08' does not match format '%d-%m-%Y'</code></p>
+        <p>Лишний пробел, дефис вместо точки, другой порядок частей — всё это <code class="inl">ValueError</code>. Сначала сверь шаблон со строкой.</p>
+      </div>
+    </section>
+
+    <section class="section" id="now">
+      <h2 class="h2"><span class="badge">⏱</span>now(): который час</h2>
+      <p><code class="inl">datetime.datetime.now()</code> возвращает текущий момент. Внутри есть микросекунды — миллионные доли секунды.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo_datetime.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">now = datetime.datetime.now()
+
+print(now)
+print(now.replace(microsecond=0))</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>2026-11-29 09:26:05.699948
+2026-11-29 09:26:05</code></pre>
+      </div>
+
+      <p>У тебя будет своё время — это нормально. Каждый вызов <code class="inl">now()</code> возвращает новый момент, поэтому два вызова подряд могут отличаться на микросекунды. Микросекунды почти всегда лишние: в логах они мешают, а при сравнении двух времён дают ложные различия.</p>
+      <p><code class="inl">replace(microsecond=0)</code> возвращает новый момент без микросекунд. Старый объект не меняется. Для вывода на экран обычно берут ещё <code class="inl">strftime</code>.</p>
+    </section>
+
+    <section class="section" id="change">
+      <h2 class="h2"><span class="badge">➕</span>replace и timedelta: меняем время</h2>
+      <p>Две разные операции. <code class="inl">replace</code> меняет поля момента, <code class="inl">timedelta</code> сдвигает его на длительность.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo_datetime.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">later = moment + datetime.timedelta(hours=1, minutes=30)
+print(later)
+
+replaced = moment.replace(year=2023, month=3, day=8)
+print(replaced)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>2022-03-08 17:15:00
+2023-03-08 15:45:00</code></pre>
+      </div>
+
+      <p><code class="inl">timedelta</code> можно складывать и вычитать. Плюс сдвигает вперёд, минус — назад. Дни, часы, минуты, секунды — всё в одном объекте.</p>
+      <p><code class="inl">timedelta</code> сам переходит через границы. <code class="inl">datetime.datetime(2022, 3, 8, 23, 30) + datetime.timedelta(hours=1)</code> даст <code class="inl">2022-03-09 00:30:00</code> — Python не забудет, что день закончился. А <code class="inl">- datetime.timedelta(days=7)</code> отматывает неделю назад.</p>
+      <p><code class="inl">replace</code> не сдвигает время, а заменяет отдельные поля: можно поменять только год или только час. А можно перечислить несколько полей сразу — <code class="inl">replace(year=2023, month=3, day=8)</code>.</p>
+
+      <div class="tip">
+        <div class="callout__title">💡 Момент неизменяемый</div>
+        <p><code class="inl">moment</code> остаётся прежним, а <code class="inl">later</code> и <code class="inl">replaced</code> — новые объекты. Поэтому результат всегда сохраняй в переменную: <code class="inl">moment = moment + timedelta(days=1)</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="story">
+      <h2 class="h2"><span class="badge">🧮</span>Мини-история: сколько прошло</h2>
+      <p>В <code class="inl">operations.json</code> у каждой операции есть дата. Разберём её и посчитаем дедлайн.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">story.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">operation_date = "2024-08-26T10:50:58"
+
+operation_moment = datetime.datetime.strptime(
+    operation_date, "%Y-%m-%dT%H:%M:%S"
+)
+
+deadline = operation_moment + datetime.timedelta(days=7)
+print("Дедлайн:", deadline)
+
+start = datetime.datetime(2024, 8, 26, 10, 50, 58)
+end = datetime.datetime(2024, 9, 2, 10, 50, 58)
+print("Разница:", end - start)
+print("Дней:", (end - start).days)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Дедлайн: 2024-09-02 10:50:58
+Разница: 7 days, 0:00:00
+Дней: 7</code></pre>
+      </div>
+
+      <p>Разность двух моментов — тоже <code class="inl">timedelta</code>. У неё есть <code class="inl">.days</code> — целые дни, и <code class="inl">.seconds</code> — остаток внутри дня. Не путай: <code class="inl">.seconds</code> не включает дни, а <code class="inl">.total_seconds()</code> переводит всю длительность в секунды. Для вопроса «сколько прошло дней» бери <code class="inl">.days</code>. А если вместо <code class="inl">end</code> подставить <code class="inl">datetime.datetime.now()</code>, получишь, сколько прошло до сегодня.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ В данных бывает смещение</div>
+        <p>В настоящем файле дата выглядит так: <code class="inl">2024-08-26T10:50:58.294041+03:00</code>. Здесь есть микросекунды и смещение <code class="inl">+03:00</code> — часовой пояс. Наш шаблон на такой строке упадёт: <code class="inl">ValueError: unconverted data remains: .294041+03:00</code>.</p>
+        <p>Смещение разбирает код <code class="inl">%z</code>, но тогда получится время с зоной, а <code class="inl">now()</code> — без зоны. Вычитать их друг из друга нельзя: <code class="inl">TypeError: can't subtract offset-naive and offset-aware datetimes</code>. Таймзоны — отдельная тема. Пока бери даты без <code class="inl">+03:00</code>.</p>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Где пригодится</div>
+        <p>Даты операций в банке, отчёты «за последние 7 дней», дедлайны, сортировка событий, имена файлов вида <code class="inl">report_2026-11-29.json</code>, проверка срока действия токена.</p>
+      </div>
+    </section>
+
+    <figure class="shot wide">
+      <a href="assets/shots/s21-datetime.webp" target="_blank" rel="noopener">
+        <img src="assets/shots/focus/s21-datetime.webp" alt="PyCharm: демо-скрипт datetime — создание момента, атрибуты, strftime, strptime, now и timedelta, вывод в терминале PyCharm" width="1280" height="760" loading="lazy">
+      </a>
+      <figcaption><b>Рис. 1.</b> Демо-скрипт в PyCharm: создание момента, атрибуты, форматирование, разбор строки, <code>now()</code> и <code>timedelta</code> — и весь вывод внизу.</figcaption>
+    </figure>
+
+    <div class="tip">
+      <div class="callout__title">🧰 В PyCharm</div>
+      <p>Запускай демо-скрипт командой <code class="inl">poetry run python demo/demo_datetime.py</code>: вывод появится в терминале PyCharm. Не хочешь перезапускать файл ради одной строки — выдели выражение и открой <b>Evaluate Expression</b>: PyCharm покажет результат отдельно.</p>
+    </div>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три короткие задачи. Сначала пробуй сам, потом открывай ответ. Если ответ не сходится — запусти код и сравни вывод: <code class="inl">print</code> покажет, где расхождение.</p>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · формат</div>
+        <h3>Сделай строку для человека</h3>
+        <p>Возьми момент <code class="inl">datetime.datetime(2022, 3, 8, 15, 45, 0)</code> и получи строку <code class="inl">08.03.2022 15:45</code>.</p>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">task1.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">import datetime
+
+moment = datetime.datetime(2022, 3, 8, 15, 45, 0)
+print(moment.strftime("%d.%m.%Y %H:%M"))</code></pre>
+          </div>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>08.03.2022 15:45</code></pre>
+          </div>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · разбор строки</div>
+        <h3>Преврати текст в объект</h3>
+        <p>Разбери строку <code class="inl">"31-12-2023 23:59:59"</code> по шаблону <code class="inl">"%d-%m-%Y %H:%M:%S"</code>. Что получится?</p>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">task2.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">import datetime
+
+parsed = datetime.datetime.strptime(
+    "31-12-2023 23:59:59", "%d-%m-%Y %H:%M:%S"
+)
+print(parsed)
+print(type(parsed))</code></pre>
+          </div>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>2023-12-31 23:59:59
+&lt;class 'datetime.datetime'&gt;</code></pre>
+          </div>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · сдвиг</div>
+        <h3>Прибавь 90 минут и 7 дней</h3>
+        <p>К тому же моменту прибавь 90 минут и отдельно 7 дней. Напечатай оба результата.</p>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">task3.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">import datetime
+
+moment = datetime.datetime(2022, 3, 8, 15, 45, 0)
+
+print(moment + datetime.timedelta(minutes=90))
+print(moment + datetime.timedelta(days=7))</code></pre>
+          </div>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>2022-03-08 17:15:00
+2022-03-15 15:45:00</code></pre>
+          </div>
+          <p>90 минут — это те же 1 час 30 минут. <code class="inl">timedelta</code> сам переводит одни единицы в другие.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Ошибки со временем</h2>
+      <p>С датами почти все ошибки — из-за формата и из-за часовых поясов. Вот четыре частые. Если твоя ошибка не из списка, читай последнюю строку traceback: там написано, что именно не понравилось Python.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ ValueError: формат не совпал</div>
+          <div class="error-card__row"><b>Причина:</b> строка и шаблон устроены по-разному. Сообщение прямо говорит, что не так: <code class="inl">time data '2022-03-08' does not match format '%d-%m-%Y'</code>.</div>
+          <div class="error-card__row"><b>Лечение:</b> сравни строку и шаблон по кускам: день-месяц-год, пробелы, дефисы. Потом запускай снова.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Перепутал %m и %M</div>
+          <div class="error-card__row"><b>Причина:</b> <code class="inl">%m</code> — месяц, <code class="inl">%M</code> — минуты. Если написать <code class="inl">strftime("%H:%m")</code> для 15:45, получится <code class="inl">15:03</code> — ошибки нет, но время неверное.</div>
+          <div class="error-card__row"><b>Лечение:</b> запомни: маленькая <code class="inl">%m</code> — большая единица (месяц), большая <code class="inl">%M</code> — маленькая (минуты).</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ %d и %D — не одно и то же</div>
+          <div class="error-card__row"><b>Причина:</b> <code class="inl">%d</code> — день месяца. <code class="inl">%D</code> — не день, а целая дата <code class="inl">%m/%d/%y</code> (на macOS и Linux даст <code class="inl">03/08/22</code>). В документации Python такого кода нет.</div>
+          <div class="error-card__row"><b>Лечение:</b> день бери через <code class="inl">%d</code>, а дату собирай из кодов: <code class="inl">%d-%m-%Y</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ naive и aware</div>
+          <div class="error-card__row"><b>Причина:</b> <code class="inl">now()</code> даёт время без часового пояса (naive), а строка с <code class="inl">+03:00</code>, разобранная через <code class="inl">%z</code>, — с поясом (aware). Вычитать их нельзя: <code class="inl">TypeError: can't subtract offset-naive and offset-aware datetimes</code>.</div>
+          <div class="error-card__row"><b>Лечение:</b> сравнивай только одинаковые: либо оба без зоны, либо оба с зоной.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Что вернёт <code>moment.strftime("%d-%m-%Y")</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Объект datetime</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Строку <code>08-03-2022</code></button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Число 8</button>
+        </div>
+        <p class="quiz__why" hidden>strftime превращает объект в строку по шаблону. Результат — обычная строка, с ней работают как с текстом.</p>
+      </div>
+
+      <div class="quiz" data-answer="a">
+        <p class="quiz__q">Чем <code>strptime</code> отличается от <code>strftime</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">strptime: строка → объект, strftime: объект → строка</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">strptime: объект → строка, strftime: строка → объект</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Ничем, это синонимы</button>
+        </div>
+        <p class="quiz__why" hidden><b>p</b> — parse, разбор строки. <b>f</b> — format, сборка строки. Направления противоположные.</p>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li>Момент времени — объект <code>datetime.datetime</code>, длительность — <code>timedelta</code>.</li>
+        <li>Создаём так: <code>datetime.datetime(2022, 3, 8, 15, 45, 0)</code>.</li>
+        <li>Атрибуты <code>.year</code>, <code>.month</code>, <code>.day</code>, <code>.hour</code>, <code>.minute</code>, <code>.second</code> возвращают числа.</li>
+        <li><code>strftime</code> — объект → строка; <code>strptime</code> — строка → объект.</li>
+        <li><code>%d</code> день, <code>%m</code> месяц, <code>%M</code> минуты, <code>%Y</code> год, <code>%H</code> часы, <code>%S</code> секунды.</li>
+        <li><code>now()</code> — текущий момент; <code>replace(microsecond=0)</code> убирает микросекунды.</li>
+        <li><code>timedelta</code> сдвигает время, <code>replace</code> меняет поля; разность моментов — тоже <code>timedelta</code>.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 18 · «Данные, которые путешествуют»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+</body>
+</html>

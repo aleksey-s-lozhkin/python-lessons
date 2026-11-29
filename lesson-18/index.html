@@ -1,0 +1,167 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Урок 18. Данные, которые путешествуют — JSON, API, requests</title>
+<meta name="description" content="Понятный урок про JSON, API, requests, .env, Mock/patch и datetime: 8 остановок, работа в PyCharm, домашнее задание по шагам.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="home" data-nopager="1">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">18</span>
+      <span class="brand__title">Данные, которые путешествуют<small>Урок 18 · JSON и API</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="cover-hero">
+    <div class="cover-hero__grid">
+      <div>
+        <div class="hero__eyebrow">Урок 18 · 8 остановок</div>
+        <h1>Данные,<span class="line2">которые путешествуют</span></h1>
+        <p class="cover-hero__lead">JSON, API, requests, секреты, тесты и время — по-человечески. После урока твоя программа сможет разговаривать с другими программами, а ты будешь понимать, что происходит по дороге. В конце — домашка по шагам.</p>
+        <div class="meta meta--top">
+          <span class="chip">⏱ ~2 часа</span>
+          <span class="chip">🪟 Windows</span>
+          <span class="chip">🧰 PyCharm</span>
+            </div>
+        <a class="continue-card" id="continue" hidden href="01-json.html"></a>
+      </div>
+      <div class="cover-hero__art">
+        <img src="assets/img/hero-travel.webp" alt="Конверты и посылки летят по пунктирному маршруту от ноутбука к облаку-серверу" width="1536" height="864">
+        <img class="cover-hero__mascot" src="assets/img/mascot-medyanka.webp" alt="Медянка — медная змейка" width="900" height="900" loading="lazy">
+        <div class="cover-hero__badge">С тобой будет Медянка<span>медная змейка и главный объяснятор</span></div>
+      </div>
+    </div>
+  </header>
+
+  <div class="narrow">
+
+    <section class="section" id="why">
+      <div class="kicker">Почему это важно</div>
+      <h2 class="h2"><span class="badge">🤔</span>Пока твоя программа — одиночка</h2>
+      <p>Ты уже умеешь считать, перебирать списки и хранить данные в словарях. Но всё это живёт внутри одной программы. А в реальной работе программы постоянно <b>общаются</b>:</p>
+
+      <div class="principles principles--2x2">
+        <div class="principle">
+          <div class="principle__icon">🌤️</div>
+          <h3>Приложение погоды</h3>
+          <p>Само погоду не измеряет — спрашивает у сервиса и показывает ответ.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">💸</div>
+          <h3>Банковское приложение</h3>
+          <p>Узнаёт курсы валют и пересчитывает суммы в рубли.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🐙</div>
+          <h3>GitHub</h3>
+          <p>Отдаёт список репозиториев любому, кто правильно попросит.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🧩</div>
+          <h3>Любой сервис</h3>
+          <p>Карты, оплата, доставка, нейросети — у всех есть API.</p>
+        </div>
+      </div>
+
+      <p>Чтобы программа могла попросить данные, нужно три вещи: понять, <b>в каком виде</b> их передают (JSON), <b>по каким правилам</b> (HTTP и API) и <b>как попросить</b> из кода (библиотека <code class="inl">requests</code>). Это и есть наш урок.</p>
+    </section>
+
+    <section class="section" id="map">
+      <div class="kicker">Маршрут</div>
+      <h2 class="h2"><span class="badge">🗺️</span>Восемь остановок</h2>
+      <p>Урок разбит на маленькие остановки. Каждая — про одну понятную вещь, с примерами, картинками и практикой. Можно идти по порядку, а можно возвращаться к отдельной теме.</p>
+
+      <figure class="art">
+        <img src="assets/maps/map-lesson.svg" alt="Маршрут урока: восемь остановок от JSON до домашки" width="1040" height="290" loading="lazy">
+        <figcaption>Маршрут урока: от «что такое JSON» до сданного pull request.</figcaption>
+      </figure>
+
+      <div class="stops-grid" id="stops"></div>
+
+      <div class="note">
+        <div class="callout__title">🧭 Как читать</div>
+        <p>Сначала пройди остановки 1–7, а потом берись за домашку. Восьмая остановка — это пошаговый разбор задания: код, тесты, линтеры, Git и PR. Ошибки и вопросы — в конце каждой страницы, а вся теория на одном листе — в <a href="09-cheatsheet.html">шпаргалке</a>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="how">
+      <div class="kicker">Правила игры</div>
+      <h2 class="h2"><span class="badge">🎮</span>Три правила, чтобы всё получилось</h2>
+      <div class="principles">
+        <div class="principle">
+          <div class="principle__icon">⌨️</div>
+          <h3>Запускай код</h3>
+          <p>Прочитать пример и «понять» — не то же самое, что запустить. Набирай сам, смотри на ошибки, меняй числа.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🩹</div>
+          <h3>Ошибки — это норма</h3>
+          <p>Красный текст в PyCharm не значит «ты плохой». Он значит «компьютер не понял». Читаем последнюю строку и чиним.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🎯</div>
+          <h3>Сделай практику</h3>
+          <p>После каждой темы — маленькие задачи с ответами. Без них знания остаются «где-то в голове», но не в руках.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="need">
+      <div class="kicker">Подготовка</div>
+      <h2 class="h2"><span class="badge">🎒</span>Что понадобится</h2>
+      <div class="need">
+        <span class="need__item">🧰 PyCharm (любая версия)</span>
+        <span class="need__item">🐍 Python 3.12</span>
+        <span class="need__item">🌐 интернет</span>
+        <span class="need__item">🧠 20–30 минут на остановку</span>
+        <span class="need__item">📁 аккаунт на GitHub</span>
+        <span class="need__item">📧 почта для регистрации в APILayer</span>
+      </div>
+      <p>PyCharm ещё не установлен? Подойдёт Community Edition — скачай с официального сайта. Всё остальное поставим по ходу дела: в первой остановке будет пошаговая настройка проекта.</p>
+    </section>
+
+    <section class="section" id="homework">
+      <div class="kicker">Финиш</div>
+      <h2 class="h2"><span class="badge">🏁</span>А в конце — домашка</h2>
+      <p>Восьмая остановка — не «ещё одна теория», а полный разбор домашнего задания: от ветки в Git до pull request. Мы соберём проект, который читает JSON с банковскими операциями, конвертирует валюты, хранит ключ в <code class="inl">.env</code> и проверяется тестами с <code class="inl">Mock</code> и <code class="inl">patch</code>.</p>
+      <div class="tip">
+        <div class="callout__title">💡 Так проще</div>
+        <p>Не пытайся сделать всю домашку за один вечер «как получится». Иди по шагам из восьмой остановки, после каждого шага запускай код и тесты. Так ошибку видно сразу, а не через сто строк.</p>
+      </div>
+
+      <a class="big-cta" href="00-start.html">
+        <span>
+          <span class="big-cta__title">Поехали — остановка 0</span>
+          <span class="big-cta__sub">Настроим PyCharm и создадим проект</span>
+        </span>
+        <span class="big-cta__arrow" aria-hidden="true">→</span>
+      </a>
+    </section>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 18 · «Данные, которые путешествуют»</span>
+      <span><a href="01-json.html">Начать с JSON</a> · <a href="09-cheatsheet.html">Шпаргалка</a> · <a href="08-homework.html">Домашка</a></span>
+    </footer>
+  </div>
+</main>
+</body>
+</html>

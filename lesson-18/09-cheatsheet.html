@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Шпаргалка — Урок 18</title>
+<meta name="description" content="Шпаргалка по уроку 18: JSON, requests, .env, Mock и patch, datetime, статус-коды, частые ошибки и словарь терминов. Одна страница, которую можно распечатать.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="cheatsheet">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">18</span>
+      <span class="brand__title">Данные, которые путешествуют<small>Урок 18 · JSON и API</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Все остановки · Всё вместе</div>
+      <h1>Шпаргалка: <span class="accent">всё</span> под рукой</h1>
+      <p class="hero__lead">Методы, коды, ошибки и словарь — на одной странице. Распечатай и держи рядом, когда делаешь домашку.</p>
+      <div class="meta">
+        <span class="chip">📌 12 таблиц</span>
+        <span class="chip">🖨 Можно печатать</span>
+        <span class="chip">🐍 Python 3.12</span>
+        <span class="chip">⏱ ~15 минут</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/errors-detective.webp" alt="Кот-детектив с лупой рассматривает карточки кода" width="1200" height="800">
+      <figcaption>Шпаргалка — не для зубрёжки, а чтобы быстро найти нужную строку.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="note">
+      <div class="callout__title">💡 Как пользоваться</div>
+      <p>Не читай шпаргалку подряд. Сначала попробуй вспомнить сам, потом найди нужную таблицу и сверься. Так запоминается лучше, чем при перечитывании.</p>
+    </div>
+
+    <section class="section" id="json">
+      <h2 class="h2"><span class="badge">📦</span>JSON: четыре метода</h2>
+      <p>Запомни главное правило: <b>с буквой «s» работаем со строкой, без «s» — с файлом</b>.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Метод</th><th>Что делает</th><th>Данные едут так</th></tr></thead>
+          <tbody>
+            <tr><td><code>json.loads(s)</code></td><td>читает JSON из строки</td><td>строка → объект Python</td></tr>
+            <tr><td><code>json.dumps(obj)</code></td><td>делает JSON-строку</td><td>объект Python → строка</td></tr>
+            <tr><td><code>json.load(f)</code></td><td>читает JSON из файла</td><td>файл → объект Python</td></tr>
+            <tr><td><code>json.dump(obj, f)</code></td><td>пишет объект в файл</td><td>объект Python → файл</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Параметр</th><th>Зачем</th><th>Пример</th></tr></thead>
+          <tbody>
+            <tr><td><code>indent</code></td><td>отступы, чтобы файл читался глазами</td><td><code>json.dumps(data, indent=4)</code></td></tr>
+            <tr><td><code>ensure_ascii</code></td><td>русские буквы без <code>\u0418</code></td><td><code>json.dumps(data, ensure_ascii=False)</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>В JSON</th><th>В Python</th><th>Пример</th></tr></thead>
+          <tbody>
+            <tr><td>объект <code>{}</code></td><td><code>dict</code></td><td><code>{"a": 1}</code> → <code>{'a': 1}</code></td></tr>
+            <tr><td>массив <code>[]</code></td><td><code>list</code></td><td><code>[1, 2]</code> → <code>[1, 2]</code></td></tr>
+            <tr><td>строка</td><td><code>str</code></td><td><code>"hi"</code> → <code>'hi'</code></td></tr>
+            <tr><td>число</td><td><code>int</code> / <code>float</code></td><td><code>3.14</code> → <code>3.14</code></td></tr>
+            <tr><td><code>true</code> / <code>false</code></td><td><code>True</code> / <code>False</code></td><td><code>true</code> → <code>True</code></td></tr>
+            <tr><td><code>null</code></td><td><code>None</code></td><td><code>null</code> → <code>None</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 class="h3">Пять правил упаковки</h3>
+      <ol>
+        <li><b>Только двойные кавычки.</b> Одинарные — уже не JSON.</li>
+        <li><b>Ключ — всегда строка в кавычках.</b> <code class="inl">{name: "John"}</code> не годится.</li>
+        <li><b>Никаких лишних запятых</b> после последнего элемента.</li>
+        <li><b>Скобки закрыты парами:</b> <code class="inl">{ }</code> и <code class="inl">[ ]</code>.</li>
+        <li><b>Пустое значение — это <code class="inl">null</code></b>, а не <code class="inl">None</code>.</li>
+      </ol>
+    </section>
+
+    <section class="section" id="requests">
+      <h2 class="h2"><span class="badge">🚲</span>requests: запрос за пятью параметрами</h2>
+      <p>Курьер из Python: взял адрес, добавил параметры и заголовки, принёс ответ.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Код</th><th>Что делает</th></tr></thead>
+          <tbody>
+            <tr><td><code>requests.get(url)</code></td><td>GET-запрос: «дай данные»</td></tr>
+            <tr><td><code>requests.post(url, json=data)</code></td><td>POST-запрос: «вот данные, прими»</td></tr>
+            <tr><td><code>params={"amount": 100, "from": "USD"}</code></td><td>добавляет параметры в адрес: <code>?amount=100&amp;from=USD</code></td></tr>
+            <tr><td><code>headers={"apikey": "..."}</code></td><td>заголовки: ключ доступа, тип данных</td></tr>
+            <tr><td><code>data={"key": "value"}</code></td><td>тело запроса формой</td></tr>
+            <tr><td><code>json={"key": "value"}</code></td><td>тело запроса в формате JSON</td></tr>
+            <tr><td><code>timeout=10</code></td><td>не ждать ответа дольше 10 секунд</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Атрибут ответа</th><th>Тип</th><th>Что внутри</th></tr></thead>
+          <tbody>
+            <tr><td><code>response.status_code</code></td><td><code>int</code></td><td>число: 200, 404, 500…</td></tr>
+            <tr><td><code>response.text</code></td><td><code>str</code></td><td>тело ответа текстом</td></tr>
+            <tr><td><code>response.content</code></td><td><code>bytes</code></td><td>тело ответа байтами: картинки, файлы</td></tr>
+            <tr><td><code>response.json()</code></td><td><code>dict</code> / <code>list</code></td><td>тело, распакованное из JSON</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 class="h3">Статус-коды</h3>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Код</th><th>Что значит</th><th>Что делать</th></tr></thead>
+          <tbody>
+            <tr><td><b>200</b></td><td>OK, всё хорошо</td><td>читать данные</td></tr>
+            <tr><td><b>301</b></td><td>переехало на другой адрес</td><td>requests сходит туда сам</td></tr>
+            <tr><td><b>400</b></td><td>сервер не понял запрос</td><td>проверить параметры</td></tr>
+            <tr><td><b>401</b></td><td>не авторизован</td><td>проверить ключ и заголовок</td></tr>
+            <tr><td><b>403</b></td><td>доступ запрещён</td><td>ключ есть, но прав нет</td></tr>
+            <tr><td><b>404</b></td><td>не найдено</td><td>проверить адрес и endpoint</td></tr>
+            <tr><td><b>500</b></td><td>ошибка на сервере</td><td>виноват не ты — повтори позже</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="env">
+      <h2 class="h2"><span class="badge">🔐</span>.env: спрятать секрет</h2>
+      <p>Токен — как ключ от квартиры. Его не пишут на двери и не коммитят в Git.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Код</th><th>Что делает</th></tr></thead>
+          <tbody>
+            <tr><td><code>from dotenv import load_dotenv</code></td><td>подключает библиотеку <code>python-dotenv</code></td></tr>
+            <tr><td><code>load_dotenv()</code></td><td>читает <code>.env</code> и раскладывает его в переменные окружения</td></tr>
+            <tr><td><code>os.getenv("API_KEY")</code></td><td>достаёт значение или <code>None</code>, если переменной нет</td></tr>
+            <tr><td><code>os.getenv("API_KEY", "")</code></td><td>то же, но с запасным значением</td></tr>
+            <tr><td><code>.env.example</code></td><td>шаблон без секрета: его коммитим в Git</td></tr>
+            <tr><td><code>.gitignore</code></td><td>строка <code>.env</code> — файл с ключом не попадёт в репозиторий</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Запомни навсегда</div>
+        <p>Если <code class="inl">.env</code> один раз попал в Git — секрет считается утёкшим. Даже если потом удалить файл, он останется в истории коммитов. Меняй ключ.</p>
+      </div>
+    </section>
+
+    <section class="section" id="mock">
+      <h2 class="h2"><span class="badge">🎭</span>Mock и patch: дублёры в тестах</h2>
+      <p>Дублёр на репетиции: играет вместо настоящего актёра, а результат предсказуемый.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Код</th><th>Зачем</th></tr></thead>
+          <tbody>
+            <tr><td><code>Mock(return_value=5)</code></td><td>дублёр, который всегда возвращает 5</td></tr>
+            <tr><td><code>mock.assert_called_once_with(...)</code></td><td>проверка: вызвали ровно один раз и с такими аргументами</td></tr>
+            <tr><td><code>mock.assert_not_called()</code></td><td>проверка: не вызывали вообще</td></tr>
+            <tr><td><code>@patch("src.external_api.requests.get")</code></td><td>подменяет функцию на время теста</td></tr>
+            <tr><td><code>with patch("...") as mock_get:</code></td><td>подменяет внутри блока <code>with</code></td></tr>
+            <tr><td><code>mock_get.return_value.json.return_value = {"result": 1}</code></td><td>настраивает ответ «API»</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Главное правило patch</div>
+        <p>Патчим там, <b>где функция используется</b>, а не там, где она объявлена. Если в <code class="inl">src/external_api.py</code> написано <code class="inl">import requests</code>, то путь такой: <code class="inl">src.external_api.requests.get</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="datetime">
+      <h2 class="h2"><span class="badge">🕰️</span>datetime: календарь и часы</h2>
+      <p>Один момент времени, его текстовая запись и сдвиг на нужный срок.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Код</th><th>Что делает</th></tr></thead>
+          <tbody>
+            <tr><td><code>from datetime import datetime, timedelta</code></td><td>подключает нужные классы</td></tr>
+            <tr><td><code>datetime(2024, 8, 26, 10, 50)</code></td><td>создаёт момент: год, месяц, день, часы, минуты</td></tr>
+            <tr><td><code>datetime.now()</code></td><td>текущий момент</td></tr>
+            <tr><td><code>dt.strftime("%d.%m.%Y %H:%M")</code></td><td>объект → строка по шаблону</td></tr>
+            <tr><td><code>datetime.strptime("26.08.2024", "%d.%m.%Y")</code></td><td>строка → объект по шаблону</td></tr>
+            <tr><td><code>dt.replace(hour=9, minute=0)</code></td><td>копия с изменённым полем</td></tr>
+            <tr><td><code>dt + timedelta(days=7)</code></td><td>сдвиг на 7 дней вперёд</td></tr>
+            <tr><td><code>dt - timedelta(minutes=90)</code></td><td>сдвиг на 90 минут назад</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Код</th><th>Поле</th><th>Пример</th></tr></thead>
+          <tbody>
+            <tr><td><code>%d</code></td><td>день месяца</td><td><code>26</code></td></tr>
+            <tr><td><code>%m</code></td><td>месяц числом</td><td><code>08</code></td></tr>
+            <tr><td><code>%Y</code></td><td>год</td><td><code>2024</code></td></tr>
+            <tr><td><code>%H</code></td><td>часы (24)</td><td><code>10</code></td></tr>
+            <tr><td><code>%M</code></td><td>минуты</td><td><code>50</code></td></tr>
+            <tr><td><code>%S</code></td><td>секунды</td><td><code>07</code></td></tr>
+            <tr><td><code>%B</code></td><td>название месяца</td><td><code>August</code></td></tr>
+            <tr><td><code>%A</code></td><td>день недели</td><td><code>Monday</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Не перепутай</div>
+        <p><code class="inl">%m</code> — месяц, <code class="inl">%M</code> — минуты. Регистр буквы важен. А <code class="inl">%B</code> и <code class="inl">%A</code> по умолчанию пишутся по-английски.</p>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Ошибка → причина → лечение</h2>
+      <p>Десять ошибок, которые встречаются чаще всего. Найди свою и посмотри, что с ней делать.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Ошибка</th><th>Причина</th><th>Лечение</th></tr></thead>
+          <tbody>
+            <tr><td><code>JSONDecodeError</code></td><td>строка — не валидный JSON</td><td>проверить кавычки, запятые, скобки</td></tr>
+            <tr><td><code>TypeError</code></td><td>в <code>dumps</code> попало то, чего в JSON нет (<code>set</code>)</td><td>заменить на <code>list(...)</code></td></tr>
+            <tr><td><code>KeyError</code></td><td>обращаешься к ключу, которого нет</td><td><code>data.get("key")</code> или <code>print(data)</code></td></tr>
+            <tr><td><code>ValueError</code></td><td>строка не совпала с форматом <code>strptime</code></td><td>сверить шаблон и строку символ за символом</td></tr>
+            <tr><td><code>ConnectionError</code></td><td>нет интернета или сервер недоступен</td><td>проверить сеть и адрес, обернуть в <code>try/except</code></td></tr>
+            <tr><td><code>HTTPError</code></td><td><code>raise_for_status()</code> увидел 4xx или 5xx</td><td>смотреть <code>status_code</code> и тело ответа</td></tr>
+            <tr><td><code>Timeout</code></td><td>сервер не ответил за отведённое время</td><td>увеличить <code>timeout</code> или повторить запрос</td></tr>
+            <tr><td><code>TooManyRedirects</code></td><td>сервер зациклил перенаправления</td><td>проверить адрес, попробовать без редиректов</td></tr>
+            <tr><td><code>RequestException</code></td><td>общий родитель ошибок <code>requests</code></td><td>ловить последним, когда остальные не подошли</td></tr>
+            <tr><td><code>AttributeError</code> на <code>None</code></td><td><code>getenv</code> вернул <code>None</code>, а у него вызвали метод: забыл <code>load_dotenv()</code> или имя переменной другое</td><td>загрузить <code>.env</code>, проверить имя ключа и что значение не <code>None</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Как читать ошибку</div>
+        <p>Читай <b>последнюю строку</b> — там название и суть. Выше — путь, по которому программа шла к этой строке. Первый файл в этом пути — твой, остальное можно не читать.</p>
+      </div>
+    </section>
+
+    <section class="section" id="glossary">
+      <h2 class="h2"><span class="badge">📖</span>Словарь терминов</h2>
+      <p>Двадцать два слова, которые теперь должны звучать знакомо.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Слово</th><th>Значение</th></tr></thead>
+          <tbody>
+            <tr><td><b>JSON</b></td><td>Текстовый формат обмена данными: объекты и массивы по строгим правилам.</td></tr>
+            <tr><td><b>Сериализация</b></td><td>Упаковка объекта Python в строку JSON.</td></tr>
+            <tr><td><b>Десериализация</b></td><td>Распаковка строки JSON обратно в объект Python.</td></tr>
+            <tr><td><b>loads</b></td><td>Метод «строка → объект Python». Буква «s» — от string.</td></tr>
+            <tr><td><b>dumps</b></td><td>Метод «объект Python → строка JSON».</td></tr>
+            <tr><td><b>load</b></td><td>То же, что <code>loads</code>, но читает из файла.</td></tr>
+            <tr><td><b>dump</b></td><td>То же, что <code>dumps</code>, но пишет в файл.</td></tr>
+            <tr><td><b>API</b></td><td>Набор правил, по которым одна программа просит данные у другой.</td></tr>
+            <tr><td><b>Документация</b></td><td>Описание API: адрес, endpoint, параметры и примеры ответов.</td></tr>
+            <tr><td><b>HTTP</b></td><td>Протокол, по которому клиент и сервер обмениваются сообщениями.</td></tr>
+            <tr><td><b>Клиент</b></td><td>Тот, кто отправляет запрос. Твоя программа на Python.</td></tr>
+            <tr><td><b>Сервер</b></td><td>Тот, кто принимает запрос и присылает ответ.</td></tr>
+            <tr><td><b>requests</b></td><td>Библиотека Python для HTTP-запросов.</td></tr>
+            <tr><td><b>URL</b></td><td>Адрес ресурса в интернете: протокол, домен, путь, параметры.</td></tr>
+            <tr><td><b>Статус-код</b></td><td>Число в ответе: 200 — успех, 404 — не найдено, 500 — ошибка сервера.</td></tr>
+            <tr><td><b>Аутентификация</b></td><td>Доказательство, что ты свой: обычно токен в заголовке запроса.</td></tr>
+            <tr><td><b>.env</b></td><td>Файл с секретами проекта, который не попадает в Git.</td></tr>
+            <tr><td><b>Переменные окружения</b></td><td>Пары «ключ=значение», которые программа читает снаружи, а не из кода.</td></tr>
+            <tr><td><b>Заглушки</b></td><td>Поддельные объекты в тестах вместо настоящих сервисов.</td></tr>
+            <tr><td><b>Mock</b></td><td>Класс-дублёр, который запоминает вызовы и возвращает заданное значение.</td></tr>
+            <tr><td><b>patch</b></td><td>Подмена реальной функции дублёром на время теста.</td></tr>
+            <tr><td><b>datetime</b></td><td>Модуль и класс для работы с датой и временем.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="links">
+      <h2 class="h2"><span class="badge">🧭</span>Быстрые ссылки на остановки</h2>
+      <p>Если забыл подробности — вернись на нужную страницу.</p>
+      <ul>
+        <li><a href="00-start.html">00 · Готовим PyCharm</a> — проект, папки, библиотеки.</li>
+        <li><a href="01-json.html">01 · JSON</a> — load, dump, indent, ensure_ascii, ошибки формата.</li>
+        <li><a href="02-web.html">02 · Сеть</a> — клиент, сервер, URL, статус-коды.</li>
+        <li><a href="03-api.html">03 · API</a> — документация, токен, endpoint.</li>
+        <li><a href="04-requests.html">04 · requests</a> — get, post, params, headers, timeout.</li>
+        <li><a href="05-secrets.html">05 · Секреты</a> — <code class="inl">.env</code>, <code class="inl">.env.example</code>, <code class="inl">.gitignore</code>.</li>
+        <li><a href="06-mock.html">06 · Mock и patch</a> — тесты без интернета, покрытие.</li>
+        <li><a href="07-datetime.html">07 · datetime</a> — strftime, strptime, timedelta.</li>
+        <li><a href="08-homework.html">08 · Домашка</a> — пошаговый разбор и критерии сдачи.</li>
+      </ul>
+    </section>
+
+    <section class="section" id="print">
+      <h2 class="h2"><span class="badge">🖨</span>Печать</h2>
+      <p>Нажми кнопку — откроется окно печати. В нём выбери «Сохранить как PDF», и у тебя будет шпаргалка с собой. Меню, переходы и кнопки при печати исчезают: остаётся только текст и таблицы.</p>
+      <p><button class="copy" type="button" data-print>🖨 Распечатать</button></p>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li><code>loads</code>/<code>dumps</code> — строка, <code>load</code>/<code>dump</code> — файл.</li>
+        <li><code>params</code> — в адрес, <code>headers</code> — для ключа, <code>json()</code> — чтобы прочитать ответ.</li>
+        <li><code>.env</code> — в <code>.gitignore</code>, <code>.env.example</code> — в репозиторий.</li>
+        <li><code>patch</code> — там, где функция используется.</li>
+        <li><code>%m</code> — месяц, <code>%M</code> — минуты.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 18 · «Данные, которые путешествуют»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="08-homework.html">Домашка</a></span>
+    </footer>
+  </div>
+</main>
+</body>
+</html>
