@@ -1,0 +1,585 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>07 · f-строки и round() — Урок 2</title>
+<meta name="description" content="Как собирать текст из переменных и чисел без склеек: f-строки, выражения в фигурных скобках и round() для округления денег. Примеры с реальным выводом Python 3.12 и сборка чека.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="fstrings">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">2</span>
+      <span class="brand__title">У каждого значения есть паспорт<small>Урок 2 · типы данных</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 7 · f-строки</div>
+      <h1>f-строки и <span class="accent">round()</span>: чек без склеек</h1>
+      <p class="hero__lead">Собирать текст из переменных и чисел — без плюсов и лишних кавычек. А ещё округлять деньги так, чтобы в чеке было красиво и точно.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~20 минут</span>
+        <span class="chip">🐍 Python 3.12</span>
+        <span class="chip">🧰 PyCharm</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/fstring-weave.webp" alt="Ткацкий станок вплетает цветные карточки-значения в ленту-шаблон" width="1200" height="800">
+      <figcaption>f-строка — лента-шаблон, в которую вплетают значения переменных.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Представь трафарет с прорезанными окошками. Ты кладёшь его на лист, и в каждом окошке появляется нужное слово: имя гостя, число, цена. Трафарет один — а надписей сколько угодно.</p>
+        <p><b>f-строка</b> — это тот же трафарет: обычный текст, в котором есть прорези <code class="inl">{ }</code>. Python сам подставит в них значения переменных и результаты выражений. <b>Главная мысль:</b> шаблон отдельно, данные отдельно — и склеивать ничего не нужно.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Конкатенация</div>
+      <p>Склеивание строк оператором <code class="inl">+</code>. Каждая часть — отдельная строка в кавычках, между ними ставится плюс.</p>
+      <p class="term__example">Пример: <code class="inl">"Hello, " + name</code>. С числом так не получится — его сначала нужно превратить в строку.</p>
+    </div>
+    <div class="term">
+      <div class="term__word">Интерполяция</div>
+      <p>Вставка значений в текст по месту. Ты пишешь шаблон, а значения подставляются в заранее намеченные прорези.</p>
+      <p class="term__example">Пример: <code class="inl">f'{name}, {age} лет'</code> — вместо имён в скобках появятся «Сергей» и «25».</p>
+    </div>
+    <div class="term">
+      <div class="term__word">f-строка</div>
+      <p>Строка с буквой <code class="inl">f</code> перед кавычкой. Внутри неё работают прорези <code class="inl">{ }</code> с выражениями Python.</p>
+      <p class="term__example">Пример: <code class="inl">f'Итого: {80 + 40} руб.'</code> напечатает «Итого: 120 руб.».</p>
+    </div>
+
+    <section class="section" id="concat">
+      <h2 class="h2"><span class="badge">➕</span>Как было: конкатенация</h2>
+      <p>До сих пор текст из кусочков мы собирали плюсом. Каждую часть — в кавычки, между ними <code class="inl">+</code>. Работает, но чем длиннее фраза, тем больше шансов запутаться.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">пример</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">greeting = "Hello"
+first_name = "Skypro"
+
+message = greeting + ", " + first_name + "!"
+print(message)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Hello, Skypro!</code></pre>
+      </div>
+
+      <p>Результат правильный. Но посмотри, из чего он собран: переменная, строка с запятой и пробелом, переменная, строка с восклицательным знаком. Забудешь пробел — получишь <code class="inl">Hello,Skypro!</code>. Забудешь запятую — фраза станет другой.</p>
+      <p>А если в тексте есть число, его приходится превращать в строку через <code class="inl">str()</code>:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">пример</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">name = "Сергей"
+age = 25
+
+print(name + ", " + str(age) + " лет")</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Сергей, 25 лет</code></pre>
+      </div>
+
+      <p>Работает, но читать такую строку в коде неудобно. Минусы конкатенации:</p>
+      <ul>
+        <li>длинно — каждая часть фразы живёт в своих кавычках;</li>
+        <li>легко забыть пробел, запятую или восклицательный знак;</li>
+        <li>число обязательно оборачивать в <code class="inl">str()</code>, иначе будет <code class="inl">TypeError</code>;</li>
+        <li>захотел поменять текст — переписывай всю склейку.</li>
+      </ul>
+
+      <p>Сравни две записи одной и той же задачи. Слева — конкатенация, справа — f-строка:</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Задача</th><th>Конкатенация</th><th>f-строка</th></tr></thead>
+          <tbody>
+            <tr><td>текст и имя</td><td><code class="inl">"Привет, " + name + "!"</code></td><td><code class="inl">f'Привет, {name}!'</code></td></tr>
+            <tr><td>число и текст</td><td><code class="inl">"Итого: " + str(total) + " руб."</code></td><td><code class="inl">f'Итого: {total} руб.'</code></td></tr>
+            <tr><td>выражение</td><td><code class="inl">"Итого: " + str(coffee + bun) + " руб."</code></td><td><code class="inl">f'Итого: {coffee + bun} руб.'</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Справа короче, и в записи видно, какая часть — текст, а какая — значение. Именно поэтому в современном Python текст собирают f-строками, а не плюсами.</p>
+    </section>
+
+    <section class="section" id="fstring">
+      <h2 class="h2"><span class="badge">🧵</span>f-строка: шаблон с прорезями</h2>
+      <p>Поставь букву <code class="inl">f</code> перед кавычкой — и строка станет шаблоном. Всё, что стоит в фигурных скобках, Python вычислит и подставит на это место.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">пример</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">greeting = "Hello"
+first_name = "Skypro"
+
+print(f'{greeting}, {first_name}!')</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Hello, Skypro!</code></pre>
+      </div>
+
+      <p>Результат тот же, что у склейки, но текст фразы остался целым: <code class="inl">", "</code> и <code class="inl">"!"</code> больше не нужно выносить в отдельные строки. Переменные стоят прямо там, где должны оказаться их значения.</p>
+
+      <figure class="art">
+        <img src="assets/maps/fstring-template.svg" alt="Схема f-строки: текст-шаблон с прорезями { }, в которые подставляются значения переменных" width="1040" height="460" loading="lazy">
+        <figcaption>Схема: обычный текст и прорези <code>{ }</code>. В прорезь Python подставляет значение переменной или результат выражения.</figcaption>
+      </figure>
+
+      <p>Имена переменных внутри скобок — без кавычек. Это же не текст, а код:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">пример</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">name = "Сергей"
+age = 25
+
+print(f'{name}, {age} лет')</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Сергей, 25 лет</code></pre>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Буква f обязательна</div>
+        <p>Без неё строка остаётся обычным текстом: Python напечатает её как есть, вместе с фигурными скобками и именами переменных. Подробнее — в карточках ошибок ниже.</p>
+      </div>
+
+      <h3 class="h3">f-строка в диалоге с пользователем</h3>
+      <p>Шаблон особенно удобен, когда значение приходит из <code class="inl">input()</code>. Ты задаёшь вопрос, получаешь имя и сразу вставляешь его в приветствие:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">пример</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">name = input("Как вас зовут? ")
+
+print(f'Привет, {name}!')</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Как вас зовут? Сергей
+Привет, Сергей!</code></pre>
+      </div>
+
+      <p><code class="inl">input()</code> возвращает строку, а f-строка подставляет её без всякого <code class="inl">str()</code>. Про приведение типов можно не думать, пока все значения — текст.</p>
+
+      <h3 class="h3">Какие кавычки выбрать</h3>
+      <p>У f-строки те же кавычки, что у обычной строки: одинарные или двойные. Выбирай те, которые не встречаются внутри текста. Если внутри нужны одинарные — снаружи ставь двойные:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">пример</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">greeting = "Hello"
+
+print(f'Он сказал: "{greeting}"')
+print(f"Он сказал: '{greeting}'")</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Он сказал: "Hello"
+Он сказал: 'Hello'</code></pre>
+      </div>
+
+      <p>Правило простое: <b>внешние кавычки не должны совпадать с теми, что стоят внутри текста</b>. Иначе Python решит, что строка закончилась раньше времени.</p>
+
+      <h3 class="h3">Что печатается, а что вычисляется</h3>
+      <p>Полезный опыт: сравни строку без прорезей и строку с прорезями. В первом случае Python ничего не считает — это просто текст.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">пример</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">print(f'2 + 2')
+print(f'{2 + 2}')</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>2 + 2
+4</code></pre>
+      </div>
+
+      <p>Без фигурных скобок <code class="inl">2 + 2</code> — обычные символы внутри текста, и печатаются как есть. В скобках — выражение, и Python сначала считает его, а печатает уже результат.</p>
+      <p>И ещё один факт: f-строка — это всё равно строка. Сколько бы значений в неё ни вставили, <code class="inl">type()</code> покажет <code class="inl">str</code>:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">пример</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">value = 42
+text = f'Ответ: {value}'
+
+print(type(text))</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>&lt;class 'str'&gt;</code></pre>
+      </div>
+
+      <p>Поэтому f-строку можно складывать с другими строками и печатать как обычный текст. Но числа внутри неё остаются числами до момента подстановки — на этом и держится вся магия шаблона.</p>
+
+      <div class="tip">
+        <div class="callout__title">🧰 В PyCharm</div>
+        <p>f-строки подсвечены в два цвета: обычный текст одним, выражения в скобках — другим. Если забыть закрыть скобку, PyCharm подчеркнёт хвост строки красным ещё до запуска.</p>
+      </div>
+    </section>
+
+    <section class="section" id="expressions">
+      <h2 class="h2"><span class="badge">🧮</span>Внутри скобок — не только переменные</h2>
+      <p>В прорезь можно положить любое выражение: сложение, умножение, вызов функции. Python сначала посчитает результат, а потом подставит его в текст.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">пример</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">coffee = 80
+bun = 40
+
+print(f'Кофе — {coffee} руб., булочка — {bun} руб., итого — {coffee + bun} руб.')</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Кофе — 80 руб., булочка — 40 руб., итого — 120 руб.</code></pre>
+      </div>
+
+      <p>Обрати внимание: <code class="inl">{coffee + bun}</code> никто заранее не складывал. Сложение стоит прямо в шаблоне, и Python посчитал его при печати.</p>
+      <p>Так же в скобки попадает умножение и деление. Скидка 10% — это <code class="inl">0.1</code> от цены:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">пример</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">coffee = 80
+
+print(f'Скидка 10% — это {coffee * 0.1} руб.')
+print(f'Половина кофе — {coffee / 2} руб.')</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Скидка 10% — это 8.0 руб.
+Половина кофе — 40.0 руб.</code></pre>
+      </div>
+
+      <p>Оба результата — дробные, поэтому в выводе есть <code class="inl">.0</code>. Умножение на <code class="inl">0.1</code> даёт <code class="inl">float</code>, а деление в Python всегда возвращает <code class="inl">float</code>. Если в чеке такие хвосты не нужны, на помощь придёт <code class="inl">round()</code> — о нём дальше.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что ставим в <code>{ }</code></th><th>Пример</th><th>Что подставится</th></tr></thead>
+          <tbody>
+            <tr><td>имя переменной</td><td><code>{name}</code></td><td>значение переменной</td></tr>
+            <tr><td>арифметика</td><td><code>{coffee + bun}</code></td><td>результат сложения</td></tr>
+            <tr><td>умножение и проценты</td><td><code>{coffee * 0.1}</code></td><td>результат умножения</td></tr>
+            <tr><td>вызов функции</td><td><code>{round(1234.5678, 2)}</code></td><td>то, что вернула функция</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="round">
+      <h2 class="h2"><span class="badge">🎯</span>round(): округлить число</h2>
+      <p>Деньги любят аккуратность. <code class="inl">1234.5678</code> рубля в чеке выглядят странно — оставим два знака после точки, до копеек. Для этого есть функция <code class="inl">round()</code>.</p>
+      <p>Синтаксис: <code class="inl">round(&lt;число&gt;, &lt;сколько знаков оставить&gt;)</code>. Первый аргумент — число, второй — количество знаков после точки.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">пример</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">print(round(5.7777, 2))
+print(round(5.7777))
+print(round(7.5678, 0))
+print(round(1234.5678, 2))</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>5.78
+6
+8.0
+1234.57</code></pre>
+      </div>
+
+      <p>Разберёмся, что вернула функция в каждом случае. Тип результата тоже важен:</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что пишем</th><th>Что получится</th><th>Тип результата</th></tr></thead>
+          <tbody>
+            <tr><td><code class="inl">round(5.7777, 2)</code></td><td>5.78</td><td><code class="inl">float</code></td></tr>
+            <tr><td><code class="inl">round(5.7777)</code></td><td>6</td><td><code class="inl">int</code></td></tr>
+            <tr><td><code class="inl">round(7.5678, 0)</code></td><td>8.0</td><td><code class="inl">float</code></td></tr>
+            <tr><td><code class="inl">round(1234.5678, 2)</code></td><td>1234.57</td><td><code class="inl">float</code></td></tr>
+            <tr><td><code class="inl">round(1234.5678)</code></td><td>1235</td><td><code class="inl">int</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Два правила, которые видно из таблицы:</p>
+      <ol>
+        <li><b>Второй аргумент не указан</b> — <code class="inl">round</code> возвращает целое число <code class="inl">int</code>.</li>
+        <li><b>Второй аргумент указан</b> — возвращается дробное <code class="inl">float</code>, даже если просили <code class="inl">0</code> знаков. Поэтому <code class="inl">round(7.5678, 0)</code> даёт <code class="inl">8.0</code>, а не <code class="inl">8</code>.</li>
+      </ol>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ round не меняет число</div>
+        <p>Функция только <b>возвращает</b> округлённое значение. Исходная переменная остаётся прежней, пока ты не запишешь результат обратно. Это ловушка, в которую попадают почти все.</p>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">пример</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">price = 1234.5678
+
+round(price, 2)
+print(price)
+
+price = round(price, 2)
+print(price)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>1234.5678
+1234.57</code></pre>
+      </div>
+
+      <p>В первый раз результат <code class="inl">round(price, 2)</code> никто не сохранил — он посчитался и пропал, а <code class="inl">price</code> осталась прежней. Во второй раз мы присвоили результат той же переменной, и она изменилась.</p>
+      <p>Ещё <code class="inl">round</code> убирает длинные хвосты, которые появляются при делении:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">пример</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">print(f'Без округления: {10 / 3}')
+print(f'С округлением: {round(10 / 3, 2)}')</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Без округления: 3.3333333333333335
+С округлением: 3.33</code></pre>
+      </div>
+
+      <h3 class="h3">round в жизни: скидка и сервисный сбор</h3>
+      <p>Проценты в коде записывают долями: <b>5% — это 0.05</b>, 10% — 0.1, 100% — 1.0. Посчитаем скидку 10% на заказ и округлим результат до копеек:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">пример</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">total = 120
+discount = round(total * 0.1, 2)
+
+print(f'Скидка: {discount} руб.')
+print(f'Со скидкой: {round(total - discount, 2)} руб.')</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Скидка: 12.0 руб.
+Со скидкой: 108.0 руб.</code></pre>
+      </div>
+
+      <p>Тот же приём понадобится в домашке для сервисного сбора. Сначала считаем процент от итога и округляем, потом прибавляем его к итогу и снова округляем — чтобы в чеке не появилось длинного хвоста из цифр.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Процент</th><th>Доля в коде</th><th>Пример для суммы 280</th></tr></thead>
+          <tbody>
+            <tr><td>5%</td><td><code class="inl">0.05</code></td><td><code class="inl">round(280 * 0.05, 2)</code> → 14.0</td></tr>
+            <tr><td>10%</td><td><code class="inl">0.1</code></td><td><code class="inl">round(280 * 0.1, 2)</code> → 28.0</td></tr>
+            <tr><td>20%</td><td><code class="inl">0.2</code></td><td><code class="inl">round(280 * 0.2, 2)</code> → 56.0</td></tr>
+            <tr><td>100%</td><td><code class="inl">1.0</code></td><td><code class="inl">round(280 * 1.0, 2)</code> → 280.0</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="receipt">
+      <h2 class="h2"><span class="badge">🧾</span>Собираем чек</h2>
+      <p>Теперь соединим инструменты. f-строки отвечают за текст и значения, <code class="inl">round()</code> — за аккуратные деньги, а <code class="inl">"=" * 30</code> — за рамку одинаковой длины.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">пример</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">total = 1234.5678
+
+print("=" * 30)
+print(f'Итого: {round(total, 2)} руб.')
+print(f'Без скидки: {round(total)} руб.')
+print("=" * 30)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>==============================
+Итого: 1234.57 руб.
+Без скидки: 1235 руб.
+==============================</code></pre>
+      </div>
+
+      <p>Строка <code class="inl">"=" * 30</code> повторяет знак равенства тридцать раз. Так рамка в чеке всегда будет одной длины — неважно, насколько длинная строка внутри.</p>
+      <p>Обрати внимание на два разных округления в одном чеке: <code class="inl">round(total, 2)</code> оставил копейки, а <code class="inl">round(total)</code> округлил до целых рублей.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s10-run-fstrings.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s10-run-fstrings.webp" alt="PyCharm: панель Run с выводом примеров — f-строки и результаты round" width="1350" height="906" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Панель Run: сверху f-строки, ниже — результаты <code>round()</code> с разным числом знаков. Всё, что напечатано, собрано шаблоном.</figcaption>
+      </figure>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Мостик к домашке</div>
+        <p>В домашке ты соберёшь чек для кофейни: имя гостя, количество кофе и булочек, итог, сервисный сбор и сумма к оплате. Все кирпичики уже знакомы — останется сложить их в правильном порядке. Загляни в <a href="08-homework.html">остановку 8</a>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Четыре частые ошибки</h2>
+      <p>Каждая из них встречается на первом же чеке. Прочитай заранее — сэкономишь полчаса отладки.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ Забыл букву f</div>
+          <div class="error-card__row"><b>Когда:</b> пишешь <code class="inl">'{name}, {age} лет'</code> без <code class="inl">f</code> перед кавычкой.</div>
+          <div class="error-card__row"><b>Что видишь:</b> <code class="inl">{name}, {age} лет</code> — фигурные скобки и имена напечатаны как обычный текст.</div>
+          <div class="error-card__row"><b>Как починить:</b> поставь <code class="inl">f</code> вплотную к кавычке: <code class="inl">f'{name}, {age} лет'</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Кавычка внутри кавычки</div>
+          <div class="error-card__row"><b>Когда:</b> f-строка снаружи в одинарных кавычках, и внутри текста тоже одинарная: <code class="inl">f'Он сказал: '{greeting}''</code>.</div>
+          <div class="error-card__row"><b>Что видишь:</b> <code class="inl">SyntaxError: invalid syntax</code> — Python не понял, где закончилась строка.</div>
+          <div class="error-card__row"><b>Как починить:</b> поменяй внешние кавычки на двойные: <code class="inl">f"Он сказал: '{greeting}'"</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Результат round() потерялся</div>
+          <div class="error-card__row"><b>Когда:</b> пишешь <code class="inl">round(price, 2)</code> отдельной строкой и ждёшь, что <code class="inl">price</code> изменится.</div>
+          <div class="error-card__row"><b>Что видишь:</b> переменная остаётся прежней, в чеке — длинный хвост из цифр.</div>
+          <div class="error-card__row"><b>Как починить:</b> сохрани результат: <code class="inl">price = round(price, 2)</code> или подставь вызов прямо в f-строку.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ round() от строки</div>
+          <div class="error-card__row"><b>Когда:</b> в <code class="inl">round()</code> попало значение из <code class="inl">input()</code>: <code class="inl">round("5.7777", 2)</code>.</div>
+          <div class="error-card__row"><b>Что видишь:</b> <code class="inl">TypeError: type str doesn't define __round__ method</code>.</div>
+          <div class="error-card__row"><b>Как починить:</b> сначала преврати текст в число: <code class="inl">price = float(input())</code>, потом округляй. Приведение типов — в <a href="06-convert.html">остановке 6</a>.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три маленькие задачи. Готовых решений здесь нет: сначала попробуй сам, потом открывай «Как делать» и подсказку — так запоминается в разы лучше.</p>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · f-строка</div>
+        <h3>Собери фразу о городе</h3>
+        <p>В программе уже есть две переменные: <code class="inl">name</code> со значением «Антон» и <code class="inl">city</code> со значением «Москва». Напечатай одну фразу: «Антон живёт в городе Москва» — через f-строку, без плюсов.</p>
+        <details class="answer">
+          <summary>Как делать и подсказка</summary>
+          <p><b>Как делать.</b></p>
+          <ol>
+            <li>Поставь букву <code class="inl">f</code> вплотную к открывающей кавычке — строка станет шаблоном.</li>
+            <li>На месте имени и города сделай прорези из фигурных скобок, а внутри каждой прорези напиши имя переменной.</li>
+            <li>Остальной текст — «живёт в городе» — оставь обычным текстом между прорезями.</li>
+            <li>Напечатай получившуюся строку через <code class="inl">print()</code>.</li>
+          </ol>
+          <p><b>Подсказка.</b> В прорезях имена переменных пишутся без кавычек: Python подставит значения «Антон» и «Москва». Пробелы вокруг текста тоже часть шаблона — проверь, что в фразе они на месте.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · round</div>
+        <h3>Округли цену</h3>
+        <p>Цена <code class="inl">1234.5678</code>. Напечатай строку «К оплате: 1234.57 руб.» — округли до двух знаков прямо в f-строке.</p>
+        <details class="answer">
+          <summary>Как делать и подсказка</summary>
+          <p><b>Как делать.</b></p>
+          <ol>
+            <li>Сохрани цену в переменную.</li>
+            <li>Внутри f-строки на месте значения вызови <code class="inl">round()</code>: первый аргумент — цена, второй — число знаков после точки, то есть 2.</li>
+            <li>Напечатай строку целиком: текст «К оплате:», результат округления и «руб.».</li>
+          </ol>
+          <p><b>Подсказка.</b> С двумя аргументами <code class="inl">round()</code> вернёт 1234.57 — f-строка подставит это значение. Сохранять результат в отдельную переменную не обязательно, если число нужно только для печати.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · чек</div>
+        <h3>Собери мини-чек</h3>
+        <p>Кофе стоит 80 рублей, булочка — 40. Посчитай итог для двух кофе и одной булочки и напечатай чек: рамка из тридцати знаков равенства, строка «Итого: 200 руб.», рамка. Проверь: 2 × 80 + 40 = 200.</p>
+        <details class="answer">
+          <summary>Как делать и подсказка</summary>
+          <p><b>Как делать.</b></p>
+          <ol>
+            <li>Сначала посчитай итог: два кофе по 80 рублей плюс одна булочка за 40. Получится целое число 200.</li>
+            <li>Напечатай рамку — строку из тридцати знаков равенства. В Python строку можно повторить нужное число раз умножением на 30.</li>
+            <li>Напечатай строку «Итого: 200 руб.» через f-строку: текст и значение итога.</li>
+            <li>Напечатай такую же рамку ещё раз.</li>
+          </ol>
+          <p><b>Подсказка.</b> Итог — целое число, поэтому в чеке «200 руб.», без «.0». Если бы итог был дробным, понадобилось бы округление.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="v">
+        <p class="quiz__q">Что напечатает <code>print('{name}, {age} лет')</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Сергей, 25 лет</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Ошибку NameError</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">{name}, {age} лет</button>
+        </div>
+        <p class="quiz__why" hidden>Без буквы <code>f</code> это обычная строка. Python не вычисляет фигурные скобки, а печатает их как текст. Ошибки нет — просто результат не тот, которого ждали.</p>
+      </div>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Что вернёт <code>round(5.7777, 2)</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">6 — целое число</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">5.78 — дробное число</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">5.77 — дробное число</button>
+        </div>
+        <p class="quiz__why" hidden>Второй аргумент <code>2</code> просит оставить два знака после точки, и число округляется вверх: <code>5.78</code>. Результат — <code>float</code>, потому что второй аргумент указан.</p>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li>Конкатенация склеивает строки через <code>+</code>, но требует кавычек и <code>str()</code> для чисел.</li>
+        <li>f-строка — шаблон с прорезями <code>{ }</code>; буква <code>f</code> перед кавычкой обязательна.</li>
+        <li>Внутри <code>{ }</code> можно ставить переменные, арифметику и вызовы функций — Python вычислит и подставит результат.</li>
+        <li><code>round(число, знаков)</code> округляет; без второго аргумента возвращает <code>int</code>, с ним — <code>float</code>.</li>
+        <li>Результат <code>round()</code> нужно сохранить в переменную или напечатать — сама функция число не меняет.</li>
+        <li><code>"=" * 30</code> рисует рамку фиксированной длины — удобно для чеков.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 2 · «У каждого значения есть паспорт»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+</body>
+</html>

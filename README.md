@@ -1,9 +1,12 @@
 # Серия «Python с нуля»
 
-Статический сайт серии практических уроков по Python.
+Статический сайт серии практических уроков по Python. Курс идёт по этапам:
+сейчас готовы уроки 2 и 3 из этапа 1 и урок 18 из этапа 3.
 
 - **Сайт:** https://aleksey-s-lozhkin.github.io/python-lessons/
-- **Урок 18:** https://aleksey-s-lozhkin.github.io/python-lessons/lesson-18/
+- **Этап 1 · урок 2** — «У каждого значения есть паспорт»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-02/
+- **Этап 1 · урок 3** — «Развилки: программа учится выбирать»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-03/
+- **Этап 3 · урок 18** — «Данные, которые путешествуют»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-18/
 - Главная с оглавлением: `index.html`
 - Шаблон нового урока: `_template/`
 
