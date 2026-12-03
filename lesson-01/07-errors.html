@@ -1,0 +1,324 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>07 · Первые ошибки — Урок 1</title>
+<meta name="description" content="Пять первых ошибок установки и запуска Python с точными текстами и лечением: python не распознан, SyntaxError, FileNotFound, No interpreter, ModuleNotFoundError. Правило чтения трейсбека снизу вверх.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="errors">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">1</span>
+      <span class="brand__title">Первая программа<small>Урок 1 · установка и первый запуск</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 7 · первые ошибки</div>
+      <h1>Первые ошибки: <span class="accent">читаем красный текст</span></h1>
+      <p class="hero__lead">Красный текст в консоли — не приговор, а подсказка с адресом: где сломалось и почему. Сегодня разберём пять ошибок установки и запуска с точными текстами и научимся читать трейсбек снизу вверх — это умение останется с тобой на все уроки.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~25 минут</span>
+        <span class="chip">🧯 5 ошибок</span>
+        <span class="chip">🐍 Python 3.12</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/errors-cards.webp" alt="Три красные треснувшие карточки-плитки, ящик с бинтом и гаечным ключом и лупа на тёплом столе — метафора разбора ошибок" width="1200" height="800">
+      <figcaption>Ошибки — как трещины на карточках: у каждой есть причина и лечение. Ящик с инструментами и лупа всегда под рукой.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Врач не пугается анализа с плохими показателями — он смотрит на последнюю строку, где написан вывод, и только потом листает остальное. Инженер так же смотрит на приборы: сначала на стрелку «где», потом на цифры.</p>
+        <p><b>Главная мысль:</b> ошибка — это записка от Python: «я сломался здесь, вот на такой строке». Читай её с конца, и красный текст превратится в обычную инструкцию.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Трейсбек</div>
+      <p>Текст, который Python печатает при ошибке. В нём указано, в каком файле и на какой строке случилась беда, а в конце — тип ошибки.</p>
+      <p class="term__example">Пример: строки <code class="inl">File "main.py", line 1</code> и <code class="inl">SyntaxError</code> — из одного трейсбека.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Тип ошибки</div>
+      <p>Название проблемы — самое важное слово в трейсбеке: оно говорит, что именно не понравилось Python. Ищется в последней строке.</p>
+      <p class="term__example">Пример: <code class="inl">SyntaxError</code> — код написан с нарушением правил; <code class="inl">ModuleNotFoundError</code> — не найден пакет.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">PATH</div>
+      <p>Список папок, в которых Windows ищет программы по имени. Если папки с <code class="inl">python.exe</code> нет в PATH, команда <code class="inl">python</code> не распознаётся.</p>
+      <p class="term__example">Пример: <code class="inl">python --version</code> в PowerShell → <code class="inl">Имя "python" не распознано как имя командлета</code>.</p>
+    </div>
+
+    <section class="section" id="read">
+      <h2 class="h2"><span class="badge">🔍</span>Трейсбек: читаем снизу вверх</h2>
+      <p>Когда Python встречает ошибку, он печатает трейсбек. Пугаться его не нужно: в нём ровно три важные вещи — <b>что</b> случилось, <b>где</b> и <b>в каком месте строки</b>.</p>
+
+      <p>Вот код с забытой кавычкой. Открой <code class="inl">main.py</code> и набери так, будто второпях:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">print("Привет, мир!)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в панели Run</div>
+        <pre><code>  File "C:\Users\student\PycharmProjects\hello-python\main.py", line 1
+    print("Привет, мир!)
+          ^
+SyntaxError: unterminated string literal (detected at line 1)</code></pre>
+      </div>
+
+      <p>Это и есть трейсбек. Читаем его <b>снизу вверх</b> — по шагам:</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s12-syntax-error.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s12-syntax-error.webp" alt="PyCharm: редактор main.py с незакрытой кавычкой и панель Run с трейсбеком SyntaxError: unterminated string literal" width="1440" height="407" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Панель Run с трейсбеком: файл <code>main.py</code>, строка 1, каретка под кавычкой и последняя строка с типом ошибки.</figcaption>
+      </figure>
+
+      <ol class="steps">
+        <li class="step">
+          <div class="step__title">Шаг 1 · последняя строка — тип ошибки</div>
+          <p><code class="inl">SyntaxError: unterminated string literal</code> — «строка не закрыта». Здесь Python объясняет, <b>что</b> случилось.</p>
+        </li>
+        <li class="step">
+          <div class="step__title">Шаг 2 · строка выше — файл и номер строки</div>
+          <p><code class="inl">File "C:\Users\student\PycharmProjects\hello-python\main.py", line 1</code> — <b>где</b> искать: файл <code class="inl">main.py</code>, строка 1.</p>
+        </li>
+        <li class="step">
+          <div class="step__title">Шаг 3 · каретка — место в строке</div>
+          <p>Значок <code class="inl">^</code> под строкой кода показывает символ, на котором Python остановился. Каретка стоит у <code class="inl">)</code> — кавычку он так и не нашёл.</p>
+        </li>
+        <li class="step">
+          <div class="step__title">Шаг 4 · исправь одну вещь и запусти снова</div>
+          <p>Закрой кавычку: <code class="inl">print("Привет, мир!")</code>. Запусти и снова прочитай трейсбек, если он появится.</p>
+        </li>
+      </ol>
+
+      <div class="tip">
+        <div class="callout__title">💡 Главное правило</div>
+        <p>Трейсбек читается <b>снизу вверх</b>: сначала последняя строка (тип ошибки), потом строки выше (файл и номер строки), и только в конце — сама строка кода с кареткой. Не пытайся читать сверху: первые строки — это путь, по которому Python шёл к ошибке.</p>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Не меняй пять строк сразу</div>
+        <p>Исправил одно — запустил — посмотрел. Если исправить всё сразу и запустить, непонятно, что именно помогло, а что сломало. Одна правка — один запуск: так ошибка лечится за пару минут.</p>
+      </div>
+    </section>
+
+    <section class="section" id="power">
+      <h2 class="h2"><span class="badge">⌨️</span>Ошибка в PowerShell: команда не распознана</h2>
+      <p>У ошибок в терминале вид другой: это не трейсбек Python, а сообщение PowerShell. Но принцип тот же — ищем главное слово.</p>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в PowerShell</div>
+        <pre><code>python : Имя "python" не распознано как имя командлета, функции, файла сценария или выполняемой программы.
+Проверьте правильность написания имени, а также наличие и правильность пути, после чего повторите попытку.
+строка:1 знак:1
++ python --version
++ ~~~~~~
+    + CategoryInfo          : ObjectNotFound: (python:String) [], CommandNotFoundException
+    + FullyQualifiedErrorId : CommandNotFoundException</code></pre>
+      </div>
+
+      <p>Здесь не нужно читать всё. Главное — слова <code class="inl">CommandNotFoundException</code> и <code class="inl">ObjectNotFound</code>: Windows не нашёл программу <code class="inl">python</code>. Значит, дело не в коде, а в установке или в том, что терминал открыт до установки Python.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s11-python-not-recognized.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s11-python-not-recognized.webp" alt="PowerShell: красный текст «python : Имя python не распознано как имя командлета», ниже CommandNotFoundException" width="1500" height="347" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> PowerShell не нашёл команду <code>python</code>: красный текст и <code>CommandNotFoundException</code>. Лечение — в этом же сообщении: проверить путь и повторить попытку.</figcaption>
+      </figure>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Сначала перезапусти терминал</div>
+        <p>Самый частый случай: Python установлен правильно, но терминал был открыт ещё до установки и не знает о новой программе. Закрой его и открой заново — в половине случаев этого достаточно. Если нет — переустанови Python, отметив галочку <b>Add python.exe to PATH</b>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🧯</span>Пять ошибок: точный текст и лечение</h2>
+      <p>Вот пять ситуаций, которые встречаются у новичков чаще всего. У каждой — точный текст ошибки, причина и что делать. Не запоминай тексты наизусть: запомни <b>принцип</b> — найти тип, найти место, исправить одну вещь.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ python : Имя "python" не распознано как имя командлета</div>
+          <div class="error-card__row"><b>Когда:</b> Python установлен без галочки <b>Add python.exe to PATH</b>, или терминал открыт ещё до установки. Windows не знает, где искать <code class="inl">python.exe</code>.</div>
+          <div class="error-card__row"><b>Как починить:</b> закрой и открой терминал заново. Не помогло — переустанови Python с галочкой <b>Add python.exe to PATH</b>. Проверить можно командой <code class="inl">py --version</code>: лаунчер <code class="inl">py</code> часто работает, даже когда <code class="inl">python</code> не находится.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ SyntaxError: unterminated string literal (detected at line 1)</div>
+          <div class="error-card__row"><b>Когда:</b> забыл закрывающую кавычку в строке: <code class="inl">print("Привет, мир!)</code>. Python дошёл до конца строки и не нашёл пару.</div>
+          <div class="error-card__row"><b>Как починить:</b> поставь закрывающую кавычку. Смотри на каретку <code class="inl">^</code> в трейсбеке — она показывает, где Python споткнулся. Кавычки всегда ходят парами.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ python: can't open file 'main.py': [Errno 2] No such file or directory</div>
+          <div class="error-card__row"><b>Когда:</b> запускаешь <code class="inl">python main.py</code>, находясь не в папке проекта. В текущей папке файла <code class="inl">main.py</code> нет, поэтому Python не может его открыть.</div>
+          <div class="error-card__row"><b>Как починить:</b> перейди в папку проекта: <code class="inl">cd C:\Users\student\PycharmProjects\hello-python</code>, проверь файлы командой <code class="inl">dir</code> и запусти снова. Полный путь в тексте ошибки будет твоим — это нормально.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ No interpreter / Python 3.12 (hello-python) (unavailable)</div>
+          <div class="error-card__row"><b>Когда:</b> PyCharm не видит окружение <code class="inl">.venv</code>: папку перенесли или удалили, проект открыт на другом компьютере, интерпретатор не выбран.</div>
+          <div class="error-card__row"><b>Как починить:</b> <b>Settings → Project: hello-python → Python Interpreter</b> и выбери <code class="inl">.venv\Scripts\python.exe</code>. Если окружения нет, создай его заново или выбери другой установленный Python 3.12.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ ModuleNotFoundError: No module named 'requests'</div>
+          <div class="error-card__row"><b>Когда:</b> код импортирует пакет, которого нет в окружении проекта. В уроке 1 внешние пакеты вообще не нужны.</div>
+          <div class="error-card__row"><b>Как починить:</b> если пакет правда нужен — установи его в это окружение: <code class="inl">python -m pip install requests</code>. Если нет — убери строку с <code class="inl">import</code>. Для первой программы хватает самого Python.</div>
+        </div>
+      </div>
+
+      <p>Заметь закономерность: три ошибки из пяти — про <b>окружение</b> (PATH, venv, пакеты), и только две — про сам код. Поэтому, когда что-то «не запускается», сначала проверь, видит ли система Python и правильное ли окружение, и только потом ищи ошибку в строках.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что сломалось</th><th>Куда смотреть сначала</th></tr></thead>
+          <tbody>
+            <tr><td>Команда не найдена</td><td>PATH и перезапуск терминала</td></tr>
+            <tr><td>Ошибка в коде</td><td>последняя строка трейсбека и каретка</td></tr>
+            <tr><td>Файл не найден</td><td>папка, из которой запускаешь</td></tr>
+            <tr><td>Не видит интерпретатор</td><td>Settings → Python Interpreter</td></tr>
+            <tr><td>Нет модуля</td><td>пакет в окружении проекта</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три задачи на чтение ошибок. Сначала ответь сам, потом открывай решение.</p>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · прочитай трейсбек</div>
+        <h3>Что скажет Python?</h3>
+        <p>В файле <code class="inl">main.py</code> две строки, и во второй потерялась кавычка. Прочитай трейсбек и назови три вещи: тип ошибки, файл и номер строки.</p>
+        <div class="output">
+          <div class="output__label">Трейсбек</div>
+          <pre><code>  File "C:\Users\student\PycharmProjects\hello-python\main.py", line 2
+    print("Это моя первая программа)
+          ^
+SyntaxError: unterminated string literal (detected at line 2)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <p>Читаем снизу вверх. Тип ошибки — <code class="inl">SyntaxError: unterminated string literal</code> (строка не закрыта). Файл — <code class="inl">main.py</code>. Номер строки — <code class="inl">2</code>. Каретка показывает на <code class="inl">)</code>: Python дошёл до конца строки и не нашёл закрывающую кавычку.</p>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">print("Это моя первая программа")</code></pre>
+          </div>
+          <p>Исправление — одна кавычка в конце строки. После правки запускай снова.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · найди ошибку в коде</div>
+        <h3>Почему код не запускается?</h3>
+        <p>Ученик набрал первую программу и получил красный текст. Что не так в коде и что написано в последней строке ошибки?</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">print("Привет, мир!)
+print("Это моя первая программа на Python")</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <p>В первой строке не закрыта кавычка: строка начинается кавычкой и не заканчивается ею. В последней строке ошибки написано <code class="inl">SyntaxError: unterminated string literal (detected at line 1)</code> — то есть ошибка в строке 1.</p>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">print("Привет, мир!")
+print("Это моя первая программа на Python")</code></pre>
+          </div>
+          <p>Одна закрывающая кавычка — и обе строки работают. Это самая частая ошибка новичка, и лечится она за секунду, если прочитать трейсбек до конца.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · выбери лечение</div>
+        <h3>«Имя "python" не распознано»</h3>
+        <p>Ты установил Python полчаса назад, открыл новый терминал и ввёл <code class="inl">python --version</code>. В ответ — <code class="inl">Имя "python" не распознано как имя командлета</code>. Что проверить по порядку?</p>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <ol>
+            <li>Закрой терминал и открой заново — старые окна не видят новую программу.</li>
+            <li>Попробуй <code class="inl">py --version</code> — лаунчер <code class="inl">py</code> часто работает, даже если <code class="inl">python</code> не находится.</li>
+            <li>Проверь команду <code class="inl">where python</code>: если пути нет, Python не прописан в PATH.</li>
+            <li>Если ничего не помогло — переустанови Python с галочкой <b>Add python.exe to PATH</b>.</li>
+          </ol>
+          <p>Это ошибка окружения, а не кода: Python установлен, но Windows не знает, где его искать. Поэтому и правится она настройками, а не правкой программы.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">С какой строки начинать чтение трейсбека?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">С первой — там самое важное</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">С последней — там тип ошибки</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">С середины — там номер строки</button>
+        </div>
+        <p class="quiz__why" hidden>Трейсбек читают снизу вверх: последняя строка называет тип ошибки, строки выше — файл, номер строки и место с кареткой. Первые строки лишь показывают путь, который прошёл Python.</p>
+      </div>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Что означает <code>python : Имя "python" не распознано как имя командлета</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Python сломался и его нужно удалить</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Windows не знает, где искать программу python</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">В коде пропущена кавычка</button>
+        </div>
+        <p class="quiz__why" hidden>PowerShell не нашёл программу по имени <code>python</code>: обычно дело в PATH или в том, что терминал открыт до установки. Код здесь ни при чём — до его запуска дело даже не дошло.</p>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li>Красный текст — подсказка, а не приговор: в нём есть <b>тип ошибки</b>, <b>файл</b> и <b>номер строки</b>.</li>
+        <li>Трейсбек читают <b>снизу вверх</b>: последняя строка — тип, над ней — место, каретка <code>^</code> — символ, где Python споткнулся.</li>
+        <li><code>Имя "python" не распознано</code> — ошибка PATH или старый терминал; перезапусти терминал, проверь <code>py --version</code>, при необходимости переустанови Python с галочкой PATH.</li>
+        <li><code>SyntaxError: unterminated string literal</code> — забыта закрывающая кавычка; кавычки ходят парами.</li>
+        <li><code>can't open file 'main.py'</code> — запуск не из папки проекта; перейди в неё через <code>cd</code> и проверь файлы через <code>dir</code>.</li>
+        <li><code>No interpreter</code> лечится в Settings → Python Interpreter, а <code>ModuleNotFoundError</code> — установкой пакета или удалением лишнего импорта.</li>
+        <li>Исправляй по одной вещи и запускай снова — так видно, что помогло.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 1 · «Первая программа»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+</body>
+</html>

@@ -1,9 +1,10 @@
 # Серия «Python с нуля»
 
 Статический сайт серии практических уроков по Python. Курс идёт по этапам:
-сейчас готовы уроки 2–5 из этапа 1 и урок 18 из этапа 3.
+сейчас готовы уроки 1–5 из этапа 1 и урок 18 из этапа 3.
 
 - **Сайт:** https://aleksey-s-lozhkin.github.io/python-lessons/
+- **Этап 1 · урок 1** — «Первая программа»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-01/
 - **Этап 1 · урок 2** — «У каждого значения есть паспорт»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-02/
 - **Этап 1 · урок 3** — «Развилки: программа учится выбирать»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-03/
 - **Этап 1 · урок 4** — «Списки: порядок, индексы и срезы»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-04/

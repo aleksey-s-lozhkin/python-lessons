@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>05 · Терминал — Урок 1</title>
+<meta name="description" content="Терминал в PyCharm: как открыть PowerShell внутри проекта, команды cd, cd .., dir, python --version, where python и python main.py, почему из другой папки появляется FileNotFoundError.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="terminal">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">1</span>
+      <span class="brand__title">Первая программа<small>Урок 1 · установка и первый запуск</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 5 · терминал</div>
+      <h1>Терминал: <span class="accent">команды вместо кнопок</span></h1>
+      <p class="hero__lead">Зелёная кнопка — удобный способ запуска, но не единственный. Сегодня ты научишься говорить с компьютером текстом: открывать терминал в PyCharm, ходить по папкам и запускать программу одной короткой командой.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~25 минут</span>
+        <span class="chip">🪟 Windows</span>
+        <span class="chip">🧰 PyCharm</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/terminal-hand.webp" alt="Рука вводит команду в тёмном окне терминала, на экране крупно видны буквы cd" width="1200" height="800">
+      <figcaption>Терминал — это окно, в которое ты пишешь команды словами. Одна строка — одно действие.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Представь, что ты разговариваешь с очень исполнительным помощником. Ему не нужны кнопки: ты называешь действие словами — «перейди в папку», «покажи файлы», «запусти программу», — и он сразу делает.</p>
+        <p><b>Главная мысль:</b> терминал — это разговор командами. Ты пишешь короткую фразу, нажимаешь Enter, компьютер отвечает. Никакой магии: те же действия, что и мышкой, только текстом.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Терминал</div>
+      <p>Текстовая оболочка, в которой команды вводят словами. В PyCharm это PowerShell, работающий внутри твоего проекта.</p>
+      <p class="term__example">Пример: команда <code class="inl">python main.py</code> запускает файл <code class="inl">main.py</code> — ровно так же, как зелёная кнопка.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Текущая папка</div>
+      <p>Папка, относительно которой терминал понимает все команды. Её видно в приглашении перед знаком <code class="inl">&gt;</code>; менять её умеет команда <code class="inl">cd</code>.</p>
+      <p class="term__example">Пример: если текущая папка — <code class="inl">hello-python</code>, то имя <code class="inl">main.py</code> ищется именно в ней.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">FileNotFoundError</div>
+      <p>Ошибка «файл не найден». При запуске из терминала она означает: в текущей папке нет файла с таким именем, поэтому интерпретатору нечего выполнять.</p>
+      <p class="term__example">Пример: <code class="inl">python: can't open file 'C:\Users\student\main.py': [Errno 2] No such file or directory</code>.</p>
+    </div>
+
+    <section class="section" id="open">
+      <h2 class="h2"><span class="badge">⌨️</span>Открываем терминал в PyCharm</h2>
+      <p>Отдельно ставить терминал не нужно: он уже встроен в PyCharm. Нажми <code class="inl">Alt+F12</code> или щёлкни по вкладке <b>Terminal</b> внизу окна — и появится строка приглашения.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Terminal</span><span class="codecard__badge">PowerShell</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">(hello-python) PS C:\Users\student\PycharmProjects\hello-python&gt;</code></pre>
+      </div>
+
+      <p>В этой строке каждая часть что-то значит:</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Часть приглашения</th><th>Что означает</th></tr></thead>
+          <tbody>
+            <tr><td><code>(hello-python)</code></td><td>активировано виртуальное окружение проекта <code>.venv</code></td></tr>
+            <tr><td><code>PS</code></td><td>работает PowerShell</td></tr>
+            <tr><td><code>C:\Users\student\PycharmProjects\hello-python</code></td><td>текущая папка, в ней лежит <code>main.py</code></td></tr>
+            <tr><td><code>&gt;</code></td><td>приглашение: терминал ждёт команду</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Важно: PyCharm открывает терминал сразу в папке проекта и с включённым окружением. Поэтому команда <code class="inl">python</code> здесь — это Python 3.12 из <code class="inl">.venv</code>, а не какой-то другой.</p>
+
+      <div class="tip">
+        <div class="callout__title">🧰 В PyCharm</div>
+        <p>Терминал можно открыть и с клавиатуры, и мышкой — результат одинаковый. Если вкладка Terminal уже открыта, второй раз нажимать <code class="inl">Alt+F12</code> не нужно: просто щёлкни внутрь окна и печатай.</p>
+      </div>
+    </section>
+
+    <section class="section" id="commands">
+      <h2 class="h2"><span class="badge">📋</span>Команды, которые нужны каждый день</h2>
+      <p>Команду набирают в строке приглашения и подтверждают клавишей <code class="inl">Enter</code>. Вот небольшой набор, которого хватает для начала:</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Команда</th><th>Что делает</th><th>Пример</th></tr></thead>
+          <tbody>
+            <tr><td><code>cd папка</code></td><td>перейти в другую папку</td><td><code>cd hello-python</code></td></tr>
+            <tr><td><code>cd ..</code></td><td>перейти на уровень выше</td><td><code>cd ..</code></td></tr>
+            <tr><td><code>dir</code></td><td>показать файлы и папки в текущей папке (в PowerShell работает и <code>ls</code>)</td><td><code>dir</code></td></tr>
+            <tr><td><code>python --version</code></td><td>показать версию Python</td><td><code>python --version</code></td></tr>
+            <tr><td><code>where python</code></td><td>показать, откуда запускается Python</td><td><code>where python</code></td></tr>
+            <tr><td><code>python main.py</code></td><td>выполнить файл <code>main.py</code></td><td><code>python main.py</code></td></tr>
+            <tr><td><code>cls</code></td><td>очистить экран (в PowerShell работает и <code>clear</code>)</td><td><code>cls</code></td></tr>
+            <tr><td><code>exit</code></td><td>закрыть терминал</td><td><code>exit</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Проверим версию — это первая команда, которую стоит помнить. Набери её и нажми <code class="inl">Enter</code>:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Terminal</span><span class="codecard__badge">PowerShell</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">python --version</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в терминале</div>
+        <pre><code>Python 3.12.9</code></pre>
+      </div>
+
+      <p>Если версия начинается с 3.12 (или 3.13) — всё в порядке. Команда <code class="inl">where python</code> покажет путь к <code class="inl">python.exe</code>: так можно убедиться, что запускается правильный интерпретатор, а не случайная копия.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Зачем терминал, если есть кнопка</div>
+        <p>Команды из терминала работают одинаково на любом компьютере. Инструкции, примеры и ответы на форумах часто пишут именно командами; на серверах вообще нет мышки и кнопок — только терминал. Освоив несколько команд сейчас, ты сможешь повторить любой пример из документации.</p>
+      </div>
+    </section>
+
+    <section class="section" id="run-main">
+      <h2 class="h2"><span class="badge">▶️</span>Запускаем main.py из терминала</h2>
+      <p>Терминал в PyCharm уже стоит в папке проекта, поэтому для запуска достаточно назвать файл. Набери команду и нажми <code class="inl">Enter</code>:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Terminal</span><span class="codecard__badge">PowerShell</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">python main.py</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в терминале</div>
+        <pre><code>Привет, мир!
+Это моя первая программа на Python</code></pre>
+      </div>
+
+      <p>Вывод тот же, что и в панели Run на прошлой остановке, — две строки. Разница только в способе: кнопка Run передаёт файл интерпретатору через PyCharm, а команда <code class="inl">python main.py</code> делает это напрямую. Здесь <code class="inl">python</code> — программа-интерпретатор, а <code class="inl">main.py</code> — файл, который нужно выполнить.</p>
+
+      <p>После вывода терминал вернёт приглашение — значит, программа отработала. В отличие от панели Run, здесь нет строки про exit code: терминал просто показывает результат и ждёт следующую команду. Но если программа упадёт, ошибку ты увидишь прямо на этом экране.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s08-terminal-pycharm.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s08-terminal-pycharm.webp" alt="PyCharm: вкладка Terminal, команда python main.py и две строки вывода — Привет, мир! и Это моя первая программа на Python" width="1350" height="396" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Терминал в PyCharm: команда <code>python main.py</code> и тот же вывод, что в панели Run. В приглашении виден путь проекта, а после вывода терминал снова ждёт команду. Щелчок по картинке откроет полный кадр.</figcaption>
+      </figure>
+
+      <div class="tip">
+        <div class="callout__title">💡 Стрелки на клавиатуре</div>
+        <p>Если нужно повторить команду, не набирай её заново: нажми <code class="inl">↑</code> — терминал покажет предыдущую строку. С помощью <code class="inl">↑</code> и <code class="inl">↓</code> можно листать историю команд.</p>
+      </div>
+    </section>
+
+    <section class="section" id="path">
+      <h2 class="h2"><span class="badge">📂</span>Текущая папка решает</h2>
+      <p>Команда <code class="inl">python main.py</code> ищет <code class="inl">main.py</code> в той папке, где ты сейчас находишься. Пока терминал стоит в <code class="inl">hello-python</code>, всё работает. Но если запустить ту же команду из другого места, файла там уже нет.</p>
+
+      <p>Внутри PyCharm терминал открывается сразу в папке проекта, поэтому такой ситуации не будет. А вот отдельное окно PowerShell стартует в папке пользователя — приглашение в нём выглядит так:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Windows PowerShell</span><span class="codecard__badge">PowerShell</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">PS C:\Users\student&gt;</code></pre>
+      </div>
+
+      <p>Набери здесь ту же команду. Файла <code class="inl">main.py</code> в папке пользователя нет, поэтому вместо приветствия появится ошибка:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Windows PowerShell</span><span class="codecard__badge">PowerShell</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">python main.py</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в терминале</div>
+        <pre><code>python: can't open file 'C:\Users\student\main.py': [Errno 2] No such file or directory</code></pre>
+      </div>
+
+      <p>Читается так: «не могу открыть файл <code class="inl">main.py</code>, ошибка номер 2 — нет такого файла или каталога». Python искал файл в текущей папке <code class="inl">C:\Users\student</code>, а проект лежит глубже, в <code class="inl">PycharmProjects\hello-python</code>.</p>
+
+      <p>Лечение простое: перейти в папку проекта и запустить снова. Команда <code class="inl">cd</code> сменит текущую папку, <code class="inl">dir</code> покажет файлы и подтвердит, что <code class="inl">main.py</code> на месте, а <code class="inl">python main.py</code> — запустит его. После перехода приглашение начнётся с пути <code class="inl">C:\Users\student\PycharmProjects\hello-python</code>:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Windows PowerShell</span><span class="codecard__badge">PowerShell</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">cd PycharmProjects\hello-python
+dir
+python main.py</code></pre>
+      </div>
+
+      <p>Вот как выглядит ошибка «файл не найден» на экране:</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s13-file-not-found.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s13-file-not-found.webp" alt="PowerShell в папке C:\Users\student: команда python main.py и красное сообщение python: can't open file C:\Users\student\main.py с ошибкой Errno 2" width="1500" height="290" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> Отдельный PowerShell в папке <code>C:\Users\student</code>: файла <code>main.py</code> здесь нет, поэтому Python сообщает, что не может его открыть, и указывает, где искал. Полный кадр открывается щелчком.</figcaption>
+      </figure>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Ошибка не в коде</div>
+        <p><code>FileNotFoundError</code> почти всегда означает не опечатку в программе, а неправильную папку запуска. Файл может быть идеальным — просто интерпретатор ищет его не там. Сначала проверь приглашение, потом ищи ошибку в коде.</p>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Три ошибки терминала, которые встречаются сразу</h2>
+      <p>Терминал честно сообщает о проблемах, но новичку бывает сложно понять, о чём речь. Вот три частые ситуации:</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ FileNotFoundError: нет такого файла</div>
+          <div class="error-card__row"><b>Когда:</b> запускаешь <code class="inl">python main.py</code> не из папки проекта (или опечатался в имени файла).</div>
+          <div class="error-card__row"><b>Что увидишь:</b> <code class="inl">python: can't open file 'C:\Users\student\main.py': [Errno 2] No such file or directory</code>.</div>
+          <div class="error-card__row"><b>Как починить:</b> проверь приглашение и путь; перейди в проект командой <code class="inl">cd C:\Users\student\PycharmProjects\hello-python</code>, проверь файлы через <code class="inl">dir</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ python не распознано</div>
+          <div class="error-card__row"><b>Когда:</b> команда <code class="inl">python</code> не находится: при установке не была включена галочка <b>Add python.exe to PATH</b>.</div>
+          <div class="error-card__row"><b>Что увидишь:</b> <code class="inl">python : Имя "python" не распознано как имя командлета</code>.</div>
+          <div class="error-card__row"><b>Как починить:</b> в PyCharm команда обычно работает из окружения проекта; снаружи — переустанови Python с галочкой PATH или вызывай <code class="inl">py</code>. Подробнее — на остановке про ошибки.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Терминал открыт не в проекте</div>
+          <div class="error-card__row"><b>Когда:</b> открыл PowerShell отдельно от PyCharm: приглашение не содержит пути проекта, и файлов проекта рядом нет.</div>
+          <div class="error-card__row"><b>Как починить:</b> перейди в проект командой <code class="inl">cd</code> с полным путём, например <code class="inl">cd C:\Users\student\PycharmProjects\hello-python</code>. Либо пользуйся терминалом внутри PyCharm — он открывается сразу в проекте.</div>
+        </div>
+      </div>
+
+      <p>Общее правило: <b>сначала смотри на текущую папку</b>, потом на текст ошибки. Половина проблем с терминалом решается одной командой <code class="inl">cd</code>.</p>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три маленькие задачи на сегодняшнюю остановку. Сначала реши сам, потом открывай ответ.</p>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · предскажи вывод</div>
+        <h3>Что покажет терминал?</h3>
+        <p>Терминал открыт в папке проекта <code class="inl">hello-python</code>, в ней лежит <code class="inl">main.py</code> с двумя строками <code class="inl">print</code>. Что появится после команды?</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">Terminal</span><span class="codecard__badge">PowerShell</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-bash">python main.py</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="output">
+            <div class="output__label">Что увидишь в терминале</div>
+            <pre><code>Привет, мир!
+Это моя первая программа на Python</code></pre>
+          </div>
+          <p>Терминал в PyCharm стоит в папке проекта, поэтому файл находится сразу. Вывод совпадает с тем, что показывает панель Run: две строки, затем приглашение вернулось — программа завершилась.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · найди ошибку</div>
+        <h3>Запуск из чужой папки</h3>
+        <p>Ученик открыл терминал, перешёл в <code class="inl">C:\Users\student</code> и запустил <code class="inl">python main.py</code>. Вместо приветствия он увидел красную строку:</p>
+        <div class="output">
+          <div class="output__label">Что увидишь в терминале</div>
+          <pre><code>python: can't open file 'C:\Users\student\main.py': [Errno 2] No such file or directory</code></pre>
+        </div>
+        <p>Что случилось и какие две команды вернут всё на место?</p>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <p>Терминал искал <code class="inl">main.py</code> в папке <code class="inl">C:\Users\student</code>, а проект лежит глубже. Ошибка <code class="inl">[Errno 2]</code> означает «нет такого файла» — с кодом всё хорошо, неверна папка запуска.</p>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">Terminal</span><span class="codecard__badge">PowerShell</span></div>
+            <pre><code class="lang-bash">cd C:\Users\student\PycharmProjects\hello-python
+python main.py</code></pre>
+          </div>
+          <p>Первая команда переходит в проект, вторая запускает файл. Перед запуском можно ещё выполнить <code class="inl">dir</code> и убедиться, что <code class="inl">main.py</code> действительно в этой папке.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · собери команды</div>
+        <h3>Проверь окружение</h3>
+        <p>Ты открыл терминал в проекте и хочешь убедиться, что всё готово к работе. Какие три команды покажут версию Python, путь к интерпретатору и файлы проекта?</p>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">Terminal</span><span class="codecard__badge">PowerShell</span></div>
+            <pre><code class="lang-bash">python --version
+where python
+dir</code></pre>
+          </div>
+          <p>Первая команда покажет <code class="inl">Python 3.12.9</code>, вторая — путь к <code class="inl">python.exe</code>, третья — список файлов и папок, среди которых должен быть <code class="inl">main.py</code> и папка <code class="inl">.venv</code>.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Какой командой запустить файл <code>main.py</code> из терминала?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А"><code>dir main.py</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б"><code>python main.py</code></button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В"><code>cd main.py</code></button>
+        </div>
+        <p class="quiz__why" hidden>Запускает файл связка «интерпретатор + имя файла»: <code>python main.py</code>. Команда <code>dir</code> только показывает содержимое папки, а <code>cd</code> переходит в другую папку — ни одна из них файл не выполняет.</p>
+      </div>
+
+      <div class="quiz" data-answer="v">
+        <p class="quiz__q">Терминал стоит в папке <code>C:\Users\student</code>, а проект — в <code>C:\Users\student\PycharmProjects\hello-python</code>. Что сделать перед запуском <code>python main.py</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Ничего, Python сам найдёт файл</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Перезапустить PyCharm</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Перейти в папку проекта командой <code>cd</code></button>
+        </div>
+        <p class="quiz__why" hidden>Команда <code>python main.py</code> ищет файл в текущей папке. Пока терминал стоит в <code>C:\Users\student</code>, он не видит проект, поэтому нужен <code>cd</code> с путём до <code>hello-python</code>. После перехода запуск сработает.</p>
+      </div>
+    </section>
+
+    <div class="note">
+      <div class="callout__title">💡 Что дальше</div>
+      <p>Ты умеешь запускать программу двумя способами и знаешь, где смотреть результат. Следующая остановка — Git: научимся сохранять версии, чтобы любой эксперимент можно было отменить.</p>
+    </div>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li>Терминал в PyCharm открывается клавишами <code>Alt+F12</code> или вкладкой <b>Terminal</b>; это PowerShell внутри папки проекта.</li>
+        <li>Приглашение показывает текущую папку и активированное окружение <code>(hello-python)</code>.</li>
+        <li><code>cd</code> — переход в папку, <code>cd ..</code> — на уровень выше, <code>dir</code> — список файлов.</li>
+        <li><code>python --version</code> показывает версию, <code>where python</code> — путь к интерпретатору.</li>
+        <li><code>python main.py</code> запускает файл из текущей папки; вывод совпадает с панелью Run.</li>
+        <li><code>FileNotFoundError</code> при запуске — почти всегда неверная папка: проверь приглашение и перейди в проект.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 1 · «Первая программа»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+</body>
+</html>
