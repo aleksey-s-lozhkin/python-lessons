@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>06 · Срезы: берём часть списка — Урок 4</title>
+<meta name="description" content="Срезы списка в Python: синтаксис my_list[start:stop], правило «stop не включается», открытые границы [:3], [2:] и [:], срезы с отрицательными индексами и срезы в переменных. Примеры и вывод в PyCharm.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="slices">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">4</span>
+      <span class="brand__title">Списки: порядок, индексы и срезы<small>Урок 4 · списки</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 6 · срезы</div>
+      <h1>Срезы: <span class="accent">берём часть списка</span></h1>
+      <p class="hero__lead">Доставать элементы по одному мы умеем. Теперь научимся брать сразу кусок: «с третьего по шестой», «всё до третьего», «всё после второго» — и всегда помнить, что правая граница в срез не входит.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~25 минут</span>
+        <span class="chip">🐍 Python 3.12+</span>
+        <span class="chip">🧰 PyCharm</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/slices-blanket.webp" alt="Ножницы и линейка отрезают кусок бумажной ленты с карточками слов, рядом лежит оставшаяся часть ленты" width="1200" height="800">
+      <figcaption>Кусок ленты с карточками: сначала отмечаем, откуда резать, потом — докуда, и отрезаем ровно этот отрезок.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Представь длинную ленту с кадрами. Ты хочешь вырезать кусок: говоришь «с кадра номер 3 по кадр номер 6». Ножницы режут по линии перед кадром 3 и по линии перед кадром 6 — сам шестой кадр остаётся за линией и в кусок не попадает.</p>
+        <p><b>Главная мысль:</b> у среза две границы — где начать и где остановиться. Левая граница входит в кусок, правая — нет. Это главное правило сегодняшней остановки.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Срез</div>
+      <p>Копия части списка: новый список, в который попали элементы с одной границы до другой. Записывается в квадратных скобках через двоеточие.</p>
+      <p class="term__example">Пример: <code class="inl">my_list[0:3]</code> берёт элементы с индексами 0, 1 и 2.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">start</div>
+      <p>Левая граница среза — индекс элемента, с которого начинается кусок. Этот элемент в результат <b>входит</b>.</p>
+      <p class="term__example">Пример: в <code class="inl">my_list[2:]</code> начало — индекс 2, то есть третий элемент.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">stop</div>
+      <p>Правая граница среза — индекс элемента, перед которым нужно остановиться. Этот элемент в результат <b>не входит</b>.</p>
+      <p class="term__example">Пример: в <code class="inl">my_list[0:3]</code> остановка перед индексом 3, поэтому последний попавший элемент — индекс 2.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Открытая граница</div>
+      <p>Граница, которую не указали. Если не назвать начало, срез идёт с самого первого элемента; если не назвать конец — до последнего включительно.</p>
+      <p class="term__example">Пример: <code class="inl">my_list[:3]</code> — от начала до индекса 3; <code class="inl">my_list[2:]</code> — от индекса 2 до конца.</p>
+    </div>
+
+    <section class="section" id="syntax">
+      <h2 class="h2"><span class="badge">✂️</span>Синтаксис <code>my_list[start:stop]</code></h2>
+      <p>Срез пишется так же, как обращение по индексу, только внутри скобок стоит не одно число, а два через двоеточие. Первое — откуда брать, второе — перед чем остановиться:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_slices.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">my_list = [1, 2, 3, 4, 5]
+
+print(my_list[0:3])
+print(my_list[1:4])</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>[1, 2, 3]
+[2, 3, 4]</code></pre>
+      </div>
+
+      <p>В первом срезе <code class="inl">start</code> равен 0, а <code class="inl">stop</code> равен 3. Python берёт элементы 0, 1, 2 и останавливается перед третьим. Получились три числа, а не четыре, хотя граница называется «3». Во втором срезе <code class="inl">1:4</code> взяты индексы 1, 2, 3 — снова три элемента, и снова правый не включён.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Срез</th><th>Какие индексы попадают</th><th>Результат</th></tr></thead>
+          <tbody>
+            <tr><td><code>my_list[0:3]</code></td><td>0, 1, 2</td><td><code>[1, 2, 3]</code></td></tr>
+            <tr><td><code>my_list[1:4]</code></td><td>1, 2, 3</td><td><code>[2, 3, 4]</code></td></tr>
+            <tr><td><code>my_list[2:4]</code></td><td>2, 3</td><td><code>[3, 4]</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <figure class="art">
+        <img src="assets/maps/slice-map.svg" alt="Схема: список my_list, срез start:stop, правая граница не включается, открытые границы :3, 2: и :" width="1040" height="460" loading="lazy">
+        <figcaption>Схема: <code>start</code> входит в срез, <code>stop</code> — нет. Ниже показаны три открытые границы: <code>[:3]</code>, <code>[2:]</code> и <code>[:]</code>.</figcaption>
+      </figure>
+
+      <div class="note">
+        <div class="callout__title">💡 Как не ошибиться</div>
+        <p>Произноси срез вслух: «с индекса 0 до индекса 3, не включая 3». Если хочется взять элементы с 0 по 3 включительно — пиши <code class="inl">0:4</code>. Для обычных границ, которые не выходят за пределы списка, число элементов в срезе <code class="inl">start:stop</code> равно <code class="inl">stop - start</code>: <code class="inl">0:3</code> — это 3 элемента. Если границы отрицательные или выходят за край, считать так нельзя — точную длину всегда покажет <code class="inl">len()</code> от среза.</p>
+      </div>
+    </section>
+
+    <section class="section" id="compare">
+      <h2 class="h2"><span class="badge">🆚</span>Срез и обращение по индексу</h2>
+      <p>Квадратные скобки одинаковые, но результат разный. Индекс возвращает <b>один элемент</b>, а срез — <b>новый список</b>. Даже если в срезе оказался всего один элемент, это всё равно список:</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Запись</th><th>Результат</th><th>Что это такое</th></tr></thead>
+          <tbody>
+            <tr><td><code>my_list[2]</code></td><td><code>3</code></td><td>один элемент, число</td></tr>
+            <tr><td><code>my_list[2:4]</code></td><td><code>[3, 4]</code></td><td>новый список из двух чисел</td></tr>
+            <tr><td><code>my_list[2:3]</code></td><td><code>[3]</code></td><td>список из одного числа, не само число</td></tr>
+            <tr><td><code>my_list[2:]</code></td><td><code>[3, 4, 5]</code></td><td>новый список из трёх чисел</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Это различие видно по <code class="inl">type()</code>: у <code class="inl">my_list[2]</code> тип <code class="inl">int</code>, а у <code class="inl">my_list[2:3]</code> — <code class="inl">list</code>. Практическая разница огромна: число можно сложить с числом, а список с числом — нельзя. Если срез вернул список, а ты ждал одно значение, скорее всего, лишнее двоеточие попало в скобки случайно.</p>
+
+      <div class="tip">
+        <div class="callout__title">💡 Двоеточие меняет всё</div>
+        <p><code class="inl">letters[3]</code> — это одна буква D, а <code class="inl">letters[3:6]</code> — список из трёх букв D, E, F. Один символ в записи, а результат другого типа. Поэтому, когда берёшь часть списка, проверяй, что внутри скобок есть двоеточие.</p>
+      </div>
+    </section>
+
+    <section class="section" id="borders">
+      <h2 class="h2"><span class="badge">🔓</span>Можно не указывать границы</h2>
+      <p>Одну границу, а то и обе можно оставить пустыми. Python поймёт: «с самого начала» и «до самого конца». Вот все три короткие записи:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_slices.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">my_list = [1, 2, 3, 4, 5]
+
+print(my_list[:3])
+print(my_list[2:])
+print(my_list[:])</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>[1, 2, 3]
+[3, 4, 5]
+[1, 2, 3, 4, 5]</code></pre>
+      </div>
+
+      <p><code class="inl">my_list[:3]</code> — «с начала до индекса 3»: получаем первые три элемента. <code class="inl">my_list[2:]</code> — «с индекса 2 до конца»: получаем всё, начиная с третьего по счёту. А <code class="inl">my_list[:]</code> — «от начала до конца»: получаем весь список целиком.</p>
+
+      <div class="tip">
+        <div class="callout__title">💡 Полная копия</div>
+        <p><code class="inl">my_list[:]</code> выглядит как «ничего не указал», но это полезный приём: создаётся новый список с теми же элементами. Исходный при этом остаётся нетронутым — ему ничего не угрожает.</p>
+      </div>
+    </section>
+
+    <section class="section" id="new-list">
+      <h2 class="h2"><span class="badge">🧬</span>Срез — это новый список</h2>
+      <p>Срез ничего не вырезает из старого списка. Он создаёт отдельный список, в который копируются выбранные элементы. Проверим, сохранив результат в переменную:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_slices.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">my_list = [1, 2, 3, 4, 5]
+
+slice_result = my_list[0:3]
+
+print(slice_result)
+print(my_list)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>[1, 2, 3]
+[1, 2, 3, 4, 5]</code></pre>
+      </div>
+
+      <p>В <code class="inl">slice_result</code> лежит первый срез, а <code class="inl">my_list</code> остался прежним — в нём по-прежнему все пять чисел. Это отличие от замены элемента на прошлой остановке: там менялся тот же самый список, а здесь появился второй, отдельный.</p>
+
+      <p>Поэтому со срезом можно работать как с обычным списком: вывести, передать, а позже — изменить. Исходный список при этом не пострадает.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ «Вырезать» — только образно</div>
+        <p>После <code class="inl">my_list[0:3]</code> первые три элемента никуда не исчезли. Если бы срез удалял кусок, вторая строка вывода показала бы <code class="inl">[4, 5]</code>, а она показывает все пять чисел.</p>
+      </div>
+    </section>
+
+    <section class="section" id="letters">
+      <h2 class="h2"><span class="badge">🔤</span>Срезы на буквах</h2>
+      <p>Потренируемся на списке из восьми букв. У него удобно считать индексы: A — 0, B — 1, C — 2 и так до H — 7. Возьмём куски с разными границами:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_slices.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">letters = ["A", "B", "C", "D", "E", "F", "G", "H"]
+
+print(letters[3:6])
+print(letters[3:])
+print(letters[0:6])
+print(letters[:6])</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>['D', 'E', 'F']
+['D', 'E', 'F', 'G', 'H']
+['A', 'B', 'C', 'D', 'E', 'F']
+['A', 'B', 'C', 'D', 'E', 'F']</code></pre>
+      </div>
+
+      <p><code class="inl">letters[3:6]</code> берёт D, E и F — индексы 3, 4 и 5; буква G с индексом 6 осталась за правой границей. <code class="inl">letters[3:]</code> — то же начало, но до самого конца, поэтому добавились G и H.</p>
+
+      <p>Последние две строки вывода одинаковые, и это не случайность: <code class="inl">letters[0:6]</code> и <code class="inl">letters[:6]</code> означают одно и то же — «с начала до индекса 6». Когда начало среза — самый первый элемент, его можно просто не писать.</p>
+
+      <div class="tip">
+        <div class="callout__title">💡 Границы можно смешивать</div>
+        <p>Слева и справа не обязаны стоять числа одного вида. <code class="inl">letters[1:-1]</code> — тоже законный срез: начало считаем с начала, конец — с конца. Просто держи в голове, что обе границы указывают на места в одном и том же списке.</p>
+      </div>
+    </section>
+
+    <section class="section" id="why-slices">
+      <h2 class="h2"><span class="badge">🧰</span>Где это пригодится</h2>
+      <p>В тренажёре английского срезы решают бытовые задачи методиста: показать кусок набора, взять последние слова, подготовить разминку из первых карточек. Всё это — одна короткая запись вместо переписывания списка:</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Задача</th><th>Срез</th></tr></thead>
+          <tbody>
+            <tr><td>показать первые три слова темы</td><td><code>words[:3]</code></td></tr>
+            <tr><td>показать всё, начиная с третьего слова</td><td><code>words[2:]</code></td></tr>
+            <tr><td>взять слова с третьего по шестое</td><td><code>words[2:6]</code></td></tr>
+            <tr><td>сделать полную копию набора</td><td><code>words[:]</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Срез при этом ничего не портит: исходный набор слов остаётся на месте, а рядом появляется его часть — отдельный список, с которым можно работать дальше.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Срез как «окошки» в списке</div>
+        <p>Удобно думать о срезе как о рамке, которую накладывают на список. Рамку можно сдвинуть, сузить, открыть с одной стороны. Содержимое списка от этого не меняется — меняется только то, какая часть попала в рамку.</p>
+      </div>
+    </section>
+
+    <section class="section" id="negative">
+      <h2 class="h2"><span class="badge">🔚</span>Отрицательные индексы в срезах</h2>
+      <p>В срезах работают и отрицательные индексы: <code class="inl">-1</code> — последний элемент, <code class="inl">-3</code> — третий с конца. Главное помнить: отрицательная граница — это всё то же число с конца, и правило «правый не включается» никуда не девается:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_slices.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">letters = ["A", "B", "C", "D", "E", "F", "G", "H"]
+
+print(letters[0:-1])
+print(letters[0:-3])
+print(letters[-3:])</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>['A', 'B', 'C', 'D', 'E', 'F', 'G']
+['A', 'B', 'C', 'D', 'E']
+['F', 'G', 'H']</code></pre>
+      </div>
+
+      <p><code class="inl">letters[0:-1]</code> — «с начала до последнего, не включая последний»: H отрезана, остались A–G. <code class="inl">letters[0:-3]</code> — остановиться за три до конца, то есть перед F: остались A–E. А <code class="inl">letters[-3:]</code> — «с третьего с конца и до конца»: F, G, H.</p>
+
+      <h3 class="h3">Обе нумерации одной ленты</h3>
+      <p>Полезно один раз выписать индексы букв с двух сторон. Верхний ряд — счёт с начала, нижний — с конца; это два имени для одних и тех же мест:</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Индекс с начала</th><th>0</th><th>1</th><th>2</th><th>3</th><th>4</th><th>5</th><th>6</th><th>7</th></tr></thead>
+          <tbody>
+            <tr><td>буква</td><td>A</td><td>B</td><td>C</td><td>D</td><td>E</td><td>F</td><td>G</td><td>H</td></tr>
+            <tr><td>индекс с конца</td><td>-8</td><td>-7</td><td>-6</td><td>-5</td><td>-4</td><td>-3</td><td>-2</td><td>-1</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>По этой таблице легко проверить любой срез. Например, <code class="inl">letters[-3:]</code> — от индекса -3 до конца: это F, G и H. А <code class="inl">letters[0:-3]</code> — от A до индекса -3, не включая его: A, B, C, D, E.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ −3 меньше, чем −1</div>
+        <p>Число −3 стоит левее −1, поэтому <code class="inl">letters[0:-3]</code> отрезает больше, чем <code class="inl">letters[0:-1]</code>. И верхняя граница всё равно не включается: <code class="inl">letters[0:-3]</code> — это A, B, C, D, E без F.</p>
+      </div>
+    </section>
+
+    <section class="section" id="variables">
+      <h2 class="h2"><span class="badge">📦</span>Срез в переменных</h2>
+      <p>Границы среза не обязаны быть числами в самой строке. Их можно хранить в переменных — так срез становится гибким: одна и та же запись работает для разных границ. Сначала одна граница:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_slices.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">letters = ["A", "B", "C", "D", "E", "F", "G", "H"]
+
+pos = 3
+print(letters[:pos])</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>['A', 'B', 'C']</code></pre>
+      </div>
+
+      <p>Переменная <code class="inl">pos</code> хранит число 3, поэтому <code class="inl">letters[:pos]</code> — то же самое, что <code class="inl">letters[:3]</code>: три первые буквы. Теперь обе границы в переменных:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_slices.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">letters = ["A", "B", "C", "D", "E", "F", "G", "H"]
+
+start = 2
+end = 5
+print(letters[start:end])</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>['C', 'D', 'E']</code></pre>
+      </div>
+
+      <p>Начало 2 — это C, остановка перед 5 — это E. Три буквы, и снова правая граница не включена. Если завтра границы изменятся, достаточно поправить <code class="inl">start</code> и <code class="inl">end</code>, а сам срез останется прежним.</p>
+
+      <p>Вот как срезы из <code class="inl">demo_slices.py</code> выглядят в PyCharm после запуска:</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s09-run-slices.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s09-run-slices.webp" alt="PyCharm: вывод demo_slices.py в панели Run — базовые срезы my_list и срезы letters с разными границами" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Панель Run: сначала срезы <code>my_list</code> — от <code>[1, 2, 3]</code> до полного списка, затем колонка срезов <code>letters</code>, включая отрицательные границы. Срезы в переменных дают такие же результаты — их ты соберёшь в задаче 3.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Три ошибки, которые встречаются сразу</h2>
+      <p>Срезы короткие, но путаница в них случается чаще, чем где-либо ещё. Вот три классические ситуации:</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ Думаешь, что stop включается</div>
+          <div class="error-card__row"><b>Когда:</b> пишешь <code class="inl">letters[0:3]</code> и ждёшь четыре буквы: A, B, C и D.</div>
+          <div class="error-card__row"><b>Как починить:</b> правая граница не входит в срез. Для A–D нужен <code class="inl">letters[0:4]</code>, а <code class="inl">0:3</code> даёт ровно три элемента.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ letters[3:1] — пустой список, а не ошибка</div>
+          <div class="error-card__row"><b>Когда:</b> перепутал границы местами, и начало оказалось правее конца.</div>
+          <div class="error-card__row"><b>Как починить:</b> программа не упадёт, но выведет <code class="inl">[]</code>. Проверь порядок: <code class="inl">start</code> должен быть левее <code class="inl">stop</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Забыл двоеточие: letters[1 3]</div>
+          <div class="error-card__row"><b>Когда:</b> вместо двоеточия поставил пробел или запятую между границами.</div>
+          <div class="error-card__row"><b>Как починить:</b> границы разделяет именно двоеточие: <code class="inl">letters[1:3]</code>. Без него Python видит непонятную запись и выдаёт SyntaxError.</div>
+        </div>
+      </div>
+
+      <p>Общее у всех трёх — <b>границы важнее содержимого</b>. Сначала определи, где начинаем и перед чем останавливаемся, и только потом думай, какие элементы туда попали.</p>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три маленькие задачи на сегодняшнюю остановку. Сначала реши сам, потом открывай ответ.</p>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · предскажи вывод</div>
+        <h3>Что напечатают два среза?</h3>
+        <p>Посмотри на список и скажи, что выведут обе строки. Помни про правую границу.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task1.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">my_list = [1, 2, 3, 4, 5]
+
+print(my_list[1:4])
+print(my_list[:3])</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>[2, 3, 4]
+[1, 2, 3]</code></pre>
+          </div>
+          <p><code class="inl">my_list[1:4]</code> берёт индексы 1, 2 и 3 — элементы 2, 3, 4; элемент 5 с индексом 4 за границей. <code class="inl">my_list[:3]</code> начинается с нуля и останавливается перед индексом 3 — получаются 1, 2, 3.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · найди ошибку</div>
+        <h3>Срез без двоеточия</h3>
+        <p>Методист хотел взять вторую и третью буквы списка <code class="inl">letters</code> и написал так:</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task2.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">letters = ["A", "B", "C", "D", "E", "F", "G", "H"]
+
+print(letters[1 3])</code></pre>
+        </div>
+        <p>Почему программа не запускается и как записать срез правильно?</p>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <p>Между границами нет двоеточия, поэтому Python не понимает запись целиком и выдаёт <code class="inl">SyntaxError</code>. Срез — это всегда два числа, разделённые двоеточием.</p>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">task2.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">letters = ["A", "B", "C", "D", "E", "F", "G", "H"]
+
+print(letters[1:3])</code></pre>
+          </div>
+          <p>Срез <code class="inl">1:3</code> берёт индексы 1 и 2 — буквы B и C. Ровно то, что и было нужно.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · напиши код</div>
+        <h3>Границы в переменных</h3>
+        <p>Дан список <code class="inl">letters = ["A", "B", "C", "D", "E", "F", "G", "H"]</code>. Выведи первые три буквы, используя переменную <code class="inl">pos = 3</code>, а затем буквы с индекса 2 по индекс 5 (не включая 5) — через переменные <code class="inl">start = 2</code> и <code class="inl">end = 5</code>.</p>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">task3.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">letters = ["A", "B", "C", "D", "E", "F", "G", "H"]
+
+pos = 3
+print(letters[:pos])
+
+start = 2
+end = 5
+print(letters[start:end])</code></pre>
+          </div>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>['A', 'B', 'C']
+['C', 'D', 'E']</code></pre>
+          </div>
+          <p>Первая граница открыта, поэтому <code class="inl">letters[:pos]</code> начинает с самого первого элемента и останавливается перед индексом 3. Во втором срезе обе границы пришли из переменных: начало 2 — C, остановка перед 5 — E.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Сколько элементов вернёт <code>my_list[0:3]</code> для списка <code>[1, 2, 3, 4, 5]</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Два: <code>[1, 2]</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Три: <code>[1, 2, 3]</code></button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Четыре: <code>[1, 2, 3, 4]</code></button>
+        </div>
+        <p class="quiz__why" hidden>Срез начинается с индекса 0 и останавливается перед индексом 3, поэтому в него попадают индексы 0, 1 и 2 — три элемента. Правая граница не включается: чтобы получить четыре элемента, понадобился бы срез <code>0:4</code>.</p>
+      </div>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Что вернёт <code>my_list[3:1]</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Элементы с индексами 1, 2 и 3</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Пустой список <code>[]</code></button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Ошибку IndexError</button>
+        </div>
+        <p class="quiz__why" hidden>Начало оказалось правее конца, поэтому двигаться по срезу некуда: Python возвращает пустой список, а не падает. Ошибка здесь не возникает — это допустимая, хотя и бесполезная, запись. Индекс 3 тоже существует, так что IndexError тут неоткуда взяться.</p>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li>Срез <code>my_list[start:stop]</code> берёт элементы с индекса <code>start</code> до <code>stop</code>, не включая его.</li>
+        <li>Левая граница входит в срез, правая — нет. Число элементов равно <code>stop - start</code>.</li>
+        <li>Границы можно не указывать: <code>[:3]</code> — с начала, <code>[2:]</code> — до конца, <code>[:]</code> — весь список.</li>
+        <li>Срез создаёт новый список: исходный <code>my_list</code> после среза не меняется.</li>
+        <li>Отрицательные индексы работают и в срезах: <code>[0:-1]</code> отрезает последний элемент, <code>[-3:]</code> берёт три последних.</li>
+        <li>Границы могут лежать в переменных: <code>letters[:pos]</code> и <code>letters[start:end]</code>.</li>
+        <li>Пустой срез <code>[3:1]</code> — это <code>[]</code>, а не ошибка; без двоеточия будет SyntaxError.</li>
+        <li>Индекс возвращает один элемент, срез — всегда новый список, даже если в нём один элемент.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 4 · «Списки: порядок, индексы и срезы»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+</body>
+</html>

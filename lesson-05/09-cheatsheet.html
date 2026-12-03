@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Шпаргалка: методы списков и порядок — Урок 5</title>
+<meta name="description" content="Шпаргалка по уроку 5: remove, del, pop, оператор in, сложение и умножение списков, insert, index и count, sort и sorted, итоговый пример, таблица ошибок и словарь из тридцати четырёх терминов. Все выводы — из реального прогона Python 3.12+.">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  /* Шпаргалка: длинные примеры кода переносятся, чтобы таблица влезала по ширине. */
+  body[data-page="cheatsheet"] td:first-child code { white-space: normal; }
+</style>
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="cheatsheet">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">5</span>
+      <span class="brand__title">Списки: удаляем, ищем, сортируем<small>Урок 5 · методы списков</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Все остановки · Всё вместе</div>
+      <h1>Шпаргалка: <span class="accent">всё</span> под рукой</h1>
+      <p class="hero__lead">Удаление по значению и по индексу, проверка вхождения, математика списков, вставка, поиск, подсчёт и сортировка — на одной странице. Все примеры проверены на Python 3.12+ (прогон — в 3.12.9), все выводы настоящие. Распечатай и держи рядом, когда делаешь домашку.</p>
+      <div class="meta">
+        <span class="chip">📌 15 таблиц</span>
+        <span class="chip">🖨 Можно печатать</span>
+        <span class="chip">🐍 Python 3.12+</span>
+        <span class="chip">⏱ ~15 минут</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/errors-detective.webp" alt="Кот-детектив с лупой рассматривает карточки кода" width="1200" height="800">
+      <figcaption>Шпаргалка — не для зубрёжки, а чтобы быстро найти нужную операцию.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="note">
+      <div class="callout__title">💡 Как пользоваться</div>
+      <p>Не читай шпаргалку подряд. Сначала попробуй вспомнить сам, потом найди нужную таблицу и сверься. Так запоминается лучше, чем при перечитывании. А ещё лучше — открой PyCharm и прогони пример из таблицы руками.</p>
+    </div>
+
+    <section class="section" id="remove">
+      <h2 class="h2"><span class="badge">🗑️</span><code>remove</code>: удаление по значению</h2>
+      <p>Метод <code class="inl">remove</code> убирает первое вхождение элемента с указанным значением и меняет список на месте. Если такого значения нет — ошибка <code class="inl">ValueError</code>.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Код</th><th>Результат</th><th>Что происходит</th></tr></thead>
+          <tbody>
+            <tr><td><code>numbers = [1, 2, 3]</code>, затем <code>numbers.remove(2)</code></td><td><code>[1, 3]</code></td><td>двойка убрана, длина стала 2</td></tr>
+            <tr><td><code>letters = ["a", "b", "c"]</code>, затем <code>letters.remove("a")</code></td><td><code>['b', 'c']</code></td><td>первый элемент убран по значению</td></tr>
+            <tr><td><code>flock = ['sheep', 'wolf', 'sheep', 'sheep']</code>, затем <code>flock.remove("sheep")</code></td><td><code>['wolf', 'sheep', 'sheep']</code></td><td>удалилось только первое вхождение</td></tr>
+            <tr><td><code>words = ["deer", "bear", "rabbit", "tiger", "fox"]</code>, затем <code>words.remove("tiger")</code></td><td><code>['deer', 'bear', 'rabbit', 'fox']</code></td><td>тигр исчез из середины списка</td></tr>
+            <tr><td><code>len(words)</code> после удаления</td><td><code>4</code></td><td>длина списка уменьшилась на единицу</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Только первое вхождение</div>
+        <p>Если слово повторяется, <code class="inl">remove</code> уберёт только первое. Повторный вызов удалит следующее вхождение, а <code class="inl">ValueError: list.remove(x): x not in list</code> появится, только когда совпадений больше не останется.</p>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">💡 Результат никуда не сохраняй</div>
+        <p><code class="inl">remove</code> меняет список на месте и возвращает <code class="inl">None</code>. Не пиши <code class="inl">words = words.remove("tiger")</code> — в переменной окажется пустота. Просто вызови метод и печатай сам список.</p>
+      </div>
+    </section>
+
+    <section class="section" id="del">
+      <h2 class="h2"><span class="badge">✂️</span><code>del</code>: удаление по индексу</h2>
+      <p><code class="inl">del</code> — это оператор, а не метод: он пишется без точки, без скобок вокруг аргумента и ничего не возвращает. После удаления элементы справа сдвигаются влево.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Код</th><th>Результат</th><th>Что происходит</th></tr></thead>
+          <tbody>
+            <tr><td><code>mylist = ['P', 'y', 't', 'h', 'o', 'n']</code>, затем <code>del mylist[0]</code></td><td><code>['y', 't', 'h', 'o', 'n']</code></td><td>первый элемент удалён, остальные сдвинулись</td></tr>
+            <tr><td><code>numbers = [1, 2, 3]</code>, затем <code>del numbers[1]</code></td><td><code>[1, 3]</code></td><td>удалён второй элемент — индекс 1</td></tr>
+            <tr><td><code>letters = ["a", "b", "c"]</code>, затем <code>del letters[2]</code></td><td><code>['a', 'b']</code></td><td>удалён последний элемент по номеру</td></tr>
+            <tr><td><code>animals = ["deer", "bear", "rabbit", "fox"]</code>, затем <code>del animals[-1]</code></td><td><code>['deer', 'bear', 'rabbit']</code></td><td>отрицательный индекс тоже работает</td></tr>
+            <tr><td><code>numbers = [1, 2, 3]</code>, <code>pos = 1</code>, затем <code>del numbers[pos]</code></td><td><code>[1, 3]</code></td><td>номер можно хранить в переменной</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Скобки — у метода, а не у <code>del</code></div>
+        <p><code class="inl">del mylist(0)</code> — синтаксическая ошибка. Правильно: <code class="inl">del mylist[0]</code>. Квадратные скобки — это обращение к элементу по индексу, а не вызов функции.</p>
+      </div>
+    </section>
+
+    <section class="section" id="pop">
+      <h2 class="h2"><span class="badge">📤</span><code>pop</code>: удаление с возвратом</h2>
+      <p><code class="inl">pop</code> — метод: удаляет элемент по индексу и <b>возвращает</b> его. Без аргумента забирает последний элемент. Это главное отличие от <code class="inl">del</code>.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Код</th><th>Результат</th><th>Что происходит</th></tr></thead>
+          <tbody>
+            <tr><td><code>numbers = [1, 2, 3]</code>, <code>removed = numbers.pop(0)</code></td><td><code>removed</code> = <code>1</code>, <code>numbers</code> = <code>[2, 3]</code></td><td>забрали первый элемент в переменную</td></tr>
+            <tr><td><code>numbers = [1, 2, 3]</code>, <code>removed = numbers.pop()</code></td><td><code>removed</code> = <code>3</code>, <code>numbers</code> = <code>[1, 2]</code></td><td>без аргумента — последний элемент</td></tr>
+            <tr><td><code>flock = ['sheep', 'wolf', 'sheep']</code>, затем <code>flock.pop(-1)</code></td><td><code>sheep</code>, список <code>['sheep', 'wolf']</code></td><td><code>pop(-1)</code> — то же, что <code>pop()</code></td></tr>
+            <tr><td><code>removed = numbers.pop(9)</code></td><td><code>IndexError: pop index out of range</code></td><td>такого индекса в списке нет</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Операция</th><th>По чему удаляет</th><th>Возвращает</th><th>Меняет список</th></tr></thead>
+          <tbody>
+            <tr><td><code>remove(x)</code></td><td>по значению</td><td><code>None</code></td><td>да</td></tr>
+            <tr><td><code>del list[i]</code></td><td>по индексу</td><td>ничего</td><td>да</td></tr>
+            <tr><td><code>pop(i)</code></td><td>по индексу</td><td>удалённый элемент</td><td>да</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">💡 Что выбрать</div>
+        <p>Нужен только результат — бери <code class="inl">del</code>. Нужен удалённый элемент дальше в программе — бери <code class="inl">pop</code> и сохраняй его в переменную. Значение знаешь, а номер нет — <code class="inl">remove</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="in">
+      <h2 class="h2"><span class="badge">🔍</span><code>in</code>: есть ли элемент</h2>
+      <p>Оператор <code class="inl">in</code> возвращает <code class="inl">True</code> или <code class="inl">False</code>. Для списка он проверяет элемент целиком, а не подстроку: строка должна совпасть точно, с тем же регистром. <code class="inl">int</code> и <code class="inl">str</code> не равны, а числа и <code class="inl">bool</code> сравниваются по значению: <code class="inl">1.0 == 1</code>, <code class="inl">True == 1</code>.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Код</th><th>Результат</th><th>Что проверяет</th></tr></thead>
+          <tbody>
+            <tr><td><code>"о" in "кошки"</code></td><td><code>True</code></td><td>для строки — подстрока внутри строки</td></tr>
+            <tr><td><code>"щ" in "кошки"</code></td><td><code>False</code></td><td>буквы <code>щ</code> в слове нет</td></tr>
+            <tr><td><code>"a" in ["a", "b", "c"]</code></td><td><code>True</code></td><td>элемент есть в списке</td></tr>
+            <tr><td><code>"x" in ["a", "b", "c"]</code></td><td><code>False</code></td><td>элемента нет</td></tr>
+            <tr><td><code>1 in [1, 2, 3]</code></td><td><code>True</code></td><td>число сравнивается как число</td></tr>
+            <tr><td><code>9 in [1, 2, 3]</code></td><td><code>False</code></td><td>девятки в списке нет</td></tr>
+            <tr><td><code>"a" in ["aa", "ab", "ac"]</code></td><td><code>False</code></td><td>для списка проверяется элемент целиком, а не подстрока</td></tr>
+            <tr><td><code>11 in [11, 12, 13]</code></td><td><code>True</code></td><td>число в списке чисел</td></tr>
+            <tr><td><code>11 in ["11", "12", "13"]</code></td><td><code>False</code></td><td><code>int</code> и <code>str</code> — разные типы</td></tr>
+            <tr><td><code>"11" in [11, 12, 13]</code></td><td><code>False</code></td><td>то же самое с другой стороны</td></tr>
+            <tr><td><code>"A" in ["a", "b", "c"]</code></td><td><code>False</code></td><td>регистр важен: <code>A</code> и <code>a</code> — разные значения</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Код</th><th>Результат</th><th>Что проверяет</th></tr></thead>
+          <tbody>
+            <tr><td><code>1.0 in [0, 1]</code></td><td><code>True</code></td><td>число <code>1.0</code> равно числу <code>1</code></td></tr>
+            <tr><td><code>1 in [1.0, 0.0]</code></td><td><code>True</code></td><td>то же равенство в обратную сторону</td></tr>
+            <tr><td><code>0 in [True, False]</code></td><td><code>True</code></td><td><code>False</code> — это ноль, <code>0 == False</code></td></tr>
+            <tr><td><code>True in [0, 1]</code></td><td><code>True</code></td><td><code>True</code> — это единица, <code>True == 1</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ <code>in</code> — проверка, а не действие</div>
+        <p><code class="inl">in</code> ничего не удаляет и не меняет, он только отвечает «да» или «нет». Чтобы удалить найденное, нужен отдельный вызов <code class="inl">remove</code> — обычно внутри <code class="inl">if</code>: <code class="inl">if word in words: words.remove(word)</code>.</p>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Совет из урока</div>
+        <p>Перед <code class="inl">remove</code> или <code class="inl">index</code> полезно проверить наличие через <code class="inl">in</code>: тогда программа не упадёт с <code class="inl">ValueError</code> на значении, которого в списке нет.</p>
+      </div>
+    </section>
+
+    <section class="section" id="math">
+      <h2 class="h2"><span class="badge">➕</span>Математика списков: <code>+</code> и <code>*</code></h2>
+      <p><code class="inl">+</code> склеивает два списка в один новый, <code class="inl">*</code> повторяет список целое число раз. Оба оператора создают новый список и не трогают исходные.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Код</th><th>Результат</th><th>Что происходит</th></tr></thead>
+          <tbody>
+            <tr><td><code>list_1 = [1, 2, 3]</code>, <code>list_2 = [4, 5, 6]</code>, затем <code>list_1 + list_2</code></td><td><code>[1, 2, 3, 4, 5, 6]</code></td><td>новый список из шести элементов</td></tr>
+            <tr><td><code>print(list_1)</code> после склейки</td><td><code>[1, 2, 3]</code></td><td>первый список не изменился</td></tr>
+            <tr><td><code>print(list_2)</code> после склейки</td><td><code>[4, 5, 6]</code></td><td>второй тоже не изменился</td></tr>
+            <tr><td><code>[1, 2, 3] * 3</code></td><td><code>[1, 2, 3, 1, 2, 3, 1, 2, 3]</code></td><td>список повторён три раза подряд</td></tr>
+            <tr><td><code>words = ["deer", "bear"]</code>, затем <code>words * 2</code></td><td><code>['deer', 'bear', 'deer', 'bear']</code></td><td>строки повторяются так же, как числа</td></tr>
+            <tr><td><code>warmup = ["hello", "goodbye"]</code>, <code>words = ["deer", "bear"]</code>, затем <code>warmup + words</code></td><td><code>['hello', 'goodbye', 'deer', 'bear']</code></td><td>порядок склейки: сначала левый список</td></tr>
+            <tr><td><code>len(warmup + words)</code></td><td><code>4</code></td><td>длина нового списка — сумма длин</td></tr>
+            <tr><td><code>[1, 2] * [3]</code></td><td><code>TypeError: can't multiply sequence by non-int of type 'list'</code></td><td>умножать список можно только на целое число</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ <code>+</code> — это не <code>extend</code></div>
+        <p><code class="inl">list_1 + list_2</code> создаёт новый список, а <code class="inl">list_1.extend(list_2)</code> дописывает элементы в конец существующего. Результат похож, но <code class="inl">+</code> старый список не меняет, а <code class="inl">extend</code> — меняет.</p>
+      </div>
+    </section>
+
+    <section class="section" id="insert">
+      <h2 class="h2"><span class="badge">📥</span><code>insert</code>: вставка на позицию</h2>
+      <p>Метод <code class="inl">insert</code> принимает два аргумента: сначала индекс, потом элемент. Элемент встаёт перед элементом с этим индексом, а все, кто правее, сдвигаются.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Код</th><th>Результат</th><th>Что происходит</th></tr></thead>
+          <tbody>
+            <tr><td><code>my_list = [1, 2, 3, 4, 5]</code>, затем <code>my_list.insert(2, 10)</code></td><td><code>[1, 2, 10, 3, 4, 5]</code></td><td>десятка встала перед элементом с индексом 2</td></tr>
+            <tr><td><code>my_list = [1, 2, 3, 4, 5]</code>, затем <code>my_list.insert(-1, 10)</code></td><td><code>[1, 2, 3, 4, 10, 5]</code></td><td>перед последним элементом — индекс <code>-1</code></td></tr>
+            <tr><td><code>words = ["deer", "bear", "rabbit"]</code>, затем <code>words.insert(0, "hello")</code></td><td><code>['hello', 'deer', 'bear', 'rabbit']</code></td><td>вставка в самое начало</td></tr>
+            <tr><td><code>words = ["deer", "bear", "rabbit"]</code>, <code>pos = 2</code>, затем <code>words.insert(pos, "___")</code></td><td><code>['deer', 'bear', '___', 'rabbit']</code></td><td>индекс можно хранить в переменной</td></tr>
+            <tr><td><code>len(words)</code> после вставки</td><td><code>4</code></td><td>длина выросла на единицу</td></tr>
+            <tr><td><code>words.insert("hello", 0)</code></td><td><code>TypeError</code></td><td>аргументы перепутаны: сначала индекс, потом элемент</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Старые индексы сдвинулись</div>
+        <p>После вставки в начало все прежние индексы увеличиваются на единицу. Если раньше слово было первым, после <code class="inl">insert(0, ...)</code> оно уже второе — и <code class="inl">index</code> вернёт новое число.</p>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Метод</th><th>Куда ставит элемент</th><th>Пример</th></tr></thead>
+          <tbody>
+            <tr><td><code>append(x)</code></td><td>в самый конец</td><td><code>words.append("hello")</code></td></tr>
+            <tr><td><code>insert(i, x)</code></td><td>на позицию <code>i</code>, остальные сдвигаются</td><td><code>words.insert(0, "hello")</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="find">
+      <h2 class="h2"><span class="badge">📍</span><code>index</code>: где находится элемент</h2>
+      <p><code class="inl">index</code> возвращает индекс первого вхождения. Можно указать границы поиска: <code class="inl">index(element, start, end)</code>, причём <code class="inl">end</code> не включается.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Код</th><th>Результат</th><th>Что происходит</th></tr></thead>
+          <tbody>
+            <tr><td><code>my_list = [1, 2, 3, 4, 5]</code>, затем <code>my_list.index(3)</code></td><td><code>2</code></td><td>тройка стоит под индексом 2</td></tr>
+            <tr><td><code>letters = ["a", "b", "c", "d", "e"]</code>, затем <code>letters.index("b")</code></td><td><code>1</code></td><td>второй элемент — индекс 1</td></tr>
+            <tr><td><code>my_list = [1, 2, 3, 4, 5, 3, 6]</code>, затем <code>my_list.index(3, 3, 6)</code></td><td><code>5</code></td><td>ищем с индекса 3 по 6, первая найденная тройка — на 5</td></tr>
+            <tr><td><code>my_list = ['a', 'g', 'c', 'd', 'e', 'c', 'g', 'h']</code>, затем <code>index("g", 3, 7)</code></td><td><code>6</code></td><td><code>end</code> не включается: индекс 7 в поиск не входит</td></tr>
+            <tr><td><code>my_list.index(9)</code> в списке без девятки</td><td><code>ValueError: 9 is not in list</code></td><td>значения нет — это ошибка, а не <code>-1</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ <code>index</code> падает, если элемента нет</div>
+        <p>В отличие от <code class="inl">count</code>, <code class="inl">index</code> на отсутствующем значении выбрасывает <code class="inl">ValueError</code>. Сначала проверь через <code class="inl">in</code>, потом ищи номер.</p>
+      </div>
+    </section>
+
+    <section class="section" id="count">
+      <h2 class="h2"><span class="badge">🔢</span><code>count</code>: сколько раз</h2>
+      <p><code class="inl">count</code> считает, сколько раз значение встречается в списке. Если значения нет — спокойно возвращает <code class="inl">0</code>, без ошибки.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Код</th><th>Результат</th><th>Что происходит</th></tr></thead>
+          <tbody>
+            <tr><td><code>my_list = [1, 2, 2, 3, 4, 2, 5]</code>, затем <code>my_list.count(2)</code></td><td><code>3</code></td><td>двойка встречается трижды</td></tr>
+            <tr><td><code>words = ["deer", "bear", "rabbit", "bear", "fox"]</code>, затем <code>words.count("bear")</code></td><td><code>2</code></td><td>медведь записан дважды</td></tr>
+            <tr><td><code>words.count("tiger")</code> в том же списке</td><td><code>0</code></td><td>тигра нет — ноль, а не ошибка</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">💡 <code>index</code> или <code>count</code></div>
+        <p><code class="inl">index</code> отвечает на вопрос «где?» и возвращает номер. <code class="inl">count</code> отвечает на вопрос «сколько?» и возвращает число. Оба ищут значение, а не индекс, и оба видят только точное совпадение.</p>
+      </div>
+    </section>
+
+    <section class="section" id="sort">
+      <h2 class="h2"><span class="badge">🔤</span><code>sort</code> и <code>sorted</code>: порядок</h2>
+      <p><code class="inl">sort()</code> сортирует список на месте и возвращает <code class="inl">None</code>. <code class="inl">sorted()</code> создаёт новый отсортированный список, а исходный оставляет как был. Для убывания есть <code class="inl">reverse=True</code>.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Код</th><th>Результат</th><th>Что происходит</th></tr></thead>
+          <tbody>
+            <tr><td><code>my_list = [3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5]</code>, затем <code>my_list.sort()</code></td><td><code>[1, 1, 2, 3, 3, 4, 5, 5, 5, 6, 9]</code></td><td>список отсортирован на месте</td></tr>
+            <tr><td>тот же список, затем <code>my_list.sort(reverse=True)</code></td><td><code>[9, 6, 5, 5, 5, 4, 3, 3, 2, 1, 1]</code></td><td>по убыванию</td></tr>
+            <tr><td><code>my_list = [3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5]</code> — заново</td><td>—</td><td>перезадаём список, чтобы показать <code>sorted</code></td></tr>
+            <tr><td><code>sorted_list = sorted(my_list)</code>, затем <code>print(sorted_list)</code></td><td><code>[1, 1, 2, 3, 3, 4, 5, 5, 5, 6, 9]</code></td><td>копия отсортирована по возрастанию</td></tr>
+            <tr><td><code>print(my_list)</code> после <code>sorted</code></td><td><code>[3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5]</code></td><td>исходный список не изменился</td></tr>
+            <tr><td><code>sorted(my_list, reverse=True)</code></td><td><code>[9, 6, 5, 5, 5, 4, 3, 3, 2, 1, 1]</code></td><td>копия по убыванию</td></tr>
+            <tr><td><code>print(my_list)</code> после этого</td><td><code>[3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5]</code></td><td>оригинал снова не тронут</td></tr>
+            <tr><td><code>words = ["deer", "bear", "rabbit", "fox"]</code>, затем <code>words.sort()</code></td><td><code>['bear', 'deer', 'fox', 'rabbit']</code></td><td>строки сортируются по алфавиту</td></tr>
+            <tr><td><code>words = ["deer", "bear", "rabbit", "fox"]</code> — заново</td><td>—</td><td>снова исходный порядок</td></tr>
+            <tr><td><code>sorted(words)</code> для того же списка</td><td><code>['bear', 'deer', 'fox', 'rabbit']</code></td><td>отсортированная копия</td></tr>
+            <tr><td><code>print(words)</code> после <code>sorted</code></td><td><code>['deer', 'bear', 'rabbit', 'fox']</code></td><td>исходный порядок сохранён</td></tr>
+            <tr><td><code>my_list = my_list.sort()</code></td><td><code>None</code></td><td>список затёрт: <code>sort</code> ничего не возвращает</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ <code>reverse="true"</code> — строка, а не <code>True</code></div>
+        <p><code class="inl">reverse</code> — именованный аргумент: пиши <code class="inl">reverse=True</code> или <code class="inl">reverse=False</code>, без кавычек. Строка <code class="inl">"true"</code> не вызовет <code class="inl">TypeError</code>, но любая непустая строка — в том числе <code class="inl">"false"</code> — считается истиной и включит обратный порядок. А вот <code class="inl">sort(True)</code> упадёт: позиционные аргументы у <code class="inl">sort()</code> запрещены.</p>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Устойчивая сортировка</div>
+        <p>Python сохраняет порядок одинаковых элементов: если элементы равны, они останутся в том же порядке, что и до сортировки. Поэтому для вывода это безопасно, но полагаться на «случайный» порядок равных элементов не стоит.</p>
+      </div>
+    </section>
+
+    <section class="section" id="example">
+      <h2 class="h2"><span class="badge">🧪</span>Итоговый пример: всё вместе</h2>
+      <p>Один список, все операции урока подряд — как в финальном примере домашки. Прогони этот сценарий в PyCharm и сверь вывод построчно.</p>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>['deer', 'bear', 'rabbit', 'tiger', 'fox']
+['deer', 'bear', 'rabbit', 'fox']
+['bear', 'rabbit', 'fox']
+fox
+['bear', 'rabbit']
+True
+0
+1
+['hello', 'bear', 'rabbit']
+['hello', 'bear', 'rabbit', 'goodbye']
+['hello', 'bear', 'rabbit', 'hello', 'bear', 'rabbit']
+['bear', 'hello', 'rabbit']
+['rabbit', 'hello', 'bear']
+['bear', 'hello', 'rabbit']</code></pre>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Строка вывода</th><th>Что её даёт</th></tr></thead>
+          <tbody>
+            <tr><td><code>['deer', 'bear', 'rabbit', 'tiger', 'fox']</code></td><td>печать исходного списка <code>words</code></td></tr>
+            <tr><td><code>['deer', 'bear', 'rabbit', 'fox']</code></td><td><code>words.remove("tiger")</code></td></tr>
+            <tr><td><code>['bear', 'rabbit', 'fox']</code></td><td><code>del words[0]</code></td></tr>
+            <tr><td><code>fox</code></td><td><code>print(words.pop())</code> — забрали последнее слово</td></tr>
+            <tr><td><code>['bear', 'rabbit']</code></td><td>печать <code>words</code> после <code>pop</code></td></tr>
+            <tr><td><code>True</code></td><td><code>"bear" in words</code></td></tr>
+            <tr><td><code>0</code></td><td><code>words.index("bear")</code> — медведь теперь первый</td></tr>
+            <tr><td><code>1</code></td><td><code>words.count("bear")</code></td></tr>
+            <tr><td><code>['hello', 'bear', 'rabbit']</code></td><td><code>words.insert(0, "hello")</code></td></tr>
+            <tr><td><code>['hello', 'bear', 'rabbit', 'goodbye']</code></td><td><code>words + ["goodbye"]</code> — новый список</td></tr>
+            <tr><td><code>['hello', 'bear', 'rabbit', 'hello', 'bear', 'rabbit']</code></td><td><code>words * 2</code> — повторение</td></tr>
+            <tr><td><code>['bear', 'hello', 'rabbit']</code></td><td><code>words.sort()</code> — по алфавиту</td></tr>
+            <tr><td><code>['rabbit', 'hello', 'bear']</code></td><td><code>sorted(words, reverse=True)</code> — копия по убыванию</td></tr>
+            <tr><td><code>['bear', 'hello', 'rabbit']</code></td><td>печать <code>words</code> — оригинал не изменился</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Порядок строк — часть примера</div>
+        <p>Операции идут строго по порядку: каждая следующая видит список после предыдущей. Сдвинешь <code class="inl">insert</code> выше <code class="inl">del</code> — и все числа ниже изменятся.</p>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Ошибка → причина → лечение</h2>
+
+      <figure class="art">
+        <img src="assets/maps/errors-map.svg" alt="Схема четырёх частых ошибок урока: ValueError и IndexError, путаница remove и del, проверка in по строке, присваивание результата sort" width="1040" height="420" loading="lazy">
+        <figcaption>Четыре ошибки урока: две ловит Python, а две — путаница между похожими операциями — приходится замечать глазами.</figcaption>
+      </figure>
+
+      <div class="table-wrap">
+        <table class="table--compact table--errors">
+          <thead><tr><th>Ошибка</th><th>Почему и что делать</th></tr></thead>
+          <tbody>
+            <tr><td><code>ValueError: list.remove(x): x not in list</code></td><td>Такого значения в списке нет. Сначала проверь через <code>in</code>, потом удаляй.</td></tr>
+            <tr><td><code>ValueError: 9 is not in list</code></td><td><code>index</code> ищет отсутствующее значение. Проверь через <code>in</code> или посчитай <code>count</code>.</td></tr>
+            <tr><td><code>ValueError: 2 is not in list</code></td><td><code>index</code> вызван после удаления элемента. Ищи только то, что точно осталось в списке.</td></tr>
+            <tr><td><code>IndexError: pop index out of range</code></td><td><code>pop(9)</code> у короткого списка. Сверь индекс с длиной: последний индекс — <code>len - 1</code>.</td></tr>
+            <tr><td><code>IndexError: list assignment index out of range</code></td><td>Замена по несуществующему индексу. Менять можно только существующие элементы.</td></tr>
+            <tr><td><code>TypeError: can't multiply sequence by non-int of type 'list'</code></td><td>Умножили список на список. Умножать можно только на целое число.</td></tr>
+            <tr><td>Перепутаны <code>remove</code> и <code>del</code></td><td><code>del words["wolf"]</code> или <code>remove(0)</code>. Значение — <code>remove</code>, номер — <code>del</code> и <code>pop</code>.</td></tr>
+            <tr><td><code>None</code> вместо списка</td><td><code>my_list = my_list.sort()</code>. Сортируй без присваивания или бери <code>sorted</code>.</td></tr>
+            <tr><td><code>in</code> вернул <code>False</code>, хотя «слово есть»</td><td>Искали подстроку или перепутали тип. Проверяй элемент целиком: <code>11</code> ≠ <code>"11"</code>.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Как читать ошибку</div>
+        <p>Читай <b>последнюю строку</b> — там название и суть. Название подсказывает тип: <code class="inl">ValueError</code> — про значение, <code class="inl">IndexError</code> — про номер, <code class="inl">TypeError</code> — про тип. Выше — путь, по которому программа шла к этой строке.</p>
+      </div>
+    </section>
+
+    <section class="section" id="glossary">
+      <h2 class="h2"><span class="badge">📖</span>Словарь терминов</h2>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Слово</th><th>Значение</th></tr></thead>
+          <tbody>
+            <tr><td><b>Список</b></td><td>Упорядоченный набор элементов в одной переменной.</td></tr>
+            <tr><td><b>Элемент</b></td><td>Одно значение внутри списка.</td></tr>
+            <tr><td><b>Индекс</b></td><td>Номер элемента; первый элемент имеет индекс 0.</td></tr>
+            <tr><td><b>Метод</b></td><td>Действие, принадлежащее объекту: вызывается через точку, например <code>words.remove("wolf")</code>.</td></tr>
+            <tr><td><b>Оператор</b></td><td>Действие, записанное без точки: <code>del</code>, <code>in</code>, <code>+</code>, <code>*</code>.</td></tr>
+            <tr><td><b>remove</b></td><td>Метод, удаляющий первое вхождение по значению; меняет список на месте.</td></tr>
+            <tr><td><b>del</b></td><td>Оператор, удаляющий элемент по индексу; ничего не возвращает.</td></tr>
+            <tr><td><b>pop</b></td><td>Метод, удаляющий элемент по индексу и возвращающий его; без аргумента — последний.</td></tr>
+            <tr><td><b>Первое вхождение</b></td><td>Самый первый элемент с нужным значением, если таких несколько.</td></tr>
+            <tr><td><b>Возвращаемое значение</b></td><td>То, что операция отдаёт назад: <code>pop</code> отдаёт элемент, <code>del</code> — ничего, <code>sort</code> — <code>None</code>.</td></tr>
+            <tr><td><b>in</b></td><td>Оператор проверки вхождения: возвращает <code>True</code> или <code>False</code>.</td></tr>
+            <tr><td><b>Вхождение</b></td><td>Наличие элемента с нужным значением в списке.</td></tr>
+            <tr><td><b>Точное совпадение</b></td><td>Значение совпадает целиком: для строк — символ в символ, с регистром; подстрока не считается. <code>int</code> и <code>str</code> не равны, а <code>1.0</code> и <code>1</code> — равны.</td></tr>
+            <tr><td><b>bool</b></td><td>Тип «истина или ложь»: <code>True</code> и <code>False</code>.</td></tr>
+            <tr><td><b>Сложение списков</b></td><td>Оператор <code>+</code>: создаёт новый список из элементов двух списков подряд.</td></tr>
+            <tr><td><b>Повторение</b></td><td>Оператор <code>*</code>: создаёт новый список из повторов исходного.</td></tr>
+            <tr><td><b>Новый список</b></td><td>Результат <code>+</code>, <code>*</code> и <code>sorted</code>: исходные списки не меняются.</td></tr>
+            <tr><td><b>insert</b></td><td>Метод вставки элемента на заданную позицию; остальные элементы сдвигаются.</td></tr>
+            <tr><td><b>Индекс вставки</b></td><td>Номер, перед которым окажется новый элемент.</td></tr>
+            <tr><td><b>Сдвиг элементов</b></td><td>Смещение всех элементов правее места вставки или удаления.</td></tr>
+            <tr><td><b>index</b></td><td>Метод, возвращающий номер первого вхождения; может принимать <code>start</code> и <code>end</code>.</td></tr>
+            <tr><td><b>start и end</b></td><td>Границы поиска в <code>index</code>: <code>end</code> не включается.</td></tr>
+            <tr><td><b>count</b></td><td>Метод, возвращающий число вхождений значения; для отсутствующего — 0.</td></tr>
+            <tr><td><b>Сортировка</b></td><td>Упорядочивание элементов: числа — по возрастанию, строки — по алфавиту.</td></tr>
+            <tr><td><b>sort</b></td><td>Метод, сортирующий список на месте; возвращает <code>None</code>.</td></tr>
+            <tr><td><b>sorted</b></td><td>Функция, возвращающая новый отсортированный список.</td></tr>
+            <tr><td><b>reverse=True</b></td><td>Аргумент сортировки для обратного порядка; пишется с большой буквы, без кавычек.</td></tr>
+            <tr><td><b>Устойчивая сортировка</b></td><td>Python сохраняет прежний порядок равных элементов.</td></tr>
+            <tr><td><b>None</b></td><td>«Ничего»: значение, которое возвращает <code>sort()</code> и <code>remove()</code>.</td></tr>
+            <tr><td><b>ValueError</b></td><td>Ошибка значения: нет такого значения в списке — у <code>remove</code> и <code>index</code>.</td></tr>
+            <tr><td><b>IndexError</b></td><td>Ошибка номера: такого индекса в списке нет.</td></tr>
+            <tr><td><b>TypeError</b></td><td>Ошибка типа: например, список умножили на список.</td></tr>
+            <tr><td><b>f-строка</b></td><td>Строка с буквой <code>f</code> перед кавычками: подставляет значения переменных в фигурных скобках.</td></tr>
+            <tr><td><b>PEP 8</b></td><td>Правила оформления кода Python: имена, пробелы, отступы, длина строки.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="links">
+      <h2 class="h2"><span class="badge">🧭</span>Быстрые ссылки на остановки</h2>
+      <ul>
+        <li><a href="00-start.html">00 · Подготовка</a> — проект, папка <code class="inl">demo</code>, первый запуск.</li>
+        <li><a href="01-remove.html">01 · <code>remove</code></a> — удаление элемента по значению.</li>
+        <li><a href="02-delpop.html">02 · <code>del</code> и <code>pop</code></a> — удаление по индексу и возврат элемента.</li>
+        <li><a href="03-in.html">03 · <code>in</code></a> — проверка вхождения и типы.</li>
+        <li><a href="04-math.html">04 · Математика списков</a> — <code>+</code> и <code>*</code>.</li>
+        <li><a href="05-insert.html">05 · <code>insert</code></a> — вставка на позицию и сдвиг.</li>
+        <li><a href="06-find.html">06 · <code>index</code> и <code>count</code></a> — где элемент и сколько раз.</li>
+        <li><a href="07-sort.html">07 · <code>sort</code> и <code>sorted</code></a> — порядок и копия.</li>
+        <li><a href="08-homework.html">08 · Домашка</a> — наводим порядок в тренировке: критерии и шаги.</li>
+      </ul>
+    </section>
+
+    <section class="section" id="print">
+      <h2 class="h2"><span class="badge">🖨</span>Печать</h2>
+      <p>Нажми кнопку — откроется окно печати. В нём выбери «Сохранить как PDF», и у тебя будет шпаргалка с собой. Меню, переходы и кнопки при печати исчезают: остаётся только текст и таблицы.</p>
+      <p><button class="copy" type="button" data-print>🖨 Распечатать</button></p>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li><code class="inl">remove</code> удаляет по значению и только первое вхождение.</li>
+        <li><code class="inl">del</code> — оператор удаления по индексу, <code class="inl">pop</code> — метод, который ещё и возвращает элемент.</li>
+        <li><code class="inl">in</code> проверяет элемент целиком: строка — точное совпадение, <code class="inl">int</code> и <code class="inl">str</code> не равны; результат — <code class="inl">True</code> или <code class="inl">False</code>.</li>
+        <li><code class="inl">+</code> склеивает списки в новый, <code class="inl">*</code> повторяет; исходные списки не меняются.</li>
+        <li><code class="inl">insert(i, x)</code> вставляет на позицию, остальные элементы сдвигаются вправо.</li>
+        <li><code class="inl">index</code> даёт номер первого вхождения, <code class="inl">count</code> — число вхождений.</li>
+        <li><code class="inl">sort()</code> меняет список на месте и возвращает <code class="inl">None</code>, <code class="inl">sorted()</code> возвращает копию.</li>
+        <li><code class="inl">reverse=True</code> — обратный порядок, с большой буквы и без кавычек.</li>
+        <li><code class="inl">ValueError</code> — про значение, <code class="inl">IndexError</code> — про номер, <code class="inl">TypeError</code> — про тип.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 5 · «Списки: удаляем, ищем, сортируем»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="08-homework.html">Домашка</a></span>
+    </footer>
+  </div>
+</main>
+</body>
+</html>

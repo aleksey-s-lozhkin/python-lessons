@@ -1,0 +1,503 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>03 · Отрицательные индексы: счёт с конца — Урок 4</title>
+<meta name="description" content="Отрицательные индексы в Python: guests[-1] — последний элемент, guests[-3] — третий с конца, индекс в переменной и безопасный доступ через len. Примеры, схема и реальный вывод в PyCharm.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="negative">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">4</span>
+      <span class="brand__title">Списки: порядок, индексы и срезы<small>Урок 4 · списки</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 3 · отрицательные индексы</div>
+      <h1>Отрицательные индексы: <span class="accent">счёт с конца</span></h1>
+      <p class="hero__lead">Последний элемент нужен постоянно: последнее слово, последний гость, последняя карточка. Считать «всего шесть, значит последний — пятый» каждый раз лень. Python разрешает отсчитать с конца: <code class="inl">−1</code> — это последний элемент.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~25 минут</span>
+        <span class="chip">🐍 Python 3.12+</span>
+        <span class="chip">🧰 PyCharm</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/negative-index.webp" alt="Лента карточек, а с правого конца идут стрелки-указатели назад: −1, −2, −3" width="1200" height="800">
+      <figcaption>Карточки выстроены в ленту. Считать можно слева направо, а можно справа налево — с минусом.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Представь очередь на перемене. Можно отсчитывать от начала: первый, второй, третий. А можно подойти с хвоста очереди: «кто последний?», «кто предпоследний?», «кто третий с конца?». Так даже быстрее — не нужно знать, сколько всего человек.</p>
+        <p><b>Главная мысль:</b> отрицательный индекс считает шаги от конца списка. <code class="inl">−1</code> — последний элемент, <code class="inl">−2</code> — предпоследний, и так дальше.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Отрицательный индекс</div>
+      <p>Индекс со знаком минус: он отсчитывает элементы с конца списка. <code class="inl">−1</code> — последний элемент, <code class="inl">−2</code> — предпоследний, <code class="inl">−6</code> — первый в списке из шести элементов.</p>
+      <p class="term__example">Пример: <code class="inl">guests[-1]</code> — последний гость из списка <code class="inl">guests</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">len спешит на помощь</div>
+      <p>Функция <code class="inl">len()</code> возвращает количество элементов в списке. В связке с индексами она отвечает на вопрос «а сколько их всего?» — без неё не обойтись, если считать последний индекс положительным числом.</p>
+      <p class="term__example">Пример: <code class="inl">len(guests)</code> для шести гостей даёт <code class="inl">6</code>, а последний положительный индекс — <code class="inl">5</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">−1</div>
+      <p>Самый частый отрицательный индекс. Читается коротко: «дай последний элемент». Список при этом не меняется — ты просто смотришь на его правый край.</p>
+      <p class="term__example">Пример: <code class="inl">print(guests[-1])</code> печатает <code class="inl">Fiona</code> — последнюю в списке.</p>
+    </div>
+
+    <section class="section" id="why">
+      <h2 class="h2"><span class="badge">🔚</span>С конца удобнее</h2>
+      <p>Возьмём список гостей: шесть имён по порядку. Сначала посмотрим на него целиком, а потом попросим Python назвать гостей с конца — с первого и с пятого шага от правого края:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_negative.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">guests = ["Alice", "Bob", "Charlie", "David", "Emmanuel", "Fiona"]
+
+print(guests[-1])
+print(guests[-3])
+print(guests[-5])</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Fiona
+David
+Bob</code></pre>
+      </div>
+
+      <p>Читаем результат по шагам. <code class="inl">guests[-1]</code> — последний гость, <b>Fiona</b>. <code class="inl">guests[-3]</code> — третий с конца, <b>David</b>: ближе к концу стоят Emmanuel и Fiona, а Charlie — перед ним. <code class="inl">guests[-5]</code> — пятый с конца, <b>Bob</b>: за ним идут Charlie, David, Emmanuel и Fiona.</p>
+
+      <p>Зачем это в жизни? Последнее слово в наборе карточек, последняя карточка в колоде, последний ответ ученика — всё это «правый край» списка. Держать в голове длину каждый раз неудобно, а минус один работает всегда и не требует пересчёта.</p>
+
+      <p>Важно, что отрицательный индекс просто «переворачивает» нумерацию, а сами элементы остаются на местах. У каждой карточки теперь два номера — с начала и с конца:</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Гость</th><th>Индекс с начала</th><th>Индекс с конца</th><th>Кто это</th></tr></thead>
+          <tbody>
+            <tr><td><code>Alice</code></td><td><code>0</code></td><td><code>-6</code></td><td>первая</td></tr>
+            <tr><td><code>Bob</code></td><td><code>1</code></td><td><code>-5</code></td><td>второй</td></tr>
+            <tr><td><code>Charlie</code></td><td><code>2</code></td><td><code>-4</code></td><td>третий</td></tr>
+            <tr><td><code>David</code></td><td><code>3</code></td><td><code>-3</code></td><td>четвёртый</td></tr>
+            <tr><td><code>Emmanuel</code></td><td><code>4</code></td><td><code>-2</code></td><td>пятый</td></tr>
+            <tr><td><code>Fiona</code></td><td><code>5</code></td><td><code>-1</code></td><td>последняя</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <figure class="art">
+        <img src="assets/maps/index-map.svg" alt="Схема: лента из шести ячеек со словом Python — сверху индексы от 0 до 5, снизу отрицательные индексы от −6 до −1" width="1040" height="420" loading="lazy">
+        <figcaption>Схема с остановки про индексы: сверху номера с начала, снизу — с конца. У одной и той же ячейки два законных номера.</figcaption>
+      </figure>
+
+      <div class="note">
+        <div class="callout__title">💡 Главное правило</div>
+        <p>Отрицательный индекс — это не «номер со знаком минус», а <b>шаг от конца</b>: <code class="inl">−1</code> — один шаг назад от правого края, <code class="inl">−2</code> — два шага. Поэтому <code class="inl">−1</code> — самый правый, а <code class="inl">−6</code> в списке из шести элементов — самый левый.</p>
+      </div>
+
+      <h3 class="h3">Два номера — одна и та же ячейка</h3>
+      <p>Полезно увидеть связь между двумя рядами в числах. Правило такое: <code class="inl">список[-k]</code> — то же самое, что <code class="inl">список[len(список) - k]</code>. Возьмём <code class="inl">guests[-3]</code>: в списке шесть элементов, <code class="inl">6 - 3 = 3</code>, и это ровно тот же David, что и <code class="inl">guests[3]</code>.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Запись</th><th>Считаем так</th><th>Кто это</th></tr></thead>
+          <tbody>
+            <tr><td><code>guests[0]</code> и <code>guests[-6]</code></td><td>6 − 6 = 0</td><td>Alice</td></tr>
+            <tr><td><code>guests[2]</code> и <code>guests[-4]</code></td><td>6 − 4 = 2</td><td>Charlie</td></tr>
+            <tr><td><code>guests[4]</code> и <code>guests[-2]</code></td><td>6 − 2 = 4</td><td>Emmanuel</td></tr>
+            <tr><td><code>guests[5]</code> и <code>guests[-1]</code></td><td>6 − 1 = 5</td><td>Fiona</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Из этого правила сразу видно, где заканчиваются допустимые минусы: <code class="inl">-6</code> — это <code class="inl">guests[0]</code>, самый левый элемент, а <code class="inl">-7</code> уже не существует. И ещё один вывод: один и тот же элемент можно назвать двумя способами, и оба будут верными.</p>
+
+      <p>Обратное тоже верно: каждый положительный индекс можно переписать отрицательным. Если в списке <code class="inl">n</code> элементов, то индекс <code class="inl">k</code> и индекс <code class="inl">k - n</code> указывают на одну и ту же ячейку. Для шести гостей <code class="inl">k = 3</code> и <code class="inl">k - 6 = -3</code> — это David. Звучит математически, но на практике достаточно помнить: минус — это «с другого конца».</p>
+    </section>
+
+    <section class="section" id="how">
+      <h2 class="h2"><span class="badge">🧭</span>Как не запутаться</h2>
+      <p>Два ряда индексов легко держать в голове, если каждый раз делать три маленьких шага. Это не код, а способ думать — он экономит время и нервы.</p>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step__title">Скажи, с какого края считаешь</div>
+          <p>Обычный индекс идёт от начала, отрицательный — от конца. Пока не решил, откуда считать, любое число в скобках будет угадыванием. Проговори: «мне нужен элемент с конца» — и ставь минус.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Посчитай шаги от правого края</div>
+          <p>Последний элемент — один шаг, значит <code class="inl">-1</code>. Предпоследний — два шага, <code class="inl">-2</code>. Третий с конца — три шага, <code class="inl">-3</code>. Шаги считаются от единицы, а не от нуля, поэтому у последнего элемента именно <code class="inl">-1</code>, а не <code class="inl">-0</code>.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Проверь границу</div>
+          <p>Самый дальний минус равен <code class="inl">-len(список)</code>. Для шести гостей это <code class="inl">-6</code>. Если минус по модулю больше длины, элемент не найдётся и Python выдаст <code class="inl">IndexError</code>.</p>
+        </div>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">💡 Проверка на пальцах</div>
+        <p>Загни пальцы с конца списка: Fiona — один палец (<code class="inl">-1</code>), Emmanuel — два (<code class="inl">-2</code>), David — три (<code class="inl">-3</code>). Такой счёт почти никогда не подводит, особенно на первых порах.</p>
+      </div>
+
+      <h3 class="h3">Шпаргалка «что нужно — что писать»</h3>
+      <p>Для списка <code class="inl">guests</code> из шести гостей записи распределяются так. Держи эту табличку под рукой, пока минусы не станут привычными:</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что нужно</th><th>Что писать</th><th>Кто это</th></tr></thead>
+          <tbody>
+            <tr><td>первый гость</td><td><code>guests[0]</code> или <code>guests[-6]</code></td><td>Alice</td></tr>
+            <tr><td>второй гость</td><td><code>guests[1]</code> или <code>guests[-5]</code></td><td>Bob</td></tr>
+            <tr><td>третий с конца</td><td><code>guests[-3]</code></td><td>David</td></tr>
+            <tr><td>предпоследний</td><td><code>guests[-2]</code></td><td>Emmanuel</td></tr>
+            <tr><td>последний</td><td><code>guests[-1]</code></td><td>Fiona</td></tr>
+            <tr><td>последний, если забыл про минус</td><td><code>guests[len(guests) - 1]</code></td><td>Fiona</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Чем чаще будешь проговаривать «последний — это минус один», тем быстрее это станет автоматическим. Ошибки с минусами почти всегда происходят не от непонимания, а от спешки: написал <code class="inl">-5</code>, думая про «пятый», а получил пятого <b>с конца</b>.</p>
+
+      <p>Есть и приятная сторона: отрицательные индексы не требуют заучивать длину. Список вырос, список уменьшился — <code class="inl">-1</code> всё равно указывает на последний элемент. Именно поэтому в реальном коде минус встречается чаще, чем длинная формула с <code class="inl">len</code>.</p>
+    </section>
+
+    <section class="section" id="vars">
+      <h2 class="h2"><span class="badge">📦</span>Отрицательные индексы в переменных</h2>
+      <p>Индекс не обязан быть числом прямо в скобках. Его можно положить в переменную — как любое другое число. Так удобно, когда смещение выбирается заранее или приходит из настроек:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_negative.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">guests = ["Alice", "Bob", "Charlie", "David", "Emmanuel", "Fiona"]
+
+last = -1
+last_but_one = -2
+
+print(guests[last])
+print(guests[last_but_one])</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Fiona
+Emmanuel</code></pre>
+      </div>
+
+      <p>Переменная <code class="inl">last</code> хранит <code class="inl">-1</code>, поэтому <code class="inl">guests[last]</code> — это то же самое, что <code class="inl">guests[-1]</code>. А <code class="inl">last_but_one</code> равно <code class="inl">-2</code> — и мы получаем Emmanuel, предпоследнего. Python не различает «число в скобках» и «число в переменной»: внутри скобок он просто читает значение.</p>
+
+      <p>Вот как этот файл выглядит в PyCharm после запуска — все семь строк вывода подряд:</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s05-run-negative.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s05-run-negative.webp" alt="PyCharm: панель Run с выводом demo_negative.py — Fiona, David, Bob, Fiona, Emmanuel, 6, Fiona" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Панель Run: сначала три обращения с конца, потом индексы в переменных, затем <code>len(guests)</code> и последний элемент через <code>len</code>. Одна и та же Fiona встречается трижды.</figcaption>
+      </figure>
+
+      <div class="tip">
+        <div class="callout__title">💡 Читается по-человечески</div>
+        <p><code class="inl">guests[last]</code> произносится как «гость номер last», и сразу понятно: нам нужен последний. Сравни с <code class="inl">guests[5]</code> — пятый индекс придётся мысленно пересчитывать в «шестой по счёту». Минус избавляет от этой арифметики.</p>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Имя для индекса-переменной</div>
+        <p>Индекс-переменную называют по смыслу: <code class="inl">last</code> — последний, <code class="inl">last_but_one</code> — предпоследний. Имена вроде <code class="inl">i</code> или <code class="inl">x</code> работают, но через неделю придётся вспоминать, что там лежало. Название должно отвечать на вопрос «какой элемент мне нужен».</p>
+      </div>
+
+      <p>Переменная-индекс — обычная переменная, поэтому её значение можно менять. Запиши <code class="inl">last = -2</code> — и <code class="inl">guests[last]</code> вернёт Emmanuel, предпоследнего. Это пригодится, когда программа выбирает, на сколько позиций отступить от конца: значение приходит из настроек или из <code class="inl">input()</code>, а в скобках остаётся короткое <code class="inl">guests[last]</code>.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Не путай число и его роль</div>
+        <p><code class="inl">last = -1</code> — это не «минус первый элемент» как название, а число <code class="inl">-1</code>, которое Python подставит в квадратные скобки. Сначала он прочитает значение переменной, а потом возьмёт элемент по этому значению. Поэтому <code class="inl">guests[last]</code> и <code class="inl">guests[-1]</code> — одна и та же операция.</p>
+      </div>
+    </section>
+
+    <section class="section" id="last">
+      <h2 class="h2"><span class="badge">🧮</span>Последний элемент без отрицательного индекса</h2>
+      <p>Отрицательные индексы — не единственный способ достать последний элемент. Раз уж мы знаем длину списка, можно вычислить положительный индекс: последний элемент всегда стоит на позиции «длина минус один». Проверим:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_negative.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">guests = ["Alice", "Bob", "Charlie", "David", "Emmanuel", "Fiona"]
+
+print(len(guests))
+print(guests[len(guests) - 1])</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>6
+Fiona</code></pre>
+      </div>
+
+      <p><code class="inl">len(guests)</code> вернула <code class="inl">6</code> — столько гостей в списке. Но индексы идут с нуля, значит последний — <code class="inl">5</code>. Поэтому <code class="inl">len(guests) - 1</code> даёт <code class="inl">5</code>, и <code class="inl">guests[5]</code> — снова Fiona.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Почему −1 короче</div>
+        <p>Способ через <code class="inl">len(guests) - 1</code> работает, но заставляет помнить формулу и пересчитывать её при каждом обращении. <code class="inl">guests[-1]</code> короче и не зависит от длины: добавишь седьмого гостя — по-прежнему достанешь последнего одной записью.</p>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Функция len — это остановка 4</div>
+        <p>Мы уже пользуемся <code class="inl">len()</code> как знакомым инструментом, но подробно разберём её на следующей остановке: как она работает со строками, что возвращает и почему не меняет список. Пока достаточно помнить: <code class="inl">len(список)</code> — это количество элементов.</p>
+      </div>
+
+      <h3 class="h3">Три способа достать последний элемент</h3>
+      <p>Все три записи ниже дают одну и ту же Fiona. Разница — в удобстве и в том, что придётся помнить:</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Запись</th><th>Результат</th><th>Когда удобно</th></tr></thead>
+          <tbody>
+            <tr><td><code>guests[-1]</code></td><td><code>Fiona</code></td><td>всегда; не зависит от длины списка</td></tr>
+            <tr><td><code>guests[5]</code></td><td><code>Fiona</code></td><td>когда длину знаешь наизусть и она не меняется</td></tr>
+            <tr><td><code>guests[len(guests) - 1]</code></td><td><code>Fiona</code></td><td>когда нужно именно вычислить индекс</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Для учебных примеров совет простой: бери <code class="inl">guests[-1]</code>. Число <code class="inl">5</code> — хрупкое: добавишь седьмого гостя, и «последним» окажется уже не тот элемент. А минус один всегда остаётся последним.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Минусы пригодятся и в срезах</div>
+        <p>На остановке 6 ты увидишь срезы — «кусок списка от индекса до индекса». Там минусы работают точно по такому же правилу: <code class="inl">letters[0:-1]</code> берёт всё, кроме последнего элемента. Привычка считать с конца останется с тобой надолго.</p>
+      </div>
+    </section>
+
+    <section class="section" id="edge">
+      <h2 class="h2"><span class="badge">🔍</span>Края списка и пустой список</h2>
+      <p>У отрицательных индексов есть два края, о которых стоит знать заранее. Первый — список из одного элемента: тут оба ряда номеров сходятся в одну точку. Единственный элемент одновременно <code class="inl">[0]</code> и <code class="inl">[-1]</code>, другого быть не может.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Длина списка</th><th>Индексы с начала</th><th>Индексы с конца</th><th>Последний элемент</th></tr></thead>
+          <tbody>
+            <tr><td><code>6</code></td><td><code>0…5</code></td><td><code>-6…-1</code></td><td><code>[-1]</code></td></tr>
+            <tr><td><code>3</code></td><td><code>0…2</code></td><td><code>-3…-1</code></td><td><code>[-1]</code></td></tr>
+            <tr><td><code>1</code></td><td><code>0</code></td><td><code>-1</code></td><td><code>[-1]</code>, он же <code>[0]</code></td></tr>
+            <tr><td><code>0</code></td><td>индексов нет</td><td>индексов нет</td><td>—</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Второй край — пустой список <code class="inl">[]</code>. В нём ноль элементов, поэтому нет ни одного допустимого индекса: ни положительного, ни отрицательного. Любое обращение к нему — уже ошибка.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Пустой список: guests[-1] тоже падает</div>
+        <p>Кажется, что <code class="inl">-1</code> «безопасно» — ведь оно не зависит от длины. Но для пустого списка <code class="inl">guests[-1]</code> даёт <code class="inl">IndexError: list index out of range</code>, как и <code class="inl">guests[0]</code>. Сначала убедись, что список не пуст, — например, проверь, что <code class="inl">len(guests)</code> больше нуля.</p>
+      </div>
+
+      <p>Ещё полезно помнить: длина списка и номер последнего отрицательного индекса связаны. Для любого непустого списка <code class="inl">len(список)</code> — это модуль самого левого отрицательного индекса, а <code class="inl">-1</code> остаётся последним при любой длине.</p>
+
+      <div class="tip">
+        <div class="callout__title">💡 Проверка перед обращением</div>
+        <p>Если список приходит из <code class="inl">input()</code> или собирается по кусочкам, сначала посмотри на <code class="inl">len(guests)</code>: ноль означает, что брать <code class="inl">[-1]</code> нельзя. Одна проверка <code class="inl">if len(guests) &gt; 0</code> спасает от лишнего <code class="inl">IndexError</code>.</p>
+      </div>
+
+      <p>Края — это важно, но не страшно. Ты уже знаешь два правила: <b>минус считается от конца</b> и <b>граница — это <code class="inl">-len(список)</code></b>. С ними любой список перестаёт быть загадкой.</p>
+
+      <div class="tip">
+        <div class="callout__title">💡 Частая задача: «последний, а если пусто — ничего»</div>
+        <p>Если список может оказаться пустым, сначала проверь его длину. Запись <code class="inl">if len(guests) &gt; 0</code> и только потом <code class="inl">guests[-1]</code> — надёжнее, чем сразу лезть за элементом. Так поступают и в настоящих программах: сначала убедись, что там что-то есть.</p>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Три ошибки, которые встречаются сразу</h2>
+      <p>С отрицательными индексами легко перестараться: уйти за левый край, спутать минус с нулём или неверно сравнить номера. Вот три классические ситуации.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ IndexError: list index out of range</div>
+          <div class="error-card__row"><b>Когда:</b> берёшь <code class="inl">guests[-7]</code> в списке из шести элементов. Самый дальний отрицательный индекс здесь <code class="inl">-6</code>, а <code class="inl">-7</code> уже за левым краем.</div>
+          <div class="error-card__row"><b>Как починить:</b> посчитай границу: для списка длиной 6 годятся индексы от <code class="inl">-6</code> до <code class="inl">-1</code>. Если нужен просто последний — пиши <code class="inl">guests[-1]</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ guests[-0] — это guests[0], а не последний</div>
+          <div class="error-card__row"><b>Когда:</b> хотел последний элемент и написал <code class="inl">guests[-0]</code>. Минус ноль — это ноль, поэтому Python вернёт первый элемент, «Alice».</div>
+          <div class="error-card__row"><b>Как починить:</b> у последнего элемента индекс — <code class="inl">-1</code>, а не <code class="inl">-0</code>. Отрицательный счёт начинается с единицы.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Путаница: «−1 больше, чем −5»</div>
+          <div class="error-card__row"><b>Когда:</b> сравниваешь отрицательные индексы как обычные числа и решаешь, что <code class="inl">-1</code> дальше от конца, потому что единица меньше пяти.</div>
+          <div class="error-card__row"><b>Как починить:</b> читай минус как «шагов от конца». <code class="inl">-1</code> — один шаг, это последний элемент; <code class="inl">-5</code> — пять шагов, это второй с начала. Чем больше модуль, тем левее элемент. <code class="inl">-1</code> больше <code class="inl">-5</code>, поэтому стоит правее — в самом конце.</div>
+        </div>
+      </div>
+
+      <p>Все три истории про одно: отрицательный индекс — это <b>смещение от правого края</b>, а не обычное число со знаком. Считай шаги от конца — и ошибки исчезнут.</p>
+
+      <p>Если ошибка всё-таки случилась, не переписывай код наугад. Сначала ответь на два вопроса: сколько элементов в списке и сколько шагов от конца я прошу. Иногда достаточно поменять одно число — и всё работает.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Быстрая проверка границы</div>
+        <p>Допустимые отрицательные индексы — от <code class="inl">-len(список)</code> до <code class="inl">-1</code>. Для списка из шести элементов это <code class="inl">-6…-1</code>, для списка из двух — <code class="inl">-2…-1</code>. Проверить просто: если модуль минуса больше количества элементов, будет ошибка.</p>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">🧰 В PyCharm</div>
+        <p>Когда запускаешь файл с <code class="inl">guests[-7]</code>, панель Run показывает не только <code class="inl">IndexError</code>, но и строку, где всё случилось, и значение списка. Прочитай её слева направо: имя ошибки, потом номер строки, потом сам код — так причина находится за пару секунд.</p>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три маленькие задачи на сегодняшнюю остановку. Сначала реши сам, потом открывай ответ.</p>
+
+      <div class="tip">
+        <div class="callout__title">💡 Как решать</div>
+        <p>Прежде чем запускать код, выпиши список на бумаге и подпиши под каждым элементом два номера — с начала и с конца. Половина задач на этой остановке решается уже на этом шаге.</p>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · предскажи вывод</div>
+        <h3>Что напечатает каждая строка?</h3>
+        <p>Список гостей тот же. Не запускай код сразу — сначала скажи ответ вслух, а потом проверь себя.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task1.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">guests = ["Alice", "Bob", "Charlie", "David", "Emmanuel", "Fiona"]
+
+print(guests[-1])
+print(guests[-3])
+print(len(guests))</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>Fiona
+David
+6</code></pre>
+          </div>
+          <p><code class="inl">guests[-1]</code> — последний элемент, Fiona. <code class="inl">guests[-3]</code> — третий с конца: считаем Fiona (−1), Emmanuel (−2), David (−3), значит David. А <code class="inl">len(guests)</code> просто считает элементы и возвращает 6.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · найди ошибку</div>
+        <h3>Слишком далёкий минус</h3>
+        <p>Методист хотел достать последнего гостя и написал так:</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task2.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">guests = ["Alice", "Bob", "Charlie", "David", "Emmanuel", "Fiona"]
+
+print(guests[-7])</code></pre>
+        </div>
+        <p>Что случится и как исправить одну цифру, чтобы получить Fiona?</p>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <p>В списке шесть элементов, поэтому допустимы индексы от <code class="inl">-6</code> до <code class="inl">-1</code>. Запись <code class="inl">guests[-7]</code> уходит за левый край и падает с <code class="inl">IndexError: list index out of range</code>. Для последнего элемента нужен <code class="inl">-1</code>:</p>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">task2.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">guests = ["Alice", "Bob", "Charlie", "David", "Emmanuel", "Fiona"]
+
+print(guests[-1])</code></pre>
+          </div>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>Fiona</code></pre>
+          </div>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · два способа</div>
+        <h3>Последний элемент через len</h3>
+        <p>Достань последнего гостя, не используя отрицательный индекс, — только через <code class="inl">len()</code>. Что выведет код?</p>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">task3.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">guests = ["Alice", "Bob", "Charlie", "David", "Emmanuel", "Fiona"]
+
+print(guests[len(guests) - 1])</code></pre>
+          </div>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>Fiona</code></pre>
+          </div>
+          <p><code class="inl">len(guests)</code> равно 6, вычитаем единицу — получаем 5. Индекс 5 и есть последний. Работает, но запись с <code class="inl">-1</code> короче и не требует знать длину списка.</p>
+        </details>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Проверь в PyCharm</div>
+        <p>Скопируй любой пример в <code class="inl">demo/demo_negative.py</code> и запусти. Полезно один раз намеренно сломать программу: замени <code class="inl">guests[-1]</code> на <code class="inl">guests[-7]</code>, посмотри на <code class="inl">IndexError</code> и прочитай, какую строку показывает PyCharm. После этого ошибка перестанет пугать.</p>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Что вернёт <code>guests[-1]</code>, если в списке шесть гостей?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Первый элемент</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Последний элемент</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Ошибку IndexError</button>
+        </div>
+        <p class="quiz__why" hidden>Минус один — один шаг от конца, то есть последний элемент. Для первого элемента индекс с минусом был бы <code>-6</code>, а не <code>-1</code>.</p>
+      </div>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Чему равно <code>guests[-0]</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Последнему элементу</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Первому элементу, как <code>guests[0]</code></button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Ошибке IndexError</button>
+        </div>
+        <p class="quiz__why" hidden>Минус ноль — это просто ноль, отдельного «минус-нулевого» элемента в Python нет. Поэтому <code>guests[-0]</code> совпадает с <code>guests[0]</code> и даёт первого гостя.</p>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li>Отрицательный индекс считает с конца: <code>-1</code> — последний, <code>-2</code> — предпоследний, <code>-6</code> — первый в списке из шести.</li>
+        <li><code>guests[-1]</code> — короткий и надёжный способ достать последний элемент.</li>
+        <li>Индекс можно хранить в переменной: <code>last = -1</code>, затем <code>guests[last]</code>.</li>
+        <li>Последний элемент без минуса — <code>guests[len(guests) - 1]</code>: длина минус один, потому что счёт с нуля.</li>
+        <li><code>guests[-0]</code> — это <code>guests[0]</code>, первый элемент. Отрицательный счёт начинается с <code>-1</code>.</li>
+        <li>Граница минуса — <code>-len(список)</code>; шаг за неё даёт <code>IndexError: list index out of range</code>.</li>
+        <li>Пустой список не принимает ни одного индекса: <code>guests[-1]</code> для <code>[]</code> — тоже <code>IndexError</code>.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 4 · «Списки: порядок, индексы и срезы»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+</body>
+</html>

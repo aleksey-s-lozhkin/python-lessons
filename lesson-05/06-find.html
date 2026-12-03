@@ -1,0 +1,511 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>06 · index и count: где и сколько — Урок 5</title>
+<meta name="description" content="Методы списка index и count в Python: как найти позицию первого вхождения, как искать в подсписке через start и end, почему end не включается, как посчитать повторения и что делать с ValueError, если элемента нет.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="find">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">5</span>
+      <span class="brand__title">Списки: удаляем, ищем, сортируем<small>Урок 5 · методы списков</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 6 · index и count</div>
+      <h1>index и count: <span class="accent">где и сколько</span></h1>
+      <p class="hero__lead">Проверить, есть ли слово в списке, ты умеешь через <code class="inl">in</code>. Но иногда этого мало: нужно знать, <b>под каким номером</b> оно записано и <b>сколько раз</b> встречается. Для этого у списка есть два метода — <code class="inl">index</code> и <code class="inl">count</code>.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~25 минут</span>
+        <span class="chip">🐍 Python 3.12+</span>
+        <span class="chip">🧰 PyCharm</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/find-index.webp" alt="Пронумерованные ячейки-карточки: палец указывает на нужную ячейку, рядом счётчик повторений" width="1200" height="800">
+      <figcaption>Ячейки пронумерованы с нуля: палец находит нужную, а счётчик показывает, сколько раз значение встретилось.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Представь список гостей, записанный на листе. Методист спрашивает: «Под каким номером записан Боб?» — это вопрос к <code class="inl">index</code>. А потом: «А сколько раз Боб вообще записан?» — это вопрос к <code class="inl">count</code>.</p>
+        <p><b>Главная мысль:</b> <code class="inl">index</code> ищет <b>место</b> и возвращает номер, а <code class="inl">count</code> считает <b>количество</b> и возвращает число. Оба работают со значением, а не с индексом.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Метод index</div>
+      <p>Метод списка, который возвращает индекс <b>первого</b> вхождения элемента. Если элемент встречается несколько раз, будет найден самый левый. Если элемента нет — метод не возвращает «минус один», а выбрасывает <code class="inl">ValueError</code>.</p>
+      <p class="term__example">Пример: <code class="inl">[1, 2, 3, 4, 5].index(3)</code> → <code class="inl">2</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Метод count</div>
+      <p>Метод списка, который считает, сколько раз элемент встречается. Возвращает целое число, в том числе <code class="inl">0</code>, если элемента нет вовсе. Ошибку при отсутствии не выдаёт — именно поэтому <code class="inl">count</code> удобно использовать как безопасную проверку.</p>
+      <p class="term__example">Пример: <code class="inl">[1, 2, 2, 3, 4, 2, 5].count(2)</code> → <code class="inl">3</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">ValueError при поиске</div>
+      <p>Ошибка, которую выбрасывает <code class="inl">index</code>, когда элемента в списке нет. Это не сбой программы, а сигнал: «такого значения я не нашёл». Если не уверен, что значение есть, сначала проверь его через <code class="inl">in</code>.</p>
+      <p class="term__example">Пример: <code class="inl">[1, 2, 3, 4, 5].index(9)</code> → <code class="inl">ValueError: 9 is not in list</code>.</p>
+    </div>
+
+    <section class="section" id="index">
+      <h2 class="h2"><span class="badge">📍</span>index — позиция первого вхождения</h2>
+      <p>Метод <code class="inl">index</code> отвечает на вопрос «под каким номером стоит это значение?». Вызывается он так же, как <code class="inl">append</code> и <code class="inl">insert</code>: через точку, у конкретного списка. В скобках — значение, которое ищем, а не индекс.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_find.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">my_list = [1, 2, 3, 4, 5]
+index = my_list.index(3)
+print(index)
+
+letters = ["a", "b", "c", "d", "e"]
+index = letters.index("b")
+print(index)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>2
+1</code></pre>
+      </div>
+
+      <p>Читаем результат по шагам. В списке <code class="inl">[1, 2, 3, 4, 5]</code> число <code class="inl">3</code> стоит третьим по счёту, но его индекс — <code class="inl">2</code>, потому что счёт начинается с нуля. А буква <code class="inl">"b"</code> — вторая по счёту, значит её индекс <code class="inl">1</code>.</p>
+      <p>Это то же правило нумерации, что в уроке 4: у первого элемента индекс <code class="inl">0</code>, у второго — <code class="inl">1</code>. <code class="inl">index</code> возвращает именно <b>индекс</b>, а не «номер по порядку». Разница в единице — самая частая причина путаницы.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Запись</th><th>Результат</th><th>Что это значит</th></tr></thead>
+          <tbody>
+            <tr><td><code>[1, 2, 3, 4, 5].index(3)</code></td><td><code>2</code></td><td>тройка стоит под индексом 2</td></tr>
+            <tr><td><code>["a", "b", "c", "d", "e"].index("b")</code></td><td><code>1</code></td><td>буква b стоит под индексом 1</td></tr>
+            <tr><td><code>[1, 2, 3, 4, 5].index(1)</code></td><td><code>0</code></td><td>единица — первый элемент, индекс 0</td></tr>
+            <tr><td><code>[1, 2, 3, 4, 5].index(5)</code></td><td><code>4</code></td><td>пятёрка — последний элемент из пяти, индекс 4</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Обрати внимание: в таблице везде ищется <b>значение</b>. Если бы мы искали индекс, то писали бы <code class="inl">my_list[2]</code> — это про доступ по номеру. А <code class="inl">index(2)</code> — это про поиск числа два в списке. Скобки одинаковые, смысл разный.</p>
+
+      <h3 class="h3">Квадратные скобки и index — не одно и то же</h3>
+      <p>Записи похожи, но отвечают на противоположные вопросы. Квадратные скобки говорят: «дай элемент, который стоит под этим номером». <code class="inl">index</code> говорит: «скажи номер, под которым стоит это значение». Проверим на одном списке:</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Запись</th><th>Вопрос</th><th>Результат</th></tr></thead>
+          <tbody>
+            <tr><td><code>my_list[2]</code></td><td>кто стоит под индексом 2?</td><td><code>3</code></td></tr>
+            <tr><td><code>my_list.index(2)</code></td><td>под каким индексом стоит значение 2?</td><td><code>1</code></td></tr>
+            <tr><td><code>my_list[4]</code></td><td>кто стоит под индексом 4?</td><td><code>5</code></td></tr>
+            <tr><td><code>my_list.index(5)</code></td><td>под каким индексом стоит значение 5?</td><td><code>4</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Видно, что числа в скобках вроде бы одинаковые, а результаты разные: <code class="inl">my_list[2]</code> — это тройка, а <code class="inl">my_list.index(2)</code> — это единица. Ошибка «дал не тот аргумент» встречается часто, поэтому проговаривай про себя вопрос, на который отвечает запись.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 index возвращает первое вхождение</div>
+        <p>Если значение встречается несколько раз, <code class="inl">index</code> найдёт только самое левое и вернёт его номер. Чтобы найти все позиции, пришлось бы перебирать список, а циклы мы пока не проходили. Зато <code class="inl">count</code> сразу скажет, сколько таких вхождений, — о нём ниже.</p>
+      </div>
+    </section>
+
+    <section class="section" id="range">
+      <h2 class="h2"><span class="badge">🔎</span>Поиск в подсписке: start и end</h2>
+      <p>Иногда нужно искать не во всём списке, а только в его части. Для этого <code class="inl">index</code> принимает два необязательных аргумента: <code class="inl">start</code> — с какого индекса начать поиск и <code class="inl">end</code> — до какого индекса искать. Запись выглядит так: <code class="inl">list.index(element, start, end)</code>.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_find.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">my_list = [1, 2, 3, 4, 5, 3, 6]
+print(my_list.index(3, 3, 6))
+
+my_list = ["a", "g", "c", "d", "e", "c", "g", "h"]
+element_to_find = "g"
+start_index = 3
+end_index = 7
+index = my_list.index(element_to_find, start_index, end_index)
+print(index)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>5
+6</code></pre>
+      </div>
+
+      <p>В первом примере список <code class="inl">[1, 2, 3, 4, 5, 3, 6]</code> содержит две тройки: под индексами <code class="inl">2</code> и <code class="inl">5</code>. Поиск начинается с индекса <code class="inl">3</code>, поэтому первая тройка в зону поиска не попадает. Ответ — <code class="inl">5</code>.</p>
+      <p>Во втором примере буква <code class="inl">"g"</code> тоже встречается дважды: под индексами <code class="inl">1</code> и <code class="inl">6</code>. Поиск идёт с индекса <code class="inl">3</code> до <code class="inl">7</code>, поэтому находится вторая буква — индекс <code class="inl">6</code>. Начало и конец берутся в переменных, чтобы запись оставалась читаемой.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ end не включается в поиск</div>
+        <p>Аргумент <code class="inl">end</code> — это граница, <b>до которой</b> ищут, не включая её. В последнем примере поиск шёл по индексам <code class="inl">3, 4, 5, 6</code>: индекс <code class="inl">7</code> (буква <code class="inl">"h"</code>) уже не проверялся. Если бы «g» стояла ровно под индексом <code class="inl">7</code>, метод её бы не нашёл.</p>
+      </div>
+
+      <figure class="art">
+        <img src="assets/maps/find-map.svg" alt="Схема: index(element, start, end) ищет от start до end, не включая end; count(element) считает все вхождения" width="1040" height="460" loading="lazy">
+        <figcaption>Схема: <code>index</code> смотрит в диапазон от <code>start</code> до <code>end</code>, причём сам <code>end</code> в диапазон не входит; <code>count</code> считает все вхождения по всему списку.</figcaption>
+      </figure>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что нужно</th><th>Что писать</th><th>Что произойдёт</th></tr></thead>
+          <tbody>
+            <tr><td>найти первое вхождение во всём списке</td><td><code>my_list.index(3)</code></td><td>вернёт индекс 2</td></tr>
+            <tr><td>искать начиная с индекса 3</td><td><code>my_list.index(3, 3)</code></td><td>вернёт индекс 5</td></tr>
+            <tr><td>искать в диапазоне от 3 до 6</td><td><code>my_list.index(3, 3, 6)</code></td><td>вернёт индекс 5</td></tr>
+            <tr><td>искать в диапазоне от 0 до 2</td><td><code>my_list.index(3, 0, 2)</code></td><td>в диапазон войдут только индексы 0 и 1 — будет <code>ValueError</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Правило простое: <code class="inl">start</code> включается, <code class="inl">end</code> — нет. Это удобно: чтобы искать в первых трёх элементах, достаточно написать <code class="inl">index(значение, 0, 3)</code> — индексы <code class="inl">0, 1, 2</code>. И ещё: если <code class="inl">start</code> или <code class="inl">end</code> не указать, поиск идёт по всему списку.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Границы должны быть разумными</div>
+        <p>Если <code class="inl">start</code> больше <code class="inl">end</code>, диапазон получается пустым — и <code class="inl">index</code> не найдёт ничего, даже если значение в списке есть. Такая запись не «смотрит назад»: поиск всегда идёт слева направо. Поэтому <code class="inl">index("g", 7, 3)</code> приведёт к <code class="inl">ValueError</code>. Проверяй, что начало диапазона меньше конца.</p>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">💡 Зачем вообще сужать поиск</div>
+        <p>Когда значение повторяется, <code class="inl">index</code> без аргументов всегда возвращает первое вхождение. Но иногда первое — не то: например, первую «g» уже обработали, и нужна следующая. Тогда <code class="inl">start</code> сдвигают правее первого найденного индекса — и поиск продолжается дальше по списку.</p>
+      </div>
+    </section>
+
+    <section class="section" id="count">
+      <h2 class="h2"><span class="badge">🔢</span>count — сколько раз</h2>
+      <p>Метод <code class="inl">count</code> отвечает на вопрос «сколько раз это значение встречается в списке?». В отличие от <code class="inl">index</code>, он не зависит от порядка и не ищет первое вхождение — он просто считает все совпадения.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_find.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">my_list = [1, 2, 2, 3, 4, 2, 5]
+count = my_list.count(2)
+print(count)
+
+words = ["deer", "bear", "rabbit", "bear", "fox"]
+print(words.count("bear"))
+print(words.count("tiger"))</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>3
+2
+0</code></pre>
+      </div>
+
+      <p>В первом списке двойка встречается три раза — на индексах <code class="inl">1</code>, <code class="inl">2</code> и <code class="inl">5</code>, но <code class="inl">count</code> не сообщает индексы, а просто возвращает <code class="inl">3</code>. Во втором списке слово <code class="inl">bear</code> встречается дважды, поэтому ответ <code class="inl">2</code>. А слова <code class="inl">tiger</code> в списке нет — метод возвращает <code class="inl">0</code> и <b>не</b> падает с ошибкой.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Запись</th><th>Результат</th><th>Почему такой</th></tr></thead>
+          <tbody>
+            <tr><td><code>[1, 2, 2, 3, 4, 2, 5].count(2)</code></td><td><code>3</code></td><td>двойка встречается три раза</td></tr>
+            <tr><td><code>words.count("bear")</code></td><td><code>2</code></td><td>bear есть в списке дважды</td></tr>
+            <tr><td><code>words.count("tiger")</code></td><td><code>0</code></td><td>tiger не встречается ни разу</td></tr>
+            <tr><td><code>[1, 1, 1, 1].count(1)</code></td><td><code>4</code></td><td>единица встречается четыре раза</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Ноль — это ответ, а не ошибка</div>
+        <p><code class="inl">count</code> никогда не выбрасывает <code class="inl">ValueError</code> из-за отсутствия элемента: ноль вхождений — законный результат. Именно поэтому <code class="inl">count</code> удобно использовать как проверку: если <code class="inl">words.count("tiger")</code> равно нулю, слова в списке нет, и искать его индекс не нужно.</p>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">💡 count не меняет список</div>
+        <p>Как и <code class="inl">index</code>, метод <code class="inl">count</code> только читает список и ничего в нём не меняет. Его можно вызывать сколько угодно раз — список останется прежним. Это отличает поиск от методов вроде <code class="inl">remove</code> или <code class="inl">insert</code>, которые меняют набор.</p>
+      </div>
+
+      <p>Важно не путать вопросы. <code class="inl">index("bear")</code> спрашивает «где?» и возвращает <code class="inl">1</code> — индекс первого вхождения. <code class="inl">count("bear")</code> спрашивает «сколько?» и возвращает <code class="inl">2</code>. Оба метода принимают <b>значение</b>, а не индекс, и оба говорят о разных вещах.</p>
+    </section>
+
+    <section class="section" id="missing">
+      <h2 class="h2"><span class="badge">🚫</span>Если элемента нет</h2>
+      <p>У <code class="inl">index</code> есть строгое правило: если значения в списке нет, метод не возвращает <code class="inl">-1</code> и не молчит, а выбрасывает <code class="inl">ValueError</code>. Программа останавливается, и в панели Run появляется traceback.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_find.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">my_list = [1, 2, 3, 4, 5]
+print(my_list.index(9))</code></pre>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ ValueError: 9 is not in list</div>
+        <p>Девятки в списке нет, поэтому Python сообщает: <code class="inl">ValueError: 9 is not in list</code>. Важно: ошибка возникает именно у <code class="inl">index</code>, потому что он обязан вернуть номер, а вернуть нечего. У <code class="inl">count</code> такой проблемы нет — он бы просто вернул <code class="inl">0</code>.</p>
+      </div>
+
+      <p>Вот как этот traceback выглядит в PyCharm. Читай его снизу вверх: последняя строка называет ошибку и значение, а выше указана строка файла, где всё случилось.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s10-valueerror-index.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s10-valueerror-index.webp" alt="PyCharm: traceback с ошибкой ValueError: 9 is not in list после вызова my_list.index(9)" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Панель Run: traceback <code>ValueError: 9 is not in list</code>. Ошибка говорит, что девятки в списке нет, — значит, искать её индекс бессмысленно.</figcaption>
+      </figure>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Инструмент</th><th>Что спрашивает</th><th>Если элемента нет</th></tr></thead>
+          <tbody>
+            <tr><td><code>9 in my_list</code></td><td>есть ли значение?</td><td><code>False</code></td></tr>
+            <tr><td><code>my_list.count(9)</code></td><td>сколько раз встречается?</td><td><code>0</code></td></tr>
+            <tr><td><code>my_list.index(9)</code></td><td>под каким индексом?</td><td><code>ValueError</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Таблица объясняет, почему <code class="inl">index</code> — самый требовательный из трёх. <code class="inl">in</code> просто скажет «нет», <code class="inl">count</code> вернёт ноль, а <code class="inl">index</code> обязан назвать номер — и, не найдя значения, падает. Поэтому в коде сначала идёт проверка, а уже потом поиск индекса.</p>
+
+      <div class="tip">
+        <div class="callout__title">💡 Сначала in, потом index</div>
+        <p>Надёжный порядок такой: проверить <code class="inl">if 9 in my_list</code> — и только если ответ <code class="inl">True</code>, вызывать <code class="inl">index</code>. Или сначала спросить <code class="inl">count</code>: ноль означает, что искать нечего. Так программа не упадёт на отсутствующем значении.</p>
+      </div>
+
+      <p>Тот же принцип работает и со строками: <code class="inl">"tiger" in words</code> — это проверка, а <code class="inl">words.index("tiger")</code> — действие. В уроке 3 мы уже видели эту связку с <code class="inl">remove</code>: сначала убедись, что элемент есть, потом удаляй. С поиском индекса — ровно то же самое.</p>
+    </section>
+
+    <section class="section" id="why">
+      <h2 class="h2"><span class="badge">🎯</span>Зачем это в тренировке</h2>
+      <p>В <code class="inl">english-trainer</code> эти два метода решают две разные задачи. <code class="inl">index</code> нужен, когда слово надо заменить или вставить рядом с ним: сначала узнаём позицию, потом используем её. <code class="inl">count</code> нужен, когда надо понять, сколько раз слово повторяется в тренировке, — например, нет ли дублей.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Задача методиста</th><th>Инструмент</th><th>Что получит</th></tr></thead>
+          <tbody>
+            <tr><td>под каким номером слово <code>bear</code></td><td><code>words.index("bear")</code></td><td>индекс первого вхождения</td></tr>
+            <tr><td>сколько раз встречается <code>bear</code></td><td><code>words.count("bear")</code></td><td>число повторений</td></tr>
+            <tr><td>начиная с третьего места, где <code>g</code></td><td><code>my_list.index("g", 3)</code></td><td>индекс начиная с позиции 3</td></tr>
+            <tr><td>есть ли слово <code>tiger</code> вообще</td><td><code>words.count("tiger")</code></td><td><code>0</code>, если слова нет</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step__title">Шаг 1 · реши, что тебе нужно: место или количество</div>
+          <p>«Где стоит слово?» — это <code class="inl">index</code>. «Сколько раз оно встречается?» — это <code class="inl">count</code>. Один вопрос — один метод.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Шаг 2 · проверь, что значение вообще есть</div>
+          <p>Перед <code class="inl">index</code> полезно спросить <code class="inl">in</code> или <code class="inl">count</code>. Если элемента нет, <code class="inl">index</code> выбросит <code class="inl">ValueError</code>, а проверка убережёт от падения.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Шаг 3 · сузь поиск, если нужно</div>
+          <p>Когда слово встречается несколько раз, <code class="inl">index</code> вернёт только первое. Если нужна другая часть списка, добавь <code class="inl">start</code> и <code class="inl">end</code> — помня, что <code class="inl">end</code> не включается.</p>
+        </div>
+      </div>
+
+      <p>Вот весь демо-файл после запуска: четыре найденные позиции и три результата подсчёта идут в том же порядке, что и примеры на странице.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s09-run-find.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s09-run-find.webp" alt="PyCharm: панель Run с выводом demo_find.py — 2, 1, 5, 6, 3, 2, 0" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> Панель Run: первые четыре строки — позиции, найденные через <code>index</code>, последние три — результаты <code>count</code>, включая ноль для отсутствующего слова.</figcaption>
+      </figure>
+
+      <div class="tip">
+        <div class="callout__title">💡 Связка с insert</div>
+        <p>На прошлой остановке ты вставлял элемент по индексу. Теперь индекс можно не придумывать, а найти: <code class="inl">pos = words.index("bear")</code>, затем <code class="inl">words.insert(pos, "hello")</code>. Получается новая карточка прямо перед словом <code>bear</code> — без пересчёта номеров вручную.</p>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Три ошибки, которые встречаются сразу</h2>
+      <p>С поиском путаются в двух местах: ждут от <code class="inl">index</code> «номера по порядку» и забывают, что отсутствие элемента — это ошибка. Вот три классические ситуации.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ ValueError: 9 is not in list</div>
+          <div class="error-card__row"><b>Когда:</b> вызываешь <code class="inl">index</code> для значения, которого в списке нет: <code class="inl">[1, 2, 3, 4, 5].index(9)</code>.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> программа остановится с <code class="inl">ValueError</code>. Метод не может вернуть индекс, потому что такого элемента не существует.</div>
+          <div class="error-card__row"><b>Как починить:</b> сначала проверить наличие через <code class="inl">in</code> или <code class="inl">count</code>: <code class="inl">if 9 in my_list:</code> и только потом искать индекс.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ «index(3) вернул 2 — значит, это второй элемент»</div>
+          <div class="error-card__row"><b>Когда:</b> путаешь номер по порядку и индекс. Тройка в списке <code>[1, 2, 3, 4, 5]</code> стоит третьей, но <code>index(3)</code> возвращает <code>2</code>.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> вывод <code>2</code> кажется ошибкой, хотя он верный: индексы идут с нуля, и у третьего элемента индекс 2.</div>
+          <div class="error-card__row"><b>Как починить:</b> помнить, что <code>index</code> возвращает <b>индекс</b>, а не порядковый номер. Первый элемент — индекс <code>0</code>, второй — <code>1</code>, третий — <code>2</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ count ищет значение, а не индекс</div>
+          <div class="error-card__row"><b>Когда:</b> хочешь узнать позицию слова и пишешь <code class="inl">words.count("bear")</code>, ожидая номер. Или наоборот: ищешь количество через <code class="inl">index</code>.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> <code>count("bear")</code> вернёт <code>2</code> — это количество вхождений, а не место. А <code>count("tiger")</code> вернёт <code>0</code>, а не ошибку.</div>
+          <div class="error-card__row"><b>Как починить:</b> для позиции — <code>index</code>, для количества — <code>count</code>. И помни: ноль у <code>count</code> — нормальный ответ, а не сбой.</div>
+        </div>
+      </div>
+
+      <p>Общее правило: <b>index — про место, count — про количество</b>. Оба принимают значение, а не номер, и оба работают с первым совпадением по-своему: <code class="inl">index</code> возвращает только первое, а <code class="inl">count</code> учитывает все.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Читай traceback снизу вверх</div>
+        <p>Последняя строка ошибки называет её тип и значение: <code class="inl">ValueError: 9 is not in list</code>. Строкой выше PyCharm показывает файл и номер строки. Этого достаточно, чтобы за пару секунд понять, какое значение не нашлось.</p>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три маленькие задачи на поиск и подсчёт. Сначала реши сам, потом открывай ответ.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Как проверять себя</div>
+        <p>Прежде чем запускать код, выпиши список и пронумеруй элементы с нуля. Для <code class="inl">index</code> найди нужное значение глазами и назови его индекс; для <code class="inl">count</code> посчитай вхождения. Потом сверь с выводом Python.</p>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · предскажи вывод</div>
+        <h3>Где стоят тройка и буква b?</h3>
+        <p>Не запускай код сразу — сначала скажи ответ вслух, а потом проверь себя.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task1.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">my_list = [1, 2, 3, 4, 5]
+index = my_list.index(3)
+print(index)
+
+letters = ["a", "b", "c", "d", "e"]
+index = letters.index("b")
+print(index)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>2
+1</code></pre>
+          </div>
+          <p>Тройка стоит третьей по счёту, но её индекс — <code class="inl">2</code>, потому что счёт начинается с нуля. Буква <code class="inl">"b"</code> — вторая, значит её индекс <code class="inl">1</code>. <code class="inl">index</code> возвращает именно индекс, а не номер по порядку.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · поиск в подсписке</div>
+        <h3>Почему нашлась вторая тройка?</h3>
+        <p>В списке две тройки. Что напечатает код и почему первая тройка не находится?</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task2.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">my_list = [1, 2, 3, 4, 5, 3, 6]
+print(my_list.index(3, 3, 6))
+
+my_list = ["a", "g", "c", "d", "e", "c", "g", "h"]
+element_to_find = "g"
+start_index = 3
+end_index = 7
+index = my_list.index(element_to_find, start_index, end_index)
+print(index)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>5
+6</code></pre>
+          </div>
+          <p>В первом списке тройки стоят под индексами <code class="inl">2</code> и <code class="inl">5</code>. Поиск начинается с индекса <code class="inl">3</code>, поэтому первая тройка в диапазон не попадает, и ответ — <code class="inl">5</code>. Во втором списке буква <code class="inl">"g"</code> стоит под индексами <code class="inl">1</code> и <code class="inl">6</code>; диапазон от <code class="inl">3</code> до <code class="inl">7</code> включает <code class="inl">6</code>, но не включает <code class="inl">7</code>, поэтому ответ — <code class="inl">6</code>.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · найди ошибку</div>
+        <h3>Слово, которого нет в списке</h3>
+        <p>Методист хочет узнать позицию слова <code class="inl">tiger</code>, но в тренировке его нет. Код падает. Как проверить безопасно и что вернёт проверка?</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task3.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">words = ["deer", "bear", "rabbit", "bear", "fox"]
+print(words.index("tiger"))</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <p><code class="inl">index</code> выбрасывает <code class="inl">ValueError</code>, потому что слова <code class="inl">tiger</code> в списке нет: <code class="inl">ValueError: 'tiger' is not in list</code>. Чтобы не падать, сначала спроси <code class="inl">count</code> — он вернёт ноль, если совпадений нет:</p>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">task3.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">words = ["deer", "bear", "rabbit", "bear", "fox"]
+print(words.count("tiger"))</code></pre>
+          </div>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>0</code></pre>
+          </div>
+          <p>Ноль означает: слова нет, искать индекс не нужно. Альтернатива — проверка <code class="inl">if "tiger" in words:</code> и только внутри неё вызывать <code class="inl">index</code>. Оба способа уберегают от <code class="inl">ValueError</code>.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+      <p>Два коротких вопроса на поиск и подсчёт. Выбирай вариант и читай объяснение — оно важнее правильного ответа.</p>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Что вернёт <code>[1, 2, 3, 4, 5].index(3)</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А"><code>3</code> — номер по порядку</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б"><code>2</code> — индекс тройки</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В"><code>ValueError</code>, потому что тройка не первая</button>
+        </div>
+        <p class="quiz__why" hidden><code>index</code> возвращает индекс, а индексы считаются с нуля: единица — <code>0</code>, двойка — <code>1</code>, тройка — <code>2</code>. Ошибки нет: тройка в списке есть, а порядковый номер и индекс — разные числа.</p>
+      </div>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">В списке <code>words = ["deer", "bear", "rabbit", "bear", "fox"]</code> нет слова <code>tiger</code>. Что вернёт <code>words.count("tiger")</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А"><code>ValueError</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б"><code>0</code></button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В"><code>1</code></button>
+        </div>
+        <p class="quiz__why" hidden><code>count</code> считает вхождения и при отсутствии значения возвращает <code>0</code> — это законный ответ, а не ошибка. <code>ValueError</code> был бы у <code>index</code>, который не может вернуть несуществующий индекс. Единица означала бы одно вхождение, которого в списке нет.</p>
+      </div>
+    </section>
+
+    <div class="note">
+      <div class="callout__title">💡 Что дальше</div>
+      <p>Ты научился находить место и считать повторения. Следующая остановка — <code class="inl">sort</code> и <code class="inl">sorted</code>: разложим список по порядку — прямо в нём самом или в отдельной копии.</p>
+    </div>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li><code>list.index(element)</code> возвращает индекс <b>первого</b> вхождения элемента; индексы считаются с нуля.</li>
+        <li><code>list.index(element, start, end)</code> ищет в диапазоне: <code>start</code> включается, а <code>end</code> — нет.</li>
+        <li><code>list.count(element)</code> возвращает, сколько раз элемент встречается; если его нет — <code>0</code>, без ошибки.</li>
+        <li><code>index</code> для отсутствующего элемента выбрасывает <code>ValueError: 9 is not in list</code>.</li>
+        <li>Перед <code>index</code> проверяй наличие через <code>in</code> или <code>count</code> — так программа не упадёт.</li>
+        <li><code>index</code> — про место, <code>count</code> — про количество; оба принимают значение, а не номер.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 5 · «Списки: удаляем, ищем, сортируем»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+</body>
+</html>

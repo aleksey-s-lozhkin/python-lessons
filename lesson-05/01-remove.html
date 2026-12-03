@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01 · remove: удаляем по значению — Урок 5</title>
+<meta name="description" content="Метод remove в Python: как удалить элемент списка по значению, почему удаляется только первое вхождение, что печатает Python после remove и почему при отсутствии элемента появляется ValueError: list.remove(x): x not in list.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="remove">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">5</span>
+      <span class="brand__title">Списки: удаляем, ищем, сортируем<small>Урок 5 · методы списков</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 1 · удаление по значению</div>
+      <h1>remove: <span class="accent">удаляем по значению</span></h1>
+      <p class="hero__lead">В уроке 4 список научился хранить элементы, менять их по индексу и отдавать кусками. Пора заняться чисткой: в наборе карточек всегда находится лишнее слово. Чтобы удалить элемент, достаточно знать его значение — и метод <code class="inl">remove</code> сделает всё сам.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~25 минут</span>
+        <span class="chip">🐍 Python 3.12+</span>
+        <span class="chip">🧰 PyCharm</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/remove-card.webp" alt="Коробка с карточками слов, одну карточку вытаскивают из середины" width="1200" height="800">
+      <figcaption>Из коробки достают карточку с надписью «wolf» — остальные остаются на месте.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Представь коробку с карточками слов. Ты запускаешь руку в середину и вытаскиваешь карточку с надписью «wolf». Искать долго не надо — ты знаешь, <b>что</b> ищешь, а не под каким номером оно лежит.</p>
+        <p>Остальные карточки никуда не деваются: они просто сдвигаются плотнее, чтобы не осталось пустого места. В списке после удаления происходит то же самое.</p>
+        <p><b>Главная мысль:</b> <code class="inl">remove</code> удаляет элемент по его значению. Ты называешь слово — Python находит его в списке и убирает.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Удаление по значению</div>
+      <p>Способ убрать из списка элемент, когда известно само значение, а не его номер. Python ищет это значение слева направо и убирает первое совпадение.</p>
+      <p class="term__example">Пример: <code class="inl">words.remove("tiger")</code> убирает из <code class="inl">words</code> слово <code class="inl">tiger</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Метод <code>remove</code></div>
+      <p>Готовая операция над списком. Вызывается через точку: сначала имя списка, потом <code class="inl">.remove(значение)</code> — в скобках указывается значение. Так же ты вызывал <code class="inl">append</code> и <code class="inl">extend</code> в уроке 4.</p>
+      <p class="term__example">Пример: <code class="inl">numbers.remove(2)</code> — метод <code class="inl">remove</code>, значение <code class="inl">2</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Первое вхождение</div>
+      <p>Самый левый элемент с нужным значением. Если таких элементов несколько, <code class="inl">remove</code> убирает только первый из них, а остальные остаются в списке.</p>
+      <p class="term__example">Пример: в <code class="inl">['sheep', 'wolf', 'sheep', 'sheep']</code> при <code class="inl">remove("sheep")</code> исчезнет самая первая овца.</p>
+    </div>
+
+    <section class="section" id="ways">
+      <h2 class="h2"><span class="badge">🧭</span>Два способа удаления</h2>
+      <p>Убрать элемент из списка можно двумя путями, и выбор зависит от того, что ты знаешь об этом элементе. Знаешь слово — работаешь со значением. Знаешь позицию — работаешь с номером. Сегодня разберём первый путь, второй ждёт на следующей остановке.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что тебе известно</th><th>Чем пользоваться</th><th>Как выглядит</th><th>Когда удобно</th></tr></thead>
+          <tbody>
+            <tr><td>Значение элемента: <code>"tiger"</code>, <code>2</code></td><td><code>remove</code></td><td><code>words.remove("tiger")</code></td><td>ты помнишь слово, но не считал его позицию</td></tr>
+            <tr><td>Номер элемента: <code>0</code>, второй, последний</td><td><code>del</code> и <code>pop</code></td><td><code>del words[0]</code></td><td>важно место элемента, а не само значение</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Обрати внимание на разницу в записи: <code class="inl">remove</code> — это метод, он приклеивается к списку через точку и берёт значение в скобки. <code class="inl">del</code> — оператор, он пишется перед списком как отдельное слово, а номер ставится в квадратные скобки.</p>
+
+      <p>Вот как это выглядит в коде рядом. Одна и та же задача «убрать тигра» решается по-разному — и результат одного и того же действия получается одинаковым, а вот запись и возможности отличаются.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Задача</th><th>По значению</th><th>По индексу</th></tr></thead>
+          <tbody>
+            <tr><td>Убрать тигра из списка</td><td><code>words.remove("tiger")</code></td><td><code>del words[3]</code></td></tr>
+            <tr><td>Что нужно знать</td><td>само слово</td><td>номер позиции</td></tr>
+            <tr><td>Если слово повторяется</td><td>удалится первое</td><td>удалится именно это место</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Почему не всё равно</div>
+        <p>Если удалить элемент по значению, Python сам найдёт позицию — тебе не нужно знать индекс. Зато если в списке несколько одинаковых значений, ты получишь только первое совпадение. Когда важно убрать конкретное место, нужен номер — об этом на остановке 2.</p>
+      </div>
+    </section>
+
+    <section class="section" id="syntax">
+      <h2 class="h2"><span class="badge">📝</span>Синтаксис: имя списка, точка, значение</h2>
+      <p>Запись <code class="inl">list.remove(element)</code> читается по-русски так: «список, удали элемент с таким значением». В скобках — само значение, а не его номер. Если удаляем строку, кавычки внутри скобок обязательны: иначе Python подумает, что ты передаёшь имя переменной.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_remove.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">numbers = [1, 2, 3]
+numbers.remove(2)
+print(numbers)
+
+letters = ["a", "b", "c"]
+letters.remove("a")
+print(letters)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>[1, 3]
+['b', 'c']</code></pre>
+      </div>
+
+      <p>Первый список: было <code class="inl">[1, 2, 3]</code>, удалили двойку по значению — осталось <code class="inl">[1, 3]</code>. Второй список: из <code class="inl">["a", "b", "c"]</code> убрали строку <code class="inl">"a"</code> — получилось <code class="inl">['b', 'c']</code>. Обрати внимание: Python печатает строки в кавычках, а числа — без них. Это он делает сам, кавычки в выводе — не часть значения.</p>
+
+      <p>Порядок оставшихся элементов не меняется. После удаления двойки тройка не встаёт на первое место, а сдвигается на освободившееся: было «один, два, три», стало «один, три». Хвост списка просто подтягивается влево.</p>
+
+      <div class="tip">
+        <div class="callout__title">🧰 В PyCharm</div>
+        <p>Начни печатать <code class="inl">numbers.</code> — редактор сам предложит список методов списка. Найди в подсказке <code class="inl">remove</code> и нажми <code class="inl">Enter</code>: PyCharm подставит и скобки, и место для значения. Это быстрее и надёжнее, чем вспоминать точное имя метода по памяти.</p>
+      </div>
+    </section>
+
+    <section class="section" id="inplace">
+      <h2 class="h2"><span class="badge">🔁</span>remove меняет список на месте</h2>
+      <p>Самая частая ошибка новичка — ждать, что <code class="inl">remove</code> вернёт новый список. Не вернёт. Метод меняет существующий список прямо в переменной, а сам ничего не отдаёт. Поэтому результат не нужно никуда сохранять: после вызова изменилась сама переменная.</p>
+
+      <p>Сравни две записи. В левой колонке всё правильно: список меняется, потом мы печатаем его. В правой — ловушка: в переменную попадает то, что вернул метод, а вернул он «ничего».</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Как надо</th><th>Что получится</th><th>Как не надо</th></tr></thead>
+          <tbody>
+            <tr><td><code>numbers.remove(2)</code><br><code>print(numbers)</code></td><td>список изменился, печатается новый состав</td><td><code>numbers = numbers.remove(2)</code></td></tr>
+            <tr><td><code>[1, 3]</code></td><td>двойки больше нет</td><td>в <code>numbers</code> окажется <code>None</code> — списка там больше нет</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Слово <code class="inl">None</code> означает «ничего». Именно его возвращают многие методы, которые меняют данные на месте. Если случайно положить <code class="inl">None</code> в переменную, следующий <code class="inl">print</code> напечатает <code class="inl">None</code>, а любая попытка снова поработать со списком закончится ошибкой.</p>
+
+      <p>Поэтому правило простое: <b>remove вызывают отдельной строкой, а не справа от знака равенства</b>. Вызвал — и сразу печатай или используй ту же переменную. Новую переменную для результата заводить не нужно и даже вредно.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Список исчез из вида</div>
+        <p>После <code class="inl">numbers = numbers.remove(2)</code> в консоли появится <code class="inl">None</code>, и это не «пустой список», а отсутствие значения. Пустой список выглядит как <code class="inl">[]</code> — у него есть скобки. Если видишь <code class="inl">None</code>, ищи строку, где ты присвоил результат метода.</p>
+      </div>
+    </section>
+
+    <section class="section" id="mechanics">
+      <h2 class="h2"><span class="badge">🔍</span>Что происходит внутри</h2>
+      <p>Полезно представлять, что делает <code class="inl">remove</code>, когда ты нажимаешь Run. Магии здесь нет: метод проходит по списку слева направо, находит совпадение и убирает его, а остальные элементы подтягивает влево.</p>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step__title">Шаг 1 · поиск значения</div>
+          <p><code class="inl">remove</code> сравнивает значение из скобок с элементами списка по порядку, начиная с первого. Сравнение точное: строка сравнивается со строкой, число с числом.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Шаг 2 · первое совпадение</div>
+          <p>Как только нашёлся подходящий элемент, поиск останавливается. Поэтому при повторах удаляется самый левый элемент с этим значением, а не все сразу.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Шаг 3 · удаление</div>
+          <p>Найденный элемент исчезает из списка. Список становится короче на один элемент, но остаётся тем же списком в той же переменной.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Шаг 4 · сдвиг хвоста</div>
+          <p>Элементы после удалённого сдвигаются на одну позицию влево, чтобы не оставалось пустого места. Порядок оставшихся сохраняется, а их индексы уменьшаются на единицу.</p>
+        </div>
+      </div>
+
+      <p>Посмотри на «было» и «стало» для списка животных. Тигр стоял на позиции 3, а лис был после него. После удаления лис оказался на позиции 3 — его индекс уменьшился, хотя само слово не менялось.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Момент</th><th>Что лежит в списке</th><th>Длина</th></tr></thead>
+          <tbody>
+            <tr><td>Было</td><td><code>['deer', 'bear', 'rabbit', 'tiger', 'fox']</code></td><td><code>5</code></td></tr>
+            <tr><td>После <code>remove("tiger")</code></td><td><code>['deer', 'bear', 'rabbit', 'fox']</code></td><td><code>4</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Индексы сдвинулись</div>
+        <p>После удаления все элементы справа от него получают индекс на единицу меньше. Если ты запомнил номер лиса до удаления тигра, после удаления этот номер будет указывать уже на другое место. Поэтому после <code class="inl">remove</code> индексы лучше пересчитать, а не полагаться на старые.</p>
+      </div>
+    </section>
+
+    <section class="section" id="several">
+      <h2 class="h2"><span class="badge">🐑</span>Если таких элементов несколько</h2>
+      <p>В наборе карточек слова повторяются: в тренировке одно и то же слово может встретиться дважды или трижды. Что будет, если попросить <code class="inl">remove</code> убрать слово, которого в списке несколько? Уберётся ровно одно — самое первое слева.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_remove.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">flock = ["sheep", "wolf", "sheep", "sheep"]
+flock.remove("sheep")
+print(flock)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>['wolf', 'sheep', 'sheep']</code></pre>
+      </div>
+
+      <p>Было четыре карточки: овца, волк, овца, овца. После вызова исчезла только первая овца, остальные две остались на месте, а волк сдвинулся в начало списка. Именно поэтому в выводе теперь три элемента, и начинается он с <code class="inl">'wolf'</code>.</p>
+
+      <p>Это не случайность и не ошибка: так задумано. <code class="inl">remove</code> останавливается на первом совпадении, потому что не знает, какое из одинаковых значений ты имел в виду. Если нужно убрать все овцы, вызови <code class="inl">remove</code> столько раз, сколько их было, — или удаляй по индексу, когда дойдём до остановки 2.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Удалится только первое вхождение</div>
+        <p>Не жди, что один вызов <code class="inl">remove("sheep")</code> вычистит всех овец. Один вызов — одно удаление. И проверь результат: если после удаления в списке всё ещё есть то же слово, значит, совпадений было больше одного.</p>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Зачем в тренировке</div>
+        <p>Одинаковые слова в наборе — обычное дело, если карточки собирали из разных тем. Методист просит убрать «лишнее» слово: обычно он имеет в виду конкретную карточку, и <code class="inl">remove</code> с первым вхождением подходит идеально. А если дублей много, стоит сначала проверить, сколько их, — этому научимся на остановке 6.</p>
+      </div>
+    </section>
+
+    <section class="section" id="missing">
+      <h2 class="h2"><span class="badge">🚫</span>Удаляем только то, что есть</h2>
+      <p>А что если попросить удалить значение, которого в списке нет? Python не станет молча пожимать плечами — он остановит программу с ошибкой. Для <code class="inl">remove</code> это <code class="inl">ValueError</code> с точным текстом: <code class="inl">list.remove(x): x not in list</code>, что значит «такого элемента в списке нет».</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_remove.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">numbers = [1, 2, 3]
+numbers.remove(5)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>ValueError: list.remove(x): x not in list</code></pre>
+      </div>
+
+      <p>Список из трёх чисел, а просим убрать пятёрку. Python честно ищет её, не находит и сообщает об этом. Обрати внимание: в списке осталось то же, что было, — ошибка случилась до какого-либо изменения. Список не испорчен, программа просто остановилась.</p>
+
+      <p>Как этого избежать? Убедиться, что значение вообще есть. Через одну остановку, на остановке 3, появится оператор <code class="inl">in</code>, который отвечает на вопрос «есть ли элемент в списке» одним словом: <code class="inl">True</code> или <code class="inl">False</code>. А пока запомни главное: <b>remove требует точного совпадения</b>.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 remove — метод, а не функция</div>
+        <p>Поэтому он вызывается через точку: <code class="inl">numbers.remove(2)</code>, а не <code class="inl">remove(numbers, 2)</code>. Точно так же в уроке 4 работал <code class="inl">append</code>: список — хозяин метода, значение — гость в скобках. Если написать наоборот, Python не поймёт, о каком списке речь.</p>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">💡 Проверка перед удалением</div>
+        <p>Если значение приходит из <code class="inl">input()</code> или собрано из ответов ученика, сначала убедись, что оно вообще есть в списке. И помни про регистр и пробелы: <code class="inl">"Tiger"</code>, <code class="inl">"tiger"</code> и <code class="inl">"tiger "</code> — три разных значения, и только одно из них совпадёт.</p>
+      </div>
+    </section>
+
+    <section class="section" id="training">
+      <h2 class="h2"><span class="badge">🧹</span>В тренировке: убираем слово из темы</h2>
+      <p>Вернёмся в проект <code class="inl">english-trainer</code>. В демо-файле <code class="inl">demo_remove.py</code> лежит список слов темы «животные». Методист решил, что тигр в этой тренировке лишний, — убираем его через <code class="inl">remove</code> и заодно проверяем, сколько слов осталось.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_remove.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">words = ["deer", "bear", "rabbit", "tiger", "fox"]
+words.remove("tiger")
+print(words)
+print(len(words))</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>['deer', 'bear', 'rabbit', 'fox']
+4</code></pre>
+      </div>
+
+      <p>Было пять слов, стало четыре — длина списка уменьшилась ровно на один. Слова <code class="inl">deer</code>, <code class="inl">bear</code> и <code class="inl">rabbit</code> остались на своих местах, а <code class="inl">fox</code> сдвинулся влево, на место тигра. Порядок остальных не нарушился: список по-прежнему читается как набор животных.</p>
+
+      <p>Схема показывает, что происходит при удалении по значению:</p>
+
+      <figure class="art">
+        <img src="assets/maps/remove-map.svg" alt="Схема: список карточек, метод remove находит первое вхождение значения, удаляет его, остальные элементы сдвигаются влево" width="1040" height="420" loading="lazy">
+        <figcaption>Схема: remove ищет первое вхождение, убирает его и сдвигает хвост влево — остальные элементы остаются в списке.</figcaption>
+      </figure>
+
+      <p>Запусти демо-файл целиком — в панели Run появятся все строки этой остановки: два числа, две буквы, две овцы, животные и длина. Сверь вывод с тем, что видишь на экране:</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s02-run-remove.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s02-run-remove.webp" alt="PyCharm: вывод demo_remove.py в панели Run — списки после remove и результат len" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Панель Run: каждый список напечатан уже после удаления. Обрати внимание, что <code>['wolf', 'sheep', 'sheep']</code> короче исходного, а <code>4</code> — это длина списка слов.</figcaption>
+      </figure>
+
+      <div class="tip">
+        <div class="callout__title">🧰 В PyCharm</div>
+        <p>Если вывод не совпал, поставь точку останова на строке с <code class="inl">print</code> и запусти отладку: в панели Debug видно значение списка на каждом шаге. Так сразу понятно, изменился ли список после <code class="inl">remove</code> и что именно осталось внутри.</p>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Три ошибки, которые встречаются сразу</h2>
+      <p>Удаление по значению выглядит безобидно, но три ситуации повторяются у всех: значения нет в списке, метод перепутан с добавлением, а слово написано чуть иначе, чем в списке.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ ValueError: list.remove(x): x not in list</div>
+          <div class="error-card__row"><b>Когда:</b> просишь удалить значение, которого в списке нет: <code class="inl">numbers = [1, 2, 3]</code>, затем <code class="inl">numbers.remove(5)</code>.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> программа остановится с <code class="inl">ValueError</code>, список останется прежним. Python не удаляет «что-нибудь похожее» — совпадение должно быть точным.</div>
+          <div class="error-card__row"><b>Как починить:</b> проверить, что значение есть в списке, и только потом удалять. Перед вызовом можно напечатать список и сверить глазами.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Перепутал remove и append</div>
+          <div class="error-card__row"><b>Когда:</b> хотел убрать слово и написал <code class="inl">words.append("tiger")</code>. Оба метода вызываются через точку и оба принимают значение в скобки — легко промахнуться.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> ошибки не будет, но результат обратный: <code class="inl">append</code> не удалит, а добавит ещё одного тигра в конец списка. Список станет длиннее вместо короче.</div>
+          <div class="error-card__row"><b>Как починить:</b> <code class="inl">append</code> — добавить, <code class="inl">remove</code> — убрать. Проверь по смыслу: если после запуска список вырос, ищи в коде <code class="inl">append</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Удалил не то значение: лишний пробел</div>
+          <div class="error-card__row"><b>Когда:</b> написал <code class="inl">words.remove("tiger ")</code> с пробелом в конце, а в списке лежит <code class="inl">"tiger"</code>. Для Python это разные строки.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> тот же <code class="inl">ValueError</code>: строка с пробелом не найдена. Часто это случается после копирования значения из вывода или из <code class="inl">input()</code>.</div>
+          <div class="error-card__row"><b>Как починить:</b> сверить символы глазами и убрать лишний пробел. Если слово приходит от пользователя, следи за его записью особенно внимательно.</div>
+        </div>
+      </div>
+
+      <figure class="shot">
+        <a href="assets/shots/s04-valueerror-remove.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s04-valueerror-remove.webp" alt="PyCharm: traceback с ValueError: list.remove(x): x not in list" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> Traceback: последняя строка называет ошибку, строкой выше видно, какая команда её вызвала.</figcaption>
+      </figure>
+
+      <p>Общее правило: <b>remove удаляет только точное совпадение</b> — без учёта «похожести», регистра или лишних пробелов. Если ошибка случилась, сначала напечатай список и сравни значение в скобках с тем, что реально лежит внутри. Разница почти всегда в одном символе.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Сначала список, потом remove</div>
+        <p>Привычка печатать список перед удалением спасает от половины этих ошибок. Один <code class="inl">print(words)</code> занимает секунду и сразу показывает, как на самом деле записаны элементы.</p>
+      </div>
+    </section>
+
+    <section class="section" id="cheat">
+      <h2 class="h2"><span class="badge">📌</span>Шпаргалка остановки</h2>
+      <p>Всё, что нужно помнить про удаление по значению, — в одной таблице. Держи её рядом, пока решаешь задачи и собираешь демо-файл.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что делаем</th><th>Как записать</th><th>Что помнить</th></tr></thead>
+          <tbody>
+            <tr><td>Удалить число</td><td><code>numbers.remove(2)</code></td><td>в скобках значение, а не индекс</td></tr>
+            <tr><td>Удалить слово</td><td><code>words.remove("tiger")</code></td><td>кавычки обязательны</td></tr>
+            <tr><td>Посмотреть результат</td><td><code>print(numbers)</code></td><td>список уже изменился, отдельная переменная не нужна</td></tr>
+            <tr><td>Убрать повтор</td><td><code>flock.remove("sheep")</code></td><td>исчезнет только первая овца</td></tr>
+            <tr><td>Проверить, что осталось</td><td><code>len(numbers)</code></td><td>длина уменьшится ровно на один</td></tr>
+            <tr><td>Сохранить в переменную</td><td><code>numbers.remove(2)</code> отдельной строкой</td><td>результат метода — <code>None</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Из таблицы видно главное: <code class="inl">remove</code> — это действие, а не вычисление. Ты не спрашиваешь у Python «каким станет список», ты приказываешь «убери это значение». Ответа метод не даёт, зато переменная после вызова уже хранит новый состав списка.</p>
+
+      <div class="tip">
+        <div class="callout__title">💡 Три вопроса перед вызовом remove</div>
+        <p>Проверь по трём пунктам: значение записано точно так же, как в списке (регистр и пробелы!); элемент действительно есть в списке; результат вызова никуда не присваивается. Если все три ответа «да» — ошибка маловероятна.</p>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три маленькие задачи на удаление по значению. Сначала реши сам, потом открывай ответ.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Как проверять себя</div>
+        <p>После решения запускай код в PyCharm и сверяй вывод посимвольно. В задачах на <code class="inl">remove</code> важны две вещи: изменился ли список и сколько элементов в нём осталось.</p>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · предскажи вывод</div>
+        <h3>Что напечатает каждая строка?</h3>
+        <p>Не запускай код сразу — сначала попробуй сказать ответ вслух, а потом проверь себя.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task1.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">numbers = [1, 2, 3]
+numbers.remove(2)
+print(numbers)
+
+letters = ["a", "b", "c"]
+letters.remove("a")
+print(letters)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>[1, 3]
+['b', 'c']</code></pre>
+          </div>
+          <p>Каждый <code class="inl">remove</code> убирает ровно одно значение, и список печатается уже без него. Числа Python показывает без кавычек, строки — в кавычках, поэтому во второй строке появились <code class="inl">'b'</code> и <code class="inl">'c'</code>.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · сколько осталось</div>
+        <h3>Один вызов — сколько овец исчезнет?</h3>
+        <p>В списке четыре карточки. Что окажется внутри после одного <code class="inl">remove("sheep")</code> и почему?</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task2.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">flock = ["sheep", "wolf", "sheep", "sheep"]
+flock.remove("sheep")
+print(flock)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>['wolf', 'sheep', 'sheep']</code></pre>
+          </div>
+          <p>Исчезла только самая первая овца — та, что стояла в начале. Волк сдвинулся на её место и оказался первым, а две оставшиеся овцы сохранили порядок. Один вызов <code class="inl">remove</code> — одно удаление, даже если значение повторяется.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · найди ошибку</div>
+        <h3>Слово, которого нет в списке</h3>
+        <p>Методист хотел убрать тигра, но ошибся в записи значения. Почему программа упала и что исправить?</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task3.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">words = ["deer", "bear", "rabbit", "tiger", "fox"]
+words.remove("Tiger")</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <p>В списке лежит <code class="inl">"tiger"</code> с маленькой буквы, а в скобках стоит <code class="inl">"Tiger"</code> с большой. Python сравнивает строки посимвольно, и для него это разные значения: совпадения нет, поэтому возникает <code class="inl">ValueError: list.remove(x): x not in list</code>.</p>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">task3.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">words = ["deer", "bear", "rabbit", "tiger", "fox"]
+words.remove("tiger")
+print(words)</code></pre>
+          </div>
+          <p>Теперь значение совпадает, и в списке останется <code class="inl">['deer', 'bear', 'rabbit', 'fox']</code>. То же самое случилось бы с лишним пробелом в конце строки.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+      <p>Два коротких вопроса на <code class="inl">remove</code>. Выбирай вариант и читай объяснение — оно важнее правильного ответа.</p>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Что вернёт вызов <code>numbers.remove(2)</code>, если <code>numbers = [1, 2, 3]</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Новый список <code>[1, 3]</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б"><code>None</code> — метод меняет список на месте и ничего не возвращает</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Удалённое значение <code>2</code></button>
+        </div>
+        <p class="quiz__why" hidden><code>remove</code> меняет существующий список и возвращает <code>None</code>. Поэтому нельзя писать <code>numbers = numbers.remove(2)</code> — в переменной окажется <code>None</code>. Новый список создают другие операции, например <code>sorted</code>, но не <code>remove</code>.</p>
+      </div>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">В списке <code>flock = ["sheep", "wolf", "sheep", "sheep"]</code> вызвали <code>flock.remove("sheep")</code>. Сколько овец останется?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Ни одной — remove убирает все совпадения</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Две — удаляется только первое вхождение</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Три — remove удаляет последнее вхождение</button>
+        </div>
+        <p class="quiz__why" hidden><code>remove</code> удаляет первый слева элемент с нужным значением и на этом останавливается. Было три овцы, осталось две: <code>['wolf', 'sheep', 'sheep']</code>. Порядок оставшихся не меняется.</p>
+      </div>
+    </section>
+
+    <div class="note">
+      <div class="callout__title">💡 Что дальше</div>
+      <p>Удалять по значению ты уже умеешь. Но что если известно не слово, а его номер — например, «убери второго гостя»? Для этого есть оператор <code class="inl">del</code> и метод <code class="inl">pop</code>: они работают с позицией и умеют даже возвращать удалённый элемент. Об этом — следующая остановка.</p>
+    </div>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li><code>remove</code> удаляет элемент <b>по значению</b>: ты называешь слово или число, а Python находит его сам.</li>
+        <li>Запись: <code>list.remove(element)</code> — имя списка, точка, метод, значение в скобках.</li>
+        <li>Указывать номер элемента не нужно: <code>numbers.remove(2)</code> — это значение <code>2</code>, а не второй элемент.</li>
+        <li><code>remove</code> меняет список на месте и ничего не возвращает. Писать <code>numbers = numbers.remove(2)</code> нельзя.</li>
+        <li>Из нескольких одинаковых значений удаляется только первое вхождение.</li>
+        <li>Если значения в списке нет, Python выдаст <code>ValueError: list.remove(x): x not in list</code>.</li>
+        <li>Совпадение должно быть точным: <code>"Tiger"</code> и <code>"tiger"</code>, <code>"tiger"</code> и <code>"tiger "</code> — разные значения.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 5 · «Списки: удаляем, ищем, сортируем»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+</body>
+</html>

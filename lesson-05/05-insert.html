@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>05 · insert: вставляем на позицию — Урок 5</title>
+<meta name="description" content="Метод insert в Python: как вставить элемент в список на нужную позицию, что происходит с индексами соседей, зачем нужен отрицательный индекс и чем insert отличается от append. Примеры и реальный вывод в PyCharm.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="insert">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">5</span>
+      <span class="brand__title">Списки: удаляем, ищем, сортируем<small>Урок 5 · методы списков</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 5 · insert</div>
+      <h1>insert: <span class="accent">вставляем на позицию</span></h1>
+      <p class="hero__lead">Добавлять элемент в конец списка ты уже умеешь — это делает <code class="inl">append</code> из урока 4. Но иногда новое слово должно стоять не в хвосте, а в конкретном месте: третьим, первым или прямо перед последним. Для этого у списка есть метод <code class="inl">insert</code>.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~25 минут</span>
+        <span class="chip">🐍 Python 3.12+</span>
+        <span class="chip">🧰 PyCharm</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/insert-slot.webp" alt="Ряд карточек-слов: новая карточка вставляется в середину, а соседние сдвигаются вправо" width="1200" height="800">
+      <figcaption>Новая карточка встаёт в середину ряда, а соседи справа сдвигаются на шаг.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Представь очередь на перемене. Ты хочешь встать не в конец, а <b>третьим</b> по счёту. Ты не ломаешь очередь и не переписываешь её заново — просто встаёшь на третье место, а все, кто стоял за тобой, делают один шаг назад. Очередь осталась той же, просто стала на одного человека длиннее.</p>
+        <p><b>Главная мысль:</b> <code class="inl">insert</code> не заменяет элемент, а вставляет новый на нужную позицию. Всё, что стояло на этом месте и правее, сдвигается на один шаг вправо.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Метод insert</div>
+      <p>Метод списка, который вставляет новый элемент на указанную позицию. Вызывается через точку: <code class="inl">list.insert(index, element)</code>. Список меняется на месте, а его длина увеличивается на единицу.</p>
+      <p class="term__example">Пример: <code class="inl">my_list.insert(2, 10)</code> вставляет число <code class="inl">10</code> на позицию с индексом <code class="inl">2</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Сдвиг элементов</div>
+      <p>Когда новый элемент встаёт в середину, все элементы справа от места вставки получают индекс на единицу больше. Это не отдельная команда — Python делает сдвиг сам, но помнить о нём нужно, чтобы не запутаться в номерах.</p>
+      <p class="term__example">Пример: после <code class="inl">insert(2, 10)</code> в списке <code class="inl">[1, 2, 3, 4, 5]</code> тройка была под индексом <code class="inl">2</code>, а стала под индексом <code class="inl">3</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Индекс вставки</div>
+      <p>Номер, который займёт новый элемент после вставки. Это не «после какого элемента вставить», а «на чьё место встать». Старый элемент с этим индексом не исчезает — он отъезжает вправо.</p>
+      <p class="term__example">Пример: <code class="inl">insert(0, "hello")</code> ставит слово первым, а прежний первый элемент становится вторым.</p>
+    </div>
+
+    <section class="section" id="syntax">
+      <h2 class="h2"><span class="badge">📥</span>Синтаксис: сначала позиция, потом элемент</h2>
+      <p>У <code class="inl">insert</code> два аргумента, и порядок у них строгий: сначала индекс, потом значение. Прочитать вызов можно так: «вставь в список на позицию два число десять». Если поменять аргументы местами, Python не поймёт команду — об этом в разделе ошибок.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_insert.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">my_list = [1, 2, 3, 4, 5]
+my_list.insert(2, 10)
+print(my_list)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>[1, 2, 10, 3, 4, 5]</code></pre>
+      </div>
+
+      <p>Список был <code class="inl">[1, 2, 3, 4, 5]</code>, а стал <code class="inl">[1, 2, 10, 3, 4, 5]</code>. Новое число встало третьим по счёту — на место с индексом <code class="inl">2</code>. Тройка, которая раньше жила под этим индексом, не пропала: она сдвинулась вправо, вместе с четвёркой и пятёркой. Длина выросла с пяти до шести.</p>
+      <p>Полезно увидеть сдвиг в таблице. До вставки у каждого элемента был свой номер, после — у всех, кто стоял на месте вставки и правее, номер увеличился на один:</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Индекс</th><th>Элемент до вставки</th><th>Элемент после вставки</th></tr></thead>
+          <tbody>
+            <tr><td><code>0</code></td><td><code>1</code></td><td><code>1</code></td></tr>
+            <tr><td><code>1</code></td><td><code>2</code></td><td><code>2</code></td></tr>
+            <tr><td><code>2</code></td><td><code>3</code></td><td><code>10</code> — новый элемент</td></tr>
+            <tr><td><code>3</code></td><td><code>4</code></td><td><code>3</code> — сдвинулась</td></tr>
+            <tr><td><code>4</code></td><td><code>5</code></td><td><code>4</code> — сдвинулась</td></tr>
+            <tr><td><code>5</code></td><td>—</td><td><code>5</code> — сдвинулась</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Слева от места вставки ничего не изменилось: единица и двойка остались на своих индексах <code class="inl">0</code> и <code class="inl">1</code>. Справа — всё поехало. Именно поэтому после вставки нельзя доверять старым номерам: если раньше <code class="inl">my_list[2]</code> был тройкой, то теперь это десятка.</p>
+
+      <h3 class="h3">Если индекс больше длины списка</h3>
+      <p>Что будет, если попросить поставить элемент на позицию, которой в списке ещё нет? Например, вызвать <code class="inl">insert(99, 10)</code> для списка из трёх элементов? Python не падает и не создаёт «дырку» в списке — он просто ставит элемент в конец. Вставлять можно на любой индекс от нуля и больше.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Вызов для <code>[1, 2, 3]</code></th><th>Результат</th><th>Почему так</th></tr></thead>
+          <tbody>
+            <tr><td><code>insert(0, 10)</code></td><td><code>[10, 1, 2, 3]</code></td><td>новый элемент встаёт перед первым</td></tr>
+            <tr><td><code>insert(1, 10)</code></td><td><code>[1, 10, 2, 3]</code></td><td>встаёт между первым и вторым</td></tr>
+            <tr><td><code>insert(2, 10)</code></td><td><code>[1, 2, 10, 3]</code></td><td>встаёт перед третьим</td></tr>
+            <tr><td><code>insert(3, 10)</code></td><td><code>[1, 2, 3, 10]</code></td><td>индекс равен длине — элемент уходит в конец</td></tr>
+            <tr><td><code>insert(99, 10)</code></td><td><code>[1, 2, 3, 10]</code></td><td>индекс больше длины — всё равно в конец</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Это поведение удобно, когда позиция приходит из переменной и заранее неизвестна: <code class="inl">insert</code> не упадёт, даже если список короче, чем ожидалось. Но у него есть обратная сторона: если ты хотел вставить элемент в середину, а попал в конец, ошибки не будет — просто результат окажется не тем. Поэтому после вставки всегда печатай список.</p>
+
+      <p>Вот как весь демо-файл выглядит в PyCharm после запуска — здесь собраны все примеры этой остановки: вставка в середину, отрицательный индекс, вставка в начало и позиция в переменной.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s08-run-insert.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s08-run-insert.webp" alt="PyCharm: панель Run с выводом demo_insert.py — [1, 2, 10, 3, 4, 5], [1, 2, 3, 4, 10, 5], ['hello', 'deer', 'bear', 'rabbit'], ['deer', 'bear', '___', 'rabbit'], 4" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Панель Run: первая строка — вставка в середину, вторая — перед последним элементом, третья — вставка в начало, четвёртая и пятая — позиция из переменной и новая длина списка.</figcaption>
+      </figure>
+
+      <div class="note">
+        <div class="callout__title">💡 insert меняет список на месте</div>
+        <p>Как и <code class="inl">append</code>, метод <code class="inl">insert</code> не создаёт новый список, а меняет существующий. Поэтому не нужно писать <code class="inl">my_list = my_list.insert(2, 10)</code>: результат вызова — не список. Достаточно вызвать метод и напечатать саму переменную.</p>
+      </div>
+    </section>
+
+    <section class="section" id="start">
+      <h2 class="h2"><span class="badge">🥇</span>Вставка в начало</h2>
+      <p>Самый частый индекс вставки — ноль. Это когда новое слово должно стать первым, а весь остальной список — отъехать на шаг вправо. В <code class="inl">english-trainer</code> так добавляют приветствие перед тренировкой: оно должно идти первым, до слов темы.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_insert.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">words = ["deer", "bear", "rabbit"]
+words.insert(0, "hello")
+print(words)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>['hello', 'deer', 'bear', 'rabbit']</code></pre>
+      </div>
+
+      <p>Слово <code class="inl">hello</code> встало на индекс <code class="inl">0</code>, а три прежних слова сдвинулись: <code class="inl">deer</code> теперь под индексом <code class="inl">1</code>, <code class="inl">bear</code> — под <code class="inl">2</code>, <code class="inl">rabbit</code> — под <code class="inl">3</code>. Ни одно слово не потерялось, и порядок между ними сохранился.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Чем это отличается от append</div>
+        <p><code class="inl">append("hello")</code> добавил бы слово в конец: <code class="inl">['deer', 'bear', 'rabbit', 'hello']</code>. А <code class="inl">insert(0, "hello")</code> ставит его в начало. Одна и та же строка оказалась на разных концах списка — только из-за выбранного индекса.</p>
+      </div>
+
+      <p>Ещё один полезный случай — вставка в пустой список. <code class="inl">insert(0, "hello")</code> для пустого списка работает так же, как <code class="inl">append</code>: в списке появляется первый элемент. Если индекс больше длины списка, Python не падает, а просто ставит элемент в конец — об этом стоит помнить, когда позиция приходит из переменной.</p>
+    </section>
+
+    <section class="section" id="negative">
+      <h2 class="h2"><span class="badge">🔚</span>Отрицательный индекс</h2>
+      <p>Отрицательные индексы из урока 4 работают и здесь. Если написать <code class="inl">-1</code>, новый элемент встанет <b>перед</b> последним: <code class="inl">-1</code> указывает на последний элемент, а <code class="inl">insert</code> ставит новое на его место, сдвигая его вправо.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_insert.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">my_list = [1, 2, 3, 4, 5]
+my_list.insert(-1, 10)
+print(my_list)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>[1, 2, 3, 4, 10, 5]</code></pre>
+      </div>
+
+      <p>Десятка оказалась на предпоследнем месте, а пятёрка сдвинулась в самый конец. Это главная ловушка отрицательного индекса: <code class="inl">-1</code> — номер последнего элемента, но вставка происходит <b>перед</b> ним, а не после. Если нужен элемент в самом конце, используй <code class="inl">append</code> — для него это штатная работа.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ «Перед», а не «после»</div>
+        <p>Запомни формулировку: <code class="inl">insert(index, element)</code> ставит элемент <b>перед</b> тем, который сейчас занимает этот индекс. Поэтому <code class="inl">insert(-1, 10)</code> — это «встать прямо перед последним», а <code class="inl">insert(0, 10)</code> — «встать перед первым», то есть в самое начало.</p>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что нужно</th><th>Что писать</th><th>Результат для <code>[1, 2, 3, 4, 5]</code></th></tr></thead>
+          <tbody>
+            <tr><td>вставить в начало</td><td><code>insert(0, 10)</code></td><td><code>[10, 1, 2, 3, 4, 5]</code></td></tr>
+            <tr><td>вставить третьим по счёту</td><td><code>insert(2, 10)</code></td><td><code>[1, 2, 10, 3, 4, 5]</code></td></tr>
+            <tr><td>вставить перед последним</td><td><code>insert(-1, 10)</code></td><td><code>[1, 2, 3, 4, 10, 5]</code></td></tr>
+            <tr><td>вставить в самый конец</td><td><code>append(10)</code></td><td><code>[1, 2, 3, 4, 5, 10]</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Таблица отвечает на частый вопрос «какой индекс выбрать». Обрати внимание: последняя строка — не <code class="inl">insert</code>, а <code class="inl">append</code>. Для конца списка он и короче, и понятнее.</p>
+
+      <h3 class="h3">Два шага от конца</h3>
+      <p>Отрицательный индекс можно считать не только от последнего элемента. <code class="inl">-2</code> — шаг до предпоследнего, <code class="inl">-3</code> — до третьего с конца, и дальше по той же логике из урока 4. Новый элемент каждый раз встаёт <b>перед</b> тем, на который указывает индекс:</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Вызов для <code>[1, 2, 3, 4, 5]</code></th><th>Результат</th><th>Перед кем встал</th></tr></thead>
+          <tbody>
+            <tr><td><code>insert(-1, 10)</code></td><td><code>[1, 2, 3, 4, 10, 5]</code></td><td>перед пятёркой</td></tr>
+            <tr><td><code>insert(-2, 10)</code></td><td><code>[1, 2, 3, 10, 4, 5]</code></td><td>перед четвёркой</td></tr>
+            <tr><td><code>insert(-3, 10)</code></td><td><code>[1, 2, 10, 3, 4, 5]</code></td><td>перед тройкой</td></tr>
+            <tr><td><code>insert(-5, 10)</code></td><td><code>[10, 1, 2, 3, 4, 5]</code></td><td>перед самым первым</td></tr>
+            <tr><td><code>insert(-6, 10)</code></td><td><code>[10, 1, 2, 3, 4, 5]</code></td><td>левее начала — всё равно в начало</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Обрати внимание на последнюю строку: слишком большой минус не вызывает ошибку, а прижимается к началу списка. Дальше начала элемент не встанет. И ещё один вывод: <code class="inl">insert(-3, 10)</code> для списка из пяти элементов даёт тот же результат, что <code class="inl">insert(2, 10)</code>. Это ожидаемо: <code class="inl">-3</code> и <code class="inl">2</code> указывают на один и тот же элемент — тройку.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Зачем вообще минус</div>
+        <p>Можно было бы посчитать положительный индекс через <code class="inl">len(список) - 1</code>. Но когда важно «перед последним» или «перед предпоследним», минус читается понятнее и не зависит от длины списка. Длина изменится — минус по-прежнему будет отсчитывать от конца.</p>
+      </div>
+    </section>
+
+    <section class="section" id="variable">
+      <h2 class="h2"><span class="badge">📦</span>Индекс в переменной</h2>
+      <p>Индекс не обязан быть числом прямо в скобках — его можно положить в переменную. Так удобно, когда позиция вычисляется заранее или приходит из настроек: код остаётся коротким, а смысл не теряется.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_insert.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">words = ["deer", "bear", "rabbit"]
+pos = 2
+words.insert(pos, "___")
+print(words)
+print(len(words))</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>['deer', 'bear', '___', 'rabbit']
+4</code></pre>
+      </div>
+
+      <p>Переменная <code class="inl">pos</code> хранит <code class="inl">2</code>, поэтому слово <code class="inl">___</code> встало третьим: сначала идут <code class="inl">deer</code> и <code class="inl">bear</code>, потом новое слово, а <code class="inl">rabbit</code> сдвинулся в конец. Длина была три, стала четыре — <code class="inl">len(words)</code> это подтверждает.</p>
+
+      <figure class="art">
+        <img src="assets/maps/insert-map.svg" alt="Схема: вставка по индексу и сдвиг элементов вправо; insert(0, ...) ставит в начало, insert(-1, ...) — перед последним" width="1040" height="440" loading="lazy">
+        <figcaption>Схема: новый элемент занимает указанный индекс, а все, кто стоял на этом месте и правее, сдвигаются на один шаг вправо.</figcaption>
+      </figure>
+
+      <p>Имя переменной лучше выбирать по смыслу: <code class="inl">pos</code> — позиция, <code class="inl">place</code> — место, <code class="inl">insert_at</code> — куда вставить. Через неделю <code class="inl">i</code> или <code class="inl">x</code> придётся расшифровывать, а <code class="inl">pos</code> читается сразу. Это та же привычка, что с индексами в уроке 4.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ После вставки пересчитай индексы</div>
+        <p>Как только элемент встал в середину, все номера справа от него изменились. В нашем примере <code class="inl">words[2]</code> — уже новое слово, а <code class="inl">rabbit</code> переехал на индекс <code class="inl">3</code>. Надёжнее лишний раз напечатать список, чем держать старые номера в голове.</p>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">💡 Индекс из переменной удобно проверять</div>
+        <p>Перед вызовом <code class="inl">insert</code> напечатай саму переменную с индексом: <code class="inl">print(pos)</code>. Если там не то число, что ты ожидал, лучше узнать об этом до вставки. Особенно полезно, когда позиция приходит из <code class="inl">input()</code> и ты не видишь её в коде.</p>
+      </div>
+    </section>
+
+    <section class="section" id="compare">
+      <h2 class="h2"><span class="badge">🆚</span>insert или append</h2>
+      <p>Оба метода добавляют элемент в список, поэтому их легко перепутать. Разница ровно в одном: <code class="inl">append</code> всегда кладёт в конец, а <code class="inl">insert</code> — на указанную позицию. Выбор зависит от того, знаешь ли ты, <b>где</b> должен оказаться новый элемент.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Метод</th><th>Что делает</th><th>Когда выбирать</th></tr></thead>
+          <tbody>
+            <tr><td><code>append(element)</code></td><td>добавляет элемент в конец списка</td><td>новое значение должно быть последним</td></tr>
+            <tr><td><code>insert(index, element)</code></td><td>вставляет элемент на позицию с индексом</td><td>важно место: начало, середина, перед последним</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step__title">Шаг 1 · реши, где должен стоять элемент</div>
+          <p>Если ответ «в конце» — бери <code class="inl">append</code>. Если ответ «третьим», «первым» или «перед последним» — нужен <code class="inl">insert</code> и конкретный индекс.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Шаг 2 · переведи место в индекс</div>
+          <p>«Первым» — это индекс <code class="inl">0</code>. «Перед последним» — <code class="inl">-1</code>. «Третьим по счёту» — индекс <code class="inl">2</code>, потому что счёт идёт с нуля. Проверь себя по таблице из раздела про отрицательные индексы.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Шаг 3 · вызови метод и напечатай список</div>
+          <p>Одна строка вызова — и сразу <code class="inl">print</code>. Так ты увидишь не только новый элемент, но и то, как сдвинулись соседи. Ошибки с индексами находятся глазами, а не в голове.</p>
+        </div>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">🧭 Мост к следующей остановке</div>
+        <p>Чтобы вставить элемент на нужную позицию, иногда нужно сначала узнать, где в списке уже стоит другое слово. Этим занимается метод <code class="inl">index</code> — ему посвящена следующая остановка. А <code class="inl">insert</code> и <code class="inl">index</code> вместе позволяют, например, поставить новое слово рядом с тем, которое уже есть в тренировке.</p>
+      </div>
+
+      <p>Ещё одна деталь для аккуратности: <code class="inl">insert</code> принимает ровно два аргумента. Если передать один или три, Python сообщит об ошибке типа. А если перепутать порядок и первым поставить строку — тоже будет <code class="inl">TypeError</code>, потому что индексом может быть только целое число.</p>
+    </section>
+
+    <section class="section" id="train">
+      <h2 class="h2"><span class="badge">🎒</span>insert в тренировке</h2>
+      <p>Вернёмся к проекту <code class="inl">english-trainer</code>. Методист готовит тренировку по животным и хочет, чтобы она начиналась с приветствия <code class="inl">hello</code>, а уже потом шли слова темы. Список слов уже есть, порядок слов менять не нужно — нужно только добавить одно слово в самое начало.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_insert.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">words = ["deer", "bear", "rabbit"]
+words.insert(0, "hello")
+print(words)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>['hello', 'deer', 'bear', 'rabbit']</code></pre>
+      </div>
+
+      <p>Приветствие встало первым, а три слова темы сдвинулись вправо, сохранив свой порядок: <code class="inl">deer</code>, потом <code class="inl">bear</code>, потом <code class="inl">rabbit</code>. Список вырос с трёх элементов до четырёх. Если бы методист ошибся и написал <code class="inl">append</code>, приветствие оказалось бы в самом конце — тренировка начиналась бы со слов, а не с приветствия.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что нужно методисту</th><th>Вызов</th><th>Список после</th></tr></thead>
+          <tbody>
+            <tr><td>приветствие первым</td><td><code>insert(0, "hello")</code></td><td><code>['hello', 'deer', 'bear', 'rabbit']</code></td></tr>
+            <tr><td>ещё одно слово в конец</td><td><code>append("fox")</code></td><td><code>['hello', 'deer', 'bear', 'rabbit', 'fox']</code></td></tr>
+            <tr><td>пропуск перед <code>bear</code></td><td><code>insert(2, "___")</code></td><td><code>['hello', 'deer', '___', 'bear', 'rabbit']</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Третья строка таблицы — самое важное: чтобы вставить пропуск именно перед <code class="inl">bear</code>, нужно знать его индекс. После приветствия <code class="inl">bear</code> сдвинулся с индекса <code class="inl">1</code> на <code class="inl">2</code>, поэтому и вставка идёт по индексу <code class="inl">2</code>. Вот почему на следующей остановке мы разберём <code class="inl">index</code>: он избавит от ручного пересчёта номеров после каждой вставки.</p>
+
+      <div class="tip">
+        <div class="callout__title">💡 Порядок работы</div>
+        <p>Сначала напечатай список до вставки, потом вызови <code class="inl">insert</code>, потом напечатай снова. Три строки <code class="inl">print</code> — и ты видишь всю картину: что было, что стало и куда сдвинулись соседи. Так же делали с <code class="inl">remove</code> и <code class="inl">del</code> на прошлых остановках.</p>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Три ошибки, которые встречаются сразу</h2>
+      <p>С <code class="inl">insert</code> почти все проблемы связаны с двумя вещами: порядком аргументов и сдвигом индексов. Вот три ситуации, на которых спотыкаются чаще всего.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ TypeError: 'str' object cannot be interpreted as an integer</div>
+          <div class="error-card__row"><b>Когда:</b> перепутал порядок аргументов и написал <code class="inl">words.insert("hello", 0)</code>: первым идёт значение, а не индекс.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> Python ждёт на первом месте целое число — индекс, а получает строку. Выполнение остановится с <code class="inl">TypeError</code>.</div>
+          <div class="error-card__row"><b>Как починить:</b> поставить индекс первым: <code class="inl">words.insert(0, "hello")</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Перепутал insert и append</div>
+          <div class="error-card__row"><b>Когда:</b> хотел поставить слово в начало и написал <code class="inl">words.append("hello")</code>. Ошибки не будет, но слово окажется в конце.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> список станет <code class="inl">['deer', 'bear', 'rabbit', 'hello']</code> вместо <code class="inl">['hello', 'deer', 'bear', 'rabbit']</code>. Код работает, а результат не тот.</div>
+          <div class="error-card__row"><b>Как починить:</b> для начала списка использовать <code class="inl">insert(0, "hello")</code>, для конца — оставить <code class="inl">append</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Забыл, что индексы сдвинулись</div>
+          <div class="error-card__row"><b>Когда:</b> после <code class="inl">insert(0, "hello")</code> обращаешься к <code class="inl">words[1]</code>, ожидая увидеть <code class="inl">bear</code> по старой памяти.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> <code class="inl">words[1]</code> — это уже <code class="inl">deer</code>: все элементы справа от вставки получили индекс на единицу больше.</div>
+          <div class="error-card__row"><b>Как починить:</b> после вставки напечатать список и пересчитать номера. Новый элемент занимает индекс вставки, а старые номера справа увеличиваются на один.</div>
+        </div>
+      </div>
+
+      <p>Общее правило: <b>insert принимает индекс и значение именно в таком порядке</b>. Если Python ругается на тип — почти наверняка аргументы перепутаны или передан не тот тип. Если всё выполнилось, а порядок не тот — проверь, не перепутан ли <code class="inl">insert</code> с <code class="inl">append</code>.</p>
+
+      <p>И ещё одна причина «странного» результата: индекс посчитан по старому списку. Ты добавил приветствие в начало, а потом вставляешь слово на позицию <code class="inl">2</code>, думая о прежней нумерации. Но после первой вставки все индексы справа сдвинулись — и позиция <code class="inl">2</code> теперь означает другое место. Лечится это одинаково: напечатать список после каждой вставки и пересчитать номера заново.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Симптом</th><th>Причина</th><th>Что делает Python</th></tr></thead>
+          <tbody>
+            <tr><td>ошибка типа у <code>insert</code></td><td>аргументы перепутаны местами</td><td><code>TypeError</code></td></tr>
+            <tr><td>слово оказалось в конце, а не в начале</td><td>использован <code>append</code></td><td>всё выполнилось, но не тот результат</td></tr>
+            <tr><td>вставка попала не туда</td><td>старый индекс после предыдущей вставки</td><td>всё выполнилось, но не тот результат</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Сначала запусти, потом спорь</div>
+        <p>Если сомневаешься, какой список получится, — запусти код. Один <code class="inl">print</code> после <code class="inl">insert</code> показывает и новый элемент, и сдвиг соседей. Это быстрее, чем держать в голове шесть номеров.</p>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три маленькие задачи на сегодняшнюю остановку. Сначала реши сам, потом открывай ответ.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Как проверять себя</div>
+        <p>Выпиши список на бумаге и пронумеруй элементы с нуля. Отметь, на какой индекс встанет новый элемент, — и только потом запускай код. Если твой номер и вывод Python совпали, сдвиг ты понял правильно.</p>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · предскажи вывод</div>
+        <h3>Что напечатает список после вставки?</h3>
+        <p>Не запускай код сразу — сначала скажи ответ вслух, а потом проверь себя.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task1.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">my_list = [1, 2, 3, 4, 5]
+my_list.insert(2, 10)
+print(my_list)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>[1, 2, 10, 3, 4, 5]</code></pre>
+          </div>
+          <p>Индекс <code class="inl">2</code> — это место, куда встанет новый элемент. Десятка занимает индекс два, а тройка, четвёрка и пятёрка сдвигаются вправо. Список становится длиннее на один элемент, но порядок прежних чисел сохраняется.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · отрицательный индекс</div>
+        <h3>Вставка перед последним элементом</h3>
+        <p>Что окажется в списке, если вставить десятку с индексом <code class="inl">-1</code>? Почему она не стала последней?</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task2.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">my_list = [1, 2, 3, 4, 5]
+my_list.insert(-1, 10)
+print(my_list)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>[1, 2, 3, 4, 10, 5]</code></pre>
+          </div>
+          <p><code class="inl">-1</code> указывает на последний элемент — пятёрку. <code class="inl">insert</code> ставит новый элемент <b>перед</b> тем, который занимает этот индекс, поэтому десятка оказалась предпоследней, а пятёрка сдвинулась в самый конец. Если нужен элемент в конце, используй <code class="inl">append</code>.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · найди ошибку</div>
+        <h3>Слово, которое не встало в начало</h3>
+        <p>Методист хотел поставить приветствие первым, но запуск упал с ошибкой. Найди причину и исправь вызов.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task3.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">words = ["deer", "bear", "rabbit"]
+words.insert("hello", 0)
+print(words)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <p>Аргументы перепутаны местами. <code class="inl">insert</code> сначала ждёт индекс — целое число, а потом значение. Здесь первым передана строка <code class="inl">"hello"</code>, поэтому Python сообщает <code class="inl">TypeError: 'str' object cannot be interpreted as an integer</code>. Правильный порядок — <code class="inl">insert(0, "hello")</code>:</p>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">task3.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">words = ["deer", "bear", "rabbit"]
+words.insert(0, "hello")
+print(words)</code></pre>
+          </div>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>['hello', 'deer', 'bear', 'rabbit']</code></pre>
+          </div>
+          <p>Теперь слово встало первым, а три прежних слова сдвинулись вправо, сохранив порядок между собой.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+      <p>Два коротких вопроса на вставку и сдвиг. Выбирай вариант и читай объяснение — оно важнее правильного ответа.</p>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Дан список <code>[1, 2, 3, 4, 5]</code>. Что получится после <code>my_list.insert(2, 10)</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А"><code>[1, 2, 3, 10, 4, 5]</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б"><code>[1, 2, 10, 3, 4, 5]</code></button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В"><code>[10, 1, 2, 3, 4, 5]</code></button>
+        </div>
+        <p class="quiz__why" hidden>Индекс <code>2</code> — это позиция, которую займёт новый элемент. Десятка встаёт третьей по счёту, а тройка, четвёрка и пятёрка сдвигаются вправо. Вариант с десяткой после тройки — это была бы позиция <code>3</code>, а вариант с десяткой в начале — позиция <code>0</code>.</p>
+      </div>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Какой вызов поставит <code>10</code> в самый конец списка <code>[1, 2, 3, 4, 5]</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А"><code>my_list.insert(-1, 10)</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б"><code>my_list.append(10)</code></button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В"><code>my_list.insert(10)</code></button>
+        </div>
+        <p class="quiz__why" hidden>В конец список добавляет <code>append</code>. Вызов <code>insert(-1, 10)</code> поставит десятку <b>перед</b> последним элементом, а <code>insert(10)</code> вообще неверен: у метода два аргумента, индекс и значение.</p>
+      </div>
+    </section>
+
+    <div class="note">
+      <div class="callout__title">💡 Что дальше</div>
+      <p>Вставлять на позицию ты научился. Но откуда взять нужный индекс? Следующая остановка — про <code class="inl">index</code> и <code class="inl">count</code>: они подскажут, где в списке стоит элемент и сколько раз он встречается.</p>
+    </div>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li><code>insert(index, element)</code> вставляет элемент на позицию с указанным индексом. Порядок аргументов: сначала индекс, потом значение.</li>
+        <li>Новый элемент занимает индекс вставки, а все элементы справа сдвигаются на один шаг вправо. Длина списка увеличивается на единицу.</li>
+        <li><code>insert(0, "hello")</code> ставит элемент в начало, <code>insert(-1, 10)</code> — перед последним, а не после него.</li>
+        <li>Для конца списка используй <code>append</code>: он добавляет элемент последним и не требует индекса.</li>
+        <li>Индекс можно хранить в переменной: <code>pos = 2</code>, затем <code>words.insert(pos, "___")</code>.</li>
+        <li>После вставки старые индексы справа изменились — не доверяй им, напечатай список и проверь.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 5 · «Списки: удаляем, ищем, сортируем»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+</body>
+</html>

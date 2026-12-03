@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>07 · sort и sorted: наводим порядок — Урок 5</title>
+<meta name="description" content="Сортировка списков в Python: метод sort на месте, функция sorted для копии, сортировка по убыванию через reverse=True, сортировка слов по алфавиту и устойчивость. Ошибка my_list = my_list.sort(), реальный вывод и практика.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="sort">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">5</span>
+      <span class="brand__title">Списки: удаляем, ищем, сортируем<small>Урок 5 · методы списков</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 7 · сортировка</div>
+      <h1>sort и sorted: <span class="accent">наводим порядок</span></h1>
+      <p class="hero__lead">Список уже умеет убирать лишнее, вставлять и искать. Остался последний штрих — порядок. Сегодня список научится раскладываться по возрастанию и убыванию, а ты узнаешь, как отсортировать копию и при этом не потерять исходный список.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~25 минут</span>
+        <span class="chip">🐍 Python 3.12+</span>
+        <span class="chip">🧰 PyCharm</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/sort-order.webp" alt="Две коробки с карточками-словами: в одной карточки раскладывают по порядку прямо на месте, рядом вторая коробка уже собрана заново" width="1200" height="800">
+      <figcaption>Карточки раскладывают по порядку: можно навести порядок в той же коробке, а можно собрать вторую — отсортированную.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Представь коробку с карточками слов. Разложить их по алфавиту можно двумя способами. Первый — прямо в этой же коробке: вынул карточки, переставил, сложил обратно уже по порядку. Второй — не трогая первую коробку, собрать рядом вторую, где карточки отсортированы.</p>
+        <p><b>Главная мысль:</b> <code class="inl">sort</code> раскладывает карточки в той же коробке, а <code class="inl">sorted</code> отдаёт вторую, отсортированную коробку. Поэтому первый способ меняет список навсегда, а второй — нет.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Сортировка</div>
+      <p>Расстановка элементов в заданном порядке: числа — по возрастанию или убыванию, строки — по алфавиту. Сравнение Python выполняет сам, тебе нужно только попросить.</p>
+      <p class="term__example">Пример: <code class="inl">[3, 1, 2]</code> после сортировки → <code class="inl">[1, 2, 3]</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word"><code class="inl">sort</code> — на месте</div>
+      <p>Метод списка: вызывается через точку, переставляет элементы внутри самого списка. Ничего не возвращает — только меняет список.</p>
+      <p class="term__example">Пример: <code class="inl">my_list.sort()</code> — и <code class="inl">my_list</code> уже отсортирован.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word"><code class="inl">sorted</code> — копия</div>
+      <p>Функция: получает список, возвращает новый отсортированный список, а исходный оставляет как был.</p>
+      <p class="term__example">Пример: <code class="inl">sorted_list = sorted(my_list)</code> — <code class="inl">my_list</code> не изменился.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word"><code class="inl">reverse=True</code></div>
+      <p>Параметр, который переворачивает сортировку: по умолчанию элементы идут по возрастанию, с <code class="inl">reverse=True</code> — по убыванию. Работает и у <code class="inl">sort</code>, и у <code class="inl">sorted</code>.</p>
+      <p class="term__example">Пример: <code class="inl">my_list.sort(reverse=True)</code> — от большего к меньшему.</p>
+    </div>
+
+    <section class="section" id="asc">
+      <h2 class="h2"><span class="badge">📈</span>sort по возрастанию</h2>
+      <p>Начнём с самого частого: разложить числа от меньшего к большему. Метод <code class="inl">sort()</code> вызывается без аргументов, и после этого список становится отсортированным.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_sort.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">my_list = [3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5]
+my_list.sort()
+print(my_list)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>[1, 1, 2, 3, 3, 4, 5, 5, 5, 6, 9]</code></pre>
+      </div>
+
+      <p>Смотри, что изменилось: было <code class="inl">[3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5]</code>, стало <code class="inl">[1, 1, 2, 3, 3, 4, 5, 5, 5, 6, 9]</code>. Количество элементов прежнее — одиннадцать, — но теперь они идут по возрастанию. Повторяющиеся числа тоже на месте: все единицы вместе, все пятёрки подряд.</p>
+      <p>Обрати внимание на запись. Мы не писали <code class="inl">my_list = my_list.sort()</code>. Метод сработал прямо в списке: список — та же самая переменная <code class="inl">my_list</code>, просто её содержимое переставлено. Это и называется сортировкой <b>на месте</b>.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что было</th><th>Что стало</th></tr></thead>
+          <tbody>
+            <tr><td>переменная <code>my_list</code></td><td>та же переменная <code>my_list</code></td></tr>
+            <tr><td><code>[3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5]</code></td><td><code>[1, 1, 2, 3, 3, 4, 5, 5, 5, 6, 9]</code></td></tr>
+            <tr><td>одиннадцать элементов</td><td>те же одиннадцать элементов</td></tr>
+            <tr><td>порядок случайный</td><td>порядок по возрастанию</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Сравни по строкам таблицы: изменился только порядок. Ни один элемент никуда не пропал и не появился, число <code class="inl">9</code> не стало вдруг <code class="inl">90</code> — сортировка не считает и не меняет значения, она их расставляет.</p>
+
+      <h3 class="h3">Что делает Python, когда ты вызываешь sort()</h3>
+      <p>Компьютер не перекладывает карточки «на глазок», как человек. Он действует по строгому правилу, и полезно представлять его себе так:</p>
+      <ol>
+        <li>берёт два элемента и сравнивает их между собой;</li>
+        <li>меньший оставляет раньше, больший — позже;</li>
+        <li>повторяет сравнение, пока весь список не выстроится по возрастанию;</li>
+        <li>складывает готовый порядок обратно в тот же список.</li>
+      </ol>
+      <p>Подробно разбирать, как именно устроен этот перебор внутри, мы не будем — Python делает его за миллисекунды и без твоего участия. Но важно понимать: сортировка опирается на сравнение значений, а не на их индексы или на то, как элементы были записаны в коде.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s11-run-sort.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s11-run-sort.webp" alt="PyCharm: вывод demo_sort.py в панели Run — сортировка по возрастанию и убыванию, sorted и сортировка слов" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Панель Run с демо-файлом сортировки: сверху сортировка по возрастанию, ниже — по убыванию, копия через <code>sorted</code> и слова по алфавиту.</figcaption>
+      </figure>
+
+      <div class="note">
+        <div class="callout__title">💡 Порядок — это сравнение</div>
+        <p>Python не гадает, какой элемент «главнее». Он сравнивает значения попарно: меньше — ставлю раньше, больше — позже. Поэтому сортировать можно только то, что вообще сравнимо: числа с числами, строки со строками.</p>
+      </div>
+    </section>
+
+    <section class="section" id="desc">
+      <h2 class="h2"><span class="badge">📉</span>sort по убыванию</h2>
+      <p>Иногда нужен обратный порядок: от большего к меньшему. Для этого у сортировки есть параметр <code class="inl">reverse</code>. По умолчанию он равен <code class="inl">False</code> — сортировка идёт по возрастанию. Ставим <code class="inl">reverse=True</code> — и порядок переворачивается.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_sort.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">my_list = [3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5]
+my_list.sort(reverse=True)
+print(my_list)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>[9, 6, 5, 5, 5, 4, 3, 3, 2, 1, 1]</code></pre>
+      </div>
+
+      <p>Тот же список, только читается справа налево: сначала самое большое число <code class="inl">9</code>, в конце — самые маленькие единицы. Заметь: <code class="inl">reverse=True</code> пишется с большой буквы и без кавычек. Это логическое значение <code class="inl">True</code>, такое же, как в уроке 2.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что написать</th><th>Как пойдёт сортировка</th></tr></thead>
+          <tbody>
+            <tr><td><code>my_list.sort()</code></td><td>по возрастанию — от меньшего к большему</td></tr>
+            <tr><td><code>my_list.sort(reverse=False)</code></td><td>тоже по возрастанию: это значение по умолчанию</td></tr>
+            <tr><td><code>my_list.sort(reverse=True)</code></td><td>по убыванию — от большего к меньшему</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Запись <code class="inl">sort(reverse=False)</code> и просто <code class="inl">sort()</code> дают одинаковый результат — Python и так считает <code class="inl">reverse</code> равным <code class="inl">False</code>. Указывать его явно стоит только тогда, когда хочешь подчеркнуть: порядок выбран осознанно.</p>
+
+      <figure class="art">
+        <img src="assets/maps/sort-map.svg" alt="Схема: sort меняет список на месте, sorted возвращает отсортированную копию, reverse=True переворачивает порядок" width="1040" height="480" loading="lazy">
+        <figcaption>Схема: два пути к одному порядку — <code>sort</code> меняет список на месте, <code>sorted</code> возвращает копию, а <code>reverse=True</code> переворачивает направление.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="copy">
+      <h2 class="h2"><span class="badge">📄</span>sorted — отсортированная копия</h2>
+      <p>А если исходный список нужно сохранить? Например, методисту важно видеть, в каком порядке слова лежали до сортировки. Тут пригодится функция <code class="inl">sorted()</code>: она не трогает список, а возвращает новый — уже отсортированный.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_sort.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">my_list = [3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5]
+sorted_list = sorted(my_list)
+print(sorted_list)
+print(my_list)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>[1, 1, 2, 3, 3, 4, 5, 5, 5, 6, 9]
+[3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5]</code></pre>
+      </div>
+
+      <p>Две строки — два разных списка. Первая — копия в новом порядке. Вторая — исходный <code class="inl">my_list</code>, и он остался точно таким, каким был: числа идут вразнобой, ничего не переставлено.</p>
+      <p>Ключевое отличие: <code class="inl">sorted()</code> — функция, поэтому результат нужно сохранить в переменную. <code class="inl">sort()</code> — метод, он меняет список сам, и сохранять нечего. Именно поэтому перед <code class="inl">sorted</code> в коде появилось имя переменной и знак равенства, а перед <code class="inl">sort</code> — нет.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s12-run-sortcopy.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s12-run-sortcopy.webp" alt="PyCharm: вывод sorted(my_list) и исходного my_list рядом — копия отсортирована, оригинал не изменился" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> Копия и оригинал рядом: <code>sorted_list</code> отсортирован, а <code>my_list</code> остался в прежнем порядке — <code>sorted</code> не тронул исходный список.</figcaption>
+      </figure>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что сделать</th><th>Что вернёт</th><th>Что будет с исходным списком</th></tr></thead>
+          <tbody>
+            <tr><td><code>my_list.sort()</code></td><td><code>None</code></td><td>отсортируется на месте</td></tr>
+            <tr><td><code>sorted(my_list)</code></td><td>новый отсортированный список</td><td>не изменится</td></tr>
+            <tr><td><code>my_list.sort(reverse=True)</code></td><td><code>None</code></td><td>отсортируется по убыванию на месте</td></tr>
+            <tr><td><code>sorted(my_list, reverse=True)</code></td><td>новая копия по убыванию</td><td>не изменится</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">💡 Как выбрать</div>
+        <p>Нужен только отсортированный результат, а старый порядок не важен — <code class="inl">sort()</code>, короче и понятнее. Старый порядок ещё пригодится — <code class="inl">sorted()</code>, он сохранит оригинал.</p>
+      </div>
+    </section>
+
+    <section class="section" id="sorteddesc">
+      <h2 class="h2"><span class="badge">🔽</span>sorted по убыванию</h2>
+      <p>Параметр <code class="inl">reverse</code> есть у обеих сортировок. Значит, и копию можно собрать в обратном порядке — исходный список при этом снова останется нетронутым.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_sort.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">my_list = [3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5]
+sorted_list = sorted(my_list, reverse=True)
+print(sorted_list)
+print(my_list)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>[9, 6, 5, 5, 5, 4, 3, 3, 2, 1, 1]
+[3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5]</code></pre>
+      </div>
+
+      <p>Первая строка — копия от большего к меньшему. Вторая — по-прежнему исходный список в своём первоначальном порядке. Обрати внимание: <code class="inl">sorted(my_list, reverse=True)</code> — это два аргумента через запятую: сам список и параметр обратного порядка.</p>
+    </section>
+
+    <section class="section" id="words">
+      <h2 class="h2"><span class="badge">🔤</span>Слова тоже сортируются</h2>
+      <p>Сортировать можно не только числа. Слова Python сравнивает по алфавиту: так же, как они стоят в словаре. Вот набор карточек из нашего тренажёра:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_sort.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">words = ["deer", "bear", "rabbit", "fox"]
+words.sort()
+print(words)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>['bear', 'deer', 'fox', 'rabbit']</code></pre>
+      </div>
+
+      <p>Буква <b>b</b> идёт раньше <b>d</b>, <b>d</b> — раньше <b>f</b>, <b>f</b> — раньше <b>r</b>. Python сравнивает строки посимвольно, слева направо, и расставляет их в алфавитном порядке. Список изменился на месте — это снова <code class="inl">sort()</code>.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_sort.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">words = ["deer", "bear", "rabbit", "fox"]
+print(sorted(words))
+print(words)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>['bear', 'deer', 'fox', 'rabbit']
+['deer', 'bear', 'rabbit', 'fox']</code></pre>
+      </div>
+
+      <p>И снова два разных списка: <code class="inl">sorted(words)</code> напечатал копию по алфавиту, а сам <code class="inl">words</code> остался в исходном порядке — ровно так, как его записали. Для слов работают те же правила, что и для чисел.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Зачем методисту алфавит</div>
+        <p>Словарь темы гораздо легче читать, когда слова стоят по алфавиту. Отсортировать набор карточек можно одной строкой, а если нужен старый порядок — отсортировать копию через <code class="inl">sorted</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="build">
+      <h2 class="h2"><span class="badge">🛠️</span>Собери демо-файл: пять шагов</h2>
+      <p>Хватит читать — пора набирать код. Открой в проекте <code class="inl">english-trainer</code> файл <code class="inl">demo/demo_sort.py</code> и пройди пять шагов. Каждый шаг маленький, а результат — весь набор примеров этой остановки в одном демо-файле.</p>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step__title">Шаг 1 · создай файл</div>
+          <p>В панели <b>Project</b> раскрой папку <code class="inl">demo</code>, нажми правой кнопкой → <b>New → Python File</b> и введи имя <code class="inl">demo_sort</code>. Расширение <code class="inl">.py</code> PyCharm добавит сам.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Шаг 2 · начни с сортировки на месте</div>
+          <p>Запиши список чисел, отсортируй его методом и напечатай. Обрати внимание: присваивания в строке с <code class="inl">sort()</code> нет.</p>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">demo/demo_sort.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+            <pre><code class="lang-python">my_list = [3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5]
+my_list.sort()
+print(my_list)</code></pre>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step__title">Шаг 3 · добавь обратный порядок и копию</div>
+          <p>Снова задай исходный список, отсортируй по убыванию, а потом собери копию через <code class="inl">sorted</code>. Каждый раз список задаётся заново — так примеры не мешают друг другу.</p>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">demo/demo_sort.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+            <pre><code class="lang-python">my_list = [3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5]
+my_list.sort(reverse=True)
+print(my_list)
+
+my_list = [3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5]
+sorted_list = sorted(my_list)
+print(sorted_list)
+print(my_list)</code></pre>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step__title">Шаг 4 · добавь слова</div>
+          <p>Проверь, что сортировка работает не только с числами: отсортируй набор карточек-слов и напечатай результат.</p>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">demo/demo_sort.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+            <pre><code class="lang-python">words = ["deer", "bear", "rabbit", "fox"]
+words.sort()
+print(words)</code></pre>
+          </div>
+        </div>
+        <div class="step">
+          <div class="step__title">Шаг 5 · запусти и сверь построчно</div>
+          <p>Нажми ▶ или <span class="kbd">Shift</span>+<span class="kbd">F10</span>. В панели Run сверь вывод с блоками этой остановки: сначала возрастание, потом убывание, затем копия и оригинал, в конце — слова по алфавиту. Если строки не совпали, ищи разницу в порядке элементов и в буквах <code class="inl">True</code>.</p>
+        </div>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">💡 Меняй числа и предсказывай</div>
+        <p>Самое полезное упражнение: поменяй пару чисел в списке, не запуская, скажи вслух, как будет выглядеть вывод, и только потом нажми Run. Так проверяется понимание сортировки, а не память.</p>
+      </div>
+    </section>
+
+    <section class="section" id="stable">
+      <h2 class="h2"><span class="badge">🧩</span>Устойчивость и главная ловушка</h2>
+      <p>У сортировки в Python есть хорошее свойство: она <b>устойчивая</b>. Это значит, что одинаковые элементы не меняются местами между собой. Если в списке есть две карточки с одинаковым значением, после сортировки они останутся в том же относительном порядке, в каком были до неё.</p>
+      <p>Звучит незаметно, но это важно: отсортировав один и тот же набор дважды, ты получишь одинаковый результат, а не случайную перестановку одинаковых элементов. Предсказуемость — главное, за что любят устойчивую сортировку.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Самая частая ошибка: <code>my_list = my_list.sort()</code></div>
+        <p>Метод <code class="inl">sort()</code> возвращает <code class="inl">None</code>: он меняет список на месте и ничего не отдаёт. Поэтому запись <code class="inl">my_list = my_list.sort()</code> делает сразу две вещи: сортирует список и тут же записывает в переменную <code class="inl">my_list</code> значение <code class="inl">None</code>. Отсортированный список потерян, а в переменной теперь пустота.</p>
+        <p>Правильно так: <code class="inl">my_list.sort()</code> — и списком пользуйся дальше. Или <code class="inl">sorted_list = sorted(my_list)</code>, если нужна копия.</p>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">💡 Проверка перед запуском</div>
+        <p>Посмотри на строку с сортировкой и задай один вопрос: слева от знака равенства есть имя переменной? Если да и справа стоит <code class="inl">sort()</code> — почти наверняка ошибка. У <code class="inl">sorted()</code> результат сохранять нужно, у <code class="inl">sort()</code> — нельзя.</p>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Три ошибки, которые ломают сортировку</h2>
+      <p>Сортировка — короткая команда, но ошибок вокруг неё хватает. Вот три, на которые натыкаются чаще всего.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ В переменной оказался None</div>
+          <div class="error-card__row"><b>Когда:</b> попытался сохранить результат <code class="inl">sort()</code> в переменную, как будто это функция, возвращающая список.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> список отсортируется, но переменная <code class="inl">my_list</code> получит значение <code class="inl">None</code>. Следующий <code class="inl">print(my_list)</code> напечатает <code class="inl">None</code>, и со списком больше нельзя работать.</div>
+          <div class="error-card__row"><b>Как починить:</b> вызывать метод без присваивания — <code class="inl">my_list.sort()</code>. Нужна копия — <code class="inl">sorted_list = sorted(my_list)</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Перепутал sort и sorted</div>
+          <div class="error-card__row"><b>Когда:</b> написал <code class="inl">sorted(my_list)</code> и не сохранил результат: <code class="inl">sorted(word_list)</code> отдельной строкой, а потом печатаешь <code class="inl">word_list</code>.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> копия создастся и сразу пропадёт — её никто не сохранил. Исходный список останется в прежнем порядке, и вывод будет не тот, что ты ждал.</div>
+          <div class="error-card__row"><b>Как починить:</b> сохранить копию в переменную: <code class="inl">sorted_list = sorted(word_list)</code> и печатать <code class="inl">sorted_list</code>. Либо сортировать на месте: <code class="inl">word_list.sort()</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Строка вместо True в reverse</div>
+          <div class="error-card__row"><b>Когда:</b> поставил кавычки вокруг значения: <code class="inl">my_list.sort(reverse="true")</code>.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> программа не упадёт, но поведение будет странным: любая непустая строка в Python считается истиной, поэтому <code class="inl">"true"</code> и даже <code class="inl">"false"</code> включат обратный порядок.</div>
+          <div class="error-card__row"><b>Как починить:</b> писать <code class="inl">reverse=True</code> — логическое значение, без кавычек и с большой буквы.</div>
+        </div>
+      </div>
+
+      <p>Общее правило простое: <b><code>sort</code> — метод, <code>sorted</code> — функция</b>. Метод меняет список и ничего не возвращает, функция возвращает новую копию. Проверяй по первому слову — и половина ошибок исчезнет.</p>
+
+      <div class="note">
+        <div class="callout__title">🔎 Если не сходится вывод</div>
+        <p>Сначала проверь, что именно напечатано: исходный список или копия. Потом посмотри, стоит ли слева от знака равенства имя переменной. В сортировке почти все расхождения — из-за путаницы между «на месте» и «копия».</p>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три маленькие задачи на сегодняшнюю остановку. Сначала реши сам, потом открывай ответ.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Как проверять себя</div>
+        <p>Сначала скажи ответ вслух, потом запусти код в PyCharm. Сравнивай не только числа, но и порядок: сортировка — это именно про порядок, и ошибка видна по первой паре элементов.</p>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · предскажи вывод</div>
+        <h3>Что напечатает код?</h3>
+        <p>Посмотри на строку с сортировкой и скажи ответ до запуска. Обрати внимание на конец списка.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task1.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">my_list = [3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5]
+my_list.sort(reverse=True)
+print(my_list)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>[9, 6, 5, 5, 5, 4, 3, 3, 2, 1, 1]</code></pre>
+          </div>
+          <p><code class="inl">reverse=True</code> переворачивает сортировку: сначала идёт самое большое число. Три пятёрки и две единицы стоят рядом — одинаковые значения после сортировки собираются вместе, а их относительный порядок сохраняется.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · копия или оригинал</div>
+        <h3>Что окажется во второй строке?</h3>
+        <p>Два <code>print</code> подряд. Подумай, какой из списков изменится, а какой останется прежним.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task2.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">my_list = [3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5]
+sorted_list = sorted(my_list)
+print(sorted_list)
+print(my_list)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>[1, 1, 2, 3, 3, 4, 5, 5, 5, 6, 9]
+[3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5]</code></pre>
+          </div>
+          <p><code class="inl">sorted</code> создал новую копию и положил её в <code class="inl">sorted_list</code>, а <code class="inl">my_list</code> не тронул. Поэтому первая строка — по возрастанию, вторая — исходный список в том же порядке, в каком он был записан.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · найди ошибку</div>
+        <h3>Почему напечаталось <code>None</code>?</h3>
+        <p>Методист хотел отсортировать список и напечатать результат. Код запустился без ошибки, но вывод оказался неожиданным. Что пошло не так и как исправить?</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task3.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">my_list = [3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5]
+my_list = my_list.sort()
+print(my_list)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <p>Всё дело в <code class="inl">my_list = my_list.sort()</code>. Метод <code class="inl">sort()</code> меняет список на месте и возвращает <code class="inl">None</code>, поэтому в переменную записывается <code class="inl">None</code> вместо отсортированного списка. Именно <code class="inl">None</code> и напечатает <code class="inl">print</code>.</p>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">task3.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">my_list = [3, 1, 4, 1, 5, 9, 2, 6, 5, 3, 5]
+my_list.sort()
+print(my_list)</code></pre>
+          </div>
+          <p>Без присваивания сортировка сработает, а переменная останется тем же списком — уже отсортированным. Если нужна копия, а не изменение на месте: <code class="inl">sorted_list = sorted(my_list)</code>.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+      <p>Два коротких вопроса на сортировку. Выбирай вариант и читай объяснение — оно важнее правильного ответа.</p>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Что вернёт <code>my_list.sort()</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Отсортированный список</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б"><code>None</code></button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Исходный список без изменений</button>
+        </div>
+        <p class="quiz__why" hidden><code>sort()</code> меняет список на месте и ничего не возвращает — его результат <code>None</code>. Отсортированный список остаётся в самой переменной <code>my_list</code>, а не приходит как возвращаемое значение.</p>
+      </div>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Нужно отсортировать список по убыванию, но сохранить исходный порядок. Какой вариант подходит?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А"><code>my_list.sort(reverse=True)</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б"><code>sorted_list = sorted(my_list, reverse=True)</code></button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В"><code>my_list = my_list.sort(reverse=True)</code></button>
+        </div>
+        <p class="quiz__why" hidden>Исходный список сохраняет только <code>sorted</code> — он делает копию. Оба варианта с <code>sort</code> меняют список на месте, а последний вдобавок записывает в переменную <code>None</code>.</p>
+      </div>
+    </section>
+
+    <div class="note">
+      <div class="callout__title">💡 Что дальше</div>
+      <p>Порядок наведён: список умеет раскладываться по возрастанию и убыванию, а копия помогает не потерять исходный. Осталось собрать всё из урока в одну работу — на остановке <a href="08-homework.html">8 · Домашка: наводим порядок в тренировке</a>. А если забыл, как искать элемент, загляни на остановку <a href="06-find.html">6 · index и count</a>.</p>
+    </div>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li><b>Сортировка</b> расставляет элементы по порядку: числа — по возрастанию, строки — по алфавиту.</li>
+        <li><code>my_list.sort()</code> — метод, сортирует список <b>на месте</b> и возвращает <code>None</code>.</li>
+        <li><code>sorted_list = sorted(my_list)</code> — функция, возвращает новую <b>копию</b>, исходный список не меняется.</li>
+        <li><code>reverse=True</code> переворачивает порядок: <code>my_list.sort(reverse=True)</code> или <code>sorted(my_list, reverse=True)</code>.</li>
+        <li>Сортировка устойчивая: одинаковые элементы не меняют относительного порядка.</li>
+        <li>Никогда не пиши <code>my_list = my_list.sort()</code> — в переменной окажется <code>None</code>.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 5 · «Списки: удаляем, ищем, сортируем»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+</body>
+</html>

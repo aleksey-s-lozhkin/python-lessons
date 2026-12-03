@@ -1,0 +1,534 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>04 · Математика списков: + и * — Урок 5</title>
+<meta name="description" content="Сложение и умножение списков в Python: оператор + склеивает два списка в новый, оператор * повторяет список несколько раз, почему исходные списки не меняются и откуда берётся TypeError при list * list.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="math">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">5</span>
+      <span class="brand__title">Списки: удаляем, ищем, сортируем<small>Урок 5 · методы списков</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 4 · математика списков</div>
+      <h1>Математика списков: <span class="accent">+ и *</span></h1>
+      <p class="hero__lead">Со строками ты уже складывал: <code class="inl">"при" + "вет"</code> давало «привет». Со списками работает та же идея, только вместо букв — элементы. Плюс склеивает два списка в один, звёздочка повторяет список несколько раз.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~25 минут</span>
+        <span class="chip">🐍 Python 3.12+</span>
+        <span class="chip">🧰 PyCharm</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/math-lists.webp" alt="Две колоды карточек сдвигают в одну, рядом лежат три одинаковые колоды — иллюстрация сложения и повторения списков" width="1200" height="800">
+      <figcaption>Две колоды в одну — это <code>+</code>. Три одинаковые колоды подряд — это <code>* 3</code>.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Представь две колоды карточек. Ты берёшь их и сдвигаешь в одну длинную колоду: сначала все карточки первой, потом все карточки второй. Ни одна карточка не потерялась и не изменилась — просто теперь они лежат вместе.</p>
+        <p>А если нужно три одинаковые колоды подряд, их не составляют вручную — просто повторяют одну и ту же колоду три раза. Ровно это и делают <code class="inl">+</code> и <code class="inl">*</code>.</p>
+        <p><b>Главная мысль:</b> и сложение, и повторение создают <b>новый</b> список. Исходные списки остаются такими же, как были.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Сложение списков</div>
+      <p>Оператор <code class="inl">+</code> склеивает два списка в один: элементы левого идут первыми, элементы правого — следом. Порядок сохраняется, элементы не меняются. Результат — новый список.</p>
+      <p class="term__example">Пример: <code class="inl">[1, 2, 3] + [4, 5, 6]</code> → <code class="inl">[1, 2, 3, 4, 5, 6]</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Повторение</div>
+      <p>Оператор <code class="inl">*</code> повторяет список указанное число раз. Справа должно стоять целое число: <code class="inl">* 2</code> — две копии подряд, <code class="inl">* 3</code> — три. Результат снова новый список.</p>
+      <p class="term__example">Пример: <code class="inl">[1, 2, 3] * 3</code> → <code class="inl">[1, 2, 3, 1, 2, 3, 1, 2, 3]</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Новый список</div>
+      <p>И <code class="inl">+</code>, и <code class="inl">*</code> возвращают <b>новый</b> список. Старые переменные не меняются, поэтому результат нужно либо напечатать, либо сохранить в отдельную переменную.</p>
+      <p class="term__example">Пример: <code class="inl">result = list_1 + list_2</code> — в <code class="inl">result</code> лежит новый список, а <code class="inl">list_1</code> и <code class="inl">list_2</code> прежние.</p>
+    </div>
+
+    <section class="section" id="plus">
+      <h2 class="h2"><span class="badge">➕</span>Сложение списков</h2>
+      <p>В проекте <code class="inl">english-trainer</code> у методиста есть два набора карточек: числа для примеров и слова для тренировки. Их можно объединить в один список одной строкой. Проверим, что получится:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_math.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">list_1 = [1, 2, 3]
+list_2 = [4, 5, 6]
+result = list_1 + list_2
+
+print(result)
+print(list_1)
+print(list_2)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>[1, 2, 3, 4, 5, 6]
+[1, 2, 3]
+[4, 5, 6]</code></pre>
+      </div>
+
+      <p>Первая строка — результат сложения: шесть элементов, слева направо. Вторая и третья — сами списки. Обрати внимание: они остались точно такими же, какими были. <code class="inl">+</code> не дописал элементы в <code class="inl">list_1</code>, а собрал из двух списков третий.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что делаем</th><th>Запись</th><th>Результат</th></tr></thead>
+          <tbody>
+            <tr><td>Склеиваем два списка</td><td><code>list_1 + list_2</code></td><td>новый список <code>[1, 2, 3, 4, 5, 6]</code></td></tr>
+            <tr><td>Что стало с <code>list_1</code></td><td><code>print(list_1)</code></td><td><code>[1, 2, 3]</code> — не изменился</td></tr>
+            <tr><td>Что стало с <code>list_2</code></td><td><code>print(list_2)</code></td><td><code>[4, 5, 6]</code> — не изменился</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Плюс собирает, а не меняет</div>
+        <p>Если нужен объединённый список, сохрани его: <code class="inl">result = list_1 + list_2</code>. Если просто напечатать <code class="inl">list_1 + list_2</code>, новый список появится только на экране и никуда не запишется. <code class="inl">list_1</code> при этом останется прежним.</p>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Складывать можно только списки</div>
+        <p>Список и число, список и строку сложить нельзя: это разные типы. <code class="inl">+</code> работает, когда <b>оба</b> операнда — списки. Если нужно добавить один элемент, это делают не плюсом, а методом <code class="inl">append</code>, с которым ты познакомился в уроке 4.</p>
+      </div>
+
+      <p>Сложение пригодится и тогда, когда списки готовят по частям: один собран на одной остановке, другой — на другой, а в конце их просто соединяют. Так код остаётся понятным: каждый список отвечает за свою тему.</p>
+
+      <div class="tip">
+        <div class="callout__title">💡 Сложение не трогает исходные списки</div>
+        <p>Проверить это просто: напечатай оба списка после операции. Если элементы на месте — значит <code class="inl">+</code> собрал новый список, как и должен. Такой вывод полезно сделать в самом начале, пока руки ещё тянутся «дописать» элемент плюсом.</p>
+      </div>
+    </section>
+
+    <section class="section" id="strings">
+      <h2 class="h2"><span class="badge">🔤</span>Та же идея, что у строк</h2>
+      <p>Если тебе кажется, что <code class="inl">+</code> и <code class="inl">*</code> для списков — что-то новое, вспомни уроки про строки. Там <code class="inl">+</code> склеивал две строки в одну, а <code class="inl">*</code> повторял строку несколько раз: <code class="inl">"да" * 2</code> давало «дада». Со списками работает точно та же идея, только единица склейки — не буква, а элемент.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что складываем</th><th>Запись</th><th>Результат</th></tr></thead>
+          <tbody>
+            <tr><td>Две строки</td><td><code>"при" + "вет"</code></td><td><code>"привет"</code></td></tr>
+            <tr><td>Два списка</td><td><code>[1, 2] + [3, 4]</code></td><td><code>[1, 2, 3, 4]</code></td></tr>
+            <tr><td>Строка несколько раз</td><td><code>"да" * 2</code></td><td><code>"дада"</code></td></tr>
+            <tr><td>Список несколько раз</td><td><code>["deer", "bear"] * 2</code></td><td><code>['deer', 'bear', 'deer', 'bear']</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Разница только в том, что строка повторяется по буквам, а список — по элементам. <code class="inl">"да" * 2</code> повторяет две буквы и даёт четыре символа. <code class="inl">["deer", "bear"] * 2</code> повторяет два элемента и даёт четыре элемента. Никаких новых правил учить не нужно: это та же операция, просто над другим типом.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Сложение не равно дописыванию</div>
+        <p>У строки <code class="inl">+</code> тоже создаёт новую строку, а исходные остаются прежними. У списков ровно так же. Если тебе нужно именно дописать элементы в существующий список, это делает <code class="inl">extend</code>, а не <code class="inl">+</code>. Разница в том, куда попадает результат: в новую переменную или в старый список.</p>
+      </div>
+    </section>
+
+    <section class="section" id="mul">
+      <h2 class="h2"><span class="badge">✳️</span>Повторение списка</h2>
+      <p>Звёздочка повторяет список столько раз, сколько указано справа. Сначала — числа, потом слова. Смотри, как меняется длина результата:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_math.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">list_1 = [1, 2, 3]
+result = list_1 * 3
+print(result)
+
+words = ["deer", "bear"]
+print(words * 2)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>[1, 2, 3, 1, 2, 3, 1, 2, 3]
+['deer', 'bear', 'deer', 'bear']</code></pre>
+      </div>
+
+      <p><code class="inl">list_1 * 3</code> даёт девять элементов: три раза подряд по <code class="inl">1, 2, 3</code>. <code class="inl">words * 2</code> даёт четыре элемента: два раза по <code class="inl">deer, bear</code>. Внутренний порядок внутри каждой копии сохраняется, копии просто идут одна за другой.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Запись</th><th>Сколько раз</th><th>Что получится</th></tr></thead>
+          <tbody>
+            <tr><td><code>[1, 2, 3] * 2</code></td><td>две копии</td><td><code>[1, 2, 3, 1, 2, 3]</code></td></tr>
+            <tr><td><code>[1, 2, 3] * 3</code></td><td>три копии</td><td><code>[1, 2, 3, 1, 2, 3, 1, 2, 3]</code></td></tr>
+            <tr><td><code>["deer", "bear"] * 2</code></td><td>две копии</td><td><code>['deer', 'bear', 'deer', 'bear']</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Справа — целое число</div>
+        <p>Множитель должен быть целым: <code class="inl">2</code>, <code class="inl">3</code>, <code class="inl">10</code>. Если справа окажется список, Python не станет угадывать, что ты имел в виду, и выдаст <code class="inl">TypeError</code> — об этом в разделе ошибок. Число может стоять и слева, но читается такая запись непривычно, поэтому пиши список слева.</p>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s06-run-math.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s06-run-math.webp" alt="PyCharm: панель Run с выводом demo_math.py — результат сложения списков, исходные списки, повторение чисел и слов, длина списка" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Панель Run: сначала результат <code>list_1 + list_2</code> и оба исходных списка, затем повторение <code>* 3</code> и <code>* 2</code>, в конце — длина объединённого списка.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="why">
+      <h2 class="h2"><span class="badge">🎯</span>Зачем это нужно</h2>
+      <p>Самое частое применение — собрать тренировку из двух частей. Например, разминка <code class="inl">warmup</code> и основная часть <code class="inl">words</code>. Их объединяют плюсом в один список и сразу проверяют, сколько получилось слов:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_math.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">words = ["deer", "bear"]
+warmup = ["hello", "goodbye"]
+training = warmup + words
+
+print(training)
+print(len(training))</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>['hello', 'goodbye', 'deer', 'bear']
+4</code></pre>
+      </div>
+
+      <p>В <code class="inl">training</code> четыре элемента: сначала приветствия из разминки, потом слова основной части. <code class="inl">len(training)</code> подтверждает: <code class="inl">2 + 2 = 4</code>. Сложение списков ведёт себя как сложение длин.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Где в тренажёре</th><th>Как используется</th><th>Что получается</th></tr></thead>
+          <tbody>
+            <tr><td>Разминка + основная часть</td><td><code>warmup + words</code></td><td>один список для всей тренировки</td></tr>
+            <tr><td>Повторяющийся шаблон</td><td><code>words * 2</code></td><td>слова идут два круга подряд</td></tr>
+            <tr><td>Заготовка карточек</td><td><code>base + extra</code></td><td>не переписывать общий набор заново</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Обрати внимание: <code class="inl">warmup</code> и <code class="inl">words</code> не изменились. Если понадобится другая тренировка, из тех же заготовок можно собрать новый список — старые останутся нетронутыми. Это очень удобно: одни и те же наборы переиспользуются в разных комбинациях.</p>
+
+      <figure class="art">
+        <img src="assets/maps/math-map.svg" alt="Схема: оператор плюс склеивает два списка в новый, звёздочка повторяет список несколько раз, а list умножить на list нельзя — будет TypeError" width="1040" height="420" loading="lazy">
+        <figcaption>Схема: <code>+</code> и <code>*</code> всегда создают новый список, а попытка умножить список на список заканчивается ошибкой типа.</figcaption>
+      </figure>
+
+      <div class="tip">
+        <div class="callout__title">💡 Как считать длину результата</div>
+        <p>При сложении длины складываются: <code class="inl">len(warmup + words)</code> равно сумме длин. При повторении длина умножается: <code class="inl">len(words * 2)</code> вдвое больше, чем <code class="inl">len(words)</code>. Это удобно для самопроверки: посчитал в голове — и сверил с выводом.</p>
+      </div>
+    </section>
+
+    <section class="section" id="steps">
+      <h2 class="h2"><span class="badge">🛠️</span>Собери тренировку за три шага</h2>
+      <p>Математика списков особенно удобна, когда данные готовятся по частям. Вот короткий порядок действий, который пригодится и в демо-файле, и в домашке.</p>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step__title">Шаг 1 · заведи части</div>
+          <p>Отдельно собери разминку и основную часть: <code class="inl">warmup = ["hello", "goodbye"]</code> и <code class="inl">words = ["deer", "bear"]</code>. Каждый список отвечает за свою роль — так потом легче их менять местами.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Шаг 2 · соедини плюсом</div>
+          <p>Собери из частей одну тренировку: <code class="inl">training = warmup + words</code>. Плюс поставит элементы разминки первыми, а слова основной части — следом. Обе заготовки останутся прежними.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Шаг 3 · проверь длину и повторение</div>
+          <p>Напечатай <code class="inl">len(training)</code> и сверь с ожиданием: сумма длин частей должна совпасть. Если нужен второй круг, используй <code class="inl">words * 2</code> — и снова проверь длину, она удвоится.</p>
+        </div>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">💡 Почему части лучше держать отдельно</div>
+        <p>Пока разминка и основная часть — разные списки, их можно переиспользовать в любых комбинациях: сегодня <code class="inl">warmup + words</code>, завтра <code class="inl">warmup + food</code>. Если же сразу дописывать всё в один список, вернуть исходный набор будет сложнее. Заготовки экономят время.</p>
+      </div>
+    </section>
+
+    <section class="section" id="no">
+      <h2 class="h2"><span class="badge">🚫</span>Чего нельзя</h2>
+      <p>Сложение и умножение списков похожи на арифметику, но это не совсем она. Складывать можно только список со списком, а умножать — список на целое число. Как только справа от звёздочки оказывается список, Python останавливается:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_math.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">print([1, 2] * [3])</code></pre>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ TypeError: can't multiply sequence by non-int of type 'list'</div>
+        <p>Справа от звёздочки оказался список, а Python ждёт целое число. Программа падает с <code class="inl">TypeError: can't multiply sequence by non-int of type 'list'</code>. Как починить: поставить справа число — <code class="inl">[1, 2] * 3</code>, — а если нужно склеить два списка, использовать плюс: <code class="inl">[1, 2] + [3]</code>.</p>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s07-typeerror-mult.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s07-typeerror-mult.webp" alt="PyCharm: traceback с ошибкой TypeError: can't multiply sequence by non-int of type 'list'" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> Traceback в панели Run: последняя строка называет ошибку и подсказывает, что справа от <code>*</code> оказался <code>list</code> вместо числа.</figcaption>
+      </figure>
+
+      <div class="note">
+        <div class="callout__title">💡 Умножать — только на целое</div>
+        <p>Список повторяется целое число раз: <code class="inl">* 2</code>, <code class="inl">* 3</code>. Умножение на список не имеет смысла: непонятно, сколько копий делать. Python не пытается угадать — он честно сообщает об ошибке типа. Читай последнюю строку traceback: там прямо сказано, что не так.</p>
+      </div>
+
+      <p>И ещё одно важное «нельзя», которое не даёт ошибки, но удивляет: нельзя ждать, что <code class="inl">+</code> изменит первый список. Он всегда создаёт новый. Об этом — в карточках ошибок ниже.</p>
+    </section>
+
+    <section class="section" id="rules">
+      <h2 class="h2"><span class="badge">📏</span>Что можно и что нельзя</h2>
+      <p>Чтобы не проверять каждую запись на практике, держи в голове простое правило: <b>плюс ждёт второй список, звёздочка — целое число</b>. Всё остальное Python не примет и честно скажет об этом в сообщении об ошибке.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Запись</th><th>Что будет</th><th>Почему</th></tr></thead>
+          <tbody>
+            <tr><td><code>[1, 2] + [3]</code></td><td><code>[1, 2, 3]</code></td><td>оба операнда — списки</td></tr>
+            <tr><td><code>[1, 2] * 3</code></td><td><code>[1, 2, 1, 2, 1, 2]</code></td><td>справа целое число</td></tr>
+            <tr><td><code>[1, 2] + 3</code></td><td><code>TypeError</code></td><td>список и число — разные типы</td></tr>
+            <tr><td><code>[1, 2] * [3]</code></td><td><code>TypeError</code></td><td>справа список, а нужно целое число</td></tr>
+            <tr><td><code>[1, 2] * "3"</code></td><td><code>TypeError</code></td><td>строка <code>"3"</code> — не число</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Строка <code class="inl">"3"</code> в кавычках — частая причина удивления: выглядит как число, а тип у неё <code class="inl">str</code>. Если число пришло из <code class="inl">input()</code>, оно тоже будет строкой, пока его не преобразуют через <code class="inl">int()</code>. Правило простое: справа от звёздочки должно стоять настоящее целое число.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Сообщение об ошибке читается по последней строке</div>
+        <p>В длинном traceback самое важное — последняя строка. Там написано, какой именно тип не подошёл. Если видишь <code class="inl">non-int of type 'list'</code> — справа оказался список; если <code class="inl">'str'</code> — строка. Достаточно одного взгляда, чтобы понять, что исправить.</p>
+      </div>
+    </section>
+
+    <section class="section" id="demo-run">
+      <h2 class="h2"><span class="badge">🖥️</span>Полный прогон demo_math.py</h2>
+      <p>В демо-файле собраны все примеры остановки подряд. Так удобно проверять: запустил один раз — и увидел склейку, повторение, объединение тренировки и длину. Код ниже повторяет файл целиком, а вывод идёт строка за строкой в том же порядке.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_math.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">list_1 = [1, 2, 3]
+list_2 = [4, 5, 6]
+result = list_1 + list_2
+print(result)
+print(list_1)
+print(list_2)
+
+list_1 = [1, 2, 3]
+result = list_1 * 3
+print(result)
+
+words = ["deer", "bear"]
+print(words * 2)
+
+warmup = ["hello", "goodbye"]
+training = warmup + words
+print(training)
+print(len(training))</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>[1, 2, 3, 4, 5, 6]
+[1, 2, 3]
+[4, 5, 6]
+[1, 2, 3, 1, 2, 3, 1, 2, 3]
+['deer', 'bear', 'deer', 'bear']
+['hello', 'goodbye', 'deer', 'bear']
+4</code></pre>
+      </div>
+
+      <p>Первые три строки — сложение и оба исходных списка. Четвёртая — повторение чисел, пятая — повторение слов. Шестая и седьмая — объединённая тренировка и её длина. Если хотя бы одна строка отличается, найди её место в файле: скорее всего, там опечатка в списке или не то число после звёздочки.</p>
+
+      <div class="tip">
+        <div class="callout__title">💡 Сверяй по одной строке</div>
+        <p>Не сравнивай весь вывод «на глаз» целиком — иди по строке за строкой сверху вниз. Так расхождение находится за секунды: например, забыл переопределить <code class="inl">list_1</code> перед умножением, и повторение посчиталось от старого значения.</p>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Три ошибки, которые встречаются сразу</h2>
+      <p>Математика списков простая, но у неё есть три классические ловушки. Две из них не роняют программу, а просто дают не тот результат, которого ждали.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ Умножил список на список</div>
+          <div class="error-card__row"><b>Когда:</b> написал <code class="inl">[1, 2] * [3]</code> в надежде получить <code class="inl">[1, 2, 3]</code> или повторение.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> <code class="inl">TypeError: can't multiply sequence by non-int of type 'list'</code>. Справа от <code class="inl">*</code> должно быть целое число, а не список.</div>
+          <div class="error-card__row"><b>Как починить:</b> для склейки двух списков ставь <code class="inl">+</code>: <code class="inl">[1, 2] + [3]</code> → <code class="inl">[1, 2, 3]</code>. Для повторения — число: <code class="inl">[1, 2] * 3</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Ждал, что <code>+</code> изменит первый список</div>
+          <div class="error-card__row"><b>Когда:</b> написал <code class="inl">list_1 + list_2</code>, а потом проверил <code class="inl">list_1</code> и удивился: он прежний.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> ничего страшного: <code class="inl">+</code> создаёт новый список, а старые остаются нетронутыми. Результат нужно сохранить: <code class="inl">result = list_1 + list_2</code>.</div>
+          <div class="error-card__row"><b>Как починить:</b> записывай результат в переменную и печатай её. Если же нужно дописать элементы прямо в первый список, для этого есть <code class="inl">extend</code> из урока 4 — но это уже не математика списков.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Перепутал <code>+</code> и <code>extend</code></div>
+          <div class="error-card__row"><b>Когда:</b> думаешь, что <code>list_1 + list_2</code> и <code>list_1.extend(list_2)</code> — одно и то же.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> результат похож, но ведёт себя по-разному: <code>+</code> возвращает новый список и ничего не меняет, а <code>extend</code> меняет сам <code>list_1</code> и возвращает <code>None</code>.</div>
+          <div class="error-card__row"><b>Как починить:</b> выбирай по смыслу: нужен новый список — бери <code>+</code>; нужно дописать в существующий — <code>extend</code>. И не сохраняй результат <code>extend</code> в переменную — там будет <code>None</code>.</div>
+        </div>
+      </div>
+
+      <p>Общее правило: <b><code class="inl">+</code> и <code class="inl">*</code> ничего не меняют на месте, они возвращают новый список</b>. А звёздочка принимает только целое число. Запомни эти два факта — и большинство сюрпризов исчезнет.</p>
+
+      <div class="tip">
+        <div class="callout__title">💡 Быстрая проверка</div>
+        <p>Если результат оказался не тем, о котором ты думал, напечатай <code class="inl">print()</code> обеих переменных после операции. Так сразу видно, что изменилось, а что осталось прежним, — и не нужно гадать.</p>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три маленькие задачи на сегодняшнюю остановку. Сначала реши сам, потом открывай ответ.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Как проверять себя</div>
+        <p>Сначала выпиши на бумаге, сколько элементов будет в результате. После запуска сверь не только список, но и его длину: для сложения длины складываются, для повторения — умножаются.</p>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · предскажи вывод</div>
+        <h3>Что стало со списками?</h3>
+        <p>Не запускай код сразу — сначала скажи ответ вслух, а потом проверь себя.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task1.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">list_1 = [1, 2, 3]
+result = list_1 + [4, 5, 6]
+
+print(result)
+print(list_1)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>[1, 2, 3, 4, 5, 6]
+[1, 2, 3]</code></pre>
+          </div>
+          <p><code class="inl">result</code> — новый список из шести элементов: плюс поставил элементы <code class="inl">[4, 5, 6]</code> после элементов <code class="inl">[1, 2, 3]</code>. А <code class="inl">list_1</code> не изменился: в нём по-прежнему три элемента. Сложение списков ничего не дописывает в старый список.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · повтори список</div>
+        <h3>Два круга по колоде</h3>
+        <p>Методист хочет, чтобы слова шли двумя кругами подряд. Что напечатает код?</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task2.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">words = ["deer", "bear"]
+print(words * 2)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>['deer', 'bear', 'deer', 'bear']</code></pre>
+          </div>
+          <p>Звёздочка повторяет список дважды: сначала <code class="inl">deer</code> и <code class="inl">bear</code>, потом снова <code class="inl">deer</code> и <code class="inl">bear</code>. Получается четыре элемента, а <code class="inl">words</code> остаётся прежним — в нём по-прежнему два слова. Запись <code class="inl">words * 2</code> создаёт новый список, а не меняет старый.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · найди ошибку</div>
+        <h3>Список умножили на список</h3>
+        <p>Ученик хотел повторить список и написал так. Что случится и как исправить одну часть записи, чтобы получить три копии?</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task3.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">list_1 = [1, 2, 3]
+print(list_1 * list_1)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <p>Справа от звёздочки стоит список, а повторение принимает только целое число. Поэтому программа упадёт с <code class="inl">TypeError: can't multiply sequence by non-int of type 'list'</code>. Замени правую часть на число — и повторение сработает:</p>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">task3.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">list_1 = [1, 2, 3]
+print(list_1 * 3)</code></pre>
+          </div>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>[1, 2, 3, 1, 2, 3, 1, 2, 3]</code></pre>
+          </div>
+          <p>Теперь справа целое <code class="inl">3</code>, значит список повторится трижды. Девять элементов — ровно в три раза больше, чем в исходном списке.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+      <p>Два коротких вопроса на сложение и повторение. Выбирай вариант и читай объяснение — оно важнее правильного ответа.</p>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Что вернёт <code>["deer", "bear"] * 2</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А"><code>['deer', 'bear']</code> — умножение на 2 ничего не меняет</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б"><code>['deer', 'bear', 'deer', 'bear']</code> — две копии подряд</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В"><code>['deer', 'deer', 'bear', 'bear']</code> — каждый элемент повторяется дважды</button>
+        </div>
+        <p class="quiz__why" hidden>Звёздочка повторяет <b>весь список</b> целиком, а не отдельные элементы. Поэтому две копии идут подряд: <code>deer, bear</code>, затем снова <code>deer, bear</code>. Запись <code>['deer', 'deer', 'bear', 'bear']</code> получилась бы только из другого списка, а не из этого умножения.</p>
+      </div>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Дан код: <code>list_1 = [1, 2, 3]</code>, затем <code>result = list_1 + [4, 5, 6]</code>. Что лежит в <code>list_1</code> после этих двух строк?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А"><code>[1, 2, 3, 4, 5, 6]</code> — плюс дописал элементы</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б"><code>[1, 2, 3]</code> — список не изменился</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В"><code>None</code> — плюс ничего не возвращает</button>
+        </div>
+        <p class="quiz__why" hidden>Сложение списков создаёт <b>новый</b> список и сохраняет его в <code>result</code>, а <code>list_1</code> остаётся прежним. Шесть элементов лежат в <code>result</code>, а не в <code>list_1</code>. <code>+</code> возвращает список, поэтому <code>None</code> здесь быть не может — <code>None</code> возвращает, например, <code>extend</code> или <code>sort</code>.</p>
+      </div>
+    </section>
+
+    <div class="note">
+      <div class="callout__title">💡 Что дальше</div>
+      <p>Теперь ты умеешь собирать списки из частей и повторять их. Осталось научиться ставить новый элемент в нужное место, а не только в конец, — этим займёмся на следующей остановке.</p>
+    </div>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li><code class="inl">+</code> склеивает два списка в один: <code class="inl">[1, 2, 3] + [4, 5, 6]</code> → <code class="inl">[1, 2, 3, 4, 5, 6]</code>.</li>
+        <li><code class="inl">*</code> повторяет список: <code class="inl">[1, 2, 3] * 3</code> → <code class="inl">[1, 2, 3, 1, 2, 3, 1, 2, 3]</code>.</li>
+        <li>И <code class="inl">+</code>, и <code class="inl">*</code> создают <b>новый</b> список, а исходные списки не меняются.</li>
+        <li>Результат нужно напечатать или сохранить в переменную: <code class="inl">result = list_1 + list_2</code>.</li>
+        <li>Складывать можно только список со списком, умножать — только на целое число.</li>
+        <li><code class="inl">[1, 2] * [3]</code> → <code class="inl">TypeError: can't multiply sequence by non-int of type 'list'</code>.</li>
+        <li><code class="inl">+</code> создаёт новый список, а <code class="inl">extend</code> меняет существующий и возвращает <code class="inl">None</code>.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 5 · «Списки: удаляем, ищем, сортируем»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+</body>
+</html>

@@ -1,0 +1,492 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>05 · Меняем элементы списка — Урок 4</title>
+<meta name="description" content="Изменение элементов списка в Python: присваивание по индексу, переменная-индекс, замена первого и последнего элемента, IndexError при несуществующем индексе. Примеры и вывод в PyCharm.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="change">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">4</span>
+      <span class="brand__title">Списки: порядок, индексы и срезы<small>Урок 4 · списки</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 5 · изменение элементов</div>
+      <h1>Меняем элементы: <span class="accent">список не высечен в камне</span></h1>
+      <p class="hero__lead">Список — рабочая доска, а не музейный экспонат. На этой остановке учимся снимать одну карточку и ставить на её место другую: по индексу, через переменную и с любого конца.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~20 минут</span>
+        <span class="chip">🐍 Python 3.12+</span>
+        <span class="chip">🧰 PyCharm</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/change-element.webp" alt="Доска с карточками слов: одну карточку сняли, а на её место поставили другую" width="1200" height="800">
+      <figcaption>Карточки на доске крепятся на места: снял старую, повесил новую — вся доска при этом осталась той же.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Представь доску с карточками английских слов. Карточки висят в ряд, у каждой своё место: первая, вторая, третья. Методисту надоело слово на третьем месте — он снимает карточку и вешает на её гвоздик другую.</p>
+        <p><b>Главная мысль:</b> количество мест на доске не изменилось, поменялось только то, что висит на одном из них. Так же и список: элемент можно заменить, а длина останется прежней.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Присваивание по индексу</div>
+      <p>Запись вида <code class="inl">список[индекс] = новое_значение</code>. Python находит элемент с таким индексом и кладёт на его место новое значение.</p>
+      <p class="term__example">Пример: <code class="inl">flock[2] = "wolf"</code> заменяет третий элемент списка <code class="inl">flock</code> на строку <code class="inl">"wolf"</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Мутация</div>
+      <p>Изменение самого объекта, а не создание нового. Список — изменяемый тип: его элементы можно менять, и все, кто смотрит на этот список, увидят новые значения.</p>
+      <p class="term__example">Пример: после <code class="inl">flock[2] = "wolf"</code> переменная <code class="inl">flock</code> указывает на тот же самый список — просто внутри него одна карточка другая.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Переменная-индекс</div>
+      <p>Обычная переменная, в которой лежит число, а не само значение. Её можно поставить в квадратные скобки вместо числа.</p>
+      <p class="term__example">Пример: <code class="inl">pos = 3</code>, затем <code class="inl">kings[pos]</code> — Python сначала подставит число 3, а потом возьмёт элемент.</p>
+    </div>
+
+    <section class="section" id="record">
+      <h2 class="h2"><span class="badge">🔎</span>Читаем запись по частям</h2>
+      <p>Прежде чем менять элементы, разберём строку замены по кусочкам. Она короткая, но у каждого кусочка своя работа:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_change.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">flock[2] = "wolf"</code></pre>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Кусочек</th><th>Что это значит</th><th>В нашем примере</th></tr></thead>
+          <tbody>
+            <tr><td><code>flock</code></td><td>имя списка, который меняем</td><td>стадо из четырёх овец</td></tr>
+            <tr><td><code>[2]</code></td><td>номер места в списке, счёт с нуля</td><td>третий по счёту элемент</td></tr>
+            <tr><td><code>=</code></td><td>действие «положи на это место»</td><td>один знак равно, не два</td></tr>
+            <tr><td><code>"wolf"</code></td><td>новое значение</td><td>строка в кавычках, как и остальные</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Порядок чтения такой: сначала Python смотрит, что за список назван слева, потом вычисляет индекс в квадратных скобках, потом кладёт на это место значение справа. Если хотя бы один кусочек перепутать, получится ошибка — им и посвящена эта остановка.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Три части, и все обязательны</div>
+        <p>Убери любую часть — и замена перестанет быть заменой. Без имени списка непонятно, где менять; без скобок получится обычная переменная; без правой части Python не узнает новое значение. Сравни: <code class="inl">flock[2] = "wolf"</code> — замена, а <code class="inl">flock[2]</code> — просто чтение элемента, список при этом не изменится.</p>
+      </div>
+    </section>
+
+    <section class="section" id="replace">
+      <h2 class="h2"><span class="badge">✏️</span>Заменить элемент</h2>
+      <p>В прошлых остановках мы только читали элементы: <code class="inl">print(flock[2])</code> доставал значение, но ничего не менял. Теперь поставим знак равно слева от квадратных скобок — и список начнёт меняться:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_change.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">flock = ["sheep", "sheep", "sheep", "sheep"]
+flock[2] = "wolf"
+
+print(flock)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>['sheep', 'sheep', 'wolf', 'sheep']</code></pre>
+      </div>
+
+      <p>Читается так: «в списке <code class="inl">flock</code> на место элемента с индексом 2 положить <code class="inl">"wolf"</code>». Индекс 2 — это третий элемент по счёту с нуля. Овец было четыре, овцы остались четырьмя, но третья по счёту стала волком.</p>
+
+      <h3 class="h3">До и после: одна карточка поменялась</h3>
+      <p>Удобно разложить список по местам и посмотреть, что изменилось. Вот четыре места до замены и после неё:</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Индекс</th><th>Было</th><th>Стало</th><th>Что произошло</th></tr></thead>
+          <tbody>
+            <tr><td><code>0</code></td><td><code>"sheep"</code></td><td><code>"sheep"</code></td><td>не тронуто</td></tr>
+            <tr><td><code>1</code></td><td><code>"sheep"</code></td><td><code>"sheep"</code></td><td>не тронуто</td></tr>
+            <tr><td><code>2</code></td><td><code>"sheep"</code></td><td><code>"wolf"</code></td><td>замена</td></tr>
+            <tr><td><code>3</code></td><td><code>"sheep"</code></td><td><code>"sheep"</code></td><td>не тронуто</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Замена касается ровно одного места — того, чей индекс указан в скобках. Соседи не сдвигаются, их индексы не меняются, количество мест тоже.</p>
+
+      <p>Сравни с созданием списка. Запись <code class="inl">flock = ["sheep", "sheep", "wolf", "sheep"]</code> сделала бы <b>новый</b> список и положила бы его в переменную. А присваивание по индексу ничего нового не создаёт: оно заходит в уже существующий список и меняет одну карточку.</p>
+
+      <figure class="art">
+        <img src="assets/maps/change-map.svg" alt="Схема: список flock до замены и после замены элемента с индексом 2, а также правило — существующий индекс заменяет элемент, несуществующий даёт IndexError" width="1040" height="380" loading="lazy">
+        <figcaption>Схема: слева список до замены, справа — после. Индекс 2 существует, поэтому элемент просто заменился; для несуществующего индекса схема показывает тупик с <code>IndexError</code>.</figcaption>
+      </figure>
+
+      <div class="note">
+        <div class="callout__title">💡 Порядок не сбивается</div>
+        <p>Замена не переставляет элементы и не сдвигает соседей. Волк встал ровно на третье место — между второй овцой и четвёртой. Именно потому, что список упорядоченный, у нас есть за что «зацепиться» индексом.</p>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">💡 Как проверять замену</div>
+        <p>После замены полезно вывести весь список: <code class="inl">print(flock)</code> покажет сразу и изменённый элемент, и то, что остальные остались на местах. А если хочется убедиться, что под индексом лежит именно волк, можно вывести отдельно <code class="inl">print(flock[2])</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="index-var">
+      <h2 class="h2"><span class="badge">🔢</span>Индекс в переменной</h2>
+      <p>Индекс не обязан быть числом, написанным прямо в скобках. Можно положить его в переменную — это удобно, когда номер элемента приходит из расчёта или ввода. Снова короли:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_change.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">kings = ["Генрих", "Людовик", "Фридрих", "Ричард"]
+pos = 3
+
+print(kings[pos])
+
+kings[1] = "Карл"
+print(kings)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Ричард
+['Генрих', 'Карл', 'Фридрих', 'Ричард']</code></pre>
+      </div>
+
+      <p>Первая строка вывода — это <code class="inl">kings[3]</code>, то есть Ричард. Переменная <code class="inl">pos</code> просто хранит число 3, и Python подставляет его внутрь квадратных скобок. Дальше присваивание <code class="inl">kings[1] = "Карл"</code> заменило Людовика, который стоял на индексе 1, на Карла.</p>
+
+      <p>Важно не перепутать: <code class="inl">pos = 3</code> — это номер места, а не значение элемента. Если написать <code class="inl">kings[3] = "Карл"</code>, заменится Ричард, а Людовик останется. Индекс и значение — разные вещи, и об этой путанице будет отдельная карточка в ошибках.</p>
+
+      <h3 class="h3">Одна переменная, разные роли</h3>
+      <p>Одна и та же запись с переменной может обозначать разные места — смотря какое число в ней лежит. Сравни четыре строки:</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Код</th><th>Что делает</th><th>Результат</th></tr></thead>
+          <tbody>
+            <tr><td><code>pos = 3</code></td><td>кладёт в переменную число 3</td><td>список пока не тронут</td></tr>
+            <tr><td><code>kings[pos]</code></td><td>читает элемент с индексом 3</td><td>Ричард</td></tr>
+            <tr><td><code>kings[1] = "Карл"</code></td><td>заменяет элемент с индексом 1</td><td>Людовик стал Карлом</td></tr>
+            <tr><td><code>kings[pos] = "Карл"</code></td><td>заменяет элемент с индексом 3</td><td>Ричард стал бы Карлом</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Скобки и знак равно одинаковые, а смысл зависит от чисел. Поэтому, когда видишь переменную-индекс в чужом коде, первым делом посмотри, что в неё положили.</p>
+
+      <div class="tip">
+        <div class="callout__title">💡 Одно и то же место</div>
+        <p><code class="inl">kings[pos]</code> и <code class="inl">kings[3]</code> при <code class="inl">pos = 3</code> обращаются к одному элементу. Слева от знака равно переменная-индекс работает так же: <code class="inl">kings[pos] = "Карл"</code> заменил бы Ричарда.</p>
+      </div>
+    </section>
+
+    <section class="section" id="first-last">
+      <h2 class="h2"><span class="badge">↔️</span>Первый и последний</h2>
+      <p>Заменять можно любой существующий элемент, в том числе первый по индексу <code class="inl">0</code> и последний по индексу <code class="inl">-1</code>. Список чисел показывает оба конца сразу:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_change.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">numbers = [1, 2, 3, 4, 5]
+
+numbers[0] = 10
+numbers[-1] = 50
+
+print(numbers)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>[10, 2, 3, 4, 50]</code></pre>
+      </div>
+
+      <p>Единица на первом месте стала десяткой, пятёрка на последнем — полтиной, а тройка чисел посередине не шевельнулась. Вот зачем на прошлой остановке были отрицательные индексы: <code class="inl">numbers[-1]</code> — короткий способ сказать «последний элемент», не считая длину списка.</p>
+
+      <p>И ещё раз о неизменной длине: элементов по-прежнему пять. Присваивание по индексу заменяет, но не добавляет и не убирает позиции.</p>
+
+      <h3 class="h3">Оба конца одного списка</h3>
+      <p>Прежде чем менять элементы, полезно ещё раз увидеть, что индекс — это просто номер. Вот список <code class="inl">numbers</code> до замены и оба способа назвать его концы:</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Запись</th><th>Номер места</th><th>Элемент до замены</th></tr></thead>
+          <tbody>
+            <tr><td><code>numbers[0]</code></td><td>первый</td><td><code>1</code></td></tr>
+            <tr><td><code>numbers[4]</code></td><td>пятый, последний</td><td><code>5</code></td></tr>
+            <tr><td><code>numbers[-1]</code></td><td>последний, с конца первый</td><td><code>5</code></td></tr>
+            <tr><td><code>numbers[-5]</code></td><td>первый, с конца пятый</td><td><code>1</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Пятый элемент — это индекс 4, а не 5: счёт идёт с нуля. Запись <code class="inl">numbers[-1]</code> выбирает то же место, что <code class="inl">numbers[4]</code>, но читается короче и не зависит от длины списка. Поэтому для последнего элемента чаще пишут именно <code class="inl">-1</code>.</p>
+
+      <p>Вот как весь файл <code class="inl">demo_change.py</code> выглядит в PyCharm, когда запускаешь его целиком:</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s08-run-change.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s08-run-change.webp" alt="PyCharm: вывод demo_change.py в панели Run — волк среди овец, Ричард, Карл вместо Людовика и список 10, 2, 3, 4, 50" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Панель Run: код замены и его вывод. Сначала <code>flock</code> с волком на третьем месте, затем <code>Ричард</code> из <code>kings[pos]</code>, список королей с Карлом вместо Людовика и <code>[10, 2, 3, 4, 50]</code> после замены концов. Щелчок по картинке откроет полный кадр.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="why">
+      <h2 class="h2"><span class="badge">🧰</span>Где это пригодится</h2>
+      <p>В реальной программе список редко остаётся таким, каким его создали. Данные уточняются, ошибки исправляются, переводы обновляются — и всё это делается заменой элемента по индексу:</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Ситуация в тренажёре</th><th>Что меняем</th></tr></thead>
+          <tbody>
+            <tr><td>В карточке слова нашли опечатку</td><td>элемент с этим словом на исправленную строку</td></tr>
+            <tr><td>У ученика изменился уровень</td><td>число на месте его уровня в списке группы</td></tr>
+            <tr><td>Методист выбрал другую тему урока</td><td>название темы на нужной позиции</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Замена хороша тем, что порядок остаётся прежним. Если бы для каждой правки приходилось собирать список заново, легко было бы перепутать места. А присваивание по индексу точно указывает: вот это место — вот это новое значение.</p>
+
+      <div class="tip">
+        <div class="callout__title">💡 Замена — это ещё и аккуратность</div>
+        <p>Если менять элементы по индексу, в коде видно, какое именно место правится. Читателю не нужно сравнивать два длинных списка глазами: он сразу видит <code class="inl">flock[2] = "wolf"</code> и понимает, что изменилась одна карточка.</p>
+      </div>
+
+      <p>Совсем скоро замен пригодится больше: в домашке нужно будет поставить на второе место тренировки заглушку <code class="inl">"___"</code>, не пересобирая весь список. Приём будет тот же самый — квадратные скобки и один знак равно.</p>
+    </section>
+
+    <section class="section" id="existing">
+      <h2 class="h2"><span class="badge">🚧</span>Только существующий индекс</h2>
+      <p>У замены есть жёсткое условие: индекс должен уже существовать. Если в списке из четырёх элементов попробовать занять пятое место, Python не станет расширять список — он сообщит об ошибке:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_change.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">flock = ["sheep", "sheep", "sheep", "sheep"]
+flock[4] = "wolf"</code></pre>
+      </div>
+
+      <p>Здесь четыре элемента, значит существуют индексы <code class="inl">0</code>, <code class="inl">1</code>, <code class="inl">2</code> и <code class="inl">3</code>. Индекса <code class="inl">4</code> нет, и Python останавливает программу с ошибкой <code class="inl">IndexError: list assignment index out of range</code> — «индекс присваивания вне диапазона списка».</p>
+
+      <p>Почему так? Присваивание по индексу — это замена того, что уже лежит на складе. Если полки с таким номером нет, ставить карточку некуда.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Пятое место само не появится</div>
+        <p>Новичок иногда думает, что <code class="inl">flock[4] = "wolf"</code> допишет волка в конец. Нет: для добавления в конец в уроке есть метод <code class="inl">append</code> с прошлой остановки. Присваивание по индексу умеет только заменять.</p>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">💡 Если нужно именно добавить</div>
+        <p>Для нового элемента в конце есть метод <code class="inl">append</code>: <code class="inl">flock.append("wolf")</code> дописывает волка пятым и увеличивает длину списка. А <code class="inl">extend</code> присоединяет сразу целый список. Оба метода мы разбирали на прошлой остановке — с ними длина меняется, а вот присваивание по индексу длину не трогает.</p>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Списки меняются на месте</div>
+        <p>После <code class="inl">flock[2] = "wolf"</code> никакой новой переменной не появилось: изменился тот же самый список. Поэтому если бы у нас было две переменные, указывающие на него, обе показали бы волка. Следующая остановка — про срезы: они, в отличие от замены, создают новый список.</p>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Три ошибки, которые встречаются сразу</h2>
+      <p>Замена элемента выглядит как одна короткая строка, но и в ней есть где запутаться. Вот три классические ситуации:</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ IndexError: list assignment index out of range</div>
+          <div class="error-card__row"><b>Когда:</b> пишешь <code class="inl">flock[10] = "wolf"</code> в списке, где всего четыре элемента.</div>
+          <div class="error-card__row"><b>Как починить:</b> ставь индекс только из существующих: <code class="inl">0</code>–<code class="inl">3</code> или отрицательные <code class="inl">-4</code>–<code class="inl">-1</code>. Для добавления в конец используй <code class="inl">append</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ flock[2] == "wolf" — сравнение вместо присваивания</div>
+          <div class="error-card__row"><b>Когда:</b> по привычке после индекса написал два знака равно. Программа не упадёт, но список не изменится: <code class="inl">==</code> только задаёт вопрос «равно ли?».</div>
+          <div class="error-card__row"><b>Как починить:</b> для замены нужен один знак равно: <code class="inl">flock[2] = "wolf"</code>. Два знака — это проверка, а не действие.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ В скобках имя, а не номер места</div>
+          <div class="error-card__row"><b>Когда:</b> хочешь заменить «Карла» и пишешь <code class="inl">kings["Карл"] = 1</code>. Python ищет не имя, а место, и падает с <code class="inl">TypeError: list indices must be integers or slices, not str</code>. А иногда пишут <code class="inl">kings[1] = 1</code>, хотя заменить надо не второе место.</div>
+          <div class="error-card__row"><b>Как починить:</b> сначала найди номер места по индексу (Карл — индекс <code class="inl">1</code>), потом меняй: <code class="inl">kings[1] = "Карл IV"</code>. Слева от равно — номер места (число), справа — новое значение. Индекс — это адрес, а не содержимое.</div>
+        </div>
+      </div>
+
+      <p>У двух последних ошибок общая причина: <b>квадратные скобки и знак равно делают разное</b>. Скобки слева от ответа — «где», значение справа — «что». А два знака равно превращают строку из действия в вопрос.</p>
+
+      <h3 class="h3">Один знак равно и два знака равно</h3>
+      <p>Это различие стоит запомнить намертво: оно встретится ещё много раз. Слева в таблице — действие, справа — вопрос:</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Запись</th><th>Смысл</th><th>Что будет со списком</th></tr></thead>
+          <tbody>
+            <tr><td><code>flock[2] = "wolf"</code></td><td>положи волка на место 2</td><td>элемент заменится</td></tr>
+            <tr><td><code>flock[2] == "wolf"</code></td><td>волк ли лежит на месте 2?</td><td>ничего, выражение даст True или False</td></tr>
+            <tr><td><code>flock = ["wolf"]</code></td><td>положи в переменную новый список</td><td>старый список потеряется</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Присваивание меняет данные, сравнение только отвечает на вопрос. Если перепутать, программа не упадёт — она просто тихо ничего не сделает, и искать причину придётся глазами.</p>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три маленькие задачи на сегодняшнюю остановку. Сначала реши сам, потом открывай ответ.</p>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · предскажи вывод</div>
+        <h3>Что окажется в списке?</h3>
+        <p>Прочитай код и скажи, что напечатает <code class="inl">print(flock)</code>. Не запускай сразу — сначала ответь вслух.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task1.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">flock = ["sheep", "sheep", "sheep", "sheep"]
+flock[2] = "wolf"
+flock[1] = "sheep"
+
+print(flock)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>['sheep', 'sheep', 'wolf', 'sheep']</code></pre>
+          </div>
+          <p>Замена сработала дважды, но вторая ничего не поменяла: на индексе 1 уже лежала овца, и мы положили овцу. Волк, поставленный на индекс 2 в первой строке, остался на месте. Длина списка по-прежнему 4.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · найди ошибку</div>
+        <h3>Волк, который не влез</h3>
+        <p>Методист хотел добавить волка в стадо и написал так:</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task2.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">flock = ["sheep", "sheep", "sheep", "sheep"]
+flock[4] = "wolf"
+
+print(flock)</code></pre>
+        </div>
+        <p>Почему программа не дописала волка в конец и как получить список из пяти элементов?</p>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <p>Волк не влез, потому что индекса 4 в списке из четырёх элементов нет: существуют только <code class="inl">0</code>, <code class="inl">1</code>, <code class="inl">2</code>, <code class="inl">3</code>. Присваивание по индексу заменяет элемент, а не создаёт новый, поэтому Python выдаёт <code class="inl">IndexError</code>.</p>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">task2.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">flock = ["sheep", "sheep", "sheep", "sheep"]
+flock.append("wolf")
+
+print(flock)</code></pre>
+          </div>
+          <p>Метод <code class="inl">append</code> добавляет элемент в конец и увеличивает длину. Квадратные скобки с новым индексом этого не делают — они работают только с уже существующими местами.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · напиши код</div>
+        <h3>Заменить по переменной</h3>
+        <p>Дан список <code class="inl">kings = ["Генрих", "Людовик", "Фридрих", "Ричард"]</code>. Замени второго по счёту короля на Карла, используя переменную <code class="inl">pos = 1</code>, и выведи список.</p>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">task3.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">kings = ["Генрих", "Людовик", "Фридрих", "Ричард"]
+pos = 1
+kings[pos] = "Карл"
+
+print(kings)</code></pre>
+          </div>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>['Генрих', 'Карл', 'Фридрих', 'Ричард']</code></pre>
+          </div>
+          <p>Второй по счёту элемент — это индекс 1, потому что счёт идёт с нуля. Переменная <code class="inl">pos</code> подставляет своё число вместо индекса, и Людовик меняется на Карла.</p>
+          <p>Тот же приём работает и с концами списка: переменная-индекс может хранить отрицательное число. Вот замена первого и последнего элемента чисел:</p>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">task3.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">numbers = [1, 2, 3, 4, 5]
+last = -1
+
+numbers[0] = 10
+numbers[last] = 50
+
+print(numbers)</code></pre>
+          </div>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>[10, 2, 3, 4, 50]</code></pre>
+          </div>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Что сделает строка <code>flock[2] = "wolf"</code>, если в списке четыре элемента?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Добавит волка в конец списка</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Заменит элемент с индексом 2 на волка</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Удалит элемент с индексом 2</button>
+        </div>
+        <p class="quiz__why" hidden>Слева от знака равно стоит <code>flock[2]</code>, значит Python ищет уже существующий элемент с индексом 2 и кладёт на его место волка. Длина списка при этом не меняется. Строка с индексом ничего не дописывает в конец, а удаления на этом уроке нет вовсе.</p>
+      </div>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">В списке <code>numbers = [10, 20, 30]</code> выполнили <code>numbers[3] = 40</code>. Что произойдёт?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">В конец допишется число 40</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Ошибка IndexError: индекса 3 нет</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Число 30 заменится на 40</button>
+        </div>
+        <p class="quiz__why" hidden>Существуют индексы 0, 1 и 2 — ровно три места на три элемента. Индекса 3 нет, а присваивание не расширяет список: Python выдаёт <code>IndexError: list assignment index out of range</code>. Дописать элемент в конец можно методом <code>append</code>.</p>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li>Элемент заменяется присваиванием по индексу: <code>flock[2] = "wolf"</code>.</li>
+        <li>Слева от знака равно — номер места, справа — новое значение. Один знак равно заменяет, два только сравнивают.</li>
+        <li>В квадратных скобках может стоять переменная: <code>pos = 3</code>, затем <code>kings[pos]</code>.</li>
+        <li>Первый элемент — индекс <code>0</code>, последний — <code>-1</code>: <code>numbers[0] = 10</code>, <code>numbers[-1] = 50</code>.</li>
+        <li>Индекс обязан существовать. Для нового места программа выдаёт <code>IndexError</code>; добавление в конец — это <code>append</code>.</li>
+        <li>Замена меняет список на месте, но не меняет его длину. Срезы на следующей остановке создают новый список.</li>
+        <li>Проверяй индекс до запуска: у списка из четырёх элементов существуют только <code>0</code>–<code>3</code> и <code>-4</code>–<code>-1</code>.</li>
+        <li>После замены выведи весь список целиком — так сразу видно и новое значение, и нетронутых соседей.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 4 · «Списки: порядок, индексы и срезы»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+</body>
+</html>

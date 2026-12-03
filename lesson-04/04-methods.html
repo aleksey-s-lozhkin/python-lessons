@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>04 · len, append и extend — Урок 4</title>
+<meta name="description" content="Функция len и методы append и extend в Python: чем метод отличается от функции, как добавить один элемент в конец списка и как присоединить целый список. Примеры и реальный вывод в PyCharm.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="methods">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">4</span>
+      <span class="brand__title">Списки: порядок, индексы и срезы<small>Урок 4 · списки</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 4 · len и методы списка</div>
+      <h1>len, append и extend: <span class="accent">функция и метод</span></h1>
+      <p class="hero__lead">Список умеет отвечать на вопросы и расти. Сегодня разберём, как узнать его длину и как добавить в конец новый элемент — и заодно поймём, чем метод отличается от обычной функции.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~25 минут</span>
+        <span class="chip">🐍 Python 3.12+</span>
+        <span class="chip">🧰 PyCharm</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/methods-toolbox.webp" alt="Ящик с инструментами и ряд карточек, одна новая карточка добавляется в конец ряда" width="1200" height="800">
+      <figcaption>Функция приходит снаружи, а у самого списка есть свои команды — методы. Обе картинки — про сегодняшнюю остановку.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Представь телевизор. Переключить канал можно с пульта — пульт лежит отдельно, ты берёшь его и применяешь к телевизору. А можно нажать кнопку на самом телевизоре: действие уже встроено в него и работает без пульта.</p>
+        <p><b>Главная мысль:</b> <code class="inl">len(список)</code> — это функция, пульт: инструмент приходит снаружи и получает список в скобках. <code class="inl">список.append(4)</code> — метод, кнопка на самом списке: действие встроено в объект и вызывается через точку.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Функция</div>
+      <p>Готовая команда Python, которая вызывается по имени. Ты передаёшь ей значение в скобках, и она возвращает результат: <code class="inl">len(my_list)</code>, <code class="inl">print(my_list)</code>, <code class="inl">int("234")</code>.</p>
+      <p class="term__example">Пример: <code class="inl">int("234")</code> — функция <code class="inl">int</code> получает строку и возвращает число.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Метод</div>
+      <p>Действие, которое принадлежит объекту и вызывается через точку: <code class="inl">my_list.append(4)</code>. Список не заменяется новым — он меняется сам, «на месте».</p>
+      <p class="term__example">Пример: <code class="inl">my_list.append(4)</code> — метод <code class="inl">append</code> у самого списка <code class="inl">my_list</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Аргумент</div>
+      <p>Значение, которое передают в функцию или метод в скобках. У <code class="inl">len(my_list)</code> аргумент — сам список, у <code class="inl">append(4)</code> — число 4.</p>
+      <p class="term__example">Пример: в <code class="inl">len("python")</code> аргумент — строка <code class="inl">"python"</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">len</div>
+      <p>Функция, которая возвращает длину: количество элементов в списке или количество символов в строке. Сам список она не меняет — только считает.</p>
+      <p class="term__example">Пример: <code class="inl">len(my_list)</code> для списка из пяти элементов даёт <code class="inl">5</code>.</p>
+    </div>
+
+    <section class="section" id="syntax">
+      <h2 class="h2"><span class="badge">🔧</span>Функция против метода</h2>
+      <p>Синтаксис отличается одним символом — точкой. Функцию вызывают по имени, а метод «прикреплён» к объекту через точку:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_methods.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">my_list = [1, 2, 3]
+
+# функция: имя, потом аргумент в скобках
+print(int("234"))
+
+# метод: объект, точка, имя метода, аргумент
+my_list.append(4)
+print(my_list)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>234
+[1, 2, 3, 4]</code></pre>
+      </div>
+
+      <p>В первой строке <code class="inl">int</code> — это функция: она стоит сама по себе, ей передали строку <code class="inl">"234"</code>, и она вернула число. Во второй части <code class="inl">append</code> — метод: он вызван у списка <code class="inl">my_list</code> через точку, добавил четвёрку в конец и ничего не вернул, поэтому мы просто печатаем сам список.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Запись</th><th>Что это</th><th>Как вызвать</th></tr></thead>
+          <tbody>
+            <tr><td><code>len(my_list)</code></td><td>функция</td><td>имя и аргумент в скобках</td></tr>
+            <tr><td><code>int("234")</code></td><td>функция</td><td>имя и аргумент в скобках</td></tr>
+            <tr><td><code>my_list.append(4)</code></td><td>метод</td><td>объект, точка, метод</td></tr>
+            <tr><td><code>my_list.extend(list_2)</code></td><td>метод</td><td>объект, точка, метод</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Как быстро отличить</div>
+        <p>Есть точка перед именем — это метод. Нет точки — функция. <code class="inl">len(my_list)</code> читается «функция len от списка», а <code class="inl">my_list.append(4)</code> — «список, добавь 4». Точка — это обращение к «кнопке» самого объекта.</p>
+      </div>
+
+      <h3 class="h3">Шпаргалка по вызовам</h3>
+      <p>Четыре записи, которые встретятся на этой остановке. Обрати внимание на последний столбец: одни вызовы возвращают значение, другие меняют сам список.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Запись</th><th>Что это</th><th>Что делает</th><th>Результат</th></tr></thead>
+          <tbody>
+            <tr><td><code>len(my_list)</code></td><td>функция</td><td>считает элементы</td><td>возвращает число</td></tr>
+            <tr><td><code>int("234")</code></td><td>функция</td><td>делает число из строки</td><td>возвращает число</td></tr>
+            <tr><td><code>my_list.append(4)</code></td><td>метод</td><td>добавляет один элемент в конец</td><td>меняет список</td></tr>
+            <tr><td><code>my_list.extend(list_2)</code></td><td>метод</td><td>дописывает элементы другого списка</td><td>меняет список</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">🧰 В PyCharm</div>
+        <p>Когда набираешь имя списка и ставишь точку, PyCharm показывает список доступных методов — <code class="inl">append</code>, <code class="inl">extend</code> и другие. Подсказка помогает не вспоминать точное имя и заодно намекает: раз появилась точка, значит это метод.</p>
+      </div>
+    </section>
+
+    <section class="section" id="len">
+      <h2 class="h2"><span class="badge">📏</span>len — длина списка</h2>
+      <p>Самый простой вопрос, который можно задать списку: «сколько тебя?» На него отвечает функция <code class="inl">len()</code>. Она же работает и для строк — там она считает символы:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_methods.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">my_list = [1, 2, 3, 4, 5]
+
+print(len(my_list))
+print(len("python"))</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>5
+6</code></pre>
+      </div>
+
+      <p>В списке пять элементов — <code class="inl">len(my_list)</code> вернула <code class="inl">5</code>. В слове <code class="inl">"python"</code> шесть букв — <code class="inl">len("python")</code> вернула <code class="inl">6</code>. Результат можно не печатать сразу, а сохранить в переменную: <code class="inl">length = len(my_list)</code> — теперь в <code class="inl">length</code> лежит число 5, и его можно использовать дальше.</p>
+
+      <figure class="art">
+        <img src="assets/maps/methods-map.svg" alt="Схема: функция len считает элементы, методы append и extend меняют список — что каждый из них делает и что возвращает" width="1040" height="520" loading="lazy">
+        <figcaption>Схема остановки: слева функция <code>len</code>, справа методы <code>append</code> и <code>extend</code> — что они делают со списком и меняют ли его.</figcaption>
+      </figure>
+
+      <div class="note">
+        <div class="callout__title">💡 len ничего не меняет</div>
+        <p><code class="inl">len()</code> — только считает. Список после неё остаётся точно таким же. Это важно: методы вроде <code class="inl">append</code> меняют список, а <code class="inl">len</code> — нет.</p>
+      </div>
+
+      <h3 class="h3">Что вернёт len</h3>
+      <p>Функция универсальная: ей можно передать список или строку, и она посчитает элементы или символы. Главное — <code class="inl">len</code> возвращает целое число, с которым можно работать как с любым другим числом.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что передали</th><th>Что вернулось</th><th>Почему</th></tr></thead>
+          <tbody>
+            <tr><td><code>len([1, 2, 3, 4, 5])</code></td><td><code>5</code></td><td>в списке пять элементов</td></tr>
+            <tr><td><code>len("python")</code></td><td><code>6</code></td><td>в слове шесть символов</td></tr>
+            <tr><td><code>len([1, 2, 3])</code></td><td><code>3</code></td><td>в списке три элемента</td></tr>
+            <tr><td><code>len("")</code></td><td><code>0</code></td><td>пустая строка — ноль символов</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Заметь: <code class="inl">len("")</code> возвращает <code class="inl">0</code>, а не ошибку. Пустая строка — законное значение, просто в ней нет символов. С пустым списком так же: <code class="inl">len([])</code> даст ноль.</p>
+    </section>
+
+    <section class="section" id="append">
+      <h2 class="h2"><span class="badge">➕</span>append — один элемент в конец</h2>
+      <p>Метод <code class="inl">append()</code> добавляет в конец списка <b>ровно один</b> элемент. Вызов выглядит так: <code class="inl">my_list.append(4)</code>. Обрати внимание: результат никуда не присваивают — метод меняет сам список.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_methods.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">my_list = [1, 2, 3]
+
+my_list.append(4)
+print(my_list)
+
+my_list.append(5)
+print(my_list)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>[1, 2, 3, 4]
+[1, 2, 3, 4, 5]</code></pre>
+      </div>
+
+      <p>После первого вызова в конце появилась четвёрка, после второго — пятёрка. Список растёт шаг за шагом, а мы каждый раз видим его целиком. Никакого присваивания результата обратно в <code class="inl">my_list</code> писать не нужно: <code class="inl">append</code> меняет список на месте.</p>
+
+      <p>Вот как это выглядит в PyCharm — заодно видно, что в том же файле были и <code class="inl">len</code>, и <code class="inl">extend</code>:</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s07-run-methods.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s07-run-methods.webp" alt="PyCharm: панель Run с выводом demo_methods.py — 5, 6, 234, списки после append, extend и вложенный список" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Панель Run: сверху <code>len</code> и функция <code>int</code>, затем списки после <code>append</code> и <code>extend</code>. Последняя строка — вложенный список, который получился из <code>append</code> с целым списком.</figcaption>
+      </figure>
+
+      <div class="tip">
+        <div class="callout__title">💡 append ничего не возвращает</div>
+        <p>У <code class="inl">append</code> есть результат — изменение списка, но нет возвращаемого значения. Если написать <code class="inl">new_list = my_list.append(4)</code>, в <code class="inl">new_list</code> окажется <code class="inl">None</code>, а список всё равно изменится. Поэтому методы списка вызывают отдельной строкой.</p>
+      </div>
+
+      <h3 class="h3">Как добавить элемент в конец</h3>
+      <p>Порядок действий простой, но лучше проговорить его один раз, чтобы не путать с присваиванием.</p>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step__title">Проверь, что список уже создан</div>
+          <p><code class="inl">append</code> работает только с готовым списком. Если написать <code class="inl">my_list.append(4)</code> до строки <code class="inl">my_list = [1, 2, 3]</code>, Python скажет <code class="inl">NameError</code>: переменной ещё нет.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Вызови метод с одним элементом</div>
+          <p>Пиши <code class="inl">my_list.append(4)</code>: имя списка, точка, имя метода, в скобках — то, что добавляешь. Ровно один аргумент, без дополнительных значений через запятую.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Напечатай список и проверь конец</div>
+          <p><code class="inl">print(my_list)</code> покажет новый элемент последним. Присваивать результат обратно не нужно: список уже изменился на месте.</p>
+        </div>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 append и строка</div>
+        <p><code class="inl">append("fox")</code> добавит слово целиком, как один элемент. А вот <code class="inl">extend("fox")</code> разобрал бы строку на символы — это ещё одна причина не путать два метода. Если нужен один элемент — только <code class="inl">append</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="extend">
+      <h2 class="h2"><span class="badge">🔗</span>extend — присоединить список</h2>
+      <p>Если нужно добавить не один элемент, а сразу несколько из другого списка, есть метод <code class="inl">extend()</code>. Он «раскрывает» второй список и по очереди дописывает его элементы в конец первого:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_methods.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">list_1 = [1, 2, 3]
+list_2 = [4, 5, 6]
+
+list_1.extend(list_2)
+print(list_1)
+print(list_2)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>[1, 2, 3, 4, 5, 6]
+[4, 5, 6]</code></pre>
+      </div>
+
+      <p>Первый список вырос до шести элементов, а второй остался прежним: <code class="inl">extend</code> меняет только тот список, у которого вызван. Второй список — источник, его не трогают.</p>
+
+      <p>Теперь главная ловушка. <code class="inl">append</code> и <code class="inl">extend</code> звучат похоже, но делают разное. Если передать в <code class="inl">append</code> целый список, он добавит его <b>как один элемент</b> — получится список внутри списка:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_methods.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">first = [1, 2, 3]
+second = [4, 5, 6]
+
+first.append(second)
+print(first)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>[1, 2, 3, [4, 5, 6]]</code></pre>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ append или extend?</div>
+        <p><code class="inl">append([4, 5, 6])</code> добавил <b>один</b> элемент — вложенный список, поэтому длина стала 4, а не 6. <code class="inl">extend([4, 5, 6])</code> добавляет <b>три</b> элемента по отдельности. Нужны элементы внутри — <code class="inl">extend</code>; нужен один элемент-список — <code class="inl">append</code>.</p>
+      </div>
+
+      <h3 class="h3">Что выбрать</h3>
+      <p>Сравни три типичные ситуации. Разница не в названии, а в том, сколько элементов окажется в списке после вызова:</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что нужно</th><th>Метод</th><th>Пример</th></tr></thead>
+          <tbody>
+            <tr><td>добавить одно слово в конец набора</td><td><code>append</code></td><td><code>animals.append("fox")</code></td></tr>
+            <tr><td>дописать элементы готового списка по отдельности</td><td><code>extend</code></td><td><code>animals.extend(travel)</code></td></tr>
+            <tr><td>положить список как один вложенный элемент</td><td><code>append</code></td><td><code>animals.append(travel)</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Если сомневаешься, какой метод сработал, — напечатай список и его длину: <code class="inl">print(my_list)</code> и <code class="inl">print(len(my_list))</code>. Вложенный список виден сразу, а длина подскажет, сколько элементов прибавилось на самом деле.</p>
+    </section>
+
+    <section class="section" id="use">
+      <h2 class="h2"><span class="badge">🧩</span>Где это пригодится</h2>
+      <p>В проекте <code class="inl">english-trainer</code> списки — это наборы карточек слов. <code class="inl">append</code> пригодится, когда ученик вводит новое слово и его нужно положить в конец набора. <code class="inl">extend</code> — когда тренировку собирают из нескольких готовых наборов: например, к выбранной теме добавляют разминку из приветствий.</p>
+
+      <p>Ещё один сценарий — собрать список по кусочкам. Начинаешь с пустого <code class="inl">training = []</code> и постепенно дописываешь в конец то, что нужно. Пока мы делаем это вручную, строку за строкой, но позже, когда познакомишься с циклами, тот же <code class="inl">append</code> позволит наполнять список автоматически — приём останется тем же.</p>
+
+      <div class="tip">
+        <div class="callout__title">💡 Как выбрать метод</div>
+        <p>Один элемент — <code class="inl">append</code>. Готовый список элементов — <code class="inl">extend</code>. Сомневаешься — добавь и напечатай список целиком: <code class="inl">print(my_list)</code> сразу покажет, вырос он на один элемент или на несколько.</p>
+      </div>
+
+      <h3 class="h3">Сборка списка по шагам</h3>
+      <p>Так будет собираться тренировка в домашке — пока вручную, без циклов. Список растёт от пустого к готовому:</p>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step__title">Заведи пустой список</div>
+          <p><code class="inl">training = []</code> — пока в нём ноль элементов. <code class="inl">len(training)</code> вернёт <code class="inl">0</code>, и это нормально: пустой список — законное начало.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Добавь одно новое слово</div>
+          <p><code class="inl">training.append("hello")</code> — в конце появился один элемент. <code class="inl">append</code> подходит для всего, что приходит по одному: ввод ученика, новая карточка, одно значение.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Присоедини готовый набор</div>
+          <p><code class="inl">training.extend(words)</code> — элементы выбранной темы встали следом. Если бы мы написали <code class="inl">append(words)</code>, весь набор оказался бы одной вложенной карточкой.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Проверь результат</div>
+          <p><code class="inl">print(training)</code> и <code class="inl">print(len(training))</code> — два взгляда на один и тот же список: что внутри и сколько всего. Так проще поймать ошибку сразу, а не в конце программы.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Три ошибки, которые встречаются сразу</h2>
+      <p>У методов списка есть строгие правила: сколько аргументов принимать, что именно добавлять и как вызываться. Вот три классические ситуации.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ TypeError: list.append() takes exactly one argument</div>
+          <div class="error-card__row"><b>Когда:</b> передаёшь в <code class="inl">append</code> два значения: <code class="inl">my_list.append(4, 5)</code>. Метод принимает ровно один аргумент.</div>
+          <div class="error-card__row"><b>Как починить:</b> либо два отдельных вызова <code class="inl">append(4)</code> и <code class="inl">append(5)</code>, либо один <code class="inl">extend([4, 5])</code>, если элементы нужно добавить по отдельности.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ append вместо extend — вложенный список</div>
+          <div class="error-card__row"><b>Когда:</b> хотел добавить элементы второго списка, а написал <code class="inl">my_list.append([4, 5, 6])</code>. Получился один элемент-список: <code class="inl">[1, 2, 3, [4, 5, 6]]</code>.</div>
+          <div class="error-card__row"><b>Как починить:</b> для добавления элементов по отдельности нужен <code class="inl">my_list.extend([4, 5, 6])</code>. <code class="inl">append</code> оставь для одного элемента.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ my_list.len() — у списка нет такого метода</div>
+          <div class="error-card__row"><b>Когда:</b> пишешь <code class="inl">my_list.len()</code> по аналогии с методами. Python ответит <code class="inl">AttributeError: 'list' object has no attribute 'len'</code>.</div>
+          <div class="error-card__row"><b>Как починить:</b> <code class="inl">len</code> — функция, а не метод: пиши <code class="inl">len(my_list)</code>. Так же и с пустыми скобками: <code class="inl">len()</code> без аргумента — <code class="inl">TypeError</code>.</div>
+        </div>
+      </div>
+
+      <p>Общее правило: функция стоит <b>снаружи</b> и получает объект аргументом, метод вызывается <b>у объекта</b> через точку. Перепутаешь — Python подскажет ошибкой.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Как читать имя ошибки</div>
+        <p><code class="inl">TypeError</code> — «не тот тип или не то количество аргументов», <code class="inl">AttributeError</code> — «у объекта нет такого метода». Если видишь <code class="inl">AttributeError</code> с именем <code class="inl">len</code>, значит написал <code class="inl">my_list.len()</code> вместо <code class="inl">len(my_list)</code>. А <code class="inl">TypeError</code> в строке с <code class="inl">append</code> почти всегда означает лишний аргумент.</p>
+      </div>
+
+      <p>И ещё одна привычка, которая экономит время: после каждого изменения печатай список. Две строки — <code class="inl">print(my_list)</code> и <code class="inl">print(len(my_list))</code> — показывают и содержимое, и размер, а вместе они объясняют почти любую ошибку с методами.</p>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три маленькие задачи на сегодняшнюю остановку. Сначала реши сам, потом открывай ответ.</p>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · предскажи вывод</div>
+        <h3>Что напечатает каждая строка?</h3>
+        <p>Список растёт дважды. Не запускай код сразу — сначала скажи ответ вслух, а потом проверь себя.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task1.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">my_list = [1, 2, 3]
+
+my_list.append(4)
+my_list.append(5)
+
+print(my_list)
+print(len(my_list))</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>[1, 2, 3, 4, 5]
+5</code></pre>
+          </div>
+          <p>Два вызова <code class="inl">append</code> добавили по одному элементу: сначала четвёрку, потом пятёрку. В списке стало пять элементов, поэтому <code class="inl">len(my_list)</code> вернула 5.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · найди ошибку</div>
+        <h3>Два аргумента у append</h3>
+        <p>Хотели добавить в список сразу 4 и 5, но написали так:</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task2.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">my_list = [1, 2, 3]
+
+my_list.append(4, 5)
+print(my_list)</code></pre>
+        </div>
+        <p>Что случится и как добавить оба числа одной строкой?</p>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <p><code class="inl">append</code> принимает ровно один аргумент, поэтому с двумя значениями Python выдаст <code class="inl">TypeError: list.append() takes exactly one argument (2 given)</code>. Если элементы нужно добавить по отдельности, подойдёт <code class="inl">extend</code>:</p>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">task2.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">my_list = [1, 2, 3]
+
+my_list.extend([4, 5])
+print(my_list)</code></pre>
+          </div>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>[1, 2, 3, 4, 5]</code></pre>
+          </div>
+          <p>Можно и двумя строками: <code class="inl">my_list.append(4)</code>, затем <code class="inl">my_list.append(5)</code> — результат будет тот же.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · длина после extend</div>
+        <h3>Сколько элементов стало?</h3>
+        <p>Объедини два списка через <code class="inl">extend</code> и посчитай длину получившегося. Что выведет код?</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task3.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">my_list = [1, 2, 3]
+list_2 = [4, 5, 6]
+
+my_list.extend(list_2)
+print(my_list)
+print(len(my_list))</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>[1, 2, 3, 4, 5, 6]
+6</code></pre>
+          </div>
+          <p><code class="inl">extend</code> «раскрыл» второй список и дописал три элемента по отдельности. В первом списке стало шесть элементов — это и показала <code class="inl">len</code>. Второй список, <code class="inl">list_2</code>, при этом остался прежним.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Чем метод отличается от функции?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Ничем, это одно и то же</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Метод вызывается через точку у объекта, а функция — по имени</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Метод работает только с числами</button>
+        </div>
+        <p class="quiz__why" hidden>Метод принадлежит объекту: <code>my_list.append(4)</code> — сначала объект, потом точка и имя метода. Функция стоит сама по себе и получает объект аргументом: <code>len(my_list)</code>.</p>
+      </div>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Что сделает <code>my_list.append([4, 5, 6])</code>, если в <code>my_list</code> лежит <code>[1, 2, 3]</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Добавит три элемента: 4, 5 и 6</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Добавит один элемент — вложенный список</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Выдаст TypeError</button>
+        </div>
+        <p class="quiz__why" hidden><code>append</code> всегда добавляет ровно один элемент, и этим элементом станет весь переданный список: получится <code>[1, 2, 3, [4, 5, 6]]</code>. Чтобы добавить три числа по отдельности, нужен <code>extend</code>.</p>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li><b>Функция</b> вызывается по имени: <code>len(my_list)</code>. <b>Метод</b> — через точку у объекта: <code>my_list.append(4)</code>.</li>
+        <li><b>Аргумент</b> — то, что передают в скобках: у <code>len(my_list)</code> это список, у <code>append(4)</code> — число 4.</li>
+        <li><code>len()</code> возвращает длину списка или строки и сам список не меняет: <code>len(my_list)</code> → <code>5</code>, <code>len("python")</code> → <code>6</code>.</li>
+        <li><code>append(x)</code> добавляет <b>один</b> элемент в конец и меняет список на месте; отдельной строкой, без присваивания.</li>
+        <li><code>extend(other)</code> присоединяет элементы другого списка; второй список остаётся прежним.</li>
+        <li><code>append([4, 5, 6])</code> даёт вложенный список <code>[1, 2, 3, [4, 5, 6]]</code>; для отдельных элементов — <code>extend</code>.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 4 · «Списки: порядок, индексы и срезы»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+</body>
+</html>

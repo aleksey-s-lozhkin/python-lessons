@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02 · del и pop: удаляем по индексу — Урок 5</title>
+<meta name="description" content="Оператор del и метод pop в Python: удаление элемента списка по индексу, отрицательные индексы, pop без аргумента и с индексом, разница между del и pop, IndexError: pop index out of range и SyntaxError у del со скобками.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="delpop">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">5</span>
+      <span class="brand__title">Списки: удаляем, ищем, сортируем<small>Урок 5 · методы списков</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 2 · удаление по индексу</div>
+      <h1>del и pop: <span class="accent">удаляем по индексу</span></h1>
+      <p class="hero__lead">В прошлый раз мы убирали элемент по значению: знаешь слово — вызываешь <code class="inl">remove</code>. Но иногда известно не слово, а место: «убери первого гостя», «убери последний вагон». Для этого есть оператор <code class="inl">del</code> и метод <code class="inl">pop</code> — они работают с номером элемента.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~25 минут</span>
+        <span class="chip">🐍 Python 3.12+</span>
+        <span class="chip">🧰 PyCharm</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/del-pop.webp" alt="Поезд из вагонов-карточек, один вагон отцепляют, указатель показывает на его номер" width="1200" height="800">
+      <figcaption>Поезд из карточек: вагон можно отцепить по номеру — и неважно, что на нём написано.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Представь поезд с вагонами-карточками. Чтобы убрать вагон, не нужно читать, что на нём написано: достаточно знать его номер в составе. <code class="inl">del</code> — это «отцепить вагон с номером 0 и убрать с путей».</p>
+        <p>А <code class="inl">pop</code> — вагон не просто убрали, а ещё и выкатили на перрон, чтобы забрать груз. Ты получаешь сам вагон в руки, и его можно рассмотреть или сохранить в переменную.</p>
+        <p><b>Главная мысль:</b> <code class="inl">del</code> удаляет и ничего не отдаёт, <code class="inl">pop</code> удаляет и возвращает удалённый элемент.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Оператор <code>del</code></div>
+      <p>Команда Python, которая удаляет элемент списка по индексу. Пишется как отдельное слово перед списком: <code class="inl">del list[index]</code>. Скобок у <code class="inl">del</code> нет — он оператор, а не функция.</p>
+      <p class="term__example">Пример: <code class="inl">del numbers[1]</code> удаляет второй элемент списка <code class="inl">numbers</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Метод <code>pop</code></div>
+      <p>Метод списка, который удаляет элемент по индексу и возвращает его. Вызывается через точку: <code class="inl">list.pop(index)</code>. Без аргумента удаляет последний элемент.</p>
+      <p class="term__example">Пример: <code class="inl">removed = numbers.pop(0)</code> убирает первый элемент и кладёт его в <code class="inl">removed</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Возвращаемое значение</div>
+      <p>То, что вызов отдаёт после себя. У <code class="inl">pop</code> возвращаемое значение — удалённый элемент, его можно напечатать или сохранить. У <code class="inl">del</code> возвращаемого значения нет вовсе.</p>
+      <p class="term__example">Пример: <code class="inl">removed = numbers.pop(0)</code> — в <code class="inl">removed</code> окажется <code class="inl">1</code>, если список был <code class="inl">[1, 2, 3]</code>.</p>
+    </div>
+
+    <section class="section" id="del">
+      <h2 class="h2"><span class="badge">✂️</span>del — оператор, а не функция</h2>
+      <p>Запись <code class="inl">del list[index]</code> читается так: «удали из списка элемент с таким номером». Слева стоит слово <code class="inl">del</code>, справа — имя списка и квадратные скобки с индексом. Никаких круглых скобок вокруг индекса быть не должно: <code class="inl">del numbers(0)</code> — уже другая, неверная запись.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_delpop.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">mylist = ["P", "y", "t", "h", "o", "n"]
+del mylist[0]
+print(mylist)
+
+numbers = [1, 2, 3]
+del numbers[1]
+print(numbers)
+
+letters = ["a", "b", "c"]
+del letters[2]
+print(letters)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>['y', 't', 'h', 'o', 'n']
+[1, 3]
+['a', 'b']</code></pre>
+      </div>
+
+      <p>Разберём по строкам. Из <code class="inl">["P", "y", "t", "h", "o", "n"]</code> удалили элемент с индексом 0 — осталось <code class="inl">['y', 't', 'h', 'o', 'n']</code>. Из <code class="inl">[1, 2, 3]</code> убрали элемент с индексом 1 — это двойка, поэтому получилось <code class="inl">[1, 3]</code>. Из <code class="inl">["a", "b", "c"]</code> убрали индекс 2 — последнюю строку, осталось <code class="inl">['a', 'b']</code>.</p>
+
+      <p>Обрати внимание: индекс — это не значение. <code class="inl">del letters[2]</code> значит «удали третий по счёту элемент», а не «удали строку "2"». Если перепутать, можно удалить совсем не то, что хотел.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что удаляем</th><th>Как записать</th><th>Для списка <code>["a", "b", "c"]</code></th></tr></thead>
+          <tbody>
+            <tr><td>первый элемент</td><td><code>del letters[0]</code></td><td>останется <code>['b', 'c']</code></td></tr>
+            <tr><td>второй элемент</td><td><code>del letters[1]</code></td><td>останется <code>['a', 'c']</code></td></tr>
+            <tr><td>последний элемент</td><td><code>del letters[2]</code></td><td>останется <code>['a', 'b']</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">🧰 В PyCharm</div>
+        <p>Если после <code class="inl">del</code> автодополнение показывает ошибку, проверь скобки: у <code class="inl">del</code> должны быть только квадратные. PyCharm подчёркивает круглые скобки сразу, ещё до запуска — это удобный способ поймать опечатку.</p>
+      </div>
+    </section>
+
+    <section class="section" id="negative">
+      <h2 class="h2"><span class="badge">➖</span>del понимает минус и переменные</h2>
+      <p>Внутри квадратных скобок у <code class="inl">del</code> работает всё то же, что и при обычном обращении к элементу. Значит, туда можно поставить отрицательный индекс, чтобы удалить элемент с конца, или положить номер в переменную — Python подставит её значение.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_delpop.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">animals = ["deer", "bear", "rabbit", "fox"]
+del animals[-1]
+print(animals)
+
+numbers = [1, 2, 3]
+pos = 1
+del numbers[pos]
+print(numbers)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>['deer', 'bear', 'rabbit']
+[1, 3]</code></pre>
+      </div>
+
+      <p>В первом примере <code class="inl">animals[-1]</code> — последний элемент, <code class="inl">fox</code>. После удаления от списка осталось три животных. Во втором примере в переменной <code class="inl">pos</code> лежит число <code class="inl">1</code>, поэтому <code class="inl">del numbers[pos]</code> — то же самое, что <code class="inl">del numbers[1]</code>: удаляется двойка.</p>
+
+      <p>Схема сравнивает два инструмента: что делает <code class="inl">del</code> и что делает <code class="inl">pop</code> с одним и тем же индексом.</p>
+
+      <figure class="art">
+        <img src="assets/maps/del-pop-map.svg" alt="Схема: del list[index] удаляет элемент по индексу и ничего не возвращает, pop(index) удаляет и возвращает элемент; оба меняют список" width="1040" height="440" loading="lazy">
+        <figcaption>Схема: оба инструмента убирают элемент по номеру, но <code>pop</code> ещё и отдаёт его в переменную.</figcaption>
+      </figure>
+
+      <div class="note">
+        <div class="callout__title">💡 Почему переменная удобна</div>
+        <p>Индекс в переменной пригодится, когда номер вычисляется по ходу программы. Например, <code class="inl">pos = 1</code> можно заменить на результат поиска — об этом на остановке 6 расскажет метод <code class="inl">index</code>. Синтаксис <code class="inl">del numbers[pos]</code> от этого не изменится.</p>
+      </div>
+    </section>
+
+    <section class="section" id="pop">
+      <h2 class="h2"><span class="badge">🎁</span>pop удаляет и возвращает</h2>
+      <p>Главное отличие <code class="inl">pop</code> от <code class="inl">del</code> — возвращаемое значение. <code class="inl">pop</code> не просто убирает элемент, а отдаёт его тебе. Удалённое значение можно сохранить в переменную, напечатать или использовать дальше.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_delpop.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">numbers = [1, 2, 3]
+removed = numbers.pop(0)
+print(removed)
+print(numbers)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>1
+[2, 3]</code></pre>
+      </div>
+
+      <p>Читаем по шагам. <code class="inl">numbers.pop(0)</code> убирает элемент с индексом 0 — единицу — и возвращает её. Эта единица попадает в переменную <code class="inl">removed</code>, поэтому первый <code class="inl">print</code> печатает <code class="inl">1</code>. Сам список стал <code class="inl">[2, 3]</code>, и второй <code class="inl">print</code> показывает уже его.</p>
+
+      <p>Сравни с <code class="inl">del</code>: <code class="inl">del numbers[0]</code> дал бы только <code class="inl">[2, 3]</code>, а удалённую единицу рассмотреть было бы негде. <code class="inl">pop</code> нужен там, где удалённый элемент ещё пригодится.</p>
+
+      <p>Запусти демо-файл целиком и сверь вывод всех примеров остановки:</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s03-run-delpop.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s03-run-delpop.webp" alt="PyCharm: вывод demo_delpop.py в панели Run — списки после del и значения, возвращённые pop" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Панель Run: сначала строки с <code>del</code>, затем возвращённые значения <code>pop</code> и списки после них. Следи, какая строка — значение, а какая — список.</figcaption>
+      </figure>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Не перепутай: значение и список</div>
+        <p><code class="inl">removed = numbers.pop(0)</code> — это один элемент, а не список. Если напечатать <code class="inl">removed</code>, увидишь <code class="inl">1</code>, а не <code class="inl">[1]</code>. Список остаётся в <code class="inl">numbers</code>, и именно он стал короче на один элемент.</p>
+      </div>
+    </section>
+
+    <section class="section" id="poplast">
+      <h2 class="h2"><span class="badge">🔚</span>pop без аргумента — последний элемент</h2>
+      <p>Самый частый случай — убрать последний элемент. Для этого у <code class="inl">pop</code> есть удобство: если не указывать индекс, он работает с последним элементом. Запись <code class="inl">numbers.pop()</code> короче, чем <code class="inl">numbers.pop(-1)</code>, хотя обе делают одно и то же.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_delpop.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">numbers = [1, 2, 3]
+removed = numbers.pop()
+print(removed)
+print(numbers)
+
+flock = ["sheep", "wolf", "sheep"]
+print(flock.pop(-1))
+print(flock)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>3
+[1, 2]
+sheep
+['sheep', 'wolf']</code></pre>
+      </div>
+
+      <p>Первый пример: <code class="inl">pop()</code> без аргумента забрал последний элемент — тройку. В <code class="inl">removed</code> оказалось <code class="inl">3</code>, а список стал <code class="inl">[1, 2]</code>. Второй пример: <code class="inl">flock.pop(-1)</code> тоже берёт последний элемент, <code class="inl">sheep</code>, и печатает его прямо на месте; в списке остаётся <code class="inl">['sheep', 'wolf']</code>.</p>
+
+      <p>Обрати внимание на порядок строк: сначала печатается возвращённое значение, потом список. Если перепутать, легко решить, что <code class="inl">pop</code> вернул список, — но нет, он вернул один элемент.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Запись</th><th>Что удаляет</th><th>Что возвращает</th></tr></thead>
+          <tbody>
+            <tr><td><code>numbers.pop()</code></td><td>последний элемент</td><td>его значение</td></tr>
+            <tr><td><code>numbers.pop(-1)</code></td><td>последний элемент</td><td>его значение</td></tr>
+            <tr><td><code>numbers.pop(0)</code></td><td>первый элемент</td><td>его значение</td></tr>
+            <tr><td><code>numbers.pop(1)</code></td><td>второй элемент</td><td>его значение</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">💡 Зачем это в тренировке</div>
+        <p>Представь очередь карточек: ученик отвечает, карточка уходит из стопки, а её слово ещё нужно проверить и записать в результат. Именно так работает <code class="inl">pop</code>: карточка ушла из списка, но осталась у тебя в переменной.</p>
+      </div>
+    </section>
+
+    <section class="section" id="choose">
+      <h2 class="h2"><span class="badge">🧭</span>del или pop — что выбрать</h2>
+      <p>Оба инструмента удаляют по индексу, поэтому выбор простой: важен ли тебе сам удалённый элемент. Если просто убрать — бери <code class="inl">del</code>, он короче. Если элемент ещё понадобится — бери <code class="inl">pop</code>.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Ситуация</th><th>Инструмент</th><th>Как записать</th></tr></thead>
+          <tbody>
+            <tr><td>Убрать элемент и забыть о нём</td><td><code>del</code></td><td><code>del words[0]</code></td></tr>
+            <tr><td>Убрать и забрать значение в переменную</td><td><code>pop</code></td><td><code>last = words.pop()</code></td></tr>
+            <tr><td>Убрать последний, значение не нужно</td><td><code>del</code></td><td><code>del words[-1]</code></td></tr>
+            <tr><td>Убрать последний и напечатать его</td><td><code>pop</code></td><td><code>print(words.pop())</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Есть и ещё одна разница в записи. <code class="inl">del</code> — оператор, поэтому не может стоять справа от знака равенства: нельзя написать <code class="inl">x = del words[0]</code>. <code class="inl">pop</code> — метод, он возвращает значение, поэтому его можно присваивать и печатать.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Индекс за границей: IndexError</div>
+        <p>Если попросить <code class="inl">numbers.pop(9)</code> у списка из трёх элементов, Python выдаст <code class="inl">IndexError: pop index out of range</code> — «индекс за пределами диапазона». Та же беда будет у <code class="inl">del numbers[9]</code>. Индекс должен указывать на существующий элемент.</p>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Проверка индекса</div>
+        <p>Для списка длиной 3 годятся индексы 0, 1, 2 и их отрицательные версии −1, −2, −3. Всё, что дальше, — ошибка. Если индекс приходит из <code class="inl">input()</code>, сначала убедись, что элемент с таким номером существует.</p>
+      </div>
+    </section>
+
+    <section class="section" id="mechanics">
+      <h2 class="h2"><span class="badge">🔍</span>Что происходит внутри</h2>
+      <p>За любой записью с индексом стоит одна и та же механика. Понять её полезно: тогда ошибки вроде <code class="inl">IndexError</code> перестанут быть загадкой.</p>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step__title">Шаг 1 · Python читает индекс</div>
+          <p>Сначала вычисляется номер в квадратных скобках. Если там переменная, подставляется её значение: <code class="inl">pos = 1</code> превращает <code class="inl">del numbers[pos]</code> в <code class="inl">del numbers[1]</code>.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Шаг 2 · проверка границы</div>
+          <p>Python проверяет, существует ли элемент с таким номером. Для списка длиной 3 годятся индексы 0, 1, 2 (и отрицательные −1, −2, −3). Если номер вне диапазона — сразу ошибка.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Шаг 3 · удаление элемента</div>
+          <p>Элемент убирается из списка. При <code class="inl">del</code> он просто исчезает, при <code class="inl">pop</code> дополнительно возвращается наружу — в переменную или прямо в <code class="inl">print</code>.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Шаг 4 · сдвиг хвоста</div>
+          <p>Всё, что стояло справа, сдвигается на одну позицию влево. Список становится короче, порядок оставшихся сохраняется, а их индексы уменьшаются на единицу — как и при <code class="inl">remove</code>.</p>
+        </div>
+      </div>
+
+      <p>Из четырёх шагов первые два общие для <code class="inl">del</code> и <code class="inl">pop</code>, а третий отличается только возвращаемым значением. Поэтому и ошибки у них похожие: <code class="inl">IndexError</code> появляется, если сорвался шаг 2.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Индексы после удаления</div>
+        <p>После удаления элемента справа от него номера уменьшаются. Если ты удаляешь несколько элементов подряд, каждый раз пересчитывай индексы: то, что было вторым, может стать первым. Надёжнее удалять с конца списка к началу — тогда индексы слева не сдвигаются.</p>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Три ошибки, которые встречаются сразу</h2>
+      <p>С удалением по индексу легко промахнуться: взять номер за границей, поставить круглые скобки вместо квадратных или попытаться сохранить результат <code class="inl">del</code>.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ IndexError: pop index out of range</div>
+          <div class="error-card__row"><b>Когда:</b> просишь удалить элемент с номером, которого нет. Например, <code class="inl">numbers = [1, 2, 3]</code>, затем <code class="inl">numbers.pop(9)</code>.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> программа остановится с <code class="inl">IndexError</code>. В списке из трёх элементов последний индекс — 2, а номер 9 за пределами диапазона.</div>
+          <div class="error-card__row"><b>Как починить:</b> сверить номер с длиной списка: <code class="inl">len(numbers)</code> подскажет границу. Для последнего элемента проще написать <code class="inl">numbers.pop()</code> без индекса.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ SyntaxError: del со скобками</div>
+          <div class="error-card__row"><b>Когда:</b> написал <code class="inl">del mylist(0)</code> с круглыми скобками, как будто <code class="inl">del</code> — функция.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> код даже не начнёт выполняться — <code class="inl">del</code> оператор, а не функция, и круглые скобки после него Python не понимает. Появится <code class="inl">SyntaxError</code>.</div>
+          <div class="error-card__row"><b>Как починить:</b> заменить круглые скобки на квадратные: <code class="inl">del mylist[0]</code>. Квадратные скобки — это обращение к элементу по индексу.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ del не возвращает значение</div>
+          <div class="error-card__row"><b>Когда:</b> пытаешься сохранить результат: <code class="inl">removed = del numbers[0]</code> — так писать нельзя.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> <code class="inl">SyntaxError</code>. <code class="inl">del</code> ничего не возвращает, у него нет результата, который можно присвоить переменной.</div>
+          <div class="error-card__row"><b>Как починить:</b> если удалённый элемент нужен, используй <code class="inl">pop</code>: <code class="inl">removed = numbers.pop(0)</code>. Если не нужен — оставь <code class="inl">del</code> отдельной строкой.</div>
+        </div>
+      </div>
+
+      <p>Все три ошибки — про одно: <code class="inl">del</code> и <code class="inl">pop</code> работают с номером, а не со значением. Проверь номер по длине списка, поставь правильные скобки и помни, что значение возвращает только <code class="inl">pop</code>.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Быстрая проверка</div>
+        <p>Перед удалением задай себе два вопроса: какой индекс я называю и существует ли он в списке? Для списка длиной 3 допустимы 0, 1, 2. Если сомневаешься — напечатай <code class="inl">len(numbers)</code> и <code class="inl">print(numbers)</code> перед удалением.</p>
+      </div>
+    </section>
+
+    <section class="section" id="cheat">
+      <h2 class="h2"><span class="badge">📌</span>Шпаргалка остановки</h2>
+      <p>Всё про удаление по индексу — в одной таблице. Держи её рядом, пока решаешь задачи и собираешь демо-файл.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что делаем</th><th>Как записать</th><th>Что помнить</th></tr></thead>
+          <tbody>
+            <tr><td>Удалить первый элемент</td><td><code>del numbers[0]</code></td><td>квадратные скобки, без круглых</td></tr>
+            <tr><td>Удалить последний</td><td><code>del numbers[-1]</code></td><td>минус считает с конца</td></tr>
+            <tr><td>Удалить по переменной</td><td><code>del numbers[pos]</code></td><td>в скобках имя переменной с номером</td></tr>
+            <tr><td>Убрать и забрать значение</td><td><code>removed = numbers.pop(0)</code></td><td>в переменной окажется элемент</td></tr>
+            <tr><td>Убрать последний и забрать</td><td><code>removed = numbers.pop()</code></td><td>без аргумента — последний</td></tr>
+            <tr><td>Убрать и напечатать</td><td><code>print(numbers.pop(-1))</code></td><td><code>pop</code> возвращает значение</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Главное различие запомнить легко: <code class="inl">del</code> — слово-оператор перед списком, <code class="inl">pop</code> — метод после точки. И только <code class="inl">pop</code> можно поставить справа от знака равенства, потому что только он возвращает удалённый элемент.</p>
+
+      <p>Ещё одна деталь: <code class="inl">del</code> всегда работает вместе с квадратными скобками, внутри которых стоит номер. Без индекса он не удаляет элемент списка. Для последнего элемента пиши <code class="inl">del numbers[-1]</code> или <code class="inl">numbers.pop()</code>.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Один список — одна переменная</div>
+        <p>И <code class="inl">del</code>, и <code class="inl">pop</code> меняют тот же список, что лежит в переменной. Новая переменная не создаётся, старые индексы соседей сдвигаются, а длина уменьшается на единицу. Поэтому не нужно ничего «пересохранять» после удаления.</p>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">💡 Три вопроса перед удалением</div>
+        <p>Проверь по трём пунктам: какой именно индекс я указываю (с учётом того, что счёт с нуля); существует ли элемент с таким номером; нужен ли мне удалённый элемент после. Если нужен — <code class="inl">pop</code>, если нет — <code class="inl">del</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три маленькие задачи на удаление по индексу. Сначала реши сам, потом открывай ответ.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Как проверять себя</div>
+        <p>После решения запускай код в PyCharm. Для каждой задачи ответь: какой элемент удалился, что стало со списком и что вернул вызов — одно значение или ничего.</p>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · предскажи вывод</div>
+        <h3>Что останется от слова Python?</h3>
+        <p>Не запускай код сразу — сначала назови ответ вслух, а потом проверь себя.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task1.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">mylist = ["P", "y", "t", "h", "o", "n"]
+del mylist[0]
+print(mylist)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>['y', 't', 'h', 'o', 'n']</code></pre>
+          </div>
+          <p>Индекс 0 — первый элемент, буква <code class="inl">P</code>. После её удаления остальные буквы сдвинулись влево, и список стал короче на один элемент. Буква <code class="inl">y</code> теперь стоит первой, но её саму никто не трогал.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · что вернёт pop</div>
+        <h3>Удалённое значение в переменной</h3>
+        <p>Что напечатают две строки <code class="inl">print</code>? Обрати внимание, что <code class="inl">pop</code> вызван без аргумента.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task2.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">numbers = [1, 2, 3]
+removed = numbers.pop()
+print(removed)
+print(numbers)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>3
+[1, 2]</code></pre>
+          </div>
+          <p><code class="inl">pop()</code> без аргумента забрал последний элемент — тройку. Она попала в переменную <code class="inl">removed</code>, поэтому сначала печатается <code class="inl">3</code>. В самом списке осталось <code class="inl">[1, 2]</code>, и второй <code class="inl">print</code> показывает уже его.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · найди ошибку</div>
+        <h3>Скобки не той формы</h3>
+        <p>Методист хотел убрать первую букву и написал так. Почему код не запустится и как исправить?</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task3.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">mylist = ["P", "y", "t", "h", "o", "n"]
+del mylist(0)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <p><code class="inl">del</code> — оператор, а не функция, поэтому круглые скобки после него запрещены. Python видит <code class="inl">del mylist(0)</code> и не понимает запись: элемент списка достают по индексу в квадратных скобках. Отсюда <code class="inl">SyntaxError</code>, и код даже не начнёт выполняться.</p>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">task3.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">mylist = ["P", "y", "t", "h", "o", "n"]
+del mylist[0]
+print(mylist)</code></pre>
+          </div>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>['y', 't', 'h', 'o', 'n']</code></pre>
+          </div>
+          <p>С квадратными скобками всё работает: удаляется первая буква, и печатается <code class="inl">['y', 't', 'h', 'o', 'n']</code>.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+      <p>Два коротких вопроса на <code class="inl">del</code> и <code class="inl">pop</code>. Выбирай вариант и читай объяснение — оно важнее правильного ответа.</p>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Что вернёт <code>numbers.pop(0)</code>, если <code>numbers = [1, 2, 3]</code>, и каким станет список?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Список <code>[2, 3]</code>, а значение потеряется</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Значение <code>1</code>, а список станет <code>[2, 3]</code></button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Значение <code>2</code>, а список станет <code>[1, 3]</code></button>
+        </div>
+        <p class="quiz__why" hidden><code>pop(0)</code> удаляет элемент с индексом 0 — это единица — и возвращает именно его. Сам список становится <code>[2, 3]</code>. Второй вариант <code>[1, 3]</code> получился бы от <code>del numbers[1]</code> или <code>pop(1)</code>.</p>
+      </div>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Чем <code>del</code> отличается от <code>pop</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Ничем: оба удаляют по индексу и оба возвращают значение</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б"><code>pop</code> возвращает удалённый элемент, а <code>del</code> — нет</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В"><code>del</code> умеет удалять только последний элемент</button>
+        </div>
+        <p class="quiz__why" hidden>Оба инструмента удаляют элемент по индексу и меняют сам список, но значение отдаёт только <code>pop</code>. <code>del</code> — оператор, у него нет возвращаемого значения, поэтому <code>removed = del numbers[0]</code> невозможно, а <code>removed = numbers.pop(0)</code> работает.</p>
+      </div>
+    </section>
+
+    <div class="note">
+      <div class="callout__title">💡 Что дальше</div>
+      <p>Теперь ты умеешь удалять двумя способами: по значению и по индексу. Но перед удалением полезно убедиться, что элемент вообще существует — иначе <code class="inl">remove</code> выдаст <code class="inl">ValueError</code>, а <code class="inl">pop</code> — <code class="inl">IndexError</code>. На следующей остановке появится оператор <code class="inl">in</code>, который отвечает на вопрос «есть ли элемент в списке».</p>
+    </div>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li><code>del list[index]</code> — удаление по индексу оператором, без круглых скобок и без возвращаемого значения.</li>
+        <li><code>list.pop(index)</code> — метод: удаляет элемент по индексу и возвращает его.</li>
+        <li><code>pop()</code> без аргумента удаляет последний элемент; <code>pop(-1)</code> делает то же самое.</li>
+        <li>В квадратных скобках работает отрицательный индекс: <code>del animals[-1]</code> убирает последний элемент.</li>
+        <li>Индекс можно хранить в переменной: <code>pos = 1</code>, затем <code>del numbers[pos]</code>.</li>
+        <li>Нет элемента с таким индексом: <code>pop(9)</code> → <code>IndexError: pop index out of range</code>, <code>del numbers[9]</code> → <code>IndexError: list assignment index out of range</code>.</li>
+        <li>Нужен удалённый элемент — бери <code>pop</code>; не нужен — бери <code>del</code>.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 5 · «Списки: удаляем, ищем, сортируем»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+</body>
+</html>

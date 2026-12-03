@@ -1,0 +1,427 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>07 · Шаг среза: каждый второй — Урок 4</title>
+<meta name="description" content="Шаг среза в Python: запись my_list[start:stop:step], шаг 2 и 3, отрицательный шаг и разворот списка срезом, таблица срезов letters и срез вместе с input(). Примеры и вывод из PyCharm.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="slicestep">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">4</span>
+      <span class="brand__title">Списки: порядок, индексы и срезы<small>Урок 4 · списки</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 7 · шаг среза</div>
+      <h1>Шаг среза: <span class="accent">каждый второй</span></h1>
+      <p class="hero__lead">Срез уже умеет отрезать кусок ленты. Осталось научиться идти по ней с пропуском: сегодня в скобках появляется третье число — шаг. С ним лента поедет через одну клетку, а при желании — и назад.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~25 минут</span>
+        <span class="chip">🐍 Python 3.12+</span>
+        <span class="chip">🧰 PyCharm</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/slices-step.webp" alt="Лента с плитками-карточками: отмеченные плитки идут через одну, рядом стрелка показывает шаг через клетку" width="1200" height="800">
+      <figcaption>Шаг среза — это шаг по ленте: берём клетку, одну пропускаем, берём следующую.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Представь лестницу, по которой надо подняться, наступая только на каждую вторую ступеньку. Одну ступеньку пропускаешь, на следующую — шагаешь, снова пропускаешь. Идёшь в два раза быстрее и не замечаешь промежуточных.</p>
+        <p><b>Главная мысль:</b> в срезе третье число говорит, через сколько клеток шагать. <code class="inl">2</code> — через одну, <code class="inl">3</code> — через две, а отрицательное число разворачивает движение назад.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Шаг (<code class="inl">step</code>)</div>
+      <p>Третье число в срезе: с каким приращением брать элементы. Шаг <code class="inl">1</code> — брать все подряд, <code class="inl">2</code> — каждый второй, <code class="inl">3</code> — каждый третий.</p>
+      <p class="term__example">Пример: <code class="inl">my_list[::2]</code> — весь список через один элемент.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Отрицательный шаг</div>
+      <p>Шаг со знаком минус: Python идёт от правого края к левому, то есть с конца в начало.</p>
+      <p class="term__example">Пример: <code class="inl">my_list[::-1]</code> — тот же список задом наперёд.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Комбинированный срез</div>
+      <p>Срез, в котором указаны все три части: <code class="inl">start</code>, <code class="inl">stop</code> и <code class="inl">step</code>. Каждая часть необязательна — важны только двоеточия.</p>
+      <p class="term__example">Пример: <code class="inl">my_list[1:8:2]</code> — с индекса 1 до индекса 8, через один.</p>
+    </div>
+
+    <section class="section" id="syntax">
+      <h2 class="h2"><span class="badge">⏩</span>Синтаксис: третье число в скобках</h2>
+      <p>На прошлой остановке в срезе было два числа: откуда и докуда. У среза есть и третье число — шаг. Полная запись выглядит так: <code class="inl">my_list[start:stop:step]</code>. Если шаг не указывать, он считается равным единице, поэтому <code class="inl">my_list[1:4]</code> и <code class="inl">my_list[1:4:1]</code> — одно и то же.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_slicestep.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">my_list = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+print(my_list[1:8:2])</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>[2, 4, 6, 8]</code></pre>
+      </div>
+
+      <p>Разберём по частям. <code class="inl">start = 1</code> — начинаем с элемента под индексом 1, это число 2. <code class="inl">stop = 8</code> — на индексе 8 останавливаемся, он в срез уже не попадает. <code class="inl">step = 2</code> — каждый раз перескакиваем через один индекс: были на 1, стали на 3, потом на 5 и на 7.</p>
+
+      <p>Получается цепочка индексов 1, 3, 5, 7 — и соответствующие им числа <code class="inl">2, 4, 6, 8</code>. Девятка не попала в результат не потому, что шаг «не тот», а потому, что индекс 8 запрещён условием <code class="inl">stop</code>.</p>
+
+      <h3 class="h3">Как выполнить срез в голове</h3>
+      <p>Пока не появилась привычка, разбирай срез по шагам — так же, как Python:</p>
+      <ol>
+        <li>найди <code class="inl">start</code> и поставь палец на элемент с этим индексом;</li>
+        <li>проверь, не перешёл ли палец границу <code class="inl">stop</code>: если да — срез закончен;</li>
+        <li>запиши элемент, на котором стоит палец;</li>
+        <li>передвинь палец на <code class="inl">step</code> позиций и повтори.</li>
+      </ol>
+      <p>Если какой-то части нет, Python берёт значение по умолчанию: <code class="inl">start</code> — начало списка, <code class="inl">stop</code> — его конец, <code class="inl">step</code> — единица. Поэтому <code class="inl">my_list[:3]</code> и <code class="inl">my_list[0:3:1]</code> дают одно и то же.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Порядок частей запоминается легко</div>
+        <p>Слева направо, как читаем: <b>с какого места</b>, <b>до какого места</b>, <b>через сколько</b>. Аналогия с поездом: станция отправления, станция назначения, через сколько станций останавливаться.</p>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s10-run-slicestep.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s10-run-slicestep.webp" alt="PyCharm: вывод demo_slicestep.py в панели Run — шаг 2 и 3, обратный срез, элементы letters через один и таблица срезов" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Панель Run: сверху шаги 2 и 3, ниже отрицательный шаг и разворот через <code>[::-1]</code>, затем срезы <code>letters</code> — в том числе каждый второй.</figcaption>
+      </figure>
+
+      <figure class="art">
+        <img src="assets/maps/slice-step-map.svg" alt="Схема: запись my_list[start:stop:step] — что делает каждое из трёх чисел; стрелки показывают элементы результата при шаге 2 и при шаге минус один" width="1040" height="480" loading="lazy">
+        <figcaption>Схема: три числа среза и что делает каждое; стрелки показывают, какие элементы попадут в результат при шаге 2 и при шаге −1.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="step2">
+      <h2 class="h2"><span class="badge">🪜</span>Шаг 2 и шаг 3</h2>
+      <p>Если нужен весь список через один элемент, границы можно не писать: два двоеточия и шаг. Начало и конец Python подставит сам — от первого элемента до последнего.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_slicestep.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">my_list = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+print(my_list[::2])
+print(my_list[::3])</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>[1, 3, 5, 7, 9]
+[1, 4, 7]</code></pre>
+      </div>
+
+      <p>Читаем: <code class="inl">[::2]</code> — идём с начала до конца через один элемент, получаем нечётные числа от 1 до 9. <code class="inl">[::3]</code> — берём каждый третий: 1, потом 4, потом 7. Следующим был бы 10, но список кончился — Python просто остановился, без ошибки.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Срез</th><th>Что значит</th><th>Результат</th></tr></thead>
+          <tbody>
+            <tr><td><code>my_list[::2]</code></td><td>каждый второй: шаг через один индекс</td><td><code>[1, 3, 5, 7, 9]</code></td></tr>
+            <tr><td><code>my_list[::3]</code></td><td>каждый третий: шаг через два индекса</td><td><code>[1, 4, 7]</code></td></tr>
+            <tr><td><code>my_list[1:8:2]</code></td><td>с индекса 1 до индекса 8, через один</td><td><code>[2, 4, 6, 8]</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Тот же шаг работает и на списке слов из конспекта. Слева — каждый второй с начала, справа — каждый второй с конца:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_slicestep.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">letters = ["A", "B", "C", "D", "E", "F", "G", "H"]
+print(letters[::2])
+print(letters[::-2])</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>['A', 'C', 'E', 'G']
+['H', 'F', 'D', 'B']</code></pre>
+      </div>
+
+      <p>Сравни две строки. В первой палец прыгает вправо: 0, 2, 4, 6. Во второй — влево: 7, 5, 3, 1. Одна и та же буква на разных краях списка попадает или не попадает в результат в зависимости от направления движения.</p>
+
+      <div class="tip">
+        <div class="callout__title">💡 Шаг — это «через сколько», а не «сколько взять»</div>
+        <p><code class="inl">step = 2</code> не значит «взять два элемента». Это значит «брать каждый второй»: берём элемент, один пропускаем, берём следующий. Так не перепутаешь с <code class="inl">stop</code>, который отвечает на вопрос «докуда».</p>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s11-code-slices.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s11-code-slices.webp" alt="PyCharm: редактор demo_slicestep.py с аккуратным кодом срезов — шаг 2, шаг 3, отрицательный шаг и срезы letters" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> Редактор <code>demo_slicestep.py</code>: каждый пример — отдельный <code>print</code>, рядом с кодом легко предсказать результат до запуска.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="backwards">
+      <h2 class="h2"><span class="badge">🔙</span>Отрицательный шаг: назад по ленте</h2>
+      <p>Если шаг отрицательный, Python шагает от правого края к левому. Тогда и <code class="inl">start</code>, и <code class="inl">stop</code> тоже удобнее писать отрицательными: отсчёт идёт с конца, как на остановке 3.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_slicestep.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">my_list = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+print(my_list[-1:-10:-2])
+print(my_list[::-1])</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>[9, 7, 5, 3, 1]
+[9, 8, 7, 6, 5, 4, 3, 2, 1]</code></pre>
+      </div>
+
+      <p>В первой строке <code class="inl">start = -1</code> — это последний элемент, девятка. Шаг <code class="inl">-2</code> ведёт назад через один: 9, 7, 5, 3, 1. А <code class="inl">stop = -10</code> читается как «дойти до самого начала и там остановиться»: для списка из девяти элементов минус десять — это «левее первого элемента», поэтому срез ничего не обрезает раньше времени.</p>
+
+      <p>Вторая строка короче и делает самый частый разворот: <code class="inl">[::-1]</code> — от последнего элемента до первого с шагом минус один. Никаких новых функций, только срез.</p>
+
+      <h3 class="h3">Обратный срез по кусочкам</h3>
+      <p>Чтобы не путаться, переведи отрицательные индексы в обычные: <code class="inl">-1</code> — последний элемент, <code class="inl">-2</code> — предпоследний, <code class="inl">-3</code> — третий с конца. Для списка из девяти чисел <code class="inl">my_list[-1]</code> — это элемент с индексом 8 (девятка), а <code class="inl">my_list[-3]</code> — с индексом 6 (семёрка).</p>
+      <p>Порядок в обратном срезе такой: <code class="inl">start</code> — самый правый элемент, каждый шаг уводит левее, пока не дойдём до <code class="inl">stop</code> (он не включается). Поэтому <code class="inl">my_list[-1:-10:-2]</code> стартует с индекса 8 и заканчивает на индексе 0.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Приём на будущее</div>
+        <p>Разворот списка через <code class="inl">[::-1]</code> — короткий и очень узнаваемый приём. Запомни его на будущее: он пригодится, когда список понадобится прочитать с конца, а самого списка менять не нужно. Исходный <code class="inl">my_list</code> при этом остаётся прежним — срез всегда создаёт новый список.</p>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Направление должно совпадать</div>
+        <p>Если шаг отрицательный, а границы заданы «по возрастанию», срез может выйти пустым: <code class="inl">my_list[1:8:-1]</code> вернёт <code class="inl">[]</code>, потому что от индекса 1 к индексу 8 назад не дойти. Это не ошибка — просто пустой результат. Для движения назад бери <code class="inl">start</code> правее, чем <code class="inl">stop</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="table">
+      <h2 class="h2"><span class="badge">📋</span>Таблица срезов из конспекта</h2>
+      <p>Список <code class="inl">letters</code> из восьми букв — самый удобный тренажёр: на нём видно и границы, и отрицательные индексы, и шаг. Вот полная таблица срезов из конспекта. Слева — срез, в середине — что он делает, справа — реальный результат.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Срез</th><th>Что означает</th><th>Результат</th></tr></thead>
+          <tbody>
+            <tr><td><code>letters[:]</code></td><td>весь список целиком</td><td><code>['A', 'B', 'C', 'D', 'E', 'F', 'G', 'H']</code></td></tr>
+            <tr><td><code>letters[3:6]</code></td><td>с индекса 3 до индекса 6, не включая 6</td><td><code>['D', 'E', 'F']</code></td></tr>
+            <tr><td><code>letters[3:]</code></td><td>с индекса 3 до конца</td><td><code>['D', 'E', 'F', 'G', 'H']</code></td></tr>
+            <tr><td><code>letters[0:-1]</code></td><td>с начала, но без последнего элемента</td><td><code>['A', 'B', 'C', 'D', 'E', 'F', 'G']</code></td></tr>
+            <tr><td><code>letters[0:-3]</code></td><td>с начала, но без трёх последних</td><td><code>['A', 'B', 'C', 'D', 'E']</code></td></tr>
+            <tr><td><code>letters[-3:]</code></td><td>три последних элемента</td><td><code>['F', 'G', 'H']</code></td></tr>
+            <tr><td><code>letters[::2]</code></td><td>каждый второй с начала</td><td><code>['A', 'C', 'E', 'G']</code></td></tr>
+            <tr><td><code>letters[::-2]</code></td><td>каждый второй с конца</td><td><code>['H', 'F', 'D', 'B']</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Проверь себя: в строке <code class="inl">letters[::2]</code> берутся индексы 0, 2, 4, 6 — это A, C, E, G. В строке <code class="inl">letters[::-2]</code> движение идёт с конца: индекс 7, 5, 3, 1 — H, F, D, B. Буква B оказалась последней, потому что следующий шаг вывел бы за левый край.</p>
+
+      <figure class="art">
+        <img src="assets/maps/slice-table.svg" alt="Схема-таблица: срезы списка letters — весь список, с третьего по шестой, открытые границы, отрицательные индексы, шаг два и отрицательный шаг" width="1040" height="520" loading="lazy">
+        <figcaption>Схема: та же таблица на одном листе — удобно держать рядом, пока тренируешься предсказывать результат.</figcaption>
+      </figure>
+
+      <div class="tip">
+        <div class="callout__title">💡 Как читать любую строку таблицы</div>
+        <p>Сначала посмотри на шаг: если он не указан, бери элементы подряд. Потом найди <code class="inl">start</code> и <code class="inl">stop</code>, помня, что правый конец не включается. И только после этого выписывай буквы. Так почти не ошибаются.</p>
+      </div>
+    </section>
+
+    <section class="section" id="input">
+      <h2 class="h2"><span class="badge">⌨️</span>Срезы и <code>input()</code>: номер от ученика</h2>
+      <p>Вернёмся к тренажёру. Методист хочет, чтобы ученик сам вводил номер, а программа показывала хвост списка с этого места. Номер приходит из <code class="inl">input()</code>, значит, программа должна уметь превратить его в число и подставить в срез.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_slicestep.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">letters = ["A", "B", "C", "D", "E", "F", "G", "H"]
+number = int(input("После какого индекса показать хвост? "))
+print(letters[number + 1:])</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли (после ввода 2)</div>
+        <pre><code>['D', 'E', 'F', 'G', 'H']</code></pre>
+      </div>
+
+      <p>Ученик ввёл <code class="inl">2</code> — значит, хвост нужен после элемента с индексом 2. Это буква C, а срез начнётся со следующего индекса: <code class="inl">letters[2 + 1:]</code> — это <code class="inl">letters[3:]</code>, то есть всё начиная с индекса 3. Индекс 3 — буква D, поэтому вывод начинается с D и идёт до конца.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ <code>input()</code> возвращает строку — не забывай <code>int()</code></div>
+        <p>Без <code class="inl">int()</code> в переменной <code class="inl">number</code> лежит строка, и сложить её с числом нельзя: <code class="inl">number + 1</code> даст <code class="inl">TypeError</code>, а срез со строкой внутри скобок не сработает. Правило простое: <b>число из <code class="inl">input()</code> — всегда через <code class="inl">int()</code></b>. Этот же приём понадобится в домашке, когда ученик будет выбирать тему по номеру.</p>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Почему <code>number + 1</code>, а не просто <code>number</code></div>
+        <p>Ученик называет индекс элемента, <b>после</b> которого нужен хвост: <code class="inl">2</code> — это «после буквы C». Сам элемент с индексом 2 в хвост не входит, поэтому срез начинается со следующего места — с индекса 3. Отсюда и <code class="inl">+ 1</code>. Если бы вопрос был «с какого индекса начать», прибавлять единицу не понадобилось бы.</p>
+      </div>
+
+      <h3 class="h3">А если ввести не число?</h3>
+      <p>Если вместо цифры набрать слово, программа упадёт: <code class="inl">int()</code> умеет превращать в число только запись числа. В последней строке ошибки будет <code class="inl">ValueError: invalid literal for int() with base 10: 'два'</code>. Это ещё одно напоминание: <code class="inl">input()</code> всегда приносит строку, а <code class="inl">int()</code> — не волшебник, а переводчик, которому нужно, чтобы строка выглядела как число.</p>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Три ошибки, которые встречаются сразу</h2>
+      <p>Шаг среза — короткая запись, но двоеточия в ней значат всё. Вот три ситуации, на которых спотыкаются чаще всего.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ Путаница шага и границы</div>
+          <div class="error-card__row"><b>Когда:</b> хочешь взять каждый второй элемент, а пишешь <code class="inl">my_list[2]</code> — это просто элемент с индексом 2, одно число.</div>
+          <div class="error-card__row"><b>Как починить:</b> шаг живёт в третьей позиции и отделяется двоеточиями: <code class="inl">my_list[::2]</code>. Слово «шаг» — это про двоеточия, а не про число в скобках.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ ValueError: slice step cannot be zero</div>
+          <div class="error-card__row"><b>Когда:</b> написал шаг <code class="inl">0</code>: <code class="inl">my_list[::0]</code>. Нулевой шаг не двигает вперёд, поэтому Python не знает, куда идти дальше.</div>
+          <div class="error-card__row"><b>Как починить:</b> шаг должен быть целым числом, отличным от нуля: <code class="inl">1</code>, <code class="inl">2</code>, <code class="inl">3</code> или отрицательным. Шаг <code class="inl">1</code> — это брать всё подряд.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ SyntaxError: invalid syntax</div>
+          <div class="error-card__row"><b>Когда:</b> потерял двоеточие перед шагом: написал <code class="inl">letters[1:8 2]</code>. Python видит лишнее число и не понимает запись.</div>
+          <div class="error-card__row"><b>Как починить:</b> каждое число в срезе отделяется двоеточием: <code class="inl">letters[1:8:2]</code>. Двоеточий ровно два, даже если какая-то граница пустая: <code class="inl">letters[::2]</code>.</div>
+        </div>
+      </div>
+
+      <p>Общее правило у всех трёх ошибок одно: <b>двоеточия — это разделители, а не украшение</b>. Два двоеточия в срезе — всегда правильная привычка, даже когда какие-то части пустые.</p>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Сначала предскажи результат на бумаге, потом запусти. Если ответы совпали — шаг среза у тебя в руках.</p>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · предскажи вывод</div>
+        <h3>Какие числа напечатает программа?</h3>
+        <p>Обрати внимание: первый срез идёт через один начиная с индекса 2, второй — с шагом 3, третий — назад с конца с шагом минус два.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task1.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">my_list = [1, 2, 3, 4, 5, 6, 7, 8, 9]
+print(my_list[2:8:2])
+print(my_list[::3])
+print(my_list[::-2])</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>[3, 5, 7]
+[1, 4, 7]
+[9, 7, 5, 3, 1]</code></pre>
+          </div>
+          <p>Первый срез берёт индексы 2, 4, 6 — это 3, 5, 7. Второй — индексы 0, 3, 6 — это 1, 4, 7. Третий идёт с конца через один: 9, 7, 5, 3, 1.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · найди ошибку</div>
+        <h3>Почему программа упала?</h3>
+        <p>Ученица хотела взять каждый второй элемент списка и написала так:</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task2.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">letters = ["A", "B", "C", "D", "E", "F", "G", "H"]
+print(letters[::0])</code></pre>
+        </div>
+        <p>Что написано в последней строке ошибки и как исправить код, чтобы получить каждую вторую букву?</p>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <p>В последней строке написано <code class="inl">ValueError: slice step cannot be zero</code> — шаг среза не может быть нулём.</p>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">task2.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">letters = ["A", "B", "C", "D", "E", "F", "G", "H"]
+print(letters[::2])</code></pre>
+          </div>
+          <p>В консоли будет <code class="inl">['A', 'C', 'E', 'G']</code>. Шаг <code class="inl">2</code> — каждый второй элемент, а <code class="inl">0</code> не двигает срез вообще, поэтому Python честно ругается.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · собери тренировку</div>
+        <h3>Каждое второе слово для разминки</h3>
+        <p>Методист просит вывести из списка слов каждое второе начиная с первого и каждое второе начиная со второго. Дополни программу двумя <code class="inl">print</code>.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task3.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">animals = ["deer", "bear", "rabbit", "butterfly", "fox"]
+print(animals[::2])
+print(animals[1::2])</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>['deer', 'rabbit', 'fox']
+['bear', 'butterfly']</code></pre>
+          </div>
+          <p><code class="inl">animals[::2]</code> берёт индексы 0, 2, 4 — deer, rabbit, fox. <code class="inl">animals[1::2]</code> начинает с индекса 1 и идёт через один — bear, butterfly. Список при этом не меняется: срез создаёт новый список.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Что вернёт срез <code>my_list[::2]</code>, если <code>my_list = [1, 2, 3, 4, 5, 6, 7, 8, 9]</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Первый и последний элементы</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Все элементы через один: <code>[1, 3, 5, 7, 9]</code></button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Два первых элемента</button>
+        </div>
+        <p class="quiz__why" hidden>Третье число в срезе — шаг. Шаг <code>2</code> означает «каждый второй»: индексы 0, 2, 4, 6, 8. Границы не указаны, значит, срез идёт от начала до конца списка.</p>
+      </div>
+
+      <div class="quiz" data-answer="v">
+        <p class="quiz__q">Что произойдёт при выполнении <code>my_list[::-1]</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Появится ошибка: индекс −1 не существует</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Вернётся пустой список</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Вернётся новый список — тот же, но задом наперёд</button>
+        </div>
+        <p class="quiz__why" hidden>Шаг <code>−1</code> ведёт от конца к началу, а <code>start</code> и <code>stop</code> не указаны, поэтому срез проходит весь список. Ошибки нет: отрицательные индексы в срезах работают так же, как в обычном обращении. Исходный список остаётся прежним.</p>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li>Полный срез — <code>my_list[start:stop:step]</code>: откуда, докуда, через сколько. Правый конец не включается.</li>
+        <li>Шаг <code>2</code> — каждый второй элемент, шаг <code>3</code> — каждый третий. <code>[::2]</code> берёт весь список через один.</li>
+        <li>Отрицательный шаг идёт с конца в начало: <code>my_list[-1:-10:-2]</code> → <code>[9, 7, 5, 3, 1]</code>.</li>
+        <li><code>my_list[::-1]</code> — тот же список задом наперёд; исходный список не меняется, срез создаёт новый.</li>
+        <li>Шаг <code>0</code> запрещён: <code>ValueError: slice step cannot be zero</code>.</li>
+        <li>Число из <code>input()</code> — только через <code>int()</code>, иначе срез с ним не сработает.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 4 · «Списки: порядок, индексы и срезы»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+</body>
+</html>
