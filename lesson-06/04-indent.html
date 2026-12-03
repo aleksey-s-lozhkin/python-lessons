@@ -1,0 +1,523 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>04 · Отступы: что внутри цикла — Урок 6</title>
+<meta name="description" content="Отступы в Python: почему тело цикла пишут на 4 пробела, а тело вложенного if — на 8, что значит «внутри и снаружи цикла», вывод demo_indent.py и реальные ошибки NameError и IndentationError с трейсбеками.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="indent">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6</span>
+      <span class="brand__title">Циклы: повторяем для каждого<small>Урок 6 · циклы for</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 4 · отступы и вложенность</div>
+      <h1>Отступы: <span class="accent">что внутри цикла</span></h1>
+      <p class="hero__lead">До циклов отступ уже встречался в <code class="inl">if</code>, но именно в цикле от него зависит, что повторяется, а что выполняется один раз. Отступ — это способ сказать Python, какие строки относятся к циклу, а какие идут после него. Ошибся на четыре пробела — и поведение программы изменилось.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~30 минут</span>
+        <span class="chip">🐍 Python 3.12+</span>
+        <span class="chip">🧰 PyCharm</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/indent-stairs.webp" alt="Лестница из блоков-ступенек: каждая следующая ступенька выше предыдущей" width="1200" height="800">
+      <figcaption>Каждая ступенька — новый уровень: чем глубже, тем «внутреннее» блок кода.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Представь лестницу в доме. Первая ступенька — это заголовок цикла. Ступил на неё — попал в тело: всё, что ты делаешь на этой ступеньке, повторяется для каждого элемента.</p>
+        <p>А если внутри тела встретилось условие, появляется ещё одна ступенька. Действия на ней выполняются только тогда, когда условие истинно. Чем глубже ступенька, тем «внутреннее» действие.</p>
+        <p><b>Главная мысль:</b> отступ — это не красота, а принадлежность. Он отвечает на вопрос «к какому блоку относится эта строка».</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Отступ</div>
+      <p>Пробелы в начале строки, которые сдвигают её вправо и показывают уровень вложенности. В Python отступ — часть синтаксиса: одинаковые отступы объединяют строки в один блок, а лишний или пропущенный ломает программу.</p>
+      <p class="term__example">Пример: тело цикла пишут с отступом в 4 пробела, тело условия внутри цикла — в 8.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Тело цикла</div>
+      <p>Строки, записанные с отступом после заголовка <code class="inl">for</code>. Они выполняются столько раз, сколько элементов в последовательности. Всё, что стоит на нулевом отступе после них, к телу не относится.</p>
+      <p class="term__example">Пример: в <code class="inl">for number in numbers:</code> тело начинается со следующей строки на 4 пробела.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Вложенный блок</div>
+      <p>Блок, который находится внутри другого блока. У вложенного блока отступ больше: если тело цикла на 4 пробелах, то тело условия внутри него — на 8. Так Python понимает, что условие стоит внутри цикла, а не после него.</p>
+      <p class="term__example">Пример: <code class="inl">print("нашли двойку")</code> на 8 пробелах выполняется только при <code class="inl">number == 2</code>.</p>
+    </div>
+
+    <section class="section" id="rule">
+      <h2 class="h2"><span class="badge">📐</span>Правило четырёх пробелов</h2>
+      <p>В Python принято сдвигать каждый новый уровень ровно на 4 пробела. Заголовок <code class="inl">for</code> стоит у левого края, его тело — на 4, тело условия внутри цикла — на 8. Дальше углубляться в этом уроке не придётся, но принцип всегда один: новый блок — плюс 4 пробела.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_indent.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">numbers = [1, 2, 3]
+for number in numbers:
+    result = number * 10
+    print(result)
+print("цикл закончился")</code></pre>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Отступ</th><th>Строка</th><th>Что означает</th></tr></thead>
+          <tbody>
+            <tr><td><code>0</code> пробелов</td><td><code>for number in numbers:</code></td><td>заголовок цикла, верхний уровень</td></tr>
+            <tr><td><code>4</code> пробела</td><td><code>result = number * 10</code>, <code>print(result)</code></td><td>тело цикла: повторяется на каждой итерации</td></tr>
+            <tr><td><code>8</code> пробелов</td><td>тело <code>if</code>, если он появится внутри</td><td>вложенный блок: только при истинном условии</td></tr>
+            <tr><td><code>0</code> пробелов</td><td><code>print("цикл закончился")</code></td><td>строка после цикла: выполнится один раз</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Четыре пробела — это договорённость, а не требование Python. Технически язык разрешит и два, и три пробела, если внутри одного блока отступ одинаковый. Но весь остальной мир пишет код с четырьмя, и PEP 8 — официальный свод правил оформления — тоже требует четыре. Поэтому договоримся сразу: новый уровень — ровно 4 пробела.</p>
+
+      <div class="tip">
+        <div class="callout__title">🧰 В PyCharm</div>
+        <p>После строки с двоеточием нажми <code class="inl">Enter</code> — PyCharm сам поставит 4 пробела. Если снова нажать <code class="inl">Enter</code> на пустой строке, редактор уберёт отступ на уровень назад. Клавиша <code class="inl">Tab</code> в PyCharm по умолчанию тоже вставляет 4 пробела, а не символ табуляции.</p>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Покажи пробелы</div>
+        <p>Включи <code class="inl">View → Appearance → Show Whitespaces</code> — и пробелы станут видны точками. На первых порах это очень помогает: сразу видно, где 4, где 8, а где случайно 5 или 7.</p>
+      </div>
+    </section>
+
+    <section class="section" id="inside">
+      <h2 class="h2"><span class="badge">🚪</span>Внутри и снаружи цикла</h2>
+      <p>Самое важное различие: строка с отступом 4 выполняется на каждой итерации, а строка с отступом 0 после цикла — ровно один раз, когда цикл уже закончился. Посмотри на один и тот же пример дважды — сначала код, потом вывод.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_indent.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">numbers = [1, 2, 3]
+for number in numbers:
+    result = number * 10
+    print(result)
+print("цикл закончился")</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>10
+20
+30
+цикл закончился</code></pre>
+      </div>
+
+      <p>Три числа — это три итерации: <code class="inl">1 * 10</code>, <code class="inl">2 * 10</code> и <code class="inl">3 * 10</code>. Строка «цикл закончился» стоит без отступа, поэтому она не повторяется: Python выполнил её один раз, уже после того как цикл прошёл по всем элементам.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Строка</th><th>Отступ</th><th>Сколько раз выполнится</th></tr></thead>
+          <tbody>
+            <tr><td><code>result = number * 10</code></td><td><code>4</code></td><td>3 раза — по числу элементов</td></tr>
+            <tr><td><code>print(result)</code></td><td><code>4</code></td><td>3 раза — тоже внутри цикла</td></tr>
+            <tr><td><code>print("цикл закончился")</code></td><td><code>0</code></td><td>1 раз — после цикла</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Внутри тела может быть сколько угодно строк — все они выполняются на каждой итерации. Проверим: два <code class="inl">print</code> подряд, оба на 4 пробелах.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_indent.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">numbers = [1, 2, 3]
+for number in numbers:
+    print("внутри:", number)
+    print("ещё внутри:", number * 2)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>внутри: 1
+ещё внутри: 2
+внутри: 2
+ещё внутри: 4
+внутри: 3
+ещё внутри: 6</code></pre>
+      </div>
+
+      <p>Строк в выводе шесть, хотя элементов три: на каждой итерации выполнились обе строки тела. Порядок сохраняется: сначала первая строка итерации, потом вторая, и только затем цикл берёт следующий элемент.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Один лишний пробел — другая программа</div>
+        <p>Если строку «ещё внутри» сдвинуть на 8 пробелов, она окажется внутри блока, которого в этом примере нет, — и Python выдаст <code class="inl">IndentationError</code>. А если убрать отступ у <code class="inl">print(result)</code>, эта строка выйдет из цикла и выполнится один раз, напечатав только значение от последней итерации. Отступ меняет не оформление — он меняет смысл программы.</p>
+      </div>
+    </section>
+
+    <section class="section" id="nested">
+      <h2 class="h2"><span class="badge">🪆</span>Вложенный <code>if</code>: ещё одна ступенька</h2>
+      <p>Теперь третий уровень. Внутри цикла стоит условие, а внутри условия — действие. Действие пишется на 8 пробелах: это тело <code class="inl">if</code>, которое само находится в теле цикла.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_indent.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">numbers = [1, 2, 3]
+for number in numbers:
+    print("до if:", number)
+    if number == 2:
+        print("нашли двойку")</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>до if: 1
+до if: 2
+нашли двойку
+до if: 3</code></pre>
+      </div>
+
+      <p>Разберём по строкам, кто на какой ступеньке стоит:</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Строка</th><th>Отступ</th><th>Когда выполняется</th></tr></thead>
+          <tbody>
+            <tr><td><code>for number in numbers:</code></td><td><code>0</code></td><td>заголовок, задаёт цикл</td></tr>
+            <tr><td><code>print("до if:", number)</code></td><td><code>4</code></td><td>на каждой итерации — поэтому строка есть три раза</td></tr>
+            <tr><td><code>if number == 2:</code></td><td><code>4</code></td><td>на каждой итерации — проверяется каждое число</td></tr>
+            <tr><td><code>print("нашли двойку")</code></td><td><code>8</code></td><td>только когда условие истинно — то есть для числа 2</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Вот почему «до if» напечаталось три раза, а «нашли двойку» — один. Строка на 4 пробелах принадлежит циклу, строка на 8 — условию. Если сдвинуть <code class="inl">print("нашли двойку")</code> на 4 пробела, она напечатается трижды, потому что станет частью тела цикла, а не тела условия.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Читай отступы как матрёшку</div>
+        <p>Представь матрёшку: цикл — большая, внутри неё условие — поменьше, внутри условия — действие. Каждая следующая фигурка глубже. Когда смотришь на код, ищи строку с двоеточием и смотри, что записано глубже неё, — это и есть её тело.</p>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Что будет, если ошибиться</h2>
+      <p>Отступы — самая частая причина падений у новичков. Python не догадывается, что ты имел в виду: он строго читает уровни. Вот три реальные ошибки, которые встречаются на первых шагах.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ NameError: name 'result' is not defined</div>
+          <div class="error-card__row"><b>Когда:</b> <code class="inl">print(result)</code> стоит на 4 пробелах, а переменная <code class="inl">result</code> создаётся только внутри <code class="inl">if</code>, на 8.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> на первой итерации условие ложно, <code class="inl">result</code> ещё не существует, и печать падает с <code class="inl">NameError</code>. Программа останавливается на первой же строке.</div>
+          <div class="error-card__row"><b>Как починить:</b> перенести <code class="inl">print(result)</code> на 8 пробелов, внутрь <code class="inl">if</code>. Тогда печать будет выполняться только там, где переменная уже создана.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ IndentationError: expected an indented block after 'for' statement on line 2</div>
+          <div class="error-card__row"><b>Когда:</b> после заголовка <code class="inl">for</code> поставили двоеточие, а тело записали без отступа — у левого края.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> <code class="inl">IndentationError</code>: Python ждёт блок глубже заголовка, а видит строку на том же уровне. Программа не запустится.</div>
+          <div class="error-card__row"><b>Как починить:</b> поставить тело цикла на 4 пробела. После каждого двоеточия следующий уровень обязан быть глубже.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ IndentationError: unexpected indent</div>
+          <div class="error-card__row"><b>Когда:</b> отступ появился там, где его не ждали: например, самая первая строка файла сдвинута вправо без всякого заголовка.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> <code class="inl">IndentationError: unexpected indent</code> — лишний отступ. Python видит сдвиг, но не понимает, внутрь какого блока он ведёт.</div>
+          <div class="error-card__row"><b>Как починить:</b> убрать отступ у строки, которая должна быть на верхнем уровне. Отступ имеет смысл только после строки с двоеточием.</div>
+        </div>
+      </div>
+
+      <p>Первая ошибка выглядит в консоли так:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_indent.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">numbers = [1, 2, 3, 4, 5]
+for number in numbers:
+    if number &gt; 3:
+        result = number * 2
+    print(result)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Traceback в консоли</div>
+        <pre><code>Traceback (most recent call last):
+  File "C:\Users\student\PycharmProjects\english-trainer\demo\demo_indent.py", line 5, in &lt;module&gt;
+    print(result)
+          ^^^^^^
+NameError: name 'result' is not defined</code></pre>
+      </div>
+
+      <p>А вот как выглядит тело без отступа:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_indent.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">numbers = [1, 2, 3]
+for number in numbers:
+print(number)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Traceback в консоли</div>
+        <pre><code>  File "C:\Users\student\PycharmProjects\english-trainer\demo\demo_indent.py", line 3
+    print(number)
+    ^^^^^
+IndentationError: expected an indented block after 'for' statement on line 2</code></pre>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s05-nameerror.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s05-nameerror.webp" alt="PyCharm: traceback в панели Run с ошибкой NameError: name 'result' is not defined" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> <code>NameError</code>: последняя строка трейсбека называет ошибку, а строкой выше видно, какая именно команда её вызвала — <code>print(result)</code>.</figcaption>
+      </figure>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s06-indentationerror.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s06-indentationerror.webp" alt="PyCharm: traceback в панели Run с ошибкой IndentationError: expected an indented block after 'for' statement on line 2" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> <code>IndentationError</code>: стрелка показывает строку, которую Python не смог отнести к блоку. Читай сообщение до конца — в нём прямо сказано, после какого заголовка ждали отступ.</figcaption>
+      </figure>
+
+      <div class="note">
+        <div class="callout__title">💡 Как читать трейсбек</div>
+        <p>Смотри на последнюю строку: там имя ошибки и короткое объяснение. Две строки выше показывают файл, номер строки и саму команду. Для ошибок отступа этого почти всегда достаточно, чтобы найти проблему.</p>
+      </div>
+    </section>
+
+    <section class="section" id="spaces">
+      <h2 class="h2"><span class="badge">📏</span>Лучше один пробел?</h2>
+      <p>Иногда новичок думает: «Python же понимает отступы, значит, можно хоть один пробел?» Технически — можно, но только если он одинаков во всём блоке. Однако есть два «нельзя», которые важнее технической возможности.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Четыре пробела и никаких табов</div>
+        <p>PEP 8 требует ровно 4 пробела на уровень. Смешивать пробелы и табуляцию в одном файле нельзя: даже если визуально отступ выглядит одинаково, Python различает символы и выдаёт <code class="inl">TabError: inconsistent use of tabs and spaces in indentation</code>. Настрой PyCharm так, чтобы <code class="inl">Tab</code> вставлял пробелы, — и проблема исчезнет.</p>
+      </div>
+
+      <p>Почему это важно в реальной работе? Код читают не только машины, но и люди. Когда у всех в команде 4 пробела, файлы выглядят одинаково, а блоки видно с первого взгляда. Именно поэтому правило не «примерно четыре», а «ровно четыре».</p>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Проверь настройки один раз</div>
+        <p>В PyCharm открой <code class="inl">Settings → Editor → Code Style → Python</code> и убедись, что <code class="inl">Use tab character</code> выключен, а <code class="inl">Tab size</code> равен 4. Тогда редактор сам будет следить за отступами, а тебе останется только нажимать <code class="inl">Enter</code> после двоеточия.</p>
+      </div>
+    </section>
+
+    <section class="section" id="demo">
+      <h2 class="h2"><span class="badge">🧪</span>Полный прогон <code>demo_indent.py</code></h2>
+      <p>Собери все примеры остановки в один файл <code class="inl">demo/demo_indent.py</code>. В нём четыре независимых фрагмента: печать внутри и после цикла, две строки в теле, вложенный <code class="inl">if</code> и сумма после цикла.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_indent.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">numbers = [1, 2, 3]
+for number in numbers:
+    result = number * 10
+    print(result)
+print("цикл закончился")
+
+for number in numbers:
+    print("внутри:", number)
+    print("ещё внутри:", number * 2)
+
+for number in numbers:
+    print("до if:", number)
+    if number == 2:
+        print("нашли двойку")
+
+total = 0
+for number in numbers:
+    total += number
+print("после цикла total =", total)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>10
+20
+30
+цикл закончился
+внутри: 1
+ещё внутри: 2
+внутри: 2
+ещё внутри: 4
+внутри: 3
+ещё внутри: 6
+до if: 1
+до if: 2
+нашли двойку
+до if: 3
+после цикла total = 6</code></pre>
+      </div>
+
+      <p>Сверься посимвольно. Если где-то строк больше или меньше, чем здесь, — почти наверняка сбился отступ: какая-то строка попала в цикл или, наоборот, вышла из него.</p>
+
+      <figure class="art">
+        <img src="assets/maps/indent-map.svg" alt="Схема лестницы отступов: заголовок for на 0 пробелах, тело цикла на 4, вложенный if на 8; слева внутри цикла, справа снаружи" width="1040" height="440" loading="lazy">
+        <figcaption>Схема: три ступеньки отступов — 0, 4 и 8 — и граница между «внутри цикла» и «после цикла».</figcaption>
+      </figure>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s07-run-indent.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s07-run-indent.webp" alt="PyCharm: панель Run с выводом demo_indent.py — 10 20 30, строка цикл закончился, вложенные print и итоговая сумма" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 3.</b> Панель Run: видно, что строки с отступом повторяются, а «цикл закончился» и «после цикла total» напечатаны по одному разу.</figcaption>
+      </figure>
+
+      <div class="tip">
+        <div class="callout__title">🧰 В PyCharm</div>
+        <p>Если отступы «поехали», выдели проблемные строки и нажми <code class="inl">Ctrl+Alt+L</code> (Windows) — PyCharm переформатирует код по PEP 8. Но сначала убедись, что строка вообще должна быть в этом блоке: автоформат выровняет отступ, но не исправит смысл.</p>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три маленькие задачи на отступы. Сначала реши сам, потом открывай ответ.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Как проверять себя</div>
+        <p>Для каждой задачи сначала скажи ответ вслух, а потом запусти код в PyCharm. Если не совпало — проверь отступ у каждой строки: кто в цикле, кто в условии, а кто снаружи.</p>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · предскажи вывод</div>
+        <h3>Что напечатается и сколько раз?</h3>
+        <p>Не запускай код сразу — сначала попробуй сказать ответ вслух, а потом проверь себя.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task1.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">numbers = [1, 2, 3]
+for number in numbers:
+    result = number * 10
+    print(result)
+print("цикл закончился")</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>10
+20
+30
+цикл закончился</code></pre>
+          </div>
+          <p><code class="inl">result = number * 10</code> и <code class="inl">print(result)</code> стоят на 4 пробелах, значит, входят в тело цикла и выполняются трижды. Строка «цикл закончился» на 0 пробелах — после цикла, поэтому печатается один раз, в самом конце.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · вложенный if</div>
+        <h3>Кто на какой ступеньке?</h3>
+        <p>Скажи, что напечатает код и почему строка «нашли двойку» появляется только один раз.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task2.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">numbers = [1, 2, 3]
+for number in numbers:
+    print("до if:", number)
+    if number == 2:
+        print("нашли двойку")</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>до if: 1
+до if: 2
+нашли двойку
+до if: 3</code></pre>
+          </div>
+          <p><code class="inl">print("до if:", number)</code> стоит на 4 пробелах — это тело цикла, поэтому строка появляется на каждой итерации. <code class="inl">print("нашли двойку")</code> стоит на 8 пробелах — это тело условия, оно выполняется только для числа 2. Поэтому строка одна, но стоит между второй и третьей итерациями.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · найди ошибку</div>
+        <h3>Тело потеряло отступ</h3>
+        <p>Методист написал код, но запуск не состоялся. Что не так и как исправить?</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task3.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">numbers = [1, 2, 3]
+for number in numbers:
+print("внутри цикла:", number)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <p>После заголовка <code class="inl">for</code> с двоеточием Python ждёт тело с отступом, а следующая строка стоит вплотную к краю. Поэтому возникает <code class="inl">IndentationError: expected an indented block after 'for' statement on line 2</code>.</p>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">task3.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">numbers = [1, 2, 3]
+for number in numbers:
+    print("внутри цикла:", number)</code></pre>
+          </div>
+          <p>Теперь <code class="inl">print</code> стоит на 4 пробелах и принадлежит телу цикла. Программа напечатает три строки: <code class="inl">внутри цикла: 1</code>, <code class="inl">внутри цикла: 2</code> и <code class="inl">внутри цикла: 3</code>.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+      <p>Два коротких вопроса на отступы. Выбирай вариант и читай объяснение — оно важнее правильного ответа.</p>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q"><code>print("готово")</code> стоит после цикла на 0 пробелах. Сколько раз он выполнится, если в списке пять элементов?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Пять раз — по числу элементов</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Один раз — после того как цикл закончится</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Ни разу — после цикла код не выполняется</button>
+        </div>
+        <p class="quiz__why" hidden>Отступ 0 означает верхний уровень: строка не входит ни в цикл, ни в условие. Она выполняется один раз, когда цикл уже прошёл по всем элементам. Пять раз выполнялись бы строки с отступом 4 — тело цикла.</p>
+      </div>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">По PEP 8 сколько пробелов нужно поставить у тела <code>if</code>, который находится внутри цикла?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Четыре — как у тела цикла</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Восемь — на один уровень глубже тела цикла</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Два — чтобы было видно разницу</button>
+        </div>
+        <p class="quiz__why" hidden>Каждый новый уровень — плюс 4 пробела. Тело цикла стоит на 4, значит, тело <code>if</code> внутри него — на 8. Четыре пробела у тела <code>if</code> сделали бы его телом цикла, то есть другой программой.</p>
+      </div>
+    </section>
+
+    <div class="note">
+      <div class="callout__title">💡 Что дальше</div>
+      <p>Теперь ты видишь, что отступ — это карта программы: по ней понятно, что повторяется, что проверяется и что выполняется один раз. Дальше цикл научится не только печатать, но и накапливать результат: считать сумму и количество через переменную-счётчик.</p>
+    </div>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li>Отступ в Python — часть синтаксиса: он показывает, к какому блоку относится строка.</li>
+        <li>Уровни: заголовок <code>for</code> — 0 пробелов, тело цикла — 4, тело <code>if</code> внутри цикла — 8.</li>
+        <li>PEP 8 требует ровно 4 пробела на уровень; смешивать пробелы и табы нельзя.</li>
+        <li>Строка на 4 пробелах выполняется на каждой итерации, строка на 0 — один раз после цикла.</li>
+        <li>Тело с отступом меньше нужного даёт <code>IndentationError: expected an indented block</code>.</li>
+        <li>Лишний отступ там, где его не ждали, — <code>IndentationError: unexpected indent</code>.</li>
+        <li>Переменная, созданная внутри <code>if</code> на 8 пробелах, снаружи может не существовать — отсюда <code>NameError</code>.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 6 · «Циклы: повторяем для каждого»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

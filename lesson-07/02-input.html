@@ -1,0 +1,505 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02 · while и input: цикл с диалогом — Урок 7</title>
+<meta name="description" content="Цикл while вместе с input в Python: как спрашивать пользователя, пока он не введёт exit или stop, почему input всегда возвращает строку, чем опасны регистр и пробелы, что будет при пустом вводе и как не получить бесконечный цикл.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="input">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">7</span>
+      <span class="brand__title">Циклы: while, break и continue<small>Урок 7 · цикл while</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 2 · цикл с диалогом</div>
+      <h1>while и input: <span class="accent">цикл с диалогом</span></h1>
+      <p class="hero__lead">На прошлой остановке условие цикла считало счётчик. Но куда интереснее, когда условие зависит от человека: «пока не скажут stop», «пока не введут exit». Соединим <code class="inl">while</code> с <code class="inl">input()</code> — и программа начнёт разговаривать.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~25 минут</span>
+        <span class="chip">💬 цикл-разговор</span>
+        <span class="chip">🐍 Python 3.12+</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/input-dialog.webp" alt="Два бумажных облачка-реплики, между ними стрелка туда-обратно" width="1200" height="800">
+      <figcaption>Реплики идут по кругу: программа спрашивает, человек отвечает, и так пока не прозвучит слово-выход.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Представь диспетчера, который весь вечер принимает звонки. Он спрашивает: «Что передать?» — слушает ответ, записывает — и снова спрашивает. Так продолжается, пока в трубке не скажут: «Всё, до связи». Тогда диспетчер закрывает смену.</p>
+        <p>Каждый новый ответ может стать словом-выходом. Пока его нет — разговор повторяется: вопрос, ответ, вопрос, ответ. Это и есть цикл-разговор.</p>
+        <p><b>Главная мысль:</b> <code class="inl">input()</code> внутри цикла даёт новое значение для условия. Пока ответ не равен слову-выходу, цикл спрашивает снова.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Слово-выход</div>
+      <p>Строка, которую человек вводит, чтобы закончить диалог. Она используется в условии цикла: пока ответ не равен этому слову, программа продолжает спрашивать. В уроке это <code class="inl">"exit"</code> и <code class="inl">"stop"</code>.</p>
+      <p class="term__example">Пример: <code class="inl">while user_input != "exit":</code> — «пока введено не exit».</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Ввод внутри цикла</div>
+      <p>Ситуация, когда <code class="inl">input()</code> стоит в теле цикла. На каждой итерации программа ждёт новую строку, и именно от неё зависит, продолжится ли разговор.</p>
+      <p class="term__example">Пример: <code class="inl">word = input("Введи слово: ")</code> в теле <code class="inl">while</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Строковое сравнение</div>
+      <p>Проверка «равно или не равно» для строк. Сравниваются все символы по порядку, включая регистр и пробелы. <code class="inl">"exit"</code> и <code class="inl">"Exit"</code> — разные строки.</p>
+      <p class="term__example">Пример: <code class="inl">"exit" == "exit"</code> — <code class="inl">True</code>, а <code class="inl">"exit" == "Exit"</code> — <code class="inl">False</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Подсказка в <code class="inl">input()</code></div>
+      <p>Текст в скобках, который видит человек перед вводом. Он никак не влияет на сравнение и не попадает в переменную: это просто приглашение к разговору. Именно поэтому в подсказке удобно сразу написать слово-выход.</p>
+      <p class="term__example">Пример: <code class="inl">input("Введи слово (или 'stop'): ")</code> — человек видит, чем закончить диалог.</p>
+    </div>
+
+    <section class="section" id="exit">
+      <h2 class="h2"><span class="badge">💬</span>Пример из конспекта: цикл с exit</h2>
+      <p>Начнём с самого простого диалога. Сначала программа спрашивает один раз — <b>до</b> цикла. Потом проверяет условие: если ответ не равен <code class="inl">"exit"</code>, тело выполняется, и в конце тела вопрос повторяется. Новый ответ снова попадёт в условие.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_input.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">user_input = input("Введите 'exit', чтобы выйти: ")
+while user_input != "exit":
+    print("Вы ввели:", user_input)
+    user_input = input("Введите 'exit', чтобы выйти: ")
+print("Программа завершена")</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Введите 'exit', чтобы выйти: привет
+Вы ввели: привет
+Введите 'exit', чтобы выйти: exit
+Программа завершена</code></pre>
+      </div>
+
+      <p>Разберём транскрипт по строкам. Сначала печатается подсказка, человек вводит <code class="inl">привет</code> — ответ оказался на той же строке, что и вопрос. Условие <code class="inl">"привет" != "exit"</code> истинно, поэтому тело выполняется: печатается <code class="inl">Вы ввели: привет</code>, а потом снова появляется вопрос.</p>
+      <p>На втором вопросе человек вводит <code class="inl">exit</code>. Теперь условие <code class="inl">"exit" != "exit"</code> ложно, тело пропускается. Управление уходит на строку после цикла — печатается <code class="inl">Программа завершена</code>. Обрати внимание: слово <code class="inl">exit</code> не попало в <code class="inl">Вы ввели:</code>, потому что тело в этот раз не выполнялось.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Событие в диалоге</th><th>Что проверяет Python</th><th>Что видно в консоли</th></tr></thead>
+          <tbody>
+            <tr><td>Первый вопрос</td><td>ничего, просто ждёт ввод</td><td>подсказка и ответ на одной строке</td></tr>
+            <tr><td>Ответ «привет»</td><td><code>"привет" != "exit"</code> → <code>True</code></td><td>тело: печать и новый вопрос</td></tr>
+            <tr><td>Ответ «exit»</td><td><code>"exit" != "exit"</code> → <code>False</code></td><td>тело пропущено, печать после цикла</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Такую таблицу полезно составлять самому, когда диалог кажется запутанным. Три столбца — и сразу видно, на каком шаге условие переключилось с истины на ложь. Особенно помогает, если ответов было много.</p>
+
+      <p>Есть и ещё одно наблюдение. Слово <code class="inl">exit</code> в этой программе — не команда Python, а просто текст, который мы сами договорились считать сигналом. Можно было выбрать <code class="inl">"пока"</code>, <code class="inl">"хватит"</code> или <code class="inl">"q"</code>. Python сравнивает строки и не вкладывает в слово особого смысла — смысл задаёт человек, который пишет программу.</p>
+
+      <p>Поэтому в подсказке всегда полезно писать, какое слово завершает диалог. Иначе человек введёт что-то своё, цикл продолжит спрашивать, и оба решат, что программа сломалась. Подсказка — часть договора между программой и пользователем.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Почему ввод стоит дважды</div>
+        <p>Первый <code class="inl">input()</code> нужен, чтобы условию было что проверять: до цикла переменная должна существовать. Второй <code class="inl">input()</code> — в конце тела: он даёт новую строку для следующей проверки. Если оставить только первый, ответ никогда не обновится, и цикл будет вечным.</p>
+      </div>
+    </section>
+
+    <section class="section" id="how">
+      <h2 class="h2"><span class="badge">🔍</span>Разбор: строка, сравнение и регистр</h2>
+      <p>Теперь важная деталь, которую легко упустить: <code class="inl">input()</code> всегда возвращает <b>строку</b>, даже если человек ввёл цифры. Поэтому сравнивать ответ нужно со строкой в кавычках. Число без кавычек, имя переменной или слово без кавычек дадут совсем не тот результат.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что напечатал человек</th><th>Что вернул <code>input()</code></th><th>Что сравниваем в условии</th><th>Итог</th></tr></thead>
+          <tbody>
+            <tr><td><code>stop</code></td><td>строка <code>"stop"</code></td><td><code>"stop"</code></td><td>равны, цикл завершится</td></tr>
+            <tr><td><code>Stop</code></td><td>строка <code>"Stop"</code></td><td><code>"stop"</code></td><td>не равны: заглавная буква всё меняет</td></tr>
+            <tr><td><code>stop </code> с пробелом</td><td>строка <code>"stop "</code></td><td><code>"stop"</code></td><td>не равны: пробел — часть строки</td></tr>
+            <tr><td>Enter без текста</td><td>пустая строка <code>""</code></td><td><code>"stop"</code></td><td>не равны, цикл продолжится</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Из таблицы видно, почему одно и то же слово может «не сработать». Сравнение строк точное: <code class="inl">"Stop"</code>, <code class="inl">"stop"</code> и <code class="inl">"stop "</code> — три разных значения. Программа не догадывается, что человек имел в виду, и не приводит регистр сама.</p>
+
+      <p>Если хочется простить пользователю случайный пробел в конце, можно убрать его методом <code class="inl">strip()</code>: <code class="inl">user_input = input("Введите 'exit': ").strip()</code>. Тогда <code class="inl">"exit "</code> превратится в <code class="inl">"exit"</code> и совпадёт со словом-выходом. Регистр <code class="inl">strip()</code> не меняет: <code class="inl">"Exit"</code> так и останется с заглавной буквой. В нашем уроке это необязательное улучшение — сначала научись сравнивать строки как есть.</p>
+
+      <p>Иногда ответ нужно не сравнить со строкой, а посчитать: например, спросить возраст ученика. Тогда одного сравнения мало — строку <code class="inl">"12"</code> придётся превратить в число через <code class="inl">int()</code>. В цикле-разговоре это делают уже внутри тела, после проверки на слово-выход, чтобы не пытаться превратить в число само слово <code class="inl">stop</code>.</p>
+
+      <p>А вот обратное превращение не нужно почти никогда. Если ответ и так используется как текст — печатается, добавляется в список слов или сравнивается со словом-выходом, — оставляй его строкой. Кавычки в подсказке и в условии должны говорить об одном и том же типе.</p>
+
+      <div class="tip">
+        <div class="callout__title">🧰 В PyCharm</div>
+        <p>Сравнивать строки удобно на маленьком эксперименте: напиши <code class="inl">print("stop" == "stop")</code>, потом <code class="inl">print("stop" == "Stop")</code> и запусти файл. В консоли появятся <code class="inl">True</code> и <code class="inl">False</code> — и станет наглядно, что регистр и лишний пробел меняют значение строки.</p>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Кавычки решают</div>
+        <p>Если написать <code class="inl">while user_input != stop:</code> без кавычек, Python решит, что <code class="inl">stop</code> — это имя переменной, а не текст. Такой переменной нет, и программа упадёт с <code class="inl">NameError</code>. Слово-выход — это строка, значит, кавычки обязательны: <code class="inl">"stop"</code>.</p>
+      </div>
+
+      <p>Схема показывает, как идёт такой диалог: вопрос, ответ, проверка «это stop?» — и либо повтор, либо выход.</p>
+
+      <figure class="art art--map">
+        <img src="assets/maps/input-map.svg" alt="Схема цикла-диалога: вопрос и input, ответ пользователя, проверка, равен ли ответ слову stop, повтор при нет и выход при да" width="1040" height="440" loading="lazy">
+        <figcaption>Схема: цикл-диалог спрашивает, получает ответ и проверяет его. Пока ответ не равен слову-выходу — новый вопрос.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="stop">
+      <h2 class="h2"><span class="badge">🛑</span>Пример: пока не введут stop</h2>
+      <p>Соберём второй диалог — уже с другим словом-выходом. В демо-файле проекта <code class="inl">demo_input.py</code> программа просит вводить слова и печатает каждое, пока не встретит <code class="inl">stop</code>. Это заготовка для будущего тренажёра: программа спрашивает слово, показывает его и ждёт следующее, пока не прозвучит «stop».</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_input.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">word = input("Введи слово (или 'stop'): ")
+while word != "stop":
+    print(f"Ты ввёл: {word}")
+    word = input("Введи слово (или 'stop'): ")
+print("Цикл завершён.")</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Введи слово (или 'stop'): apple
+Ты ввёл: apple
+Введи слово (или 'stop'): banana
+Ты ввёл: banana
+Введи слово (или 'stop'): stop
+Цикл завершён.</code></pre>
+      </div>
+
+      <p>Человек вводит <code class="inl">apple</code> — программа печатает <code class="inl">Ты ввёл: apple</code> и спрашивает снова. Затем <code class="inl">banana</code> — и снова печать и вопрос. На третьем вопросе введено <code class="inl">stop</code>: условие <code class="inl">"stop" != "stop"</code> ложно, тело пропускается, и печатается <code class="inl">Цикл завершён.</code></p>
+      <p>Обрати внимание на порядок внутри тела: сначала <code class="inl">print</code>, потом <code class="inl">input</code>. Если поменять их местами, программа спросит слово ещё раз, прежде чем напечатать предыдущее, — и вывод станет путаным. Порядок строк в теле — это порядок событий в диалоге.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s03-run-input.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s03-run-input.webp" alt="PyCharm: панель Run с диалогом demo_input.py — подсказка Введи слово, ответы apple, banana и stop" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Панель Run: каждая подсказка и ответ человека стоят на одной строке, а под ними — печать программы и финальное <code>Цикл завершён.</code></figcaption>
+      </figure>
+
+      <div class="tip">
+        <div class="callout__title">🧰 В PyCharm</div>
+        <p>Запусти файл и отвечай по-разному: сначала обычным словом, потом <code class="inl">stop</code>. Потом ещё раз — с большой буквы, <code class="inl">Stop</code>. Ты увидишь, что второй вариант не заканчивает цикл: программа попросит слово снова. Так проверка «понял ли я, как сравниваются строки» занимает полминуты.</p>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Сравни с транскриптом</div>
+        <p>Обрати внимание, как в выводе чередуются строки: подсказка с ответом человека, затем печать программы, и снова подсказка. Если у тебя в консоли этот ритм сбился — например, две подсказки подряд без печати, — значит, в теле перепутан порядок <code class="inl">print</code> и <code class="inl">input</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="loop">
+      <h2 class="h2"><span class="badge">🔂</span>Где input живёт в цикле</h2>
+      <p>У цикла-разговора всегда одна и та же анатомия. Полезно запомнить её как схему: первый вопрос до цикла, проверка условия, тело с печатью и <b>второй вопрос в конце тела</b>, затем снова проверка.</p>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step__title">Шаг 1 · спросить до цикла</div>
+          <p>Первое значение нужно получить заранее: <code class="inl">user_input = input("Введите 'exit': ")</code>. Без него условию нечего проверять, а переменной ещё не существует.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Шаг 2 · проверить условие</div>
+          <p><code class="inl">while user_input != "exit":</code> — если ответ уже равен слову-выходу, тело не выполнится ни разу, и цикл сразу закончится. Это нормальный сценарий: человек может выйти с первого вопроса.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Шаг 3 · обработать ответ в теле</div>
+          <p>Внутри тела делаем с ответом то, что нужно: печатаем, добавляем в список, проверяем. Здесь же может стоять <code class="inl">if</code>, если для разных ответов нужны разные действия.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Шаг 4 · спросить заново</div>
+          <p>В конце тела снова вызываем <code class="inl">input()</code> и кладём ответ в ту же переменную. Новая строка будет проверена на следующем круге. Забыть этот шаг — самая частая причина зависания.</p>
+        </div>
+      </div>
+
+      <h3>Как это выглядит при запуске</h3>
+      <p>В PyCharm диалог ничем не отличается от обычного вывода: подсказка печатается, курсор мигает в конце строки, человек печатает ответ. Разница только в том, что после ответа программа не заканчивается, а снова показывает подсказку — пока не будет введено слово-выход.</p>
+
+      <ol>
+        <li>Нажимаешь зелёный треугольник <b>Run</b> — открывается панель Run.</li>
+        <li>Появляется первая подсказка и курсор: программа ждёт ввод.</li>
+        <li>Печатаешь ответ и нажимаешь <b>Enter</b> — ответ попадает в переменную.</li>
+        <li>Если ответ не слово-выход, программа выполняет тело и снова показывает подсказку.</li>
+        <li>Когда введено слово-выход, цикл заканчивается и печатаются строки после него.</li>
+      </ol>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Момент</th><th>На какой строке программа</th><th>Что происходит</th></tr></thead>
+          <tbody>
+            <tr><td>Старт</td><td>первый <code>input()</code> до цикла</td><td>ждёт первый ответ</td></tr>
+            <tr><td>Ответ получен</td><td>заголовок <code>while</code></td><td>сравнивает ответ со словом-выходом</td></tr>
+            <tr><td>Условие истинно</td><td>тело цикла</td><td>печатает ответ и задаёт новый вопрос</td></tr>
+            <tr><td>Условие ложно</td><td>строка после цикла</td><td>завершает диалог</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Если условие никогда не станет ложным</div>
+        <p>Диалог может зависнуть: например, второй <code class="inl">input()</code> забыли, и в переменной навсегда остался первый ответ. Или слово-выход написано с другим регистром, и условие не срабатывает. Программа будет бесконечно печатать одно и то же и ждать ввода, которого не будет. В PyCharm такую программу останавливают красной кнопкой <b>Stop</b>, а потом ищут строку, которая должна была обновить ответ.</p>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Порядок «вопрос — проверка — вопрос»</div>
+        <p>Запомни ритм: <b>спросили до цикла, проверили, обработали, спросили снова</b>. Если на любом шаге сбиться, диалог либо закончится сразу, либо не закончится никогда. Проговори эти четыре шага, прежде чем запускать файл.</p>
+      </div>
+
+      <p>Есть и второй, более короткий способ записать тот же диалог — через <code class="inl">while True</code> и <code class="inl">break</code>. Там <code class="inl">input()</code> стоит в теле один раз, а выход делается отдельной проверкой. Мы разберём его на следующей остановке: сначала полезно почувствовать неудобство двойного вопроса, чтобы новая конструкция запомнилась как решение, а не как ещё одно правило.</p>
+    </section>
+
+    <section class="section" id="project">
+      <h2 class="h2"><span class="badge">🧰</span>Где такой цикл живёт в тренажёре</h2>
+      <p>В проекте <code class="inl">english-trainer</code> цикл с вводом встречается постоянно: методист собирает слова темы, ученик отвечает на вопросы, программа ждёт команду «хватит». Везде одна и та же идея: спрашиваем до тех пор, пока не получен сигнал остановки.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Ситуация</th><th>Слово-выход</th><th>Что делает тело цикла</th></tr></thead>
+          <tbody>
+            <tr><td>Методист набирает слова новой темы</td><td><code>"stop"</code></td><td>печатает слово и добавляет его в список</td></tr>
+            <tr><td>Ученик проходит тренировку</td><td><code>"stop"</code> — досрочно</td><td>проверяет ответ и считает баллы</td></tr>
+            <tr><td>Выбор пункта меню</td><td><code>"exit"</code></td><td>выполняет выбранное действие</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Заметь: тело цикла может быть совсем коротким, а может содержать <code class="inl">if</code> и работу со списком. Но условие всегда одно и то же по смыслу — «пока не сказали stop». На остановках 3–5 ты увидишь, как этот же диалог делают короче через <code class="inl">while True</code> и <code class="inl">break</code>, а пустые ответы пропускают через <code class="inl">continue</code>.</p>
+
+      <p>В настоящем тренажёре к этому диалогу добавятся ещё две вещи: подсчёт правильных ответов и пропуск пустых строк. Но каркас останется тем же — вопрос, проверка, обработка, новый вопрос. Поэтому так важно довести до автоматизма именно эту схему, а не запоминать готовый большой код.</p>
+
+      <p>И ещё один практический совет: не называй переменную для ответа просто <code class="inl">a</code> или <code class="inl">x</code>. Имя <code class="inl">word</code> сразу говорит, что внутри слово, а <code class="inl">user_input</code> — что это ответ человека. Через неделю ты поблагодаришь себя за понятные имена.</p>
+
+      <p>Перед тем как писать код диалога, ответь себе на три вопроса:</p>
+      <ul>
+        <li><b>Какое слово завершает разговор?</b> Его надо написать в подсказке и в условии, в кавычках.</li>
+        <li><b>Что делать с обычным ответом?</b> Напечатать, сохранить в список, проверить — это тело цикла.</li>
+        <li><b>Где ответ обновляется?</b> В конце тела должен стоять ещё один <code class="inl">input()</code>.</li>
+      </ul>
+
+      <div class="note">
+        <div class="callout__title">💡 Сначала диалог, потом украшения</div>
+        <p>Не пытайся сразу добавить в цикл проверку баллов и пропуск пустых строк. Сначала добейся, чтобы диалог корректно заканчивался по слову-выходу. А когда базовая схема работает, добавляй обработку ответов — по одной строке за раз.</p>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Три ошибки, которые встречаются сразу</h2>
+      <p>У цикла с вводом всего три любимые ловушки. Две из них дают зависание или ошибку, третья — просто неверный результат вроде «пустой ответ посчитался ответом».</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ Сравнил ответ с числом вместо строки</div>
+          <div class="error-card__row"><b>Когда:</b> написал <code class="inl">while user_input != 5:</code>, а человек должен ввести цифру 5, чтобы выйти.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> ошибки не будет, но цикл не закончится никогда. <code class="inl">input()</code> вернул строку <code class="inl">"5"</code>, а строка <code class="inl">"5"</code> не равна числу <code class="inl">5</code>. Условие всегда истинно.</div>
+          <div class="error-card__row"><b>Как починить:</b> сравнивай со строкой: <code class="inl">while user_input != "5":</code>. Или преврати ответ в число через <code class="inl">int()</code>, но для слова-выхода проще оставить строку.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ <code class="inl">NameError: name 'user_input' is not defined</code></div>
+          <div class="error-card__row"><b>Когда:</b> условие написали раньше, чем прочитали первый ввод: <code class="inl">while user_input != "exit":</code>, а строки <code class="inl">user_input = input()</code> перед циклом нет.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> Python доходит до условия и не находит переменную. Программа останавливается с <code class="inl">NameError</code>: имя не определено.</div>
+          <div class="error-card__row"><b>Как починить:</b> перенеси первый <code class="inl">input()</code> <b>до</b> цикла. Сначала спроси, потом проверяй.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Пустой ввод считают ответом</div>
+          <div class="error-card__row"><b>Когда:</b> человек нажал Enter, ничего не написав, а программа приняла пустую строку за обычное слово: напечатала <code class="inl">Ты ввёл: </code> и продолжила цикл.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> ошибки нет: <code class="inl">input()</code> честно вернул <code class="inl">""</code>, и пустая строка не равна <code class="inl">"stop"</code>. Но в тренажёре пустой ответ обычно нужно пропустить, а не засчитывать.</div>
+          <div class="error-card__row"><b>Как починить:</b> проверь ответ на пустоту до обработки: <code class="inl">if not word:</code> — и пропусти итерацию. Как именно это делается, подробно разберём на остановке 5 через <code class="inl">continue</code>.</div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что не так</th><th>Как выглядит в коде</th><th>Симптом</th><th>Лечение</th></tr></thead>
+          <tbody>
+            <tr><td>Ответ сравнивают с числом</td><td><code>while answer != 5:</code></td><td>цикл не заканчивается по числу</td><td>сравни со строкой <code>"5"</code></td></tr>
+            <tr><td>Проверка раньше ввода</td><td><code>while answer != "exit":</code> без строки ввода выше</td><td><code>NameError</code> на первой проверке</td><td>перенеси <code>input()</code> до цикла</td></tr>
+            <tr><td>Ввод не повторяется</td><td>нет <code>input()</code> в конце тела</td><td>бесконечный цикл, ответ не меняется</td><td>добавь ввод в конец тела</td></tr>
+            <tr><td>Пустой ответ обрабатывается как слово</td><td>нет проверки на <code>""</code></td><td>лишняя итерация, пустая запись</td><td>проверь <code>if not word:</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Общее правило: <b>сравнивай ответ с тем, что реально вернул <code class="inl">input()</code></b> — со строкой. А ещё помни, что пустая строка — это тоже строка, и она не равна слову-выходу.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Проверка на бумаге</div>
+        <p>Прежде чем запускать диалог, выпиши на бумаге два-три ответа и рядом — истинность условия для каждого. Например: <code class="inl">apple</code> — истина, <code class="inl">Stop</code> — истина, <code class="inl">stop</code> — ложь. Так сразу видно, где цикл ошибётся, и не нужно ждать зависшей программы.</p>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три маленькие задачи на цикл с вводом. Сначала реши сам, потом открывай ответ.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Как проверять себя</div>
+        <p>Запускай код в PyCharm и отвечай так, как написано в условии. Сверяй не только текст программы, но и то, какие подсказки и ответы оказались на одной строке. Если диалог не заканчивается — ищи, обновляется ли переменная в конце тела.</p>
+      </div>
+
+      <p>Ещё одна полезная привычка: перед запуском проговори диалог от лица пользователя. «Введу apple — программа напечатает apple и спросит снова. Введу stop — цикл закончится». Если такой сценарий в голове не складывается, значит, в коде что-то стоит не на своём месте.</p>
+
+      <div class="tip">
+        <div class="callout__title">💡 Один запуск — один сценарий</div>
+        <p>Не пытайся проверить все варианты за один запуск. Сначала обычный ответ, потом слово-выход, потом ответ с заглавной буквы. Так каждый результат видно отдельно, и ошибку легче заметить.</p>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · предскажи диалог</div>
+        <h3>Что будет, если сразу ввести stop?</h3>
+        <p>Человек запустил программу и на первом же вопросе ввёл <code class="inl">stop</code>. Что появится в консоли?</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task1.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">word = input("Введи слово (или 'stop'): ")
+while word != "stop":
+    print(f"Ты ввёл: {word}")
+    word = input("Введи слово (или 'stop'): ")
+print("Цикл завершён.")</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>Введи слово (или 'stop'): stop
+Цикл завершён.</code></pre>
+          </div>
+          <p>Первый ответ уже равен слову-выходу, поэтому проверка <code class="inl">"stop" != "stop"</code> даёт <code class="inl">False</code>. Тело не выполняется ни разу: строка <code class="inl">Ты ввёл:</code> не появляется. Зато строка после цикла печатается всегда — в этом и смысл <code class="inl">while</code> с предусловием.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · найди ошибку</div>
+        <h3>Слово-выход без кавычек</h3>
+        <p>Ученик хотел закончить диалог словом <code class="inl">stop</code>, но программа упала. Найди ошибку и исправь её.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task2.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">word = input("Введи слово (или 'stop'): ")
+while word != stop:
+    print(f"Ты ввёл: {word}")
+    word = input("Введи слово (или 'stop'): ")</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <p>В условии пропущены кавычки. Python видит <code class="inl">stop</code> без кавычек и считает это именем переменной. Такой переменной в программе нет, поэтому появляется <code class="inl">NameError: name 'stop' is not defined</code>.</p>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">task2.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">word = input("Введи слово (или 'stop'): ")
+while word != "stop":
+    print(f"Ты ввёл: {word}")
+    word = input("Введи слово (или 'stop'): ")</code></pre>
+          </div>
+          <p>Теперь <code class="inl">"stop"</code> — строка, и сравнение работает: на ответ <code class="inl">stop</code> условие станет ложным. Слово-выход всегда пиши в кавычках, как и любой текст в Python.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · исправь цикл</div>
+        <h3>Вопрос только один раз</h3>
+        <p>Программа спрашивает слово, но потом бесконечно печатает один и тот же ответ. Почему так происходит и что добавить в тело цикла?</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task3.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">word = input("Введи слово (или 'stop'): ")
+while word != "stop":
+    print(f"Ты ввёл: {word}")</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <p>В теле нет второго <code class="inl">input()</code>. Переменная <code class="inl">word</code> навсегда осталась с первым ответом, поэтому условие не меняется и цикл не заканчивается. Это бесконечный цикл — его останавливают кнопкой <b>Stop</b>.</p>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">task3.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">word = input("Введи слово (или 'stop'): ")
+while word != "stop":
+    print(f"Ты ввёл: {word}")
+    word = input("Введи слово (или 'stop'): ")
+print("Цикл завершён.")</code></pre>
+          </div>
+          <p>Добавленный <code class="inl">input()</code> в конце тела обновляет ответ на каждой итерации. Теперь при вводе <code class="inl">stop</code> условие станет ложным, цикл закончится и напечатается <code class="inl">Цикл завершён.</code></p>
+        </details>
+      </div>
+      <div class="checklist">
+        <label class="check"><input type="checkbox" data-check="in-loop-01"><span><b>Пишу первый <code>input()</code> до цикла.</b> Переменная с ответом существует, когда условие впервые её проверяет.</span></label>
+        <label class="check"><input type="checkbox" data-check="in-loop-02"><span><b>Сравниваю ответ со строкой.</b> Слово-выход записано в кавычках: <code>"stop"</code>, <code>"exit"</code>.</span></label>
+        <label class="check"><input type="checkbox" data-check="in-loop-03"><span><b>Повторяю <code>input()</code> в конце тела.</b> На каждой итерации переменная получает новый ответ.</span></label>
+        <label class="check"><input type="checkbox" data-check="in-loop-04"><span><b>Проверяю окончание диалога вручную.</b> Ввожу слово-выход и вижу, что цикл завершился, а не завис.</span></label>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+      <p>Два коротких вопроса на цикл с вводом. Выбирай вариант и читай объяснение — оно важнее правильного ответа.</p>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Человек ввёл <code>5</code> в ответ на <code>input()</code>. Что вернёт функция и как это сравнить с числом?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Число <code>5</code>; сравнение <code>answer != 5</code> сработает</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Строку <code>"5"</code>; сравнивать нужно со строкой <code>"5"</code></button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Строку <code>"5"</code>; сравнивать нужно с числом <code>5</code></button>
+        </div>
+        <p class="quiz__why" hidden><code>input()</code> всегда возвращает строку. Введённые цифры — это текст <code>"5"</code>, а не число. Строка <code>"5"</code> не равна числу <code>5</code>, поэтому условие <code>answer != 5</code> всегда будет истинным и цикл не закончится. Сравнивай с тем же типом: <code>answer != "5"</code>.</p>
+      </div>
+
+      <div class="quiz" data-answer="v">
+        <p class="quiz__q">Что случится, если в теле цикла забыть повторный <code>input()</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Цикл выполнится один раз и закончится</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Появится <code>NameError</code></button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Условие не изменится, и цикл будет бесконечным</button>
+        </div>
+        <p class="quiz__why" hidden>Условие проверяет переменную с ответом. Если в теле её не обновлять, значение останется прежним, условие — истинным, и цикл будет повторяться бесконечно, печатая один и тот же ответ. Поэтому второй <code>input()</code> в конце тела обязателен.</p>
+      </div>
+    </section>
+
+    <div class="note">
+      <div class="callout__title">💡 Что дальше</div>
+      <p>Диалог с <code class="inl">while</code> получился, но в нём есть неудобство: вопрос приходится повторять дважды — до цикла и в конце тела. На остановке 3 увидим, как <code class="inl">while True</code> и <code class="inl">break</code> убирают этот дубль. Вернуться к теории цикла можно на странице <a href="01-while.html">«while: повторяем, пока условие верно»</a>, а следующая остановка — <a href="03-while-true.html">«while True и break»</a>.</p>
+    </div>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li>Цикл-разговор: <code>input()</code> до цикла, проверка ответа, обработка в теле, <code>input()</code> в конце тела.</li>
+        <li>Слово-выход — обычная строка: <code>"exit"</code>, <code>"stop"</code>. Без кавычек будет <code>NameError</code>.</li>
+        <li><code>input()</code> всегда возвращает <code>str</code>, поэтому сравнивать ответ нужно со строкой.</li>
+        <li>Сравнение строк точное: регистр и пробелы важны; <code>strip()</code> убирает пробелы по краям, но не меняет регистр.</li>
+        <li>Если ответ в теле не обновляется, условие не станет ложным — получится бесконечный цикл.</li>
+        <li>Остановить зависшую программу в PyCharm можно красной кнопкой <b>Stop</b>.</li>
+        <li>Пустая строка <code>""</code> — тоже ответ, и она не равна слову-выходу.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 7 · «Циклы: while, break и continue»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

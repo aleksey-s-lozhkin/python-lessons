@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>05 · Переменная-счётчик: суммируем и считаем — Урок 6</title>
+<meta name="description" content="Переменная-счётчик в Python: как накапливать сумму и количество в цикле for, зачем инициализировать счётчик до цикла, чем отличается print внутри цикла от print после него и почему total += num работает как total = total + num.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="counter">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6</span>
+      <span class="brand__title">Циклы: повторяем для каждого<small>Урок 6 · циклы for</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 5 · накопление результата</div>
+      <h1>Переменная-счётчик: <span class="accent">суммируем и считаем</span></h1>
+      <p class="hero__lead">До сих пор цикл только печатал: прошёл по карточкам — и всё. Но у цикла есть вторая работа: пока он перебирает элементы, можно складывать их в общую сумму, считать штуки или прибавлять длину слов. Для этого нужна переменная-счётчик — обычная переменная, которая живёт до цикла и меняется внутри него.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~25 минут</span>
+        <span class="chip">🐍 Python 3.12+</span>
+        <span class="chip">🧰 PyCharm</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/counter-tally.webp" alt="Доска с насечками-счётчиком и коробка с карточками слов" width="1200" height="800">
+      <figcaption>На доске насечки: каждая новая карточка добавляет одну. Так и работает счётчик в цикле.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Представь, что методист считает карточки насечками на доске. Перед началом работы доска чистая — ноль насечек. Взял карточку — добавил одну насечку. Взял следующую — добавил ещё одну. Когда карточки закончились, остаётся только посчитать насечки и назвать итог.</p>
+        <p>Вот эти насечки и есть переменная-счётчик. Сначала мы её обнуляем, потом на каждой итерации увеличиваем, а после цикла печатаем. Ничего волшебного: обычная переменная, просто её изменение спрятано внутри цикла.</p>
+        <p><b>Главная мысль:</b> переменная-счётчик заводится <b>до</b> цикла, меняется <b>внутри</b> цикла и читается <b>после</b> него. Перепутаешь порядок — получишь неверный итог.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Переменная-счётчик</div>
+      <p>Переменная, которая хранит число и меняется на каждой итерации цикла. Она существует не сама по себе, а чтобы накопить результат: сумму, количество, длину. Инициализируется до цикла, иначе Python не поймёт, к чему прибавлять.</p>
+      <p class="term__example">Пример: <code class="inl">total = 0</code> до цикла, затем <code class="inl">total += num</code> внутри.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Накопитель</div>
+      <p>Счётчик, который постепенно собирает сумму или количество. На каждой итерации к нему прибавляется очередное значение, и к концу цикла внутри лежит общий результат. В учебных примерах его часто называют <code class="inl">total</code>, <code class="inl">count</code> или <code class="inl">letters</code>.</p>
+      <p class="term__example">Пример: в <code class="inl">total</code> копятся числа <code class="inl">1 + 2 + 3 + 4 + 5</code>, в конце там <code class="inl">15</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word"><code>+=</code></div>
+      <p>Сокращённая запись прибавления: <code class="inl">total += num</code> означает «взять то, что уже лежит в <code class="inl">total</code>, прибавить <code class="inl">num</code> и положить обратно». То же самое, что <code class="inl">total = total + num</code>, только короче. Для единицы пишут <code class="inl">count += 1</code>.</p>
+      <p class="term__example">Пример: было <code class="inl">total = 6</code>, прибавили <code class="inl">4</code> через <code class="inl">+=</code> — стало <code class="inl">10</code>.</p>
+    </div>
+
+    <section class="section" id="steps">
+      <h2 class="h2"><span class="badge">🧮</span>Четыре шага счётчика</h2>
+      <p>Любой подсчёт в цикле раскладывается на четыре одинаковых шага. Запомни их порядок: если переставить шаги местами, программа либо упадёт, либо посчитает неправильно.</p>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step__title">Шаг 1 · инициализация до цикла</div>
+          <p>Заводим переменную и кладём в неё ноль: <code class="inl">total = 0</code>. Этот ноль — стартовая точка. Строка стоит <b>до</b> <code class="inl">for</code> и без отступа: она выполняется один раз, а не на каждой итерации.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Шаг 2 · цикл по элементам</div>
+          <p>Пишем обычный <code class="inl">for num in numbers:</code> — он по очереди достаёт элементы. Тело цикла на четыре пробела: всё, что относится к каждой итерации, живёт здесь.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Шаг 3 · изменение внутри</div>
+          <p>В теле цикла прибавляем очередной элемент: <code class="inl">total += num</code> или <code class="inl">count += 1</code>. Строка выполняется столько раз, сколько элементов в списке, и каждый раз счётчик растёт.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Шаг 4 · вывод после цикла</div>
+          <p>Когда цикл закончился, в счётчике лежит готовый результат. Печатаем его <b>после</b> тела, без отступа: <code class="inl">print(total)</code>. Один <code class="inl">print</code> — одна итоговая строка, а не пять промежуточных.</p>
+        </div>
+      </div>
+
+      <p>Сравни, где стоит строка, и что получается в консоли:</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Где стоит строка</th><th>Сколько раз выполнится</th><th>Что увидишь</th></tr></thead>
+          <tbody>
+            <tr><td><code>total = 0</code> до цикла</td><td>один раз</td><td>ничего, это подготовка</td></tr>
+            <tr><td><code>total += num</code> внутри цикла</td><td>столько же, сколько элементов</td><td>ничего, пока не напечатаем</td></tr>
+            <tr><td><code>print(total)</code> после цикла</td><td>один раз</td><td>одну итоговую строку</td></tr>
+            <tr><td><code>print(total)</code> внутри цикла</td><td>на каждой итерации</td><td>промежуточные суммы</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Порядок — это правило</div>
+        <p>Инициализация — всегда до цикла. Если обнулить счётчик внутри тела, он будет начинать с нуля на каждой итерации, и к концу останется только последнее значение. Если не обнулить совсем, Python скажет, что такой переменной ещё нет: <code class="inl">NameError</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="sum">
+      <h2 class="h2"><span class="badge">📈</span>Сумма: копим <code class="inl">total</code></h2>
+      <p>Самая понятная задача — сложить все числа списка. Заводим <code class="inl">total</code>, в цикле прибавляем каждое число и печатаем результат после цикла.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_counter.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">numbers = [1, 2, 3, 4, 5]
+
+total = 0
+for num in numbers:
+    total += num
+print(total)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>15</code></pre>
+      </div>
+
+      <p>Разберём по шагам, что лежит в <code class="inl">total</code> после каждой итерации. Обрати внимание: на первой строке таблицы счётчик ещё ноль, потому что цикл только начинается.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Итерация</th><th>Что достали из списка</th><th><code>total</code> после <code>+=</code></th></tr></thead>
+          <tbody>
+            <tr><td>до цикла</td><td>—</td><td><code>0</code></td></tr>
+            <tr><td>1</td><td><code>1</code></td><td><code>1</code></td></tr>
+            <tr><td>2</td><td><code>2</code></td><td><code>3</code></td></tr>
+            <tr><td>3</td><td><code>3</code></td><td><code>6</code></td></tr>
+            <tr><td>4</td><td><code>4</code></td><td><code>10</code></td></tr>
+            <tr><td>5</td><td><code>5</code></td><td><code>15</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>К концу цикла в счётчике накопилось <code class="inl">15</code>, и <code class="inl">print(total)</code> печатает это число один раз. В переменной <code class="inl">num</code> после цикла останется последнее значение — <code class="inl">5</code>, но оно нам уже не нужно: итог живёт в <code class="inl">total</code>.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Почему <code>print</code> стоит после цикла</div>
+        <p>Внутри цикла <code class="inl">total</code> ещё не итог, а текущая сумма: <code class="inl">1</code>, потом <code class="inl">3</code>, потом <code class="inl">6</code>, <code class="inl">10</code> и только в конце <code class="inl">15</code>. Печатать нужно <b>после</b> тела, без отступа — тогда строка будет одна и с правильным ответом.</p>
+      </div>
+    </section>
+
+    <section class="section" id="count">
+      <h2 class="h2"><span class="badge">🧾</span>Количество: <code class="inl">count += 1</code></h2>
+      <p>Иногда складывать сами числа не нужно — нужно посчитать, сколько их. Тогда на каждой итерации прибавляем единицу. Список при этом может быть любым: числа, слова, карточки.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_counter.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">numbers = [1, 2, 3, 4, 5]
+
+count = 0
+for num in numbers:
+    count += 1
+print("Количество элементов в списке:", count)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Количество элементов в списке: 5</code></pre>
+      </div>
+
+      <p>Здесь переменная цикла <code class="inl">num</code> внутри тела даже не используется: важно только то, что цикл сделал пять шагов. Каждый шаг — плюс один. Пять шагов — пять единиц, в <code class="inl">count</code> лежит <code class="inl">5</code>.</p>
+
+      <p>Строго говоря, длину списка умеет считать <code class="inl">len(numbers)</code>, и в реальном коде для этого чаще берут <code class="inl">len</code>. Но счётчик — универсальный инструмент: точно так же считают подходящие под условие слова, когда <code class="inl">len</code> уже не поможет.</p>
+
+      <div class="tip">
+        <div class="callout__title">🧰 В PyCharm</div>
+        <p>Если счётчик «не растёт», поставь точку останова на строке <code class="inl">count += 1</code> и запусти отладку. В панели Debug на каждой остановке видно значение <code class="inl">count</code>. Если оно каждый раз равно нулю, значит, инициализация случайно оказалась внутри цикла.</p>
+      </div>
+    </section>
+
+    <section class="section" id="condition">
+      <h2 class="h2"><span class="badge">🔀</span>Счётчик с условием</h2>
+      <p>Считать можно не всё подряд, а только нужное. Для этого внутри цикла ставим <code class="inl">if</code>, и прибавление единицы попадает в тело условия — на восемь пробелов. Счётчик увеличивается лишь тогда, когда условие истинно.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_counter.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">word_count = 0
+for word in ["deer", "bear", "rabbit", "tiger", "fox"]:
+    if len(word) > 4:
+        word_count += 1
+print("Слов длиннее 4 букв:", word_count)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Слов длиннее 4 букв: 2</code></pre>
+      </div>
+
+      <p>В списке пять слов, но длиннее четырёх букв только два: <code class="inl">rabbit</code> и <code class="inl">tiger</code>. Остальные три — короткие, условие для них ложно, и <code class="inl">word_count</code> на этих итерациях не меняется. Поэтому в итоге <code class="inl">2</code>, а не <code>5</code>.</p>
+
+      <p>Следи за отступами: <code class="inl">if</code> стоит на четыре пробела, как и остальное тело цикла, а <code class="inl">word_count += 1</code> — на восемь. Если поставить прибавление на четыре, оно будет выполняться для каждого слова, и условие потеряет смысл.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Прибавление не на своём месте</div>
+        <p>Одна из самых частых ошибок: <code class="inl">word_count += 1</code> написали на уровне <code class="inl">if</code>, а не внутри него. Тогда <code class="inl">if</code> просто проверяется, но ничего не делает, а счётчик считает все слова подряд. Проверь отступ, если число получилось слишком большим.</p>
+      </div>
+    </section>
+
+    <section class="section" id="letters">
+      <h2 class="h2"><span class="badge">🔤</span>Сумма длин: <code class="inl">letters += len(word)</code></h2>
+      <p>Накопитель умеет складывать не только числа из списка. Если элемент — слово, можно прибавлять его длину через <code class="inl">len(word)</code>. Получится общее количество букв во всех словах — так методист считает «объём» набора карточек.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_counter.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">letters = 0
+for word in ["deer", "bear", "fox"]:
+    letters += len(word)
+print("Всего букв:", letters)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Всего букв: 11</code></pre>
+      </div>
+
+      <p>Проверим: <code class="inl">deer</code> — 4 буквы, <code class="inl">bear</code> — 4, <code class="inl">fox</code> — 3. Четыре плюс четыре плюс три равно одиннадцати. Каждая итерация прибавляет свою длину, и накопитель растёт: <code class="inl">4</code>, потом <code class="inl">8</code>, потом <code class="inl">11</code>.</p>
+
+      <p>Одна и та же схема работает для любых вычислений «на бегу»: сумма чисел, сумма длин, количество по условию. Меняется только выражение справа от <code class="inl">+=</code>.</p>
+
+      <figure class="art">
+        <img src="assets/maps/counter-map.svg" alt="Схема: четыре шага счётчика — total = 0 до цикла, total += num внутри, print(total) после; варианты сумма, количество и счётчик с условием" width="1040" height="440" loading="lazy">
+        <figcaption>Схема: счётчик до цикла, прибавление внутри, печать после. Справа — три типовые задачи: сумма, количество и количество по условию.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="demo">
+      <h2 class="h2"><span class="badge">▶️</span>Полный прогон <code class="inl">demo_counter.py</code></h2>
+      <p>Соберём все четыре примера в один демо-файл. Между блоками — комментарии-разделители, чтобы было видно, где какая задача. Запусти файл целиком и сверь вывод.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_counter.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">numbers = [1, 2, 3, 4, 5]
+
+# 1. Сумма
+total = 0
+for num in numbers:
+    total += num
+print(total)
+
+# 2. Количество
+count = 0
+for num in numbers:
+    count += 1
+print("Количество элементов в списке:", count)
+
+# 3. Счётчик с условием
+word_count = 0
+for word in ["deer", "bear", "rabbit", "tiger", "fox"]:
+    if len(word) > 4:
+        word_count += 1
+print("Слов длиннее 4 букв:", word_count)
+
+# 4. Сумма длин
+letters = 0
+for word in ["deer", "bear", "fox"]:
+    letters += len(word)
+print("Всего букв:", letters)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>15
+Количество элементов в списке: 5
+Слов длиннее 4 букв: 2
+Всего букв: 11</code></pre>
+      </div>
+
+      <p>Четыре строки — четыре разных счётчика. В первом накопилась сумма, во втором количество, в третьем количество по условию, в четвёртом сумма длин. Схема везде одна: обнулить до цикла, прибавить внутри, напечатать после.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s08-run-counter.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s08-run-counter.webp" alt="PyCharm: вывод demo_counter.py в панели Run — 15, количество элементов 5, слов длиннее 4 букв 2, всего букв 11" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Панель Run: каждый блок печатает свою итоговую строку. Обрати внимание, что промежуточных сумм в выводе нет — все <code>print</code> стоят после своих циклов.</figcaption>
+      </figure>
+
+      <div class="tip">
+        <div class="callout__title">💡 Проверь себя по выводу</div>
+        <p>Если у тебя получилось <code class="inl">15</code>, но вторая строка другая — скорее всего, счётчик количества обнуляется не там, где нужно. Сверяй не только числа, но и порядок строк: это подсказывает, какой блок отработал неправильно.</p>
+      </div>
+    </section>
+
+    <section class="section" id="cheat">
+      <h2 class="h2"><span class="badge">📌</span>Шпаргалка остановки</h2>
+      <p>Все счётчики устроены одинаково, меняется только выражение справа от <code class="inl">+=</code>. Вот четыре рабочие заготовки — держи их рядом, пока решаешь задачи.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что считаем</th><th>Что писать до цикла</th><th>Что писать внутри</th></tr></thead>
+          <tbody>
+            <tr><td>Сумму чисел</td><td><code>total = 0</code></td><td><code>total += num</code></td></tr>
+            <tr><td>Количество элементов</td><td><code>count = 0</code></td><td><code>count += 1</code></td></tr>
+            <tr><td>Количество по условию</td><td><code>word_count = 0</code></td><td><code>if len(word) &gt; 4:</code>, затем <code>word_count += 1</code></td></tr>
+            <tr><td>Сумму длин слов</td><td><code>letters = 0</code></td><td><code>letters += len(word)</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Итог всегда печатается после цикла, отдельной строкой без отступа. Если код не сходится с ожиданием, посмотри на три вещи: где инициализация, на каком отступе прибавление и где стоит <code class="inl">print</code>.</p>
+
+      <div class="tip">
+        <div class="callout__title">💡 Три вопроса перед запуском</div>
+        <p>Спроси себя: счётчик обнулён до цикла? прибавление стоит внутри тела? <code class="inl">print</code> стоит после тела? Если все три ответа «да» — результат будет правильным.</p>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Три ошибки, которые встречаются сразу</h2>
+      <p>Счётчик устроен просто, но три ошибки повторяются у всех: переменную обнуляют внутри цикла, печатают слишком рано или забывают завести до цикла.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ Счётчик обнуляют внутри цикла</div>
+          <div class="error-card__row"><b>Когда:</b> строка <code class="inl">count = 0</code> стоит в теле цикла, а не до него. На каждой итерации счётчик начинается заново.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> ошибки не будет, но результат неверный. Сколько бы элементов ни было, в счётчике останется <code class="inl">1</code> — значение последней итерации.</div>
+          <div class="error-card__row"><b>Как починить:</b> вынести инициализацию на четыре пробела влево, до строки <code class="inl">for</code>. Правило: <code class="inl">total = 0</code> — один раз, <code class="inl">total += num</code> — много раз.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ <code>print</code> внутри цикла вместо после</div>
+          <div class="error-card__row"><b>Когда:</b> строку <code class="inl">print(total)</code> поставили с отступом, в тело цикла. Она выполняется на каждой итерации.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> вместо одного итога <code class="inl">15</code> в консоли появятся промежуточные суммы: <code class="inl">1</code>, <code class="inl">3</code>, <code class="inl">6</code>, <code class="inl">10</code>, <code class="inl">15</code> — по строке на итерацию.</div>
+          <div class="error-card__row"><b>Как починить:</b> убрать отступ у <code class="inl">print</code>. Если промежуточные значения нужны для отладки, лучше вывести их с подписью, а итог всё равно печатать после цикла.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Забыли инициализацию</div>
+          <div class="error-card__row"><b>Когда:</b> написали <code class="inl">total += num</code>, но нигде не завели <code class="inl">total = 0</code>. Python не знает такой переменной.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> программа остановится с ошибкой <code class="inl">NameError: name 'total' is not defined</code> — «имя total не определено».</div>
+          <div class="error-card__row"><b>Как починить:</b> добавить <code class="inl">total = 0</code> до цикла. Счётчик обязан существовать к моменту первого прибавления.</div>
+        </div>
+      </div>
+
+      <p>Общее правило: <b>инициализация — до, изменение — внутри, вывод — после</b>. Если счётчик ведёт себя странно, сначала проверь эти три места, а уже потом перечитывай условие задачи.</p>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три маленькие задачи на счётчик. Сначала реши сам, потом открывай ответ — и обязательно запускай код в PyCharm.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Как проверять себя</div>
+        <p>Для каждой задачи ответь на два вопроса: где инициализирован счётчик и на каком отступе стоит прибавление. Если оба ответа правильные, результат почти наверняка совпадёт.</p>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · предскажи вывод</div>
+        <h3>Что напечатает счётчик?</h3>
+        <p>Посчитай в голове, не запуская код. Сколько будет всего?</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task1.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">total = 0
+for num in [3, 4, 5]:
+    total += num
+print(total)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>12</code></pre>
+          </div>
+          <p>Цикл делает три шага: <code class="inl">total</code> становится <code class="inl">3</code>, потом <code class="inl">7</code>, потом <code class="inl">12</code>. <code class="inl">print</code> стоит после цикла, поэтому печатает только итог — <code class="inl">12</code>.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · счётчик с условием</div>
+        <h3>Сколько слов длиннее четырёх букв?</h3>
+        <p>В списке пять слов. Посчитай, сколько из них пройдут проверку <code class="inl">len(word) &gt; 4</code>.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task2.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">count = 0
+for word in ["apple", "cat", "bread", "jam", "cheese"]:
+    if len(word) > 4:
+        count += 1
+print("Слов длиннее 4 букв:", count)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>Слов длиннее 4 букв: 3</code></pre>
+          </div>
+          <p>Подходят <code class="inl">apple</code> (5 букв), <code class="inl">bread</code> (5) и <code class="inl">cheese</code> (6). <code class="inl">cat</code> и <code class="inl">jam</code> короче, для них условие ложно, и <code class="inl">count</code> не меняется. Итого <code class="inl">3</code>.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · найди ошибку</div>
+        <h3>Почему программа упала?</h3>
+        <p>Методист хотел посчитать сумму чисел, но забыл одну строку. Найди её и исправь код.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task3.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">numbers = [1, 2, 3]
+for num in numbers:
+    total += num
+print(total)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <p>Пропущена инициализация: к моменту первого <code class="inl">total += num</code> переменной <code class="inl">total</code> ещё не существует, поэтому Python выдаёт <code class="inl">NameError: name 'total' is not defined</code>. Нужно добавить <code class="inl">total = 0</code> до цикла.</p>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">task3.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">numbers = [1, 2, 3]
+total = 0
+for num in numbers:
+    total += num
+print(total)</code></pre>
+          </div>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>6</code></pre>
+          </div>
+          <p>Теперь счётчик стартует с нуля, прибавляет <code class="inl">1</code>, <code class="inl">2</code> и <code class="inl">3</code> и печатает <code class="inl">6</code>.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+      <p>Два коротких вопроса на счётчик. Выбирай вариант и читай объяснение — оно важнее правильного ответа.</p>
+
+      <div class="quiz" data-answer="a">
+        <p class="quiz__q">Где нужно инициализировать переменную-счётчик <code>total = 0</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">До цикла, без отступа</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Внутри тела цикла, на четырёх пробелах</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">После цикла, перед <code>print</code></button>
+        </div>
+        <p class="quiz__why" hidden>Счётчик заводится один раз до цикла. Если обнулять его в теле, он будет начинать с нуля на каждой итерации, и в итоге останется только последнее значение. После цикла инициализировать поздно: прибавлять уже нечего.</p>
+      </div>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Что напечатает код?</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">quiz.py</span><span class="codecard__badge">Python</span></div>
+          <pre><code class="lang-python">total = 0
+for num in [1, 2, 3]:
+    total += num
+    print(total)</code></pre>
+        </div>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Одну строку <code>6</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Три строки: <code>1</code>, <code>3</code>, <code>6</code></button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Ошибку <code>NameError</code></button>
+        </div>
+        <p class="quiz__why" hidden><code>print</code> стоит внутри цикла, поэтому выполняется на каждой итерации. После первого шага в <code>total</code> лежит <code>1</code>, после второго — <code>3</code>, после третьего — <code>6</code>. Чтобы получить один итог, <code>print</code> нужно вынести из цикла.</p>
+      </div>
+    </section>
+
+    <div class="note">
+      <div class="callout__title">💡 Что дальше</div>
+      <p>Счётчик работает с элементами, которые уже есть в списке. А если нужны просто числа по порядку — <code class="inl">0</code>, <code class="inl">1</code>, <code class="inl">2</code> — без всякого списка? Для этого есть <code class="inl">range</code>: она выдаёт числа по правилу «от, до, с каким шагом». Об этом — следующая остановка.</p>
+    </div>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li>Переменная-счётчик заводится <b>до</b> цикла, меняется <b>внутри</b>, читается <b>после</b>.</li>
+        <li>Инициализация: <code>total = 0</code> или <code>count = 0</code>, без отступа, один раз.</li>
+        <li><code>total += num</code> — то же, что <code>total = total + num</code>: прибавить к накопленному.</li>
+        <li><code>count += 1</code> считает элементы: сколько итераций, столько и единиц.</li>
+        <li>Счётчик с условием: <code>if len(word) &gt; 4:</code> и <code>word_count += 1</code> на восемь пробелов.</li>
+        <li><code>letters += len(word)</code> копит сумму длин слов.</li>
+        <li><code>print</code> после цикла печатает итог один раз, внутри цикла — промежуточные значения.</li>
+        <li>Обнулил счётчик внутри цикла — получишь <code>1</code>; забыл инициализацию — получишь <code>NameError</code>.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 6 · «Циклы: повторяем для каждого»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

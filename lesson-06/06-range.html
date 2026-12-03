@@ -1,0 +1,501 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>06 · range: числа по порядку — Урок 6</title>
+<meta name="description" content="Функция range в Python: range(stop), range(start, stop) и range(start, stop, step), почему верхняя граница не включается, как шагать через один и считать в обратном порядке, а также ошибки ValueError: range() arg 3 must not be zero и пустой range(5, 1).">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="range">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6</span>
+      <span class="brand__title">Циклы: повторяем для каждого<small>Урок 6 · циклы for</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 6 · числа по правилу</div>
+      <h1>range: <span class="accent">числа по порядку</span></h1>
+      <p class="hero__lead">До сих пор цикл перебирал элементы готового списка. Но иногда списка нет — нужны просто числа: <code class="inl">0</code>, <code class="inl">1</code>, <code class="inl">2</code>, <code class="inl">3</code>. Для этого в Python есть <code class="inl">range</code>: ты называешь, откуда начать, где остановиться и с каким шагом идти, а она выдаёт числа по одному.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~25 минут</span>
+        <span class="chip">🐍 Python 3.12+</span>
+        <span class="chip">🧰 PyCharm</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/range-ruler.webp" alt="Деревянная линейка с делениями-числами и шагами" width="1200" height="800">
+      <figcaption>Линейка: можно начать с нуля, с двойки или шагнуть через деление — <code>range</code> задаёт правило движения.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Представь линейку с делениями. Ты говоришь: «начни с нуля, шагай по одному делению, остановись перед четвёртым». И получаешь четыре отметки: <code class="inl">0</code>, <code class="inl">1</code>, <code class="inl">2</code>, <code class="inl">3</code>. Четвёртое деление уже не наступаешь — оно как граница, до которой надо дойти, но не переступить.</p>
+        <p>Можно начать не с нуля, а с двойки; можно шагать не по одному, а через один; можно даже идти назад. Правило одно: <b>начало, граница, шаг</b>. Всё остальное <code class="inl">range</code> посчитает сама.</p>
+        <p><b>Главная мысль:</b> <code class="inl">range</code> — не список чисел, а правило, по которому цикл получает числа по очереди. Правый конец в последовательность не входит.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word"><code>range</code></div>
+      <p>Встроенная функция Python, которая создаёт последовательность чисел для цикла. Она не хранит все числа сразу, а выдаёт их по одному на каждой итерации: ровно столько, сколько нужно. В теле цикла числа приходят в переменную <code class="inl">num</code>.</p>
+      <p class="term__example">Пример: <code class="inl">for num in range(4):</code> даёт числа <code class="inl">0</code>, <code class="inl">1</code>, <code class="inl">2</code>, <code class="inl">3</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Аргументы <code>start</code>, <code>stop</code>, <code>step</code></div>
+      <p>Три настройки <code class="inl">range(start, stop, step)</code>: <code class="inl">start</code> — с какого числа начать, <code class="inl">stop</code> — где остановиться, <code class="inl">step</code> — с каким шагом двигаться. Если назвать только одно число, оно считается <code class="inl">stop</code>, а <code class="inl">start</code> и <code class="inl">step</code> берутся по умолчанию.</p>
+      <p class="term__example">Пример: <code class="inl">range(2, 10, 2)</code> — старт <code class="inl">2</code>, граница <code class="inl">10</code>, шаг <code class="inl">2</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Верхняя граница</div>
+      <p>Число <code class="inl">stop</code>, до которого последовательность доходит, но которое <b>не включает</b>. Последнее выданное число всегда меньше <code class="inl">stop</code> при положительном шаге. Именно поэтому <code class="inl">range(4)</code> заканчивается тройкой, а не четвёркой.</p>
+      <p class="term__example">Пример: <code class="inl">range(1, 5)</code> даёт <code class="inl">1</code>, <code class="inl">2</code>, <code class="inl">3</code>, <code class="inl">4</code> — пятёрки нет.</p>
+    </div>
+
+    <section class="section" id="syntax">
+      <h2 class="h2"><span class="badge">📝</span>Синтаксис: три числа в скобках</h2>
+      <p>У <code class="inl">range</code> три аргумента, но указывать все три не обязательно. Достаточно одного — и Python подставит разумные значения по умолчанию: <code class="inl">start = 0</code>, <code class="inl">step = 1</code>.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Запись</th><th>Что получится</th><th>Когда удобно</th></tr></thead>
+          <tbody>
+            <tr><td><code>range(4)</code></td><td><code>0 1 2 3</code></td><td>нужны числа с нуля по одному</td></tr>
+            <tr><td><code>range(1, 5)</code></td><td><code>1 2 3 4</code></td><td>нужен свой старт</td></tr>
+            <tr><td><code>range(2, 10, 2)</code></td><td><code>2 4 6 8</code></td><td>нужен шаг больше единицы</td></tr>
+            <tr><td><code>range(3, 0, -1)</code></td><td><code>3 2 1</code></td><td>нужен обратный порядок</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Читается запись так: «<code class="inl">range</code> от <code class="inl">start</code> до <code class="inl">stop</code> не включая, с шагом <code class="inl">step</code>». Если назван только один аргумент, то это <code class="inl">stop</code>: <code class="inl">range(4)</code> — это на самом деле <code class="inl">range(0, 4, 1)</code>.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ <code>stop</code> не включается</div>
+        <p>Главная ловушка новичка: <code class="inl">range(1, 5)</code> не печатает пятёрку. Последнее число — <code class="inl">4</code>. Если нужны числа от одного до пяти включительно, границу надо увеличить: <code class="inl">range(1, 6)</code>.</p>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 <code>range</code> — это не список</div>
+        <p><code class="inl">range(4)</code> не хранит внутри четыре числа. Это описание правила, и цикл запрашивает числа по одному. Поэтому <code class="inl">range</code> отлично работает и для больших границ — памяти на все числа не тратится.</p>
+      </div>
+    </section>
+
+    <section class="section" id="from-zero">
+      <h2 class="h2"><span class="badge">0️⃣</span>С нуля по единице: <code class="inl">range(4)</code></h2>
+      <p>Самый частый вариант: начать с нуля и идти по одному. Именно так работают счётчики итераций. Пишем одно число — и получаем четыре шага.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_range.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">for num in range(4):
+    print(num)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>0
+1
+2
+3</code></pre>
+      </div>
+
+      <p>Четыре строки, потому что цикл сделал четыре итерации: <code class="inl">num</code> по очереди был равен <code class="inl">0</code>, <code class="inl">1</code>, <code class="inl">2</code> и <code class="inl">3</code>. Четвёрка в выводе не появилась: она — граница, а не элемент.</p>
+
+      <p>Схема показывает, как <code class="inl">range</code> превращает три настройки в последовательность чисел:</p>
+
+      <figure class="art">
+        <img src="assets/maps/range-map.svg" alt="Схема: линейка range(start, stop, step) — range(4), range(2, 10, 2), range(-5, 0), range(3, 0, -1); верхняя граница не включается" width="1040" height="440" loading="lazy">
+        <figcaption>Схема: три настройки <code>range</code> и четыре типовые последовательности. Красная граница справа — <code>stop</code>, до неё цикл не доходит.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="with-step">
+      <h2 class="h2"><span class="badge">⏭️</span>С шагом: <code class="inl">range(2, 10, 2)</code></h2>
+      <p>Третий аргумент говорит, на сколько увеличивать число на каждом шаге. С шагом <code class="inl">2</code> получаются чётные числа: стартуем с двойки и прибавляем по двойке.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_range.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">for num in range(2, 10, 2):
+    print(num)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>2
+4
+6
+8</code></pre>
+      </div>
+
+      <p>Старт <code class="inl">2</code>, дальше <code class="inl">4</code>, <code class="inl">6</code>, <code class="inl">8</code>. Следующим было бы <code class="inl">10</code>, но это и есть <code class="inl">stop</code>, поэтому десятки в выводе нет. Всего четыре числа — вдвое меньше, чем при шаге <code class="inl">1</code> на том же отрезке.</p>
+
+      <p>Шаг может быть и больше: <code class="inl">range(1, 7, 3)</code> даст <code class="inl">1</code> и <code class="inl">4</code> — следующее число <code class="inl">7</code> уже за границей. Главное, чтобы шаг не был равен нулю: тогда <code class="inl">range</code> не сможет двигаться и выдаст ошибку.</p>
+
+      <div class="tip">
+        <div class="callout__title">🧰 В PyCharm</div>
+        <p>Если навести курсор на <code class="inl">range</code> и нажать <code class="inl">Ctrl+Q</code> (на macOS — <code class="inl">F1</code>), PyCharm покажет подсказку с описанием аргументов. Особенно полезно, когда забыл, какой из них <code class="inl">start</code>, а какой <code class="inl">stop</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="negative">
+      <h2 class="h2"><span class="badge">➖</span>С отрицательными: <code class="inl">range(-5, 0)</code></h2>
+      <p>Числа в <code class="inl">range</code> могут быть отрицательными. Стартуем с <code class="inl">-5</code> и идём по одному до нуля, который, как и любая верхняя граница, не включается.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_range.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">for num in range(-5, 0):
+    print(num)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>-5
+-4
+-3
+-2
+-1</code></pre>
+      </div>
+
+      <p>Пять чисел: от <code class="inl">-5</code> до <code class="inl">-1</code>. Ноль не попал в последовательность, потому что он стоит в <code class="inl">stop</code>. Если бы границей было <code class="inl">1</code>, последним числом стал бы <code class="inl">0</code>.</p>
+
+      <p>Тот же принцип работает с любыми числами: важно не значение, а правило «начало — граница — шаг». Отрицательный старт ничем не отличается от положительного.</p>
+
+      <div class="tip">
+        <div class="callout__title">💡 Направление задаёт шаг</div>
+        <p>Направление движения определяет не знак старта, а знак шага. <code class="inl">range(-5, 0)</code> идёт вверх при положительном шаге — от минус пяти к нулю. Поэтому отрицательные числа сами по себе не делают цикл обратным.</p>
+      </div>
+    </section>
+
+    <section class="section" id="countdown">
+      <h2 class="h2"><span class="badge">🚀</span>Обратный отсчёт и подходы</h2>
+      <p>Если шаг отрицательный, <code class="inl">range</code> идёт назад. Старт должен быть больше границы, иначе цикл не выполнится ни разу. Классический пример — отсчёт перед стартом.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_range.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">for num in range(3, 0, -1):
+    print(num)
+print("Поехали!")</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>3
+2
+1
+Поехали!</code></pre>
+      </div>
+
+      <p>Старт <code class="inl">3</code>, шаг <code class="inl">-1</code>, граница <code class="inl">0</code>. Числа идут вниз: <code class="inl">3</code>, <code class="inl">2</code>, <code class="inl">1</code>, а до нуля дело не доходит — он не включается. Строка <code class="inl">print("Поехали!")</code> стоит после цикла, без отступа, поэтому печатается один раз в самом конце.</p>
+
+      <p>А вот обратный случай — счёт подходов в тренировке. Здесь <code class="inl">range(1, 4)</code> даёт <code class="inl">1</code>, <code class="inl">2</code>, <code class="inl">3</code>:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_range.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">for num in range(1, 4):
+    print("Подход", num)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Подход 1
+Подход 2
+Подход 3</code></pre>
+      </div>
+
+      <p>Три подхода, а не четыре: граница <code class="inl">4</code> не включается. Если методист попросит пять подходов, границей станет <code class="inl">6</code> — ведь <code class="inl">range(1, 6)</code> заканчивается пятёркой.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Обратный шаг без минуса</div>
+        <p>Если написать <code class="inl">range(3, 0)</code> без третьего аргумента, шаг останется <code class="inl">1</code>: цикл попробует идти от трёх вверх к нулю, не дойдёт и не выполнится ни разу. Для движения назад минус в шаге обязателен.</p>
+      </div>
+    </section>
+
+    <section class="section" id="demo">
+      <h2 class="h2"><span class="badge">▶️</span>Полный прогон <code class="inl">demo_range.py</code></h2>
+      <p>Соберём все примеры остановки в один файл. Запусти его целиком — вывод пойдёт подряд, без пустых строк: каждый цикл печатает свои числа, а комментарии в коде разделяют блоки.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_range.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python"># 1. С нуля по единице
+for num in range(4):
+    print(num)
+
+# 2. С шагом
+for num in range(2, 10, 2):
+    print(num)
+
+# 3. С отрицательными
+for num in range(-5, 0):
+    print(num)
+
+# 4. Подходы
+for num in range(1, 4):
+    print("Подход", num)
+
+# 5. Обратный отсчёт
+for num in range(3, 0, -1):
+    print(num)
+print("Поехали!")</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>0
+1
+2
+3
+2
+4
+6
+8
+-5
+-4
+-3
+-2
+-1
+Подход 1
+Подход 2
+Подход 3
+3
+2
+1
+Поехали!</code></pre>
+      </div>
+
+      <p>Двадцать строк: четыре числа из первого цикла, четыре из второго, пять из третьего, три подхода и четыре строки отсчёта вместе с финальным «Поехали!». Сверь по группам — так проще заметить, где именно расходится.</p>
+
+      <p>Если запускать файл по частям, каждая группа останется такой же: одной строке вывода соответствует один <code class="inl">print</code> в конкретном цикле. Поэтому по выводу всегда можно восстановить, какой кусок кода его напечатал.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s09-run-range.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s09-run-range.webp" alt="PyCharm: вывод demo_range.py в панели Run — 0 1 2 3, 2 4 6 8, числа от -5 до -1, подходы 1-3 и отсчёт 3 2 1 Поехали!" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Панель Run: пять блоков вывода подряд. Каждый блок начинается с нового цикла <code>for num in range(...)</code>, поэтому границы групп видны по смене чисел.</figcaption>
+      </figure>
+
+      <div class="tip">
+        <div class="callout__title">💡 Проверь себя по выводу</div>
+        <p>Если в конце вместо <code class="inl">3 2 1</code> ничего нет, проверь шаг: он должен быть отрицательным. Если чисел на одно больше ожидаемого — вспомни, что <code class="inl">stop</code> не включается, и поправь границу.</p>
+      </div>
+    </section>
+
+    <section class="section" id="cheat">
+      <h2 class="h2"><span class="badge">📌</span>Шпаргалка остановки</h2>
+      <p>Всё, что нужно помнить про <code class="inl">range</code>, умещается в одну таблицу. Проверяй по ней, когда пишешь цикл и не понимаешь, почему чисел больше или меньше ожидаемого.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Запись</th><th>Что значит</th><th>Последовательность</th></tr></thead>
+          <tbody>
+            <tr><td><code>range(4)</code></td><td>от <code>0</code> до <code>4</code> не включая, шаг <code>1</code></td><td><code>0 1 2 3</code></td></tr>
+            <tr><td><code>range(1, 5)</code></td><td>от <code>1</code> до <code>5</code> не включая</td><td><code>1 2 3 4</code></td></tr>
+            <tr><td><code>range(2, 10, 2)</code></td><td>от <code>2</code> до <code>10</code> не включая, шаг <code>2</code></td><td><code>2 4 6 8</code></td></tr>
+            <tr><td><code>range(-5, 0)</code></td><td>от <code>-5</code> до <code>0</code> не включая</td><td><code>-5 -4 -3 -2 -1</code></td></tr>
+            <tr><td><code>range(3, 0, -1)</code></td><td>от <code>3</code> вниз до <code>0</code> не включая</td><td><code>3 2 1</code></td></tr>
+            <tr><td><code>range(5, 1)</code></td><td>старт больше границы при шаге <code>1</code></td><td>пусто — цикл не выполнится</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Запомни два ориентира: при положительном шаге последнее число всегда меньше <code class="inl">stop</code>, при отрицательном — больше <code class="inl">stop</code>. Для шага <code class="inl">1</code> это ровно <code class="inl">stop - 1</code> и <code class="inl">stop + 1</code>, а при шаге <code class="inl">2</code> разница может быть и больше. Третий аргумент вообще можно не писать — тогда шаг равен единице.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Одно число в скобках</div>
+        <p>Запись <code class="inl">range(4)</code> — это сокращение от <code class="inl">range(0, 4, 1)</code>: ноль и единица подставляются сами. Если хочется начать не с нуля, одного числа уже мало — понадобится <code class="inl">range(1, 5)</code>.</p>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">💡 Три вопроса перед запуском</div>
+        <p>Спроси себя: в какую сторону идёт цикл? меньше ли старт границы (или больше — для обратного хода)? не равен ли шаг нулю? Если ответы понятны, последовательность можно выписать в голове до запуска.</p>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Три ошибки, которые встречаются сразу</h2>
+      <p><code class="inl">range</code> выглядит простой, но три ошибки повторяются у всех: ждут лишнее число, ставят нулевой шаг и путают направление.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ Ждал, что <code>range(1, 5)</code> дойдёт до пяти</div>
+          <div class="error-card__row"><b>Когда:</b> нужны числа от одного до пяти, а написано <code class="inl">range(1, 5)</code>. Верхняя граница не включается.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> ошибки не будет, но напечатаются только <code class="inl">1</code>, <code class="inl">2</code>, <code class="inl">3</code>, <code class="inl">4</code>. Пятёрки в выводе нет.</div>
+          <div class="error-card__row"><b>Как починить:</b> увеличить границу на единицу: <code class="inl">range(1, 6)</code>. Правило: последнее число равно <code class="inl">stop - 1</code> при шаге <code class="inl">1</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Нулевой шаг: <code>range(1, 5, 0)</code></div>
+          <div class="error-card__row"><b>Когда:</b> в третьем аргументе случайно оказался <code class="inl">0</code>. С нулевым шагом невозможно перейти к следующему числу.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> программа остановится с <code class="inl">ValueError: range() arg 3 must not be zero</code> — «третий аргумент range не может быть нулём».</div>
+          <div class="error-card__row"><b>Как починить:</b> поставить шаг <code class="inl">1</code> или <code class="inl">-1</code>. Если хотел шаг через один — <code class="inl">2</code>, если назад — отрицательное число.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Пустой <code>range(5, 1)</code></div>
+          <div class="error-card__row"><b>Когда:</b> старт больше границы, а шаг положительный. <code class="inl">range(5, 1)</code> пытается идти от пяти вверх к единице — это невозможно.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> цикл не выполнится <b>ни разу</b>. Последовательность пустая, в консоли не появится ни одной строки, ошибки тоже не будет.</div>
+          <div class="error-card__row"><b>Как починить:</b> либо поменять местами границы — <code class="inl">range(1, 5)</code>, либо задать отрицательный шаг — <code class="inl">range(5, 1, -1)</code>, чтобы идти вниз: <code class="inl">5 4 3 2</code>.</div>
+        </div>
+      </div>
+
+      <p>Общее правило: <b>сначала проверь направление, потом границу</b>. Если шаг положительный, старт должен быть меньше <code class="inl">stop</code>; если отрицательный — больше. И помни, что <code class="inl">stop</code> никогда не входит в последовательность.</p>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три маленькие задачи на <code class="inl">range</code>. Сначала предскажи вывод в голове, потом запусти код и сверь.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Как проверять себя</div>
+        <p>Для каждой задачи назови три числа: <code class="inl">start</code>, <code class="inl">stop</code> и <code class="inl">step</code>. Потом выпиши последовательность, помня, что <code class="inl">stop</code> не включается, — и только после этого запускай.</p>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · предскажи вывод</div>
+        <h3>Что напечатает <code>range(3)</code>?</h3>
+        <p>Сколько чисел и какие именно? Не запускай код, пока не назовёшь ответ.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task1.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">for num in range(3):
+    print(num)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>0
+1
+2</code></pre>
+          </div>
+          <p><code class="inl">range(3)</code> — это <code class="inl">range(0, 3, 1)</code>: старт ноль, граница три, шаг один. Тройка не включается, поэтому последнее число — <code class="inl">2</code>.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · с шагом</div>
+        <h3>Какие числа даст <code>range(1, 7, 3)</code>?</h3>
+        <p>Начни с единицы и прибавляй по три, пока не дойдёшь до границы.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task2.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">for num in range(1, 7, 3):
+    print(num)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>1
+4</code></pre>
+          </div>
+          <p>Старт <code class="inl">1</code>, потом <code class="inl">1 + 3 = 4</code>, потом <code class="inl">4 + 3 = 7</code> — но семёрка равна границе и не включается. Значит, в выводе только <code class="inl">1</code> и <code class="inl">4</code>.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · найди ошибку</div>
+        <h3>Почему нет чисел?</h3>
+        <p>Методист хотел отсчитать <code class="inl">5 4 3 2 1</code>, но программа ничего не напечатала. Что исправить?</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task3.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">for num in range(5, 0):
+    print(num)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <p>Забыт третий аргумент — шаг. По умолчанию шаг равен <code class="inl">1</code>, а старт <code class="inl">5</code> больше границы <code class="inl">0</code>, поэтому последовательность пустая и цикл не выполняется. Нужен отрицательный шаг:</p>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">task3.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">for num in range(5, 0, -1):
+    print(num)</code></pre>
+          </div>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>5
+4
+3
+2
+1</code></pre>
+          </div>
+          <p>Теперь числа идут вниз от пяти до единицы, а ноль остаётся границей и в вывод не попадает.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+      <p>Два коротких вопроса на <code class="inl">range</code>. Выбирай вариант и читай объяснение — оно важнее правильного ответа.</p>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Какое последнее число выведет <code>for num in range(1, 5): print(num)</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А"><code>5</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б"><code>4</code></button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В"><code>6</code></button>
+        </div>
+        <p class="quiz__why" hidden>Верхняя граница <code>stop</code> не включается. <code>range(1, 5)</code> даёт <code>1</code>, <code>2</code>, <code>3</code>, <code>4</code>; пятёрка — граница, а не элемент. Чтобы дойти до пяти, нужно писать <code>range(1, 6)</code>.</p>
+      </div>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Что выведет <code>for num in range(2, 10, 2): print(num)</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Все числа от <code>2</code> до <code>10</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Четыре числа: <code>2</code>, <code>4</code>, <code>6</code>, <code>8</code></button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Пять чисел: <code>2</code>, <code>4</code>, <code>6</code>, <code>8</code>, <code>10</code></button>
+        </div>
+        <p class="quiz__why" hidden>Шаг <code>2</code> означает «каждое второе число». Старт <code>2</code>, дальше <code>4</code>, <code>6</code>, <code>8</code>; следующее было бы <code>10</code>, но оно равно границе <code>stop</code> и не включается. Поэтому чисел четыре.</p>
+      </div>
+    </section>
+
+    <div class="note">
+      <div class="callout__title">💡 Что дальше</div>
+      <p><code class="inl">range</code> умеет выдавать числа. А что если эти числа — не просто числа, а <b>индексы</b> элементов списка? Тогда можно пройти по списку и заодно узнать номер каждого элемента: «Индекс 0: яблоко». Для этого соединяют <code class="inl">range</code> и <code class="inl">len</code>. Об этом — следующая остановка.</p>
+    </div>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li><code>range(stop)</code> — числа с нуля по единицу, не включая <code>stop</code>: <code>range(4)</code> → <code>0 1 2 3</code>.</li>
+        <li><code>range(start, stop)</code> — своё начало: <code>range(1, 5)</code> → <code>1 2 3 4</code>.</li>
+        <li><code>range(start, stop, step)</code> — свой шаг: <code>range(2, 10, 2)</code> → <code>2 4 6 8</code>.</li>
+        <li>Значения по умолчанию: <code>start = 0</code>, <code>step = 1</code>.</li>
+        <li><b><code>stop</code> не включается</b> — последнее число всегда меньше границы при положительном шаге и больше при отрицательном.</li>
+        <li>Отрицательный шаг двигает назад: <code>range(3, 0, -1)</code> → <code>3 2 1</code>.</li>
+        <li>Отрицательные числа работают как обычные: <code>range(-5, 0)</code> → <code>-5 -4 -3 -2 -1</code>.</li>
+        <li>Шаг <code>0</code> — ошибка <code>ValueError: range() arg 3 must not be zero</code>; неверное направление — пустая последовательность без ошибки.</li>
+        <li><code>range</code> используют вместе с <code>for</code>: сама по себе она только описывает последовательность, а цикл запрашивает числа по одному.</li>
+        <li>Проверка перед запуском: направление шага, граница и старт. Последовательность можно выписать в голове — тогда вывод не удивит.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 6 · «Циклы: повторяем для каждого»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

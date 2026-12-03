@@ -1,0 +1,579 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>07 · Ошибки цикла: ловушки и их лечение — Урок 7</title>
+<meta name="description" content="Ошибки цикла в Python: бесконечный while без count += 1, знак = вместо ==, while True без break, break и continue вне цикла, отсутствие отступа, NameError. Реальные последние строки traceback Python 3.12.9 и мини-чек-лист «цикл не зависает».">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="errors">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">7</span>
+      <span class="brand__title">Циклы: while, break и continue<small>Урок 7 · цикл while</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 7 · ошибки цикла</div>
+      <h1>Ошибки цикла: <span class="accent">ловушки и их лечение</span></h1>
+      <p class="hero__lead">Цикл — честный индикатор ошибки: неверный код здесь почти всегда виден сразу. Правда, виден он по-разному: иногда программа падает с traceback, иногда просто зависает и печатает одно и то же. Сегодня соберём каталог ловушек, выучим настоящие тексты Python 3.12.9 и научимся отличать «цикл сломался» от «цикл всё ещё работает».</p>
+      <div class="meta">
+        <span class="chip">⏱ ~30 минут</span>
+        <span class="chip">⚠️ 6 ловушек</span>
+        <span class="chip">🐍 Python 3.12+</span>
+        <span class="chip">🧰 PyCharm</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/errors-infinite.webp" alt="Кот-детектив с лупой рассматривает запутанную ленту-цикл, которая уходит в бесконечность" width="1200" height="800">
+      <figcaption>Детектив проверяет алиби цикла: меняется ли переменная, может ли условие стать ложным и достижим ли <code>break</code>.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Представь, что цикл — это подозреваемый, а ты детектив. У каждого нормального цикла есть алиби из трёх пунктов: переменная в условии меняется, условие рано или поздно становится ложным, а если стоит <code class="inl">while True</code> — внутри есть достижимый <code class="inl">break</code>.</p>
+        <p>Если хоть один пункт не подтверждается, цикл не заканчивается. Это не обязательно ошибка Python: программа работает, просто никогда не останавливается. А вот если в коде опечатка — <code class="inl">=</code> вместо <code class="inl">==</code> или лишний <code class="inl">break</code> вне цикла — то до работы дело не дойдёт: Python остановится ещё при запуске и покажет traceback.</p>
+        <p><b>Главная мысль:</b> у ошибок цикла два лица — «падаю с сообщением» и «вишу без сообщения». Лечение у них разное.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Traceback</div>
+      <p>Сообщение об ошибке, которое Python печатает в консоли. Читается снизу вверх: последняя строка называет саму ошибку, а строки выше показывают файл и место, где она случилась.</p>
+      <p class="term__example">Пример: последняя строка <code class="inl">SyntaxError: 'break' outside loop</code> — значит, <code class="inl">break</code> стоит вне цикла.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Бесконечный цикл</div>
+      <p>Цикл, условие которого не может стать ложным. Программа не падает, а продолжает выполнять тело: печатает, спрашивает или считает без остановки.</p>
+      <p class="term__example">Пример: <code class="inl">while count &lt;= 5:</code>, если внутри забыли <code class="inl">count += 1</code>.</p>
+    </div>
+
+    <section class="section" id="traceback">
+      <h2 class="h2"><span class="badge">🔍</span>Как читать traceback</h2>
+      <p>Начни с последней строки — в ней написано, <b>что именно</b> случилось. Строки выше — это адрес: имя файла, номер строки и кусочек кода, на который Python показал пальцем. Новички читают сверху и пугаются путей, а нужно читать снизу и искать суть.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_errors.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">count = 1
+while count &lt;= 3:
+print(count)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Последняя строка traceback</div>
+        <pre><code>IndentationError: expected an indented block after 'while' statement on line 2</code></pre>
+      </div>
+
+      <p>Перевод на человеческий: «ожидался блок с отступом после <code class="inl">while</code> во второй строке». Слова <code class="inl">expected an indented block</code> прямо говорят, чего не хватает — пробелов перед телом цикла. Номер <code class="inl">line 2</code> указывает на строку с <code class="inl">while</code>, а не на <code class="inl">print</code>: Python ждал тело сразу после двоеточия.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Часть traceback</th><th>Что она сообщает</th><th>Куда смотреть</th></tr></thead>
+          <tbody>
+            <tr><td><code>Traceback (most recent call last):</code></td><td>начало сообщения, «дальше — цепочка вызовов»</td><td>можно не читать, это служебная шапка</td></tr>
+            <tr><td><code>File "demo_errors.py", line 3</code></td><td>файл и номер строки, где случилась ошибка</td><td>открой этот файл и найди строку по номеру</td></tr>
+            <tr><td><code>print(count)</code> и каретка <code>^</code></td><td>кусочек кода, на который показал Python</td><td>сравни с соседними строками и отступами</td></tr>
+            <tr><td><code>IndentationError: expected an indented block</code></td><td>тип ошибки и её суть</td><td>главная строка: с неё начинай разбор</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s11-error-indent.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s11-error-indent.webp" alt="PyCharm: traceback IndentationError — тело while написано без отступа" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Строка с ошибкой подсвечена в редакторе, а внизу панель Run показывает последнюю строку traceback: <code>expected an indented block</code>.</figcaption>
+      </figure>
+
+      <p>Второй пример — синтаксическая ошибка, которую Python замечает ещё до запуска. Здесь нет номера строки в конце сообщения, зато есть точная подсказка в начале.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_errors.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">print("start")
+break</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Последняя строка traceback</div>
+        <pre><code>SyntaxError: 'break' outside loop</code></pre>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s12-error-syntax.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s12-error-syntax.webp" alt="PyCharm: traceback SyntaxError break outside loop — break написан вне цикла" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> <code>break</code> вне цикла — синтаксическая ошибка: программа даже не начнёт выполняться, хотя <code>print("start")</code> стоит выше.</figcaption>
+      </figure>
+
+      <div class="note">
+        <div class="callout__title">💡 Три вопроса к traceback</div>
+        <p>Спроси себя: <b>что</b> говорит последняя строка? <b>где</b> стоит ошибка (номер строки выше)? <b>какой</b> кусочек кода показан с кареткой <code class="inl">^</code>? Ответы на эти три вопроса почти всегда дают готовый план починки.</p>
+      </div>
+
+      <p>И ещё одно: не путай ошибку в коде с ошибкой в данных. Если traceback говорит про <code class="inl">NameError</code>, это не значит, что Python «сломался»: программа просто дошла до имени, которому ничего не присвоено. Смотри на строки выше цикла — скорее всего, нужное присваивание забыто или стоит ниже по файлу.</p>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Номер строки — твой навигатор</div>
+        <p>В PyCharm щёлкни по строке с ошибкой в правом поле редактора — курсор перейдёт ровно на нужное место. Если номера в сообщении нет (например, у <code class="inl">KeyboardInterrupt</code>), ищи глазами: последняя строка traceback указывает на <code class="inl">print</code> или <code class="inl">input</code>, который выполнялся бесконечно.</p>
+      </div>
+    </section>
+
+    <div class="term">
+      <div class="term__word">Синтаксическая ошибка</div>
+      <p>Ошибка в записи кода, которую Python замечает до выполнения. Программа не запускается совсем: ни одна строка не выполнится, даже та, что стоит выше ошибки.</p>
+      <p class="term__example">Примеры: <code class="inl">SyntaxError: 'break' outside loop</code>, <code class="inl">IndentationError: expected an indented block after 'while' statement on line 2</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Ошибка выполнения</div>
+      <p>Ошибка, которая случается уже во время работы программы. Код запустился, часть строк успела выполниться — и на конкретной операции Python остановился.</p>
+      <p class="term__example">Пример: <code class="inl">NameError: name 'count' is not defined. Did you mean: 'round'?</code> — код корректен по записи, но переменной ещё нет.</p>
+    </div>
+
+    <section class="section" id="traps">
+      <h2 class="h2"><span class="badge">⚠️</span>Каталог ловушек: шесть сценариев</h2>
+      <p>Ниже — шесть ситуаций, которые встречаются в домашках чаще всего. Для каждой: как выглядит код, чем заканчивается запуск и что именно исправить. Тексты ошибок — настоящие, из Python 3.12.9; они приведены последней строкой traceback.</p>
+      <p>Читай каталог не как список запретов, а как набор узнаваемых портретов: увидел знакомый текст — сразу вспомнил причину.</p>
+
+      <div class="steps">
+
+        <div class="step">
+          <div class="step__title">Ловушка 1 · забыл изменить переменную</div>
+          <p>Условие <code class="inl">count &lt;= 5</code> верно при <code class="inl">count = 1</code>, но внутри тела счётчик не меняется. Значит, на каждом круге условие снова истинно — и цикл повторяется вечно.</p>
+
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">demo/demo_errors.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+            <pre><code class="lang-python">count = 1
+while count &lt;= 5:
+    print(count)</code></pre>
+          </div>
+
+          <div class="output">
+            <div class="output__label">Последняя строка traceback после нажатия Stop</div>
+            <pre><code>KeyboardInterrupt</code></pre>
+          </div>
+
+          <p><code class="inl">KeyboardInterrupt</code> — это не ошибка программы, а твоё собственное прерывание: в PyCharm ты нажал красную кнопку Stop, и Python сообщил, что выполнение прервано вручную. Лечение: добавить <code class="inl">count += 1</code> последней строкой тела.</p>
+        </div>
+
+        <div class="step">
+          <div class="step__title">Ловушка 2 · знак <code>=</code> вместо <code>==</code></div>
+          <p>В условии цикла нужно сравнение, а не присваивание. Одиночный <code class="inl">=</code> означает «положи значение в переменную», и в заголовке <code class="inl">while</code> это запрещено.</p>
+
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">demo/demo_errors.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+            <pre><code class="lang-python">count = 1
+while count = 5:
+    print(count)</code></pre>
+          </div>
+
+          <div class="output">
+            <div class="output__label">Последняя строка traceback</div>
+            <pre><code>SyntaxError: invalid syntax. Maybe you meant '==' or ':=' instead of '='?</code></pre>
+          </div>
+
+          <p>Python не только говорит «неверный синтаксис», но и прямо предполагает: «может, ты имел в виду <code class="inl">==</code>?». Лечение: поставить двойное равно — <code class="inl">while count == 5:</code>. И заодно проверить, что условие вообще может стать истинным: если <code class="inl">count = 1</code>, то <code class="inl">count == 5</code> сразу ложно, и тело не выполнится ни разу.</p>
+        </div>
+
+        <div class="step">
+          <div class="step__title">Ловушка 3 · <code>while True</code> без <code>break</code></div>
+          <p><code class="inl">True</code> — всегда истина, поэтому выход должен быть внутри тела. Если <code class="inl">break</code> нет или он стоит в недостижимом месте, цикл не закончится никогда.</p>
+
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">demo/demo_errors.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+            <pre><code class="lang-python">count = 1
+while True:
+    print("Итерация номер", count)
+    count += 1</code></pre>
+          </div>
+
+          <div class="output">
+            <div class="output__label">Последняя строка traceback после нажатия Stop</div>
+            <pre><code>KeyboardInterrupt</code></pre>
+          </div>
+
+          <p>Здесь переменная меняется, но условие <code class="inl">True</code> от этого не становится ложным. Лечение: добавить условие выхода с <code class="inl">break</code> — например, выходить, когда счётчик дошёл до нужного числа. Если программа уже запущена и висит, помогает только Stop: закрыть окно или выключить компьютер — плохая идея.</p>
+        </div>
+
+        <div class="step">
+          <div class="step__title">Ловушка 4 · <code>break</code> или <code>continue</code> вне цикла</div>
+          <p>Обе команды работают только внутри тела цикла. На верхнем уровне файла Python воспринимает их как синтаксическую ошибку — программа не запустится вообще.</p>
+
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">demo/demo_errors.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+            <pre><code class="lang-python">print("start")
+break</code></pre>
+          </div>
+
+          <div class="output">
+            <div class="output__label">Последняя строка traceback</div>
+            <pre><code>SyntaxError: 'break' outside loop</code></pre>
+          </div>
+
+          <p>А вот так выглядит та же ловушка с <code class="inl">continue</code> — текст ошибки другой, смысл тот же:</p>
+
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">demo/demo_errors.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+            <pre><code class="lang-python">print("start")
+continue</code></pre>
+          </div>
+
+          <div class="output">
+            <div class="output__label">Последняя строка traceback</div>
+            <pre><code>SyntaxError: 'continue' not properly in loop</code></pre>
+          </div>
+
+          <p>Лечение: перенести строку внутрь тела цикла и, как правило, под <code class="inl">if</code> — чтобы выход или пропуск срабатывали по условию, а не на каждом круге.</p>
+        </div>
+
+        <div class="step">
+          <div class="step__title">Ловушка 5 · тело без отступа</div>
+          <p>После строки с <code class="inl">while</code> и двоеточием Python ждёт блок с отступом. Если следующая строка написана вплотную к левому краю, тело цикла не распознаётся.</p>
+
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">demo/demo_errors.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+            <pre><code class="lang-python">count = 1
+while count &lt;= 3:
+print(count)</code></pre>
+          </div>
+
+          <div class="output">
+            <div class="output__label">Последняя строка traceback</div>
+            <pre><code>IndentationError: expected an indented block after 'while' statement on line 2</code></pre>
+          </div>
+
+          <p>Лечение: поставить перед телом четыре пробела. В PyCharm проще всего поставить курсор в конец строки с <code class="inl">while</code> и нажать <b>Enter</b> — редактор сам сделает нужный отступ. Не смешивай табуляцию и пробелы: выбирай что-то одно, лучше четыре пробела.</p>
+        </div>
+
+        <div class="step">
+          <div class="step__title">Ловушка 6 · переменная не создана до цикла</div>
+          <p>Условие проверяется до первого выполнения тела. Если переменная, которая стоит в условии, ещё не получила значение, Python не сможет сравнить её с числом.</p>
+
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">demo/demo_errors.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+            <pre><code class="lang-python">while count &lt;= 3:
+    print(count)</code></pre>
+          </div>
+
+          <div class="output">
+            <div class="output__label">Последняя строка traceback</div>
+            <pre><code>NameError: name 'count' is not defined. Did you mean: 'round'?</code></pre>
+          </div>
+
+          <p>Лечение: создать переменную <b>до</b> цикла — например, <code class="inl">count = 1</code> первой строкой. Подсказка <code class="inl">Did you mean: 'round'?</code> здесь не помогает: Python просто предлагает похожее по буквам имя, а не показывает правильное решение.</p>
+        </div>
+
+      </div>
+
+      <p>Если запомнить только последние строки, диагностика ускоряется в разы. Вот шпаргалка по всем шести ловушкам: слева — что случилось, справа — что увидишь в консоли.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Ловушка</th><th>Последняя строка traceback</th><th>Где искать причину</th></tr></thead>
+          <tbody>
+            <tr><td>Забыл <code>count += 1</code></td><td><code>KeyboardInterrupt</code></td><td>переменная в условии не меняется</td></tr>
+            <tr><td>Знак <code>=</code> в условии</td><td><code>SyntaxError: invalid syntax. Maybe you meant '==' or ':=' instead of '='?</code></td><td>строка с <code>while</code></td></tr>
+            <tr><td><code>while True</code> без <code>break</code></td><td><code>KeyboardInterrupt</code></td><td>нет выхода или он недостижим</td></tr>
+            <tr><td><code>break</code> вне цикла</td><td><code>SyntaxError: 'break' outside loop</code></td><td>отступ у команды выхода</td></tr>
+            <tr><td><code>continue</code> вне цикла</td><td><code>SyntaxError: 'continue' not properly in loop</code></td><td>команда стоит вне тела цикла</td></tr>
+            <tr><td>Тело без отступа</td><td><code>IndentationError: expected an indented block after 'while' statement on line 2</code></td><td>первая строка тела цикла</td></tr>
+            <tr><td>Переменная не создана</td><td><code>NameError: name 'count' is not defined. Did you mean: 'round'?</code></td><td>строки до цикла</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Одинаковый текст — разные причины</div>
+        <p><code class="inl">KeyboardInterrupt</code> встречается и у обычного <code>while</code>, и у <code>while True</code>: сам текст не говорит, какая именно ловушка перед тобой. Смотри на код: если условие не <code>True</code>, ищи неизменяемую переменную; если <code>True</code> — ищи недостижимый <code>break</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="infinite">
+      <h2 class="h2"><span class="badge">🛑</span>Остановить бесконечный цикл</h2>
+      <p>Бесконечный цикл — единственная ошибка этой остановки, которую Python не считает ошибкой. Программа работает именно так, как написана: просто написанное никогда не заканчивается. Поэтому чинить её нужно в два действия: сначала остановить, потом исправить.</p>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step__title">Действие 1 · нажать Stop</div>
+          <p>В PyCharm над панелью Run есть красный квадрат — кнопка Stop. Она прерывает выполнение и превращает зависание в понятное сообщение <code class="inl">KeyboardInterrupt</code>. Если запускаешь из терминала, то же самое делает <b>Ctrl + C</b>.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Действие 2 · найти неизменяемую переменную</div>
+          <p>Открой строку <code class="inl">while</code> и посмотри, какая переменная стоит в условии. Затем найди её изменение в теле. Если изменения нет — добавь; если оно есть, но происходит после <code class="inl">continue</code> или внутри недостижимой ветки — перенеси его выше.</p>
+        </div>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s04-infinite-loop.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s04-infinite-loop.webp" alt="PyCharm: прерывание бесконечного цикла — бесконечный вывод чисел, красная кнопка Stop и KeyboardInterrupt" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 3.</b> Бесконечный цикл в панели Run: числа повторяются, пока не нажата красная кнопка Stop. Последняя строка — <code>KeyboardInterrupt</code>.</figcaption>
+      </figure>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Stop не исправляет код</div>
+        <p>После нажатия Stop программа просто перестала выполняться — файл остался прежним. Если запустить его снова, цикл снова будет бесконечным. Обязательно вернись в код и добавь изменение переменной или <code class="inl">break</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="map">
+      <h2 class="h2"><span class="badge">🗺</span>Четыре главные ловушки на схеме</h2>
+      <p>Шесть сценариев сводятся к четырём причинам: бесконечный цикл, путаница <code class="inl">=</code> и <code class="inl">==</code>, команда выхода не в цикле и потерянный отступ. Держи схему перед глазами, когда код не запускается или не останавливается.</p>
+      <p>Схема полезна ещё и как словарь: если не помнишь, что означает слово из traceback, найди похожий блок на картинке и вспомни, как выглядит правильный код.</p>
+
+      <figure class="art art--map">
+        <img src="assets/maps/errors-map.svg" alt="Схема ошибок цикла: бесконечный цикл, знак равенства вместо двойного равно, break вне цикла, тело без отступа" width="1040" height="420" loading="lazy">
+        <figcaption>Схема: четыре ловушки цикла — что написано в коде и как выглядит правильный вариант.</figcaption>
+      </figure>
+
+      <div class="note">
+        <div class="callout__title">💡 Сначала классифицируй, потом лечи</div>
+        <p>Посмотри на экран и задай один вопрос: программа <b>упала с сообщением</b> или <b>висит без остановки</b>? В первом случае последняя строка traceback подскажет точную причину. Во втором ищи переменную, которая не меняется, или <code class="inl">break</code>, до которого нельзя дойти.</p>
+      </div>
+
+      <p>Правильный цикл выглядит скучно — и это хороший знак. Сравни «сломанное» и «починенное» в трёх парах: отличие всегда маленькое, но именно оно решает, зависнет программа или нет.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Ловушка</th><th>Сломанный код</th><th>Починенный код</th></tr></thead>
+          <tbody>
+            <tr><td>Переменная не меняется</td><td><code>while count &lt;= 5:</code> без <code>count += 1</code></td><td>добавлена строка <code>count += 1</code> в тело</td></tr>
+            <tr><td>Присваивание вместо сравнения</td><td><code>while count = 5:</code></td><td><code>while count == 5:</code></td></tr>
+            <tr><td>Нет выхода из <code>while True</code></td><td><code>while True:</code> без <code>break</code></td><td><code>if count &gt; 3: break</code> в теле</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="checklist">
+      <h2 class="h2"><span class="badge">✅</span>Мини-чек-лист: цикл не зависает</h2>
+      <p>Пять проверок на десять секунд. Пройди их перед запуском любого цикла — и половина ошибок этой остановки не появится.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>№</th><th>Что проверить</th><th>Как это выглядит в коде</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>Переменная из условия меняется в теле</td><td><code>count += 1</code> внутри <code>while count &lt;= 5:</code></td></tr>
+            <tr><td>2</td><td>Условие может стать ложным</td><td><code>count &lt;= 5</code>, а не всегда истинное <code>True</code></td></tr>
+            <tr><td>3</td><td><code>break</code> достижим</td><td><code>if count &gt; 3: break</code> — условие реально может выполниться</td></tr>
+            <tr><td>4</td><td>Тело с отступом</td><td>четыре пробела перед каждой строкой тела</td></tr>
+            <tr><td>5</td><td>В условии сравнение</td><td><code>while count == 5:</code>, а не <code>while count = 5:</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Красная кнопка Stop</div>
+        <p>Если программа зависла в PyCharm, нажми красный квадрат в панели Run — это остановит выполнение и покажет <code class="inl">KeyboardInterrupt</code>. Не закрывай вкладку и не перезапускай компьютер: Stop решает проблему за секунду.</p>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Не спеши с выводом «цикл не работает»</div>
+        <p>Иногда цикл работает правильно, просто выводит много строк. Если строки меняются — например, числа растут — скорее всего, всё в порядке, просто условие ещё не достигнуто. Если строки одинаковые — ищи переменную, которая не меняется.</p>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Печать вместо догадок</div>
+        <p>Быстрая проверка на ходу: напечатай переменную из условия прямо в теле цикла. Если на каждом круге печатается одно и то же число — переменная не меняется. Если число растёт, но условие всё равно не срабатывает — сравни знак и границу: возможно, нужно <code class="inl">&lt;</code>, а не <code class="inl">&lt;=</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Четыре ошибки, которые лечат чаще всего</h2>
+      <p>Карточки для быстрой диагностики: когда случается, что видно на экране и как починить. Тексты ошибок — те самые, что выше в каталоге.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ Программа не останавливается</div>
+          <div class="error-card__row"><b>Когда:</b> в теле цикла забыли <code class="inl">count += 1</code> или переменная, которую проверяет условие, не меняется.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> бесконечный вывод, затем <code class="inl">KeyboardInterrupt</code> после нажатия Stop. Ошибки в коде Python не видит — он послушно повторяет тело.</div>
+          <div class="error-card__row"><b>Как починить:</b> добавь изменение переменной в тело цикла и проверь, что условие после нескольких кругов станет ложным.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ <code>SyntaxError</code> в условии</div>
+          <div class="error-card__row"><b>Когда:</b> в заголовке <code class="inl">while</code> стоит <code class="inl">=</code> вместо <code class="inl">==</code>: <code class="inl">while count = 5:</code>.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> <code class="inl">SyntaxError: invalid syntax. Maybe you meant '==' or ':=' instead of '='?</code> Программа не запустится совсем.</div>
+          <div class="error-card__row"><b>Как починить:</b> заменить одиночное равно на двойное: <code class="inl">while count == 5:</code>. И проверить, что при <code class="inl">count = 1</code> это условие вообще может стать истинным.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ <code>break</code> или <code>continue</code> не в цикле</div>
+          <div class="error-card__row"><b>Когда:</b> команда стоит на верхнем уровне файла или внутри <code class="inl">if</code>, который сам находится вне цикла.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> <code class="inl">SyntaxError: 'break' outside loop</code> или <code class="inl">SyntaxError: 'continue' not properly in loop</code> ещё до запуска программы.</div>
+          <div class="error-card__row"><b>Как починить:</b> перенести команду в тело цикла, обычно под <code class="inl">if</code>. Проверь отступы: команда должна быть правее <code class="inl">while</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ <code>NameError</code> до первой итерации</div>
+          <div class="error-card__row"><b>Когда:</b> переменная из условия не создана до цикла: <code class="inl">while count &lt;= 3:</code> без строки <code class="inl">count = 1</code> выше.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> <code class="inl">NameError: name 'count' is not defined. Did you mean: 'round'?</code> Тело не выполнится ни разу.</div>
+          <div class="error-card__row"><b>Как починить:</b> создать переменную до цикла. Подсказка <code class="inl">Did you mean</code> предлагает похожее имя, а не правильное решение — не путайся.</div>
+        </div>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Одно правило на все четыре</div>
+        <p>Сначала найди последнюю строку traceback или посмотри, какие строки печатаются. Потом ответь на вопрос «что должно было измениться, но не изменилось». Почти всегда это переменная в условии, отступ или команда не на своём месте.</p>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Отладка в PyCharm</div>
+        <p>Если причина не видна глазами, поставь точку останова на строку с <code class="inl">while</code> и запусти отладку. Панель Debug покажет значение переменной на каждом круге — и сразу станет понятно, меняется ли она и на каком шаге цикл уходит не туда.</p>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три задачи на диагностику. Сначала реши сам, потом открывай ответ: важно не угадать, а объяснить причину.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Как разбирать чужую ошибку</div>
+        <p>Не запускай код сразу. Сначала прочитай его сверху вниз и найди три вещи: где создана переменная из условия, меняется ли она в теле и есть ли выход. Потом запусти и проверь, совпало ли твоё предсказание с тем, что видно в консоли.</p>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · где выход</div>
+        <h3>Почему цикл остановился?</h3>
+        <p>Программа напечатала три строки и завершилась. Объясни, какая строка отвечает за остановку и что будет, если её убрать.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task1.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">count = 1
+while count &lt;= 3:
+    print("Проверка", count)
+    count += 1</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>Проверка 1
+Проверка 2
+Проверка 3</code></pre>
+          </div>
+          <p>За остановку отвечает пара строк: <code class="inl">count += 1</code> меняет переменную, а условие <code class="inl">count &lt;= 3</code> на четвёртом круге становится ложным. Без <code class="inl">count += 1</code> переменная останется единицей, и цикл будет вечно печатать <code class="inl">Проверка 1</code>.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · найди ошибку</div>
+        <h3>Почему программа не запустилась?</h3>
+        <p>Код ниже не выполняется вообще. Найди строку с ошибкой и исправь её так, чтобы цикл напечатал три проверки.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task2.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">count = 1
+while count = 3:
+    print("Проверка", count)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="output">
+            <div class="output__label">Последняя строка traceback</div>
+            <pre><code>SyntaxError: invalid syntax. Maybe you meant '==' or ':=' instead of '='?</code></pre>
+          </div>
+          <p>В заголовке цикла стоит присваивание вместо сравнения. Замени <code class="inl">count = 3</code> на <code class="inl">count &lt;= 3</code> — и не забудь про <code class="inl">count += 1</code> в теле, иначе цикл станет бесконечным. Правильный вариант печатает <code class="inl">Проверка 1</code>, <code class="inl">Проверка 2</code>, <code class="inl">Проверка 3</code>.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · добавь выход</div>
+        <h3>Как выйти из <code>while True</code>?</h3>
+        <p>Этот код висит: он печатает итерации без остановки. Добавь <code>break</code> так, чтобы вывести ровно три итерации и строку про <code>count = 4</code>. Где должен стоять <code>break</code>?</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task3.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">count = 1
+while True:
+    print("Итерация номер", count)
+    count += 1</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <p>Добавь в тело проверку с выходом: когда счётчик станет больше 3, цикл должен закончиться. <code>break</code> ставится внутри <code class="inl">if</code> и внутри тела цикла — после увеличения счётчика. Тогда третья итерация печатается, <code class="inl">count</code> становится равен 4, условие <code class="inl">count &gt; 3</code> срабатывает, и цикл выходит.</p>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>Итерация номер 1
+Итерация номер 2
+Итерация номер 3
+Вышли из цикла, count = 4</code></pre>
+          </div>
+          <p>Строка <code class="inl">Вышли из цикла, count = 4</code> стоит уже после цикла: <code>break</code> передаёт управление на первую строку после него. Если поставить <code class="inl">break</code> в начало тела, выйти можно и на первой итерации — смотри, какое условие тебе нужно.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+      <p>Два вопроса на диагностику ошибок. Сначала выбери ответ, потом прочитай объяснение — оно важнее правильного варианта.</p>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Программа запустилась и без остановки печатает одно и то же число. Какую строку вероятнее всего забыли в теле цикла?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А"><code>break</code> — без него цикл не заканчивается</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б"><code>count += 1</code> — переменная в условии не меняется</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В"><code>print(count)</code> — без печати цикл зависает</button>
+        </div>
+        <p class="quiz__why" hidden>Одинаковые строки — признак того, что переменная не меняется. <code>break</code> нужен только в <code>while True</code>, а <code>print</code> как раз есть. В обычном <code>while</code> выход обеспечивает изменение переменной: <code>count += 1</code>.</p>
+      </div>
+
+      <div class="quiz" data-answer="a">
+        <p class="quiz__q">В консоли появилась последняя строка <code>SyntaxError: 'break' outside loop</code>. Что это значит?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А"><code>break</code> стоит вне цикла — команда не может покинуть то, чего нет</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б"><code>break</code> сработал слишком рано и пропустил итерации</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Цикл был бесконечным, и его остановили вручную</button>
+        </div>
+        <p class="quiz__why" hidden><code>break</code> умеет работать только внутри тела цикла. Если он написан на верхнем уровне файла или в <code>if</code> вне цикла, Python выдаёт <code>SyntaxError</code> и не запускает программу. Бесконечный цикл, остановленный вручную, заканчивается строкой <code>KeyboardInterrupt</code>.</p>
+      </div>
+    </section>
+
+    <div class="note">
+      <div class="callout__title">💡 Что дальше</div>
+      <p>Ловушки разобраны, тексты ошибок выучены — пора собрать всё в одну программу. На следующей странице домашка: тренажёр английского на цикле, где встретятся <code class="inl">break</code> для <code>stop</code>, <code class="inl">continue</code> для пустого ответа и счётчики для итогов. А все формулы этой остановки собраны в <a href="09-cheatsheet.html">шпаргалке урока</a>.</p>
+    </div>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li>У ошибок цикла два лица: программа падает с traceback или зависает без сообщения.</li>
+        <li>Traceback читай с последней строки: она называет ошибку, строки выше — место.</li>
+        <li>Бесконечный цикл чаще всего означает, что переменная в условии не меняется. Лечение — <code>count += 1</code>.</li>
+        <li>В условии нужно сравнение <code>==</code>, а не присваивание <code>=</code>: <code>SyntaxError: invalid syntax</code>.</li>
+        <li><code>while True</code> без достижимого <code>break</code> не заканчивается. В PyCharm спасает красная кнопка Stop и <code>KeyboardInterrupt</code>.</li>
+        <li><code>break</code> и <code>continue</code> живут только внутри цикла: <code>'break' outside loop</code>, <code>'continue' not properly in loop</code>.</li>
+        <li>Тело цикла пишется с отступом в четыре пробела, иначе <code>IndentationError: expected an indented block</code>.</li>
+        <li>Переменная из условия должна быть создана до цикла, иначе <code>NameError: name 'count' is not defined</code>.</li>
+      </ul>
+      <p>Дальше — <a href="08-homework.html">домашка про тренажёр английского</a> и <a href="09-cheatsheet.html">шпаргалка урока 7</a>: там все конструкции, тексты ошибок и мини-рецепты на одной странице.</p>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 7 · «Циклы: while, break и continue»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

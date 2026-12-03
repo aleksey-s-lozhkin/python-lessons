@@ -1,0 +1,542 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02 · for по строкам: слово и буква — Урок 6</title>
+<meta name="description" content="Цикл for по строке в Python: чем перебор строки отличается от перебора списка, почему пробел — тоже символ, как считает символы len и какие ошибки бывают при работе со строками и словами.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="strings">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6</span>
+      <span class="brand__title">Циклы: повторяем для каждого<small>Урок 6 · циклы for</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 2 · перебор строк</div>
+      <h1>for по строкам: <span class="accent">слово и буква</span></h1>
+      <p class="hero__lead">Перебирать можно не только числа. Строка — тоже последовательность: цикл пройдёт по ней и отдаст по одному символу. Слово целиком, одна буква, пробел — всё это элементы строки.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~30 минут</span>
+        <span class="chip">🐍 Python 3.12+</span>
+        <span class="chip">🧰 PyCharm</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/string-cards.webp" alt="Карточка со словом и рядом вынутые из неё по одной буквы-карточки, среди них отдельная карточка с пробелом" width="1200" height="800">
+      <figcaption>Слово можно прочитать целиком, а можно вынимать из него по одной букве — цикл делает именно второе.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Представь карточку, на которой написано «Я строка». Ты можешь прочитать её целиком — это одна мысль. А можешь перевернуть карточку и увидеть, что она собрана из отдельных букв-карточек: Я, пробел, с, т, р, о, к, а.</p>
+        <p>Если попросить цикл пройти по строке, он будет доставать ровно по одной такой букве-карточке. Пробел тоже лежит среди них: это не пустое место, а отдельная карточка, на которой ничего не написано.</p>
+        <p><b>Главная мысль:</b> строка — это последовательность символов. Цикл <code class="inl">for</code> отдаёт их по одному, а <code class="inl">len</code> считает, сколько всего карточек в строке.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Перебор строки</div>
+      <p>Проход циклом по каждому символу строки. На каждой итерации в переменную цикла попадает ровно один символ — в том порядке, в каком он стоит в строке.</p>
+      <p class="term__example">Пример: <code class="inl">for character in text:</code> — «для каждого символа из строки text».</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Символ</div>
+      <p>Одна позиция строки: буква, пробел, цифра или знак препинания. Для Python все они равноправны, поэтому строка <code class="inl">"кот"</code> состоит из трёх символов, а не из одного слова.</p>
+      <p class="term__example">Пример: в строке <code class="inl">"Python"</code> шесть символов: P, y, t, h, o, n.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Пробел — тоже символ</div>
+      <p>Пробел внутри строки — такой же элемент, как буква. Он занимает позицию и учитывается в длине. Поэтому строка из двух слов всегда длиннее, чем сумма букв в этих словах.</p>
+      <p class="term__example">Пример: в <code class="inl">"Я строка"</code> восемь символов: семь букв и один пробел.</p>
+    </div>
+
+    <section class="section" id="words">
+      <h2 class="h2"><span class="badge">🍎</span>Список слов: мостик из остановки 1</h2>
+      <p>На прошлой остановке цикл перебирал список, и на каждой итерации в переменную попадало целое слово. Вспомним этот пример, чтобы увидеть разницу со строкой.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_string.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">fruits = ["яблоко", "банан", "апельсин"]
+for fruit in fruits:
+    print("Съедим", fruit)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Съедим яблоко
+Съедим банан
+Съедим апельсин</code></pre>
+      </div>
+
+      <p>Здесь элементов списка три, и каждый элемент — слово целиком. Python не разбирает слово на буквы: он берёт элемент списка как единое значение. Так было на остановке 1, и для списка ничего не меняется.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что перебираем</th><th>Что попадает в переменную</th><th>Сколько итераций</th></tr></thead>
+          <tbody>
+            <tr><td>Список <code>["яблоко", "банан", "апельсин"]</code></td><td>слово целиком</td><td>3 — по числу слов</td></tr>
+            <tr><td>Строка <code>"Я строка"</code></td><td>один символ</td><td>8 — по числу символов</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Список и строка перебираются по-разному</div>
+        <p>Список отдаёт элементы: слова, числа. Строка отдаёт символы: буквы и пробелы. Если перепутать и запустить цикл по строке там, где ждали список слов, ошибки не будет — просто в переменную попадут не слова, а буквы. Об этом ещё поговорим в разделе ошибок.</p>
+      </div>
+    </section>
+
+    <section class="section" id="stringseq">
+      <h2 class="h2"><span class="badge">🔤</span>Строка — тоже последовательность</h2>
+      <p>Строка в Python устроена как цепочка символов. Цикл <code class="inl">for</code> умеет идти по ней так же, как по списку: берёт первый символ, выполняет тело, берёт второй и так до конца. Сначала посмотрим, сколько символов в строке.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_string.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">text = "Я строка"
+print(len(text))</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>8</code></pre>
+      </div>
+
+      <p>В строке <code class="inl">"Я строка"</code> восемь символов. Казалось бы, букв семь, но между «Я» и словом «строка» стоит пробел — он занимает ещё одну позицию. <code class="inl">len</code> честно считает всё, что лежит в строке.</p>
+
+      <p>Теперь пройдём по строке циклом и напечатаем каждый символ отдельно:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_string.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">text = "Я строка"
+for character in text:
+    print(character)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Я
+ 
+с
+т
+р
+о
+к
+а</code></pre>
+      </div>
+
+      <p>В консоли восемь строк — столько же, сколько символов. Первая строка — буква «Я», вторая — пустая, точнее, в ней напечатан пробел, третья — «с» и так дальше. Тело цикла выполнилось для каждого символа, включая пробел.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Пустая строка в выводе — это пробел</div>
+        <p>Строка вывода, в которой «ничего не видно», не пуста: в ней стоит символ пробела. <code class="inl">print(character)</code> напечатал ровно то, что лежало в переменной. Если бы мы напечатали пустую строку <code class="inl">""</code>, в консоли тоже появилась бы пустая строка, но это был бы другой случай: в строке не было бы ни одного символа.</p>
+      </div>
+
+    </section>
+
+    <section class="section" id="read">
+      <h2 class="h2"><span class="badge">🧩</span>Как читать цикл по строке</h2>
+      <p>Цикл по строке удобно разбирать по тем же шагам, что и цикл по списку. Разница только в том, что попадает в переменную: не слово или число, а один символ.</p>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step__title">Шаг 1 · посмотри на строку</div>
+          <p>Сначала ответь, что это за текст и сколько в нём символов. Строка <code class="inl">"Я строка"</code> — это семь букв и один пробел, всего восемь позиций. Значит, тело цикла выполнится восемь раз.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Шаг 2 · возьми первый символ</div>
+          <p>Python ставит первый символ строки в переменную цикла. Если переменная называется <code class="inl">character</code>, то на первой итерации в ней окажется <code class="inl">"Я"</code>.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Шаг 3 · выполни тело</div>
+          <p>Тело выполняется ровно один раз для текущего символа. Строка <code class="inl">print(character)</code> напечатает только этот символ и перейдёт на новую строку.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Шаг 4 · перейди к следующему</div>
+          <p>Python берёт следующий символ и повторяет тело. Когда символы кончились, цикл завершается. Пробел на второй позиции — тоже итерация, поэтому в выводе появляется «пустая» строка.</p>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Итерация</th><th>Что в переменной character</th><th>Что напечатается</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td><code>"Я"</code></td><td><code>Я</code></td></tr>
+            <tr><td>2</td><td>пробел</td><td>строка с пробелом</td></tr>
+            <tr><td>3</td><td><code>"с"</code></td><td><code>с</code></td></tr>
+            <tr><td>4</td><td><code>"т"</code></td><td><code>т</code></td></tr>
+            <tr><td>5</td><td><code>"р"</code></td><td><code>р</code></td></tr>
+            <tr><td>6</td><td><code>"о"</code></td><td><code>о</code></td></tr>
+            <tr><td>7</td><td><code>"к"</code></td><td><code>к</code></td></tr>
+            <tr><td>8</td><td><code>"а"</code></td><td><code>а</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Восемь итераций — восемь строк вывода. Среди них нет «пропавшей» строки: вторая строка содержит пробел, поэтому глазами она выглядит пустой. Точно такой же разбор подходит для любого слова: посчитай символы, и ты узнаешь, сколько раз выполнится тело.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Порядок символов сохраняется</div>
+        <p>Цикл идёт по строке слева направо, поэтому буквы печатаются в том же порядке, в каком стоят в слове. Никакой сортировки или перестановки не происходит: строка не меняется, меняется только значение переменной на каждой итерации.</p>
+      </div>
+    </section>
+
+    <section class="section" id="latin">
+      <h2 class="h2"><span class="badge">🔡</span>Латиница и повтор</h2>
+      <p>Строку не обязательно класть в переменную: в заголовке цикла можно написать её сразу. Python одинаково перебирает любую строку — кириллицу, латиницу, цифры, знаки.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_string.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">for character in "Python":
+    print(character)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>P
+y
+t
+h
+o
+n</code></pre>
+      </div>
+
+      <p>В заголовке вместо имени переменной стоит строка <code class="inl">"Python"</code> — и цикл всё равно работает. На каждой итерации в переменную <code class="inl">character</code> попадает одна буква: сначала <code class="inl">P</code>, потом <code class="inl">y</code>, затем <code class="inl">t</code> и так до <code class="inl">n</code>.</p>
+
+      <p>Точно так же можно перебирать и строку из переменной, и строку, пришедшую из <code class="inl">input()</code>. Для цикла важен только сам текст, а не то, как он туда попал.</p>
+
+      <div class="tip">
+        <div class="callout__title">💡 Строку можно перебирать повторно</div>
+        <p>Строка не «заканчивается» после первого прохода. Каждый новый цикл начинает перебор заново с первого символа. Так же ведёт себя список: можно проходить по нему столько раз, сколько нужно.</p>
+      </div>
+    </section>
+
+    <section class="section" id="word">
+      <h2 class="h2"><span class="badge">🐈</span>Буквы слова</h2>
+      <p>Теперь соберём всё вместе: слово в переменной, цикл по нему и подпись перед каждой буквой. Такой приём пригодится, когда нужно показать не просто буквы, а пояснить, что это за буквы.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_string.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">word = "кот"
+for letter in word:
+    print("Буква:", letter)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Буква: к
+Буква: о
+Буква: т</code></pre>
+      </div>
+
+      <p>В слове <code class="inl">"кот"</code> три символа, значит, тело цикла выполнилось три раза. Каждый раз <code class="inl">print</code> получал два аргумента: постоянный текст <code class="inl">"Буква:"</code> и текущую букву. Поэтому в каждой строке подпись одна и та же, а буква меняется.</p>
+
+      <p>Имя переменной здесь <code class="inl">letter</code> — «буква». Можно было назвать её <code class="inl">character</code> или просто <code class="inl">symbol</code>: результат не изменится. Главное — чтобы имя помогало понять, что внутри.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Цикл идёт по символам, а не по словам</div>
+        <p>Если строка — <code class="inl">"Я строка"</code>, цикл не разобьёт её на два слова «Я» и «строка». Он выдаст восемь символов подряд, включая пробел. Разбивать текст на слова — отдельная задача, и в этом уроке её не решаем.</p>
+      </div>
+    </section>
+
+    <section class="section" id="len">
+      <h2 class="h2"><span class="badge">📏</span>Сколько символов: len</h2>
+      <p><code class="inl">len</code> уже встречался в уроке 4, когда считал элементы списка. Со строкой он работает так же: возвращает количество символов. При этом пробелы, запятые, точки и другие знаки считаются наравне с буквами.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_string.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">text = "Я строка"
+print(len(text))</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>8</code></pre>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что лежит в строке</th><th>Считает ли len</th><th>Почему</th></tr></thead>
+          <tbody>
+            <tr><td>Буквы</td><td>да</td><td>каждая буква — один символ</td></tr>
+            <tr><td>Пробел</td><td>да</td><td>пробел занимает отдельную позицию</td></tr>
+            <tr><td>Знаки препинания</td><td>да</td><td>запятая и точка — тоже символы</td></tr>
+            <tr><td>Цифры внутри строки</td><td>да</td><td><code>"12"</code> — это два символа, а не число</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Поэтому <code class="inl">len("Я строка")</code> равно восьми, хотя букв в тексте семь. Если случайно забыть про пробел, легко решить, что символов семь, и удивиться ответу <code class="inl">8</code>. Считай пробел таким же участником строки, как и любую букву.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Индекс и символ — разные вещи</div>
+        <p>Номер позиции символа в строке называется индексом, и он начинается с нуля. Сейчас нам достаточно перебора «по одному символу»: цикл сам заботится о порядке. Как достать символ по номеру и что такое отрицательные индексы, подробно разберём на остановке 7.</p>
+      </div>
+    </section>
+
+    <section class="section" id="demo">
+      <h2 class="h2"><span class="badge">🧰</span>Полный прогон demo_string.py</h2>
+      <p>Соберём все примеры остановки в один демо-файл: длину строки, перебор «Я строка» по символам, перебор латинского слова и подписи к буквам слова «кот».</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_string.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">text = "Я строка"
+print(len(text))
+for character in text:
+    print(character)
+
+for character in "Python":
+    print(character)
+
+word = "кот"
+for letter in word:
+    print("Буква:", letter)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>8
+Я
+ 
+с
+т
+р
+о
+к
+а
+P
+y
+t
+h
+o
+n
+Буква: к
+Буква: о
+Буква: т</code></pre>
+      </div>
+
+      <p>Первая строка — длина строки, <code class="inl">8</code>. Дальше идут восемь строк с символами, среди которых вторая строка — пробел. Потом шесть строк латиницы и три строки с подписями «Буква:» для слова «кот».</p>
+
+      <figure class="art">
+        <img src="assets/maps/string-map.svg" alt="Схема: два пути перебора — список слов отдаёт слово целиком, строка отдаёт по одному символу; пробел тоже символ, len считает все символы" width="1040" height="420" loading="lazy">
+        <figcaption>Схема: список и строка — две разные последовательности. Слева элемент — слово, справа элемент — символ, и пробел среди них равноправен.</figcaption>
+      </figure>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s03-run-string.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s03-run-string.webp" alt="PyCharm: панель Run с выводом demo_string.py — длина 8, символы строки «Я строка» с пробельной строкой, буквы Python и подписи к буквам слова кот" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Панель Run: после числа <code>8</code> идут символы, и одна строка вывода выглядит пустой — это напечатанный пробел.</figcaption>
+      </figure>
+
+      <div class="tip">
+        <div class="callout__title">🧰 В PyCharm</div>
+        <p>Если в выводе «пропала» строка, проверь, не пробел ли это. Включи отображение пробелов через меню <code class="inl">View → Appearance → Show Whitespaces</code>: так видно, что строка не пустая, а содержит символ. Это особенно полезно при разборе строковых примеров.</p>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Три ошибки, которые встречаются сразу</h2>
+      <p>При переборе строк новички попадают в три ловушки: путают список и строку, забывают про пробел и ждут, что цикл изменит саму строку. Ошибки не всегда ломают программу — иногда она просто делает не то, что ты думал.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ Перепутал список и строку</div>
+          <div class="error-card__row"><b>Когда:</b> хотел перебрать список слов и написал <code class="inl">for fruit in "fruits":</code> — в кавычках имя списка, а не имя переменной.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> ошибки не будет, но цикл пойдёт по буквам слова «fruits»: <code class="inl">f</code>, <code class="inl">r</code>, <code class="inl">u</code> и дальше. Вместо яблок и бананов в переменной окажутся отдельные буквы.</div>
+          <div class="error-card__row"><b>Как починить:</b> убрать кавычки: <code class="inl">for fruit in fruits:</code>. Кавычки вокруг имени делают из него строку, и цикл честно перебирает её символы.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Забыл, что пробел — тоже символ</div>
+          <div class="error-card__row"><b>Когда:</b> считаешь длину строки <code class="inl">"Я строка"</code> и ждёшь <code class="inl">7</code>, потому что посчитал только буквы.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> <code class="inl">len</code> вернёт <code class="inl">8</code>: к семи буквам добавляется пробел. Ошибки нет, просто в строке на один символ больше, чем кажется на глаз.</div>
+          <div class="error-card__row"><b>Как починить:</b> помнить, что пробел и знаки препинания входят в длину. Если нужны только буквы, это уже отдельная задача, и простого <code class="inl">len</code> для неё мало.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Ждал, что цикл изменит саму строку</div>
+          <div class="error-card__row"><b>Когда:</b> в теле цикла присваиваешь переменной новое значение: <code class="inl">for character in text: character = "X"</code> — и ждёшь, что <code class="inl">text</code> изменится.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> изменится только временная переменная <code class="inl">character</code>, а строка <code class="inl">text</code> останется прежней. Строки в Python неизменяемы: цикл по ним только читает символы.</div>
+          <div class="error-card__row"><b>Как починить:</b> не пытаться менять строку через переменную цикла. Если нужен новый текст, его собирают отдельно, а не правят исходную строку на месте.</div>
+        </div>
+      </div>
+
+      <p>Общее правило: <b>цикл по строке только читает символы</b>. Он ничего не меняет ни в строке, ни в списке. Всё, что ты хочешь получить, нужно напечатать или сохранить в другую переменную внутри тела.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Сначала определи, что перебираешь</div>
+        <p>Перед запуском спроси себя: список это или строка? Список отдаёт элементы целиком, строка — символы. Одна пара кавычек меняет смысл цикла, поэтому смотри на неё внимательно: <code class="inl">fruits</code> и <code class="inl">"fruits"</code> — совершенно разные вещи.</p>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три маленькие задачи на перебор строк. Сначала ответь сам, потом открывай решение.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Как проверять себя</div>
+        <p>Для каждой задачи скажи вслух: что перебираем — слово или символы? Сколько символов в строке? Есть ли среди них пробел? Ответы на эти три вопроса почти всегда совпадают с выводом.</p>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · предскажи вывод</div>
+        <h3>Буквы слова «кот»</h3>
+        <p>Сколько строк появится в консоли и какие именно? Не запускай код сразу — сначала скажи ответ.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task1.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">word = "кот"
+for letter in word:
+    print("Буква:", letter)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>Буква: к
+Буква: о
+Буква: т</code></pre>
+          </div>
+          <p>В слове три символа, поэтому тело цикла выполнилось три раза. В каждой строке сначала постоянный текст «Буква:», потом текущий символ. Порядок букв сохраняется: цикл идёт по строке слева направо.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · сколько строк</div>
+        <h3>Сколько символов у «Я строка»?</h3>
+        <p>Цикл печатает каждый символ с новой строки. Сколько строк окажется в консоли и что будет среди них необычного?</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task2.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">text = "Я строка"
+for character in text:
+    print(character)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>Я
+ 
+с
+т
+р
+о
+к
+а</code></pre>
+          </div>
+          <p>В консоли восемь строк — по числу символов. Вторая строка выглядит пустой, но это не пустая строка: в ней напечатан пробел, который стоит в тексте между «Я» и «строка». Необычного здесь нет: <code class="inl">print</code> просто вывел то, что лежало в переменной на этой итерации.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · найди ошибку</div>
+        <h3>Цикл по строке не запускается</h3>
+        <p>Методист хочет напечатать каждую букву текста, но PyCharm подчёркивает заголовок цикла. Что не так и как исправить?</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task3.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">text = "Я строка"
+for character in text
+    print(character)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <p>В заголовке цикла не хватает двоеточия: Python ждёт его в конце строки и выдаёт <code class="inl">SyntaxError: expected ':'</code>. Поставь двоеточие после <code class="inl">text</code> — и перебор заработает.</p>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">task3.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">text = "Я строка"
+for character in text:
+    print(character)</code></pre>
+          </div>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>Я
+ 
+с
+т
+р
+о
+к
+а</code></pre>
+          </div>
+          <p>Теперь в консоли восемь строк: семь букв и пробел. Обрати внимание, что тело осталось с отступом — двоеточие только завершает заголовок, а не заменяет отступ.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+      <p>Два коротких вопроса на перебор строк. Выбирай вариант и читай объяснение — оно важнее правильного ответа.</p>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Сколько строк напечатает <code class="inl">for character in "кот": print(character)</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Одну — слово «кот» целиком</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Три — по одной букве: к, о, т</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Шесть — каждая буква дважды</button>
+        </div>
+        <p class="quiz__why" hidden>Строка — последовательность символов, и цикл перебирает их по одному. В слове «кот» три символа, поэтому <code>print</code> сработает три раза и напечатает <code>к</code>, <code>о</code>, <code>т</code> — каждый на новой строке. Слово целиком в переменную не попадает: для строки элемент — это символ.</p>
+      </div>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Что вернёт <code class="inl">len("Я строка")</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А"><code>7</code> — в тексте семь букв</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б"><code>8</code> — семь букв и пробел</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В"><code>2</code> — в тексте два слова</button>
+        </div>
+        <p class="quiz__why" hidden><code>len</code> считает все символы подряд, а пробел — тоже символ. В строке «Я строка» семь букв и один пробел, всего восемь позиций. Поэтому ответ <code>8</code>: считать нужно не слова и не только буквы, а каждый символ.</p>
+      </div>
+    </section>
+
+    <div class="note">
+      <div class="callout__title">💡 Что дальше</div>
+      <p>Теперь ты умеешь перебирать и список, и строку. На следующей остановке цикл встретится с условием: он по-прежнему пройдёт по всем элементам, а <code class="inl">if</code> решит, для каких из них выполнять действие. Так появляется фильтр.</p>
+    </div>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li>Строка — последовательность символов, и цикл <code class="inl">for</code> перебирает их по одному.</li>
+        <li>Список отдаёт элементы целиком, строка — символы. Кавычки вокруг имени списка превращают его в строку.</li>
+        <li>Пробел — такой же символ, как буква: он занимает позицию и входит в длину.</li>
+        <li><code class="inl">len</code> считает все символы: буквы, пробелы и знаки препинания.</li>
+        <li>В строке <code class="inl">"Я строка"</code> восемь символов: семь букв и один пробел.</li>
+        <li>Цикл по строке только читает символы: сама строка при этом не меняется.</li>
+        <li>В заголовке можно перебирать строку сразу: <code class="inl">for character in "Python":</code>.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 6 · «Циклы: повторяем для каждого»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

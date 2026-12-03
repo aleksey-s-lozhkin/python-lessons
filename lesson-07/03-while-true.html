@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>03 · while True и break: выход из бесконечности — Урок 7</title>
+<meta name="description" content="while True в Python: как устроен бесконечный цикл, зачем нужен break, почему тело может выполниться один раз и что будет, если забыть выход. Примеры с input, счётчиком и суммой.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="whiletrue">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">7</span>
+      <span class="brand__title">Циклы: while, break и continue<small>Урок 7 · цикл while</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 3 · бесконечный цикл с выходом</div>
+      <h1>while True и break: <span class="accent">выход из бесконечности</span></h1>
+      <p class="hero__lead">Обычный <code class="inl">while</code> останавливается, когда условие станет ложным. А если условие заведомо истинно? Получается бесконечный цикл, и выйти из него можно только изнутри. Сегодня познакомимся с <code class="inl">while True</code> и оператором <code class="inl">break</code>, который умеет остановить цикл в нужный момент.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~25 минут</span>
+        <span class="chip">♾️ while True</span>
+        <span class="chip">🐍 Python 3.12+</span>
+        <span class="chip">🧰 PyCharm</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/while-true.webp" alt="Бесконечная бумажная лента-петля и ножницы, которые перерезают её — выход из цикла" width="1200" height="800">
+      <figcaption>Лента-петля без конца и ножницы break: цикл можно разрезать изнутри.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Представь дверь, которая закрыта, пока ты не нажмёшь кнопку <b>break</b>. Ты стоишь в комнате и можешь сколько угодно ходить по кругу: дверь сама не откроется, условие «иди» всегда истинно.</p>
+        <p>Но как только ты нажимаешь кнопку — дверь распахивается, и ты оказываешься снаружи. Всё, что осталось в комнате, больше не выполняется: ты уже вышел.</p>
+        <p><b>Главная мысль:</b> <code class="inl">while True</code> повторяет тело, пока не сработает <code class="inl">break</code>. Выход не вычисляется условием, а происходит по команде изнутри цикла.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Цикл <code>while True</code></div>
+      <p>Цикл, у которого условие всегда истинно. Python проверяет <code class="inl">True</code>, видит, что это правда, выполняет тело и возвращается к началу. Сам по себе такой цикл не закончится — остановить его может только <code class="inl">break</code>.</p>
+      <p class="term__example">Пример: <code class="inl">while True:</code> — «повторяй тело бесконечно, пока я не скажу выйти».</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Оператор <code>break</code></div>
+      <p>Команда немедленного выхода из цикла. Как только Python доходит до <code class="inl">break</code>, он покидает цикл и переходит на первую строку после него. Остаток тела в этот круг не выполняется.</p>
+      <p class="term__example">Пример: <code class="inl">if user_input == "exit": break</code> — «если ввели exit, выйди из цикла».</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Итерация</div>
+      <p>Один полный круг тела цикла. В <code class="inl">while True</code> итерации нумеруют по порядку: первая, вторая, третья. Счётчик помогает видеть, на каком круге сработает <code class="inl">break</code>.</p>
+      <p class="term__example">Пример: на четвёртой итерации счётчик стал равен <code class="inl">4</code>, и условие выхода сработало.</p>
+    </div>
+
+    <section class="section" id="why">
+      <h2 class="h2"><span class="badge">♾️</span>Зачем цикл, у которого нет условия</h2>
+      <p>У обычного <code class="inl">while</code> условие проверяется перед каждым кругом: пока <code class="inl">count &lt; 5</code>, повторяй. Но иногда заранее неизвестно, сколько кругов понадобится. Сколько слов введёт ученик до команды <code class="inl">exit</code>? На какой карточке попадётся нужное слово? Ответа до запуска программы нет.</p>
+      <p>В таких задачах удобнее перевернуть логику: «делай, пока не случится событие». Событие произойдёт внутри тела — например, ученик введёт <code class="inl">exit</code>. Именно в этот момент и нужен <code class="inl">break</code>.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Вопрос</th><th>Обычный while</th><th>while True + break</th></tr></thead>
+          <tbody>
+            <tr><td>Что проверяется</td><td>условие перед каждым кругом</td><td>всегда <code>True</code></td></tr>
+            <tr><td>Кто завершает цикл</td><td>условие становится ложным</td><td><code>break</code> внутри тела</td></tr>
+            <tr><td>Когда выбирать</td><td>число повторений понятно из условия</td><td>выход зависит от события внутри</td></tr>
+            <tr><td>Главный риск</td><td>забыть изменить переменную</td><td>забыть <code>break</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Название <code class="inl">while True</code> читается как «пока истинно». Это не ошибка и не хитрость: так пишут цикл, который ждёт события. Важно только, чтобы <code class="inl">break</code> был достижим — то есть условие под <code class="inl">if</code> когда-нибудь могло стать истинным.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Условие всё-таки есть</div>
+        <p>Просто оно переехало внутрь тела: <code class="inl">if user_input == "exit": break</code>. Строка <code class="inl">while True:</code> означает «крутись», а строки внутри решают, когда остановиться. Читается как обычная фраза: «спрашивай, пока не скажут exit».</p>
+      </div>
+    </section>
+
+    <section class="section" id="syntax">
+      <h2 class="h2"><span class="badge">📝</span>Синтаксис: <code class="inl">while True:</code> и <code class="inl">break</code></h2>
+      <p>Запись начинается с ключевого слова <code class="inl">while</code>, затем идёт значение <code class="inl">True</code> — с большой буквы и без кавычек, — потом двоеточие. Тело, как всегда, с отступом 4 пробела. Внутри тела рано или поздно должен сработать <code class="inl">break</code>.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_while_true.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">while True:
+    print("Этот блок выполнится один раз")
+    break
+print("После while True")</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Этот блок выполнится один раз
+После while True</code></pre>
+      </div>
+
+      <p>Порядок выполнения короткий: Python проверяет <code class="inl">True</code> — это правда; печатает строку; доходит до <code class="inl">break</code> и немедленно покидает цикл. Последний <code class="inl">print</code> стоит уже после цикла, поэтому выполняется один раз и только после выхода. Если убрать <code class="inl">break</code>, та же строка будет печататься бесконечно.</p>
+
+      <p>Слово <code class="inl">break</code> не привязано к <code class="inl">while True</code>: оно работает в любом цикле, и в <code class="inl">while</code>, и в <code class="inl">for</code>. Просто в паре с <code class="inl">while True</code> оно встречается чаще всего, потому что другого выхода у такого цикла нет.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Где обычно стоит break</div>
+        <p>Чаще всего <code class="inl">break</code> прячется под <code class="inl">if</code>: «если случилось важное — выходи». Сам по себе, без условия, он тоже работает, но тогда цикл выполнит тело ровно один раз — и это почти всегда значит, что цикл здесь не нужен.</p>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">💡 Читай вслух</div>
+        <p>Полезная привычка: проговаривай код словами. «Пока истинно: спроси слово; если слово exit — выйди; иначе напечатай». Если фраза получается связной, скорее всего, и программа поведёт себя так, как ты задумал.</p>
+      </div>
+    </section>
+
+    <section class="section" id="input">
+      <h2 class="h2"><span class="badge">💬</span>Пример 1: бесконечный ввод с выходом</h2>
+      <p>Вернёмся в проект <code class="inl">english-trainer</code>. Методист просит ученика вводить слова, пока тот не напишет <code class="inl">exit</code>. Сколько слов будет введено — неизвестно, поэтому цикл работает «до события», а событием становится команда выхода.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_while_true.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">while True:
+    user_input = input("Введи слово или exit: ")
+    if user_input == "exit":
+        break
+    print("Вы ввели:", user_input)
+print("Цикл завершён")</code></pre>
+      </div>
+
+      <p>Разберём по шагам. На каждом круге Python сначала спрашивает слово. Если слово равно <code class="inl">"exit"</code>, срабатывает <code class="inl">break</code>, и цикл заканчивается раньше, чем дойдёт до печати. Если слово другое, программа печатает его и возвращается к началу — спрашивать снова.</p>
+
+      <p>В консоли это выглядит как диалог. Ученик вводит <code class="inl">apple</code> — появляется строка <code class="inl">Вы ввели: apple</code> и новый вопрос. Вводит <code class="inl">banana</code> — появляется <code class="inl">Вы ввели: banana</code>. Вводит <code class="inl">exit</code> — цикл завершается, и печатается <code class="inl">Цикл завершён</code>. Слова <code class="inl">exit</code> среди напечатанных нет: <code class="inl">break</code> сработал до <code class="inl">print</code>.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что вводит ученик</th><th>Что происходит</th><th>Что появляется в консоли</th></tr></thead>
+          <tbody>
+            <tr><td><code>apple</code></td><td>условие ложно, идём на новый круг</td><td><code>Вы ввели: apple</code></td></tr>
+            <tr><td><code>banana</code></td><td>условие ложно, идём на новый круг</td><td><code>Вы ввели: banana</code></td></tr>
+            <tr><td><code>exit</code></td><td>срабатывает <code>break</code></td><td><code>Цикл завершён</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Диалог без команды выхода</div>
+        <p>Если из тела убрать проверку на <code class="inl">"exit"</code>, цикл будет спрашивать ввод бесконечно. Ученик может закрыть окно, но программа так и не закончится сама. Команда выхода — такая же обязательная часть <code class="inl">while True</code>, как изменение счётчика у обычного <code class="inl">while</code>.</p>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">🧰 В PyCharm</div>
+        <p>Строка с <code class="inl">input()</code> во время Run подсвечивается в панели Run: там мигает курсор и видно приглашение «Введи слово или exit:». Вводи слово и жми <code class="inl">Enter</code>. Чтобы завершить диалог, введи <code class="inl">exit</code> — программа должна напечатать «Цикл завершён» и остановиться.</p>
+      </div>
+    </section>
+
+    <section class="section" id="counter">
+      <h2 class="h2"><span class="badge">🔢</span>Пример 2: защита от бесконечного выполнения</h2>
+      <p>Иногда событие нужно придумать самому. Например, мы хотим повторить действие три раза, но пишем <code class="inl">while True</code>. Тогда в тело добавляют счётчик и выходят, когда он перевалит за порог. Такой приём страхует от случайной бесконечности.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_while_true.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">count = 0
+while True:
+    count += 1
+    if count &gt; 3:
+        break
+    print("Итерация номер", count)
+print("Вышли из цикла, count =", count)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Итерация номер 1
+Итерация номер 2
+Итерация номер 3
+Вышли из цикла, count = 4</code></pre>
+      </div>
+
+      <p>Счётчик начинается с нуля. На каждом круге он увеличивается на единицу. Пока <code class="inl">count</code> равен 1, 2 или 3, условие <code class="inl">count &gt; 3</code> ложно, и строка с номером итерации печатается. На четвёртом круге <code class="inl">count</code> становится равен 4, условие истинно, срабатывает <code class="inl">break</code> — и <code class="inl">print</code> на этом круге не выполняется. Поэтому в консоли только три итерации.</p>
+
+      <p>Обрати внимание на последнюю строку: после цикла <code class="inl">count</code> равен 4, хотя четвёртая итерация не напечаталась. Переменная изменилась до проверки, а печать стояла после <code class="inl">break</code>. Порядок строк в теле — это и есть логика программы.</p>
+
+      <figure class="art art--map">
+        <img src="assets/maps/while-true-map.svg" alt="Схема: while True выполняет тело, проверяет if, при истинном условии срабатывает break и выход; иначе цикл возвращается к телу" width="1040" height="460" loading="lazy">
+        <figcaption>Схема: <code>while True</code> крутит тело, пока <code>if</code> не приведёт к <code>break</code>; после выхода управление идёт на строку после цикла.</figcaption>
+      </figure>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что стоит в теле</th><th>Сколько итераций напечатается</th><th>Что будет после выхода</th></tr></thead>
+          <tbody>
+            <tr><td><code>if</code> и <code>break</code> до <code>print</code></td><td>3</td><td><code>count = 4</code></td></tr>
+            <tr><td><code>print</code> до <code>if</code> и <code>break</code></td><td>4</td><td><code>count = 4</code></td></tr>
+            <tr><td><code>break</code> без <code>if</code></td><td>1</td><td>цикл выполнил тело один раз</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Порог проверяй до печати</div>
+        <p>Если поставить <code class="inl">print</code> выше <code class="inl">if</code>, четвёртая итерация успеет напечататься. Это не ошибка — просто другой результат. Реши заранее, что именно должно попасть в консоль, и расставь строки в этом порядке.</p>
+      </div>
+    </section>
+
+    <section class="section" id="breakplace">
+      <h2 class="h2"><span class="badge">🚪</span>Где живёт break</h2>
+      <p><code class="inl">break</code> — не функция и не метод, а отдельный оператор. Он пишется внутри тела цикла отдельной строкой. Вне цикла он бессмысленен: Python даже не запустит такую программу и сообщит об ошибке синтаксиса.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_while_true.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">while True:
+    print("Этот блок выполнится один раз")
+    break
+    print("А эта строка уже не выполнится")
+print("После while True")</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Этот блок выполнится один раз
+После while True</code></pre>
+      </div>
+
+      <p>В выводе нет строки «А эта строка уже не выполнится», хотя она есть в коде. Причина простая: Python дошёл до <code class="inl">break</code> и сразу покинул цикл, не читая остаток тела. Следующая выполненная строка — <code class="inl">print("После while True")</code>, и она уже стоит после цикла.</p>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step__title">Шаг 1 · проверка условия</div>
+          <p>Python проверяет <code class="inl">True</code> и всегда получает «да». Поэтому тело начинается снова и снова, пока внутри не случится выход.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Шаг 2 · выполнение тела</div>
+          <p>Строки тела идут сверху вниз. Если среди них нет <code class="inl">break</code>, круг заканчивается и цикл возвращается к проверке условия.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Шаг 3 · break сработал</div>
+          <p>Python немедленно прекращает цикл. Остаток тела и все следующие итерации пропускаются: управление уходит за пределы цикла.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Шаг 4 · первая строка после цикла</div>
+          <p>Выполняется строка, которая стоит сразу после блока <code class="inl">while</code>. Именно здесь можно напечатать итог или продолжить программу.</p>
+        </div>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Отступ решает, где выход</div>
+        <p><code class="inl">break</code> под <code class="inl">if</code> внутри цикла срабатывает только при истинном условии. Если сдвинуть его влево, на уровень тела цикла, он выполнится всегда — и цикл закончится на первом же круге. Следи за отступом: он показывает, к какому блоку относится команда.</p>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ break не продолжает цикл</div>
+        <p>Не путай <code class="inl">break</code> с «перейти к следующему кругу»: он завершает цикл целиком. Пропуск одной итерации — это другая команда, <code class="inl">continue</code>, и она появится на остановке 5.</p>
+      </div>
+    </section>
+
+    <section class="section" id="sum">
+      <h2 class="h2"><span class="badge">➕</span>Ещё пример: сумма до порога</h2>
+      <p>Бесконечный цикл удобен, когда нужно копить результат, пока он не достигнет нужного значения. Соберём сумму чисел от 1 вверх и остановимся, как только сумма перевалит за 10.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_while_true.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">total = 0
+n = 1
+while True:
+    total += n
+    n += 1
+    if total &gt; 10:
+        break
+print(f"Сумма: {total}, следующее число: {n}")</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Сумма: 15, следующее число: 6</code></pre>
+      </div>
+
+      <p>Сумма растёт так: 1, потом 3, 6, 10 и наконец 15. На круге, где <code class="inl">total</code> стал равен 15, условие <code class="inl">total &gt; 10</code> впервые истинно — срабатывает <code class="inl">break</code>. А число <code class="inl">n</code> к этому моменту уже равно 6, потому что <code class="inl">n += 1</code> стоит выше проверки и выполнилось на этом же круге.</p>
+
+      <p>Если переставить <code class="inl">n += 1</code> после проверки, в выводе оказалось бы другое число. Снова действует правило: порядок строк внутри тела определяет, что успеет измениться до <code class="inl">break</code>.</p>
+
+      <p>Этот же цикл можно было бы записать и без <code class="inl">while True</code>: <code class="inl">while total &lt;= 10:</code>. Но тогда условие остановки пришлось бы пересчитывать в голове, а при работе с вводом или поиском его заранее не сформулировать. <code class="inl">while True</code> с <code class="inl">break</code> читается проще: «копи, пока не перевалит».</p>
+
+      <div class="tip">
+        <div class="callout__title">💡 Проверка на глаз</div>
+        <p>Перед запуском полезно спросить себя: при каком значении счётчика <code class="inl">if</code> станет истинным? Если ответить не получается, <code class="inl">break</code> может оказаться недостижимым — и цикл уйдёт в бесконечность.</p>
+      </div>
+    </section>
+
+    <section class="section" id="shot">
+      <h2 class="h2"><span class="badge">🖥</span>Запускаем демо-файл</h2>
+      <p>Собери примеры без ввода — счётчик, сумму и одноразовый блок — в файл <code class="inl">demo/demo_while_true.py</code> и запусти его целиком. В панели Run появятся итерации 1–3, строка о выходе из цикла, сумма с порогом и одноразовый блок. Пример 1 с <code class="inl">input()</code> запусти отдельно: он ждёт ввода.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s05-run-while-true.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s05-run-while-true.webp" alt="PyCharm: панель Run с выводом demo_while_true.py — итерации 1, 2, 3 и строка Вышли из цикла, count = 4" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Панель Run: <code>while True</code> напечатал три итерации и вышел через <code>break</code>. Строка «Вышли из цикла, count = 4» появилась уже после цикла.</figcaption>
+      </figure>
+
+      <div class="note">
+        <div class="callout__title">💡 Если строк больше, чем ожидал</div>
+        <p>Сверь вывод с рисунком. Если итерации продолжаются после третьей, скорее всего, <code class="inl">break</code> стоит внутри <code class="inl">if</code>, условие которого никогда не выполняется, или срабатывает слишком поздно. Проверь, какое значение принимает счётчик к моменту проверки.</p>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Три ошибки, которые встречаются сразу</h2>
+      <p>С <code class="inl">while True</code> легко перестараться: цикл не имеет условия выхода, поэтому любая ошибка в теле оборачивается зависанием. Вот три ситуации, которые повторяются чаще всего.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ Забыл break: цикл не остановится</div>
+          <div class="error-card__row"><b>Когда:</b> написал <code class="inl">while True:</code>, добавил <code class="inl">print</code> и счётчик, а строку с <code class="inl">break</code> забыл.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> программа будет печатать строки без остановки. В PyCharm жми красную кнопку Stop; при прерывании в консоли последней строкой будет <code class="inl">KeyboardInterrupt</code>. Ошибки синтаксиса нет — программа делает ровно то, что ты написал.</div>
+          <div class="error-card__row"><b>Как починить:</b> добавить <code class="inl">if</code> с осмысленным условием и <code class="inl">break</code> под ним. Проверь, что условие когда-нибудь станет истинным.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ break вне цикла: SyntaxError</div>
+          <div class="error-card__row"><b>Когда:</b> <code class="inl">break</code> стоит после цикла или в программе, где цикла вообще нет: например, на верхнем уровне без <code class="inl">while</code> и <code class="inl">for</code>.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> <code class="inl">SyntaxError: 'break' outside loop</code>. Программа не запустится: Python проверяет синтаксис до выполнения и сразу говорит, что выходить не из чего.</div>
+          <div class="error-card__row"><b>Как починить:</b> перенести <code class="inl">break</code> внутрь тела цикла. Под <code class="inl">if</code> можно — <code class="inl">if</code> не создаёт отдельного «мира», он остаётся внутри цикла.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Счётчик увеличивается после break</div>
+          <div class="error-card__row"><b>Когда:</b> строку <code class="inl">count += 1</code> поставили ниже <code class="inl">break</code> в теле цикла.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> эта строка недостижима: Python выходит из цикла раньше, чем до неё дойдёт. Счётчик останется прежним, и итоговое значение в консоли окажется не тем, которое ты ждал.</div>
+          <div class="error-card__row"><b>Как починить:</b> менять счётчик до <code class="inl">break</code> или до <code class="inl">if</code>, который к нему приводит. Порядок строк в теле — часть логики, а не оформление.</div>
+        </div>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Сначала Stop, потом разбор</div>
+        <p>Если программа зависла, не закрывай PyCharm: нажми Stop и посмотри последние напечатанные строки. По ним видно, на каком круге цикл застрял и какое значение принял счётчик. Это быстрее, чем читать код с начала.</p>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три маленькие задачи на <code class="inl">while True</code> и <code class="inl">break</code>. Сначала реши сам, потом открывай ответ.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Как проверять себя</div>
+        <p>Сначала скажи ответ вслух, затем запусти код в PyCharm и сверь вывод посимвольно. Если не совпало — найди, на каком круге срабатывает <code class="inl">break</code> и какие строки успевают выполниться до него.</p>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · предскажи вывод</div>
+        <h3>Сколько итераций напечатает цикл?</h3>
+        <p>Не запускай код сразу — сначала посчитай на бумаге, сколько кругов успеет пройти до выхода.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task1.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">count = 0
+while True:
+    count += 1
+    if count &gt; 3:
+        break
+    print("Итерация номер", count)
+print("Вышли из цикла, count =", count)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>Итерация номер 1
+Итерация номер 2
+Итерация номер 3
+Вышли из цикла, count = 4</code></pre>
+          </div>
+          <p>Тело выполняется, пока <code class="inl">count</code> равен 1, 2 или 3. На четвёртом круге счётчик становится равен 4, условие <code class="inl">count &gt; 3</code> истинно, <code class="inl">break</code> выходит из цикла до печати. Поэтому итераций ровно три, а после цикла <code class="inl">count</code> уже равен 4.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · два числа в ответе</div>
+        <h3>Почему сумма 15, а следующее число 6?</h3>
+        <p>Код печатает сразу два значения. Объясни, откуда взялось каждое из них и на каком круге сработал <code class="inl">break</code>.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task2.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">total = 0
+n = 1
+while True:
+    total += n
+    n += 1
+    if total &gt; 10:
+        break
+print(f"Сумма: {total}, следующее число: {n}")</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>Сумма: 15, следующее число: 6</code></pre>
+          </div>
+          <p>Сумма набирается так: 1, 3, 6, 10, 15. Как только <code class="inl">total</code> стал равен 15, условие <code class="inl">total &gt; 10</code> сработало впервые. Число <code class="inl">n</code> к этому моменту уже равно 6, потому что <code class="inl">n += 1</code> стоит до проверки и выполнилось на том же круге. Если поменять строки местами, ответ изменится.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · найди ошибку</div>
+        <h3>Цикл, который не хочет останавливаться</h3>
+        <p>Методист хотел напечатать три итерации и выйти из цикла, но забыл одну строку. Что произойдёт при запуске и как исправить код?</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task3.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">count = 0
+while True:
+    count += 1
+    if count &gt; 3:
+        print("Итерация номер", count)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <p>В теле нет <code class="inl">break</code>, поэтому условие выхода ни на что не влияет: после четвёртой итерации цикл пойдёт на пятую, шестую и так далее. Программа будет печатать числа без остановки, пока её не прервут кнопкой Stop. В консоли при прерывании последней строкой будет <code class="inl">KeyboardInterrupt</code>.</p>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">task3.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">count = 0
+while True:
+    count += 1
+    if count &gt; 3:
+        break
+    print("Итерация номер", count)
+print("Вышли из цикла, count =", count)</code></pre>
+          </div>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>Итерация номер 1
+Итерация номер 2
+Итерация номер 3
+Вышли из цикла, count = 4</code></pre>
+          </div>
+          <p>Теперь после проверки стоит <code class="inl">break</code>: он срабатывает на четвёртом круге и не даёт циклу уйти дальше. Строка с номером итерации осталась до проверки, поэтому в консоли три номера.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+      <p>Два коротких вопроса на <code class="inl">while True</code> и <code class="inl">break</code>. Выбирай вариант и читай объяснение — оно важнее правильного ответа.</p>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Что делает <code>break</code> внутри <code>while True</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Пропускает текущую итерацию и переходит к следующей</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Немедленно завершает цикл, и управление уходит на строку после него</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Начинает цикл заново с первой строки тела</button>
+        </div>
+        <p class="quiz__why" hidden><code>break</code> — это выход из цикла целиком. Python прекращает выполнять тело, пропускает оставшиеся итерации и переходит к первой строке после цикла. Пропуск только одной итерации — это <code>continue</code>, а не <code>break</code>.</p>
+      </div>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">В теле цикла написали: <code>print("A")</code>, затем <code>break</code>, затем <code>print("Б")</code>. Что попадёт в консоль?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Сначала <code>A</code>, потом <code>Б</code> — обе строки</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Только <code>A</code> — остаток тела после <code>break</code> пропускается</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Только <code>Б</code> — <code>break</code> пропускает строку перед собой</button>
+        </div>
+        <p class="quiz__why" hidden>Строки тела выполняются сверху вниз. <code>print("A")</code> успевает сработать, а <code>break</code> сразу завершает цикл — до <code>print("Б")</code> управление не доходит. Остаток тела после <code>break</code> не выполняется никогда.</p>
+      </div>
+    </section>
+
+    <div class="note">
+      <div class="callout__title">💡 Что дальше</div>
+      <p>Ты научился запускать цикл «навсегда» и вовремя останавливать его через <code class="inl">break</code>. На следующей остановке разберём <code class="inl">break</code> отдельно и подробно: как он работает в <code class="inl">for</code>, что происходит с оставшимися элементами списка и как с его помощью искать нужное значение. А если понадобится шпаргалка — загляни в <a href="09-cheatsheet.html">09-cheatsheet.html</a>.</p>
+    </div>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li><code>while True:</code> — цикл с заведомо истинным условием; сам по себе он не остановится.</li>
+        <li>Выход из такого цикла даёт <code>break</code> — оператор немедленного завершения цикла.</li>
+        <li><code>break</code> обычно стоит внутри тела под <code>if</code>: сработает событие — выходим.</li>
+        <li>После <code>break</code> остаток тела не выполняется, а управление переходит на первую строку после цикла.</li>
+        <li>Если забыть <code>break</code>, программа зависнет; в PyCharm останови её кнопкой Stop.</li>
+        <li><code>break</code> вне цикла — синтаксическая ошибка <code>SyntaxError: 'break' outside loop</code>.</li>
+        <li>Порядок строк в теле важен: от него зависит, какое значение счётчика увидит проверка перед <code>break</code>.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 7 · «Циклы: while, break и continue»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

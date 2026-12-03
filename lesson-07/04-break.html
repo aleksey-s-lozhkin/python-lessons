@@ -1,0 +1,506 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>04 · break: досрочный выход из цикла — Урок 7</title>
+<meta name="description" content="break в Python: как досрочно завершить цикл for или while, что происходит с оставшимися элементами списка, зачем нужен флаг found и как искать значение с выходом на найденном.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="break">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">7</span>
+      <span class="brand__title">Циклы: while, break и continue<small>Урок 7 · цикл while</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 4 · досрочный выход</div>
+      <h1>break: <span class="accent">досрочный выход из цикла</span></h1>
+      <p class="hero__lead">На прошлой остановке <code class="inl">break</code> спасал от бесконечности. Но этим его работа не ограничивается: он умеет завершить любой цикл в тот момент, когда нужное уже найдено. В <code class="inl">for</code> это экономит проверки, а в <code class="inl">while</code> даёт выход по событию.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~25 минут</span>
+        <span class="chip">🚪 break</span>
+        <span class="chip">🐍 Python 3.12+</span>
+        <span class="chip">🧰 PyCharm</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/break-exit.webp" alt="Лабиринт из карточек слов с открытой дверью-выходом в конце — досрочный выход из цикла" width="1200" height="800">
+      <figcaption>Лабиринт из карточек: как только нашёл нужную — выходишь через открытую дверь.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Представь стопку карточек со словами. Ты переворачиваешь их по одной и ищешь слово <b>rabbit</b>. Нашёл — дальше листать незачем: ты закрываешь стопку и уходишь по своим делам.</p>
+        <p>Именно это и делает <code class="inl">break</code>: нашёл — вышел, остальные карточки не листаем. Цикл не обязан доходить до последнего элемента, если нужное уже найдено.</p>
+        <p><b>Главная мысль:</b> <code class="inl">break</code> завершает цикл немедленно — и <code class="inl">while</code>, и <code class="inl">for</code>. После него управление уходит на первую строку после цикла.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Оператор <code>break</code></div>
+      <p>Команда досрочного завершения цикла. Python прекращает выполнять тело, пропускает оставшиеся элементы или итерации и переходит к строке после цикла. Работает одинаково в <code class="inl">while</code> и в <code class="inl">for</code>.</p>
+      <p class="term__example">Пример: <code class="inl">if num == target: break</code> — «нашли нужное число, дальше не идём».</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Досрочный выход</div>
+      <p>Ситуация, когда цикл заканчивается раньше, чем перебраны все элементы или выполнены все итерации. Причина — <code class="inl">break</code> внутри тела. Оставшаяся часть работы пропускается сознательно.</p>
+      <p class="term__example">Пример: в списке из шести чисел нужное стоит четвёртым — цикл проверит четыре числа и выйдет, а не все шесть.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Флаг <code>found</code></div>
+      <p>Переменная-признак, которая запоминает, случилось ли событие. Начинается с <code class="inl">False</code>, а внутри цикла при находке становится <code class="inl">True</code>. После цикла флаг помогает понять, был ли результат вообще.</p>
+      <p class="term__example">Пример: <code class="inl">found = False</code> до цикла, <code class="inl">found = True</code> при совпадении, проверка <code class="inl">if not found:</code> после цикла.</p>
+    </div>
+
+    <section class="section" id="how">
+      <h2 class="h2"><span class="badge">🚪</span>break завершает цикл немедленно</h2>
+      <p>Пока <code class="inl">break</code> не встретился, цикл работает как обычно: проверяет условие, выполняет тело, переходит к следующему элементу или кругу. Но как только Python доходит до <code class="inl">break</code>, всё это прекращается. Остаток тела в текущем круге не выполняется, следующие круги тоже.</p>
+      <p>Управление переходит на первую строку после цикла. Это значит, что все итоговые действия — печать результата, проверка флага, сообщение пользователю — должны стоять после цикла, а не внутри тела.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что делает break</th><th>В цикле while</th><th>В цикле for</th></tr></thead>
+          <tbody>
+            <tr><td>Завершает цикл</td><td>даже если условие всё ещё истинно</td><td>даже если элементы ещё остались</td></tr>
+            <tr><td>Остаток тела</td><td>пропускается</td><td>пропускается</td></tr>
+            <tr><td>Следующая строка</td><td>первая строка после цикла</td><td>первая строка после цикла</td></tr>
+            <tr><td>Что дальше</td><td>цикл больше не повторяется</td><td>оставшиеся элементы не перебираются</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Важно не путать <code class="inl">break</code> с завершением программы: цикл прекращается, но код после него продолжает работать. Именно поэтому после цикла можно напечатать итог или проверить, нашлось ли нужное значение.</p>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step__title">Шаг 1 · цикл дошёл до break</div>
+          <p>Неважно, какой это круг и сколько элементов осталось: команда выполняется сразу, как только до неё дошла очередь.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Шаг 2 · остаток тела пропущен</div>
+          <p>Строки, стоящие ниже <code class="inl">break</code> в том же теле, не выполняются. В текущей итерации программа уже ничего не делает.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Шаг 3 · цикл закрыт</div>
+          <p><code class="inl">for</code> не переходит к следующему элементу, <code class="inl">while</code> не проверяет условие снова. Повторений больше не будет.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Шаг 4 · строка после цикла</div>
+          <p>Управление переходит на первую строку с тем же отступом, что и у цикла. Здесь и печатают итог, и проверяют флаг.</p>
+        </div>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 break — это не «пропустить»</div>
+        <p>Если нужно пропустить только один элемент и продолжить перебор, <code class="inl">break</code> не подходит: он выключает весь цикл. Для пропуска одной итерации есть <code class="inl">continue</code>, о нём — следующая остановка.</p>
+      </div>
+    </section>
+
+    <section class="section" id="search">
+      <h2 class="h2"><span class="badge">🔍</span>Пример 1: ищем число в списке</h2>
+      <p>Классическая задача — найти в списке нужное значение. Если искать без <code class="inl">break</code>, цикл переберёт все элементы даже после того, как совпадение уже найдено. С <code class="inl">break</code> он остановится на найденном и сэкономит проверки.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_break.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">numbers = [1, 2, 3, 4, 5, 6]
+target = 4
+for num in numbers:
+    if num == target:
+        print("Элемент найден!")
+        break
+    print(f"Проверили: {num}")
+print("После цикла")</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Проверили: 1
+Проверили: 2
+Проверили: 3
+Элемент найден!
+После цикла</code></pre>
+      </div>
+
+      <p>Прочитаем вывод по строкам. Числа 1, 2 и 3 не совпали с целью, поэтому каждое из них напечаталось как проверенное. Когда очередь дошла до 4, условие <code class="inl">num == target</code> стало истинным: напечаталось «Элемент найден!», сработал <code class="inl">break</code>, и цикл закончился. Числа 5 и 6 уже не проверялись — их нет в выводе.</p>
+
+      <p>Строка «После цикла» стоит с нулевым отступом, поэтому она выполняется всегда, когда цикл закончился — и через <code class="inl">break</code>, и после перебора всех элементов. Это удобное место для итогового сообщения.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Элемент</th><th>Совпал с target = 4?</th><th>Что напечаталось</th></tr></thead>
+          <tbody>
+            <tr><td><code>1</code></td><td>нет</td><td><code>Проверили: 1</code></td></tr>
+            <tr><td><code>2</code></td><td>нет</td><td><code>Проверили: 2</code></td></tr>
+            <tr><td><code>3</code></td><td>нет</td><td><code>Проверили: 3</code></td></tr>
+            <tr><td><code>4</code></td><td>да</td><td><code>Элемент найден!</code></td></tr>
+            <tr><td><code>5</code>, <code>6</code></td><td>не проверялись</td><td>ничего</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <figure class="art art--map">
+        <img src="assets/maps/break-map.svg" alt="Схема: break выходит из цикла немедленно, остаток тела и оставшиеся итерации пропускаются, управление идёт на строку после цикла" width="1040" height="460" loading="lazy">
+        <figcaption>Схема: <code>break</code> прерывает цикл на найденном элементе — оставшиеся итерации и остаток тела пропускаются.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="missing">
+      <h2 class="h2"><span class="badge">🕳</span>Пример 2: элемента в списке нет</h2>
+      <p>А что если искать значение, которого в списке нет? Тогда <code class="inl">break</code> не сработает ни разу, и цикл честно переберёт все элементы. Чтобы после цикла понять, нашлось ли что-нибудь, заводят флаг <code class="inl">found</code>.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_break.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">numbers = [1, 2, 3, 4, 5, 6]
+target = 9
+found = False
+for num in numbers:
+    if num == target:
+        found = True
+        print("Элемент найден!")
+        break
+if not found:
+    print("Элемента нет в списке")
+print("После цикла")</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Элемента нет в списке
+После цикла</code></pre>
+      </div>
+
+      <p>Флаг начинается с <code class="inl">False</code> — «пока не нашли». Внутри цикла он должен был стать <code class="inl">True</code>, но девятки в списке нет, поэтому условие <code class="inl">num == target</code> не выполнилось ни разу. После цикла проверка <code class="inl">if not found</code> видит, что флаг так и остался ложным, и печатает сообщение об отсутствии.</p>
+
+      <p>Обрати внимание: цикл всё равно закончился, хотя <code class="inl">break</code> не сработал. У <code class="inl">for</code> есть встроенный выход — элементы закончились. Строка «После цикла» выполняется в обоих случаях: и когда нашли, и когда не нашли. А вот сообщение «Элемента нет в списке» появляется только при ложном флаге.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Флаг меняется до break</div>
+        <p>Сначала <code class="inl">found = True</code>, потом <code class="inl">break</code>. Если поставить строки наоборот, цикл выйдет раньше, чем флаг успеет измениться, и проверка после цикла решит, что элемента нет. Порядок строк снова решает всё.</p>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Зачем флаг, если есть break</div>
+        <p><code class="inl">break</code> только выходит из цикла, но не сообщает, почему это случилось. Флаг хранит ответ на вопрос «нашли или нет». После цикла его можно проверить и напечатать правильное сообщение — этим приёмом пользуются в поиске, проверках и тренажёрах.</p>
+      </div>
+    </section>
+
+    <section class="section" id="words">
+      <h2 class="h2"><span class="badge">🔤</span>Пример 3: ищем слово в карточках</h2>
+      <p>Вернёмся в <code class="inl">english-trainer</code>. У методиста есть список слов темы, и ему нужно понять, встретилось ли слово <code class="inl">rabbit</code>. Слова идут по порядку, и после находки остальные карточки смотреть незачем.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_break.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">words = ["deer", "bear", "rabbit", "tiger", "fox"]
+for word in words:
+    if word == "rabbit":
+        print(f"Нашли слово: {word}")
+        break
+    print(f"Смотрим: {word}")</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Смотрим: deer
+Смотрим: bear
+Нашли слово: rabbit</code></pre>
+      </div>
+
+      <p>Цикл посмотрел <code class="inl">deer</code> и <code class="inl">bear</code>, а на <code class="inl">rabbit</code> сработало условие: напечаталось «Нашли слово: rabbit», и <code class="inl">break</code> завершил цикл. Слова <code class="inl">tiger</code> и <code class="inl">fox</code> остались непроверенными — в выводе их нет.</p>
+
+      <p>Сравни с примером про числа: там печать «Проверили» стояла после проверки, здесь — тоже после. Поэтому найденное слово не попадает в список просмотренных, а сразу печатается отдельной строкой. Такой порядок удобен, когда важно подчеркнуть результат поиска.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Слово</th><th>Совпало с rabbit?</th><th>Что появилось в консоли</th></tr></thead>
+          <tbody>
+            <tr><td><code>deer</code></td><td>нет</td><td><code>Смотрим: deer</code></td></tr>
+            <tr><td><code>bear</code></td><td>нет</td><td><code>Смотрим: bear</code></td></tr>
+            <tr><td><code>rabbit</code></td><td>да</td><td><code>Нашли слово: rabbit</code></td></tr>
+            <tr><td><code>tiger</code>, <code>fox</code></td><td>не проверялись</td><td>ничего</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Сначала находка, потом break</div>
+        <p>Печать результата стоит до <code class="inl">break</code> — поэтому сообщение успевает появиться. Если перенести <code class="inl">print</code> ниже <code class="inl">break</code>, о находке никто не узнает: программа выйдет из цикла молча. Это та же ошибка с недостижимыми строками, что и в примере со счётчиком.</p>
+      </div>
+    </section>
+
+    <section class="section" id="while">
+      <h2 class="h2"><span class="badge">♾️</span>break в while True</h2>
+      <p>С <code class="inl">while True</code> ты уже знаком по прошлой остановке. Там <code class="inl">break</code> был единственным способом выйти. Принцип тот же, что и в <code class="inl">for</code>: команда завершает цикл в тот момент, когда событие случилось.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_break.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">count = 0
+while True:
+    count += 1
+    if count &gt; 3:
+        break
+    print("Итерация номер", count)
+print("Вышли из цикла, count =", count)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Итерация номер 1
+Итерация номер 2
+Итерация номер 3
+Вышли из цикла, count = 4</code></pre>
+      </div>
+
+      <p>Здесь <code class="inl">break</code> стоит под <code class="inl">if</code> внутри тела. Пока счётчик не больше трёх, цикл печатает итерацию и продолжается. На четвёртом круге условие становится истинным, <code class="inl">break</code> завершает цикл, и выполняется строка после него. Схема прошлой остановки подходит и сюда: разница только в том, что выходим мы по событию, а не по исчерпанию списка.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Один оператор — два цикла</div>
+        <p><code class="inl">break</code> не различает <code class="inl">for</code> и <code class="inl">while</code>: он завершает ближайший цикл, внутри которого стоит. Если циклы вложены друг в друга, <code class="inl">break</code> выйдет только из внутреннего — но вложенные циклы появятся позже, в следующих уроках.</p>
+      </div>
+    </section>
+
+    <section class="section" id="shots">
+      <h2 class="h2"><span class="badge">🖥</span>Смотрим на результат в PyCharm</h2>
+      <p>Собери примеры этой остановки в <code class="inl">demo/demo_break.py</code> и запусти файл. Сначала появится поиск числа, затем — случай, когда элемента нет, и в конце поиск слова по карточкам.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s06-run-break.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s06-run-break.webp" alt="PyCharm: панель Run с выводом demo_break.py — Проверили 1, 2, 3, Элемент найден! и После цикла" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Панель Run: цикл нашёл число 4 и вышел через <code>break</code>. Пятёрка и шестёрка в выводе не появились — они остались непроверенными.</figcaption>
+      </figure>
+
+      <p>Второй кадр — тот же файл, но с целью, которой нет в списке. Цикл прошёл все элементы, флаг остался ложным, и после цикла напечаталось сообщение об отсутствии.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s07-run-break-for.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s07-run-break-for.webp" alt="PyCharm: панель Run с выводом поиска — Элемента нет в списке и После цикла, флаг found остался False" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> Панель Run: элемента 9 в списке нет. Цикл закончился сам, а проверка флага после цикла напечатала «Элемента нет в списке».</figcaption>
+      </figure>
+
+      <div class="tip">
+        <div class="callout__title">🧰 В PyCharm</div>
+        <p>Поставь точку останова на строке с <code class="inl">break</code> и запусти отладку. В панели Debug видно, какое значение у <code class="inl">num</code> и <code class="inl">found</code> в этот момент. Так сразу понятно, сработал выход или цикл дошёл до конца списка.</p>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Сверяй число строк</div>
+        <p>Хороший быстрый тест: посчитай в выводе строки «Проверили». Их должно быть ровно столько, сколько элементов стоит до найденного. Если строк меньше — <code class="inl">break</code> сработал слишком рано; если больше — условие поиска написано неверно.</p>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Три ошибки, которые встречаются сразу</h2>
+      <p><code class="inl">break</code> — короткая команда, но три ошибки с ней повторяются у всех: она стоит не в том месте, спрятана в <code class="inl">if</code> без цикла или от неё ждут не того поведения.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ break вне цикла: SyntaxError</div>
+          <div class="error-card__row"><b>Когда:</b> <code class="inl">break</code> написан в программе, где на этом уровне нет цикла: например, сразу после <code class="inl">print</code> или после завершённого <code class="inl">for</code>.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> <code class="inl">SyntaxError: 'break' outside loop</code>. Программа не запустится совсем: Python проверяет синтаксис до первой строки выполнения.</div>
+          <div class="error-card__row"><b>Как починить:</b> перенести <code class="inl">break</code> внутрь тела цикла. Если хотелось выйти из программы, нужен другой код — но в рамках этой темы достаточно выйти из цикла.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ break в if, но вне цикла</div>
+          <div class="error-card__row"><b>Когда:</b> проверку поставили внутри цикла, а <code class="inl">break</code> оказался за его пределами — например, <code class="inl">if num == target:</code> после <code class="inl">for</code>.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> снова <code class="inl">SyntaxError: 'break' outside loop</code>. Сам по себе <code class="inl">if</code> циклом не является, поэтому выходить ему не из чего.</div>
+          <div class="error-card__row"><b>Как починить:</b> сдвинуть <code class="inl">if</code> с <code class="inl">break</code> вправо, в тело цикла. Отступ показывает Python, что команда принадлежит циклу.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Ждём, что цикл продолжится после break</div>
+          <div class="error-card__row"><b>Когда:</b> после <code class="inl">break</code> в теле оставили строки, которые должны были выполняться дальше: печать, подсчёт, изменение счётчика.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> эти строки не выполнятся ни на текущем круге, ни на следующих: цикл уже завершён. В выводе их не будет, и итоговые значения окажутся не такими, как ожидалось.</div>
+          <div class="error-card__row"><b>Как починить:</b> перенести нужные действия до <code class="inl">break</code> или после цикла. <code class="inl">break</code> — последняя команда, которая выполняется в этом цикле.</div>
+        </div>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Читай последнюю строку traceback</div>
+        <p>Если программа не запустилась, в панели Run смотри последнюю строку: там написано, что именно не так. Для <code class="inl">break</code> вне цикла это <code class="inl">SyntaxError: 'break' outside loop</code> — сообщение прямо подсказывает причину. Строка выше показывает, в каком месте файла это случилось.</p>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три маленькие задачи на <code class="inl">break</code> в <code class="inl">for</code> и <code class="inl">while</code>. Сначала реши сам, потом открывай ответ.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Как проверять себя</div>
+        <p>Скажи ответ вслух, затем запусти код и сверь вывод. Если строки не совпали — найди, на каком элементе сработал <code class="inl">break</code> и какие строки успели выполниться до него.</p>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · предскажи вывод</div>
+        <h3>Где остановится поиск?</h3>
+        <p>Не запускай код сразу: посмотри на список и цель, а потом скажи, какие строки появятся в консоли.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task1.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">numbers = [1, 2, 3, 4, 5, 6]
+target = 4
+for num in numbers:
+    if num == target:
+        print("Элемент найден!")
+        break
+    print(f"Проверили: {num}")
+print("После цикла")</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>Проверили: 1
+Проверили: 2
+Проверили: 3
+Элемент найден!
+После цикла</code></pre>
+          </div>
+          <p>Числа 1, 2 и 3 не совпали с целью и попали в вывод как проверенные. На четвёрке условие истинно: печатается «Элемент найден!», срабатывает <code class="inl">break</code>, и цикл заканчивается. Числа 5 и 6 не проверялись. Строка «После цикла» стоит после цикла и выполняется всегда.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · поиск слова</div>
+        <h3>Сколько карточек успеет посмотреть программа?</h3>
+        <p>В списке пять слов. Определи, какие строки появятся до выхода из цикла и почему оставшиеся слова не проверяются.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task2.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">words = ["deer", "bear", "rabbit", "tiger", "fox"]
+for word in words:
+    if word == "rabbit":
+        print(f"Нашли слово: {word}")
+        break
+    print(f"Смотрим: {word}")</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>Смотрим: deer
+Смотрим: bear
+Нашли слово: rabbit</code></pre>
+          </div>
+          <p>Сначала цикл смотрит <code class="inl">deer</code> и <code class="inl">bear</code> — они не совпали, поэтому печатаются как просмотренные. На слове <code class="inl">rabbit</code> условие истинно, печатается «Нашли слово: rabbit», и <code class="inl">break</code> завершает цикл. Слова <code class="inl">tiger</code> и <code class="inl">fox</code> остаются непроверенными.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · найди ошибку</div>
+        <h3>Куда пропал отступ?</h3>
+        <p>Методист хотел искать число 4 и выходить на найденном, но проверку случайно поставил после цикла. Почему программа не запускается и как исправить код?</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task3.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">numbers = [1, 2, 3, 4, 5, 6]
+target = 4
+for num in numbers:
+    print(f"Проверили: {num}")
+if num == target:
+    print("Элемент найден!")
+    break
+print("После цикла")</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <p>Проверка <code class="inl">if num == target:</code> стоит с нулевым отступом — уже после цикла. Вместе с ней вне цикла оказался и <code class="inl">break</code>. Python видит, что выходить не из чего, и выдаёт <code class="inl">SyntaxError: 'break' outside loop</code>: программа даже не запустится.</p>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">task3.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">numbers = [1, 2, 3, 4, 5, 6]
+target = 4
+for num in numbers:
+    if num == target:
+        print("Элемент найден!")
+        break
+    print(f"Проверили: {num}")
+print("После цикла")</code></pre>
+          </div>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>Проверили: 1
+Проверили: 2
+Проверили: 3
+Элемент найден!
+После цикла</code></pre>
+          </div>
+          <p>Теперь <code class="inl">if</code> и <code class="inl">break</code> находятся в теле цикла: проверка идёт на каждом элементе, а на совпадении цикл завершается досрочно. Порядок строк тоже сохранился: сначала проверка, потом печать просмотренного элемента.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+      <p>Два коротких вопроса на <code class="inl">break</code>. Выбирай вариант и читай объяснение — оно важнее правильного ответа.</p>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Что происходит сразу после выполнения <code>break</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Пропускается одна итерация, и цикл идёт дальше</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Цикл завершается, управление переходит на первую строку после цикла</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Цикл начинается заново с первого элемента</button>
+        </div>
+        <p class="quiz__why" hidden><code>break</code> завершает цикл целиком: остаток тела и все оставшиеся итерации пропускаются, а выполнение продолжается со строки после цикла. Пропуск только одной итерации делает <code>continue</code>, а не <code>break</code>.</p>
+      </div>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">В каком цикле можно использовать <code>break</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Только в <code>while</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">И в <code>while</code>, и в <code>for</code> — он завершает любой цикл</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Только в <code>for</code></button>
+        </div>
+        <p class="quiz__why" hidden><code>break</code> завершает ближайший цикл, внутри которого стоит, и не важно, это <code>while</code> или <code>for</code>. В примерах этой остановки он останавливал <code>for</code> на найденном числе и <code>while True</code> по счётчику.</p>
+      </div>
+    </section>
+
+    <div class="note">
+      <div class="callout__title">💡 Что дальше</div>
+      <p>Ты умеешь завершать цикл досрочно и знаешь, что после <code class="inl">break</code> остаток тела не выполняется. Но иногда нужно не выйти из цикла, а всего лишь пропустить одну итерацию — например, не проверять пустой ответ. Для этого есть <code class="inl">continue</code>, и о нём — следующая остановка <a href="05-continue.html">05-continue.html</a>. Повторить конструкции можно в <a href="09-cheatsheet.html">09-cheatsheet.html</a>.</p>
+    </div>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li><code>break</code> завершает цикл немедленно — и <code>while</code>, и <code>for</code>.</li>
+        <li>После <code>break</code> остаток тела и оставшиеся итерации не выполняются.</li>
+        <li>Управление переходит на первую строку после цикла: там печатают итог и проверяют результат.</li>
+        <li>В поиске <code>break</code> экономит проверки: цикл останавливается на найденном элементе.</li>
+        <li>Если элемента нет, <code>break</code> не срабатывает; флаг <code>found</code> помогает понять это после цикла.</li>
+        <li><code>break</code> должен стоять внутри тела цикла; иначе — <code>SyntaxError: 'break' outside loop</code>.</li>
+        <li><code>break</code> не пропускает одну итерацию: для этого есть <code>continue</code>.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 7 · «Циклы: while, break и continue»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

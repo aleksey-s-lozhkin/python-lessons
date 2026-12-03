@@ -1,0 +1,520 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>03 · for + if: берём только нужное — Урок 6</title>
+<meta name="description" content="Условие внутри цикла for в Python: как отфильтровать элементы списка через if, почему тело if пишется с отступом в 8 пробелов, for + if на числах и словах, полный вывод demo_if.py и реальные ошибки NameError и IndentationError.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="if">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6</span>
+      <span class="brand__title">Циклы: повторяем для каждого<small>Урок 6 · циклы for</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 3 · условие внутри цикла</div>
+      <h1>for + if: <span class="accent">берём только нужное</span></h1>
+      <p class="hero__lead">Цикл <code class="inl">for</code> проходит по всем элементам подряд. Но часто нужны не все: только числа больше трёх, только слова длиннее четырёх букв, только чётные. Сегодня поселим внутрь цикла <code class="inl">if</code> — и цикл станет фильтром, который сам решает, что делать с каждым элементом.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~30 минут</span>
+        <span class="chip">🐍 Python 3.12+</span>
+        <span class="chip">🧰 PyCharm</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/if-filter.webp" alt="Сито над лентой с карточками: одна карточка прошла сквозь сетку, остальные едут по ленте" width="1200" height="800">
+      <figcaption>Сито пропускает только подходящие карточки — остальные остаются на ленте.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Представь сито на кухне. Ты насыпаешь в него муку с комочками и трясёшь: мелкое проходит, крупное остаётся. Сито не выбирает «в целом» — оно проверяет каждую частичку отдельно.</p>
+        <p>Цикл с условием устроен так же. Карточки едут по ленте по одной, и на каждой срабатывает проверка: подходит — действие выполняется, не подходит — карточка просто едет дальше.</p>
+        <p><b>Главная мысль:</b> <code class="inl">for</code> отвечает за «для каждого элемента», <code class="inl">if</code> — за «только если подходит». Вместе они отбирают нужное из списка.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Условие внутри цикла</div>
+      <p><code class="inl">if</code>, записанный в теле цикла. Проверка выполняется заново на каждой итерации — с тем элементом, который цикл взял прямо сейчас. Один и тот же код может сработать три раза, а может ни разу.</p>
+      <p class="term__example">Пример: <code class="inl">for number in numbers:</code>, а внутри — <code class="inl">if number &gt; 3:</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Фильтр</div>
+      <p>Так называют цикл с условием, который пропускает к действию только часть элементов. Остальные элементы не удаляются из списка — их просто не трогают. Список остаётся прежним.</p>
+      <p class="term__example">Пример: из слов <code class="inl">deer</code>, <code class="inl">bear</code>, <code class="inl">rabbit</code>, <code class="inl">tiger</code>, <code class="inl">fox</code> фильтр по длине оставит только <code class="inl">rabbit</code> и <code class="inl">tiger</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Вложенный блок</div>
+      <p>Блок кода, который находится внутри другого блока и поэтому сдвинут на один отступ глубже. Тело <code class="inl">if</code> внутри тела <code class="inl">for</code> — как раз вложенный блок: он на 8 пробелах, а не на 4.</p>
+      <p class="term__example">Пример: строки <code class="inl">result = number * 2</code> и <code class="inl">print(result)</code> принадлежат условию, а не всему циклу.</p>
+    </div>
+
+    <section class="section" id="filter">
+      <h2 class="h2"><span class="badge">🔀</span>Задача: умножить на 2 только большие числа</h2>
+      <p>Методист просит: «Возьми числа от 1 до 5 и удвой только те, что больше трёх». Без условия пришлось бы писать отдельные проверки для каждого числа. С циклом и <code class="inl">if</code> хватает четырёх строк.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_if.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">numbers = [1, 2, 3, 4, 5]
+for number in numbers:
+    if number &gt; 3:
+        result = number * 2
+        print(result)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>8
+10</code></pre>
+      </div>
+
+      <p>Напечатались только два числа, хотя в списке их пять. Цикл действительно прошёл по всем, но действие выполнилось лишь для тех, где проверка сказала «да». Пройдём по итерациям глазами:</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Итерация</th><th><code>number</code></th><th><code>number &gt; 3</code></th><th>Что делает тело <code>if</code></th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td><code>1</code></td><td><code>False</code></td><td>ничего, тело пропущено</td></tr>
+            <tr><td>2</td><td><code>2</code></td><td><code>False</code></td><td>ничего, тело пропущено</td></tr>
+            <tr><td>3</td><td><code>3</code></td><td><code>False</code></td><td>ничего, тело пропущено</td></tr>
+            <tr><td>4</td><td><code>4</code></td><td><code>True</code></td><td><code>result = 8</code>, печать <code>8</code></td></tr>
+            <tr><td>5</td><td><code>5</code></td><td><code>True</code></td><td><code>result = 10</code>, печать <code>10</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Обрати внимание: число <code class="inl">3</code> условие не прошло, потому что сравнение строгое — <code class="inl">&gt;</code>, а не <code class="inl">&gt;=</code>. Замени знак на <code class="inl">&gt;=</code> — и в выводе появится ещё и <code class="inl">6</code>. Мелочь, но именно такие мелочи чаще всего и объясняют «неправильный» вывод.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Условие проверяется на каждой итерации</div>
+        <p><code class="inl">if</code> не запоминает предыдущий ответ. На каждой новой карточке проверка начинается с чистого листа: взяли <code class="inl">4</code> — сравнили с <code class="inl">3</code>, взяли <code class="inl">5</code> — снова сравнили. Поэтому один и тот же код внутри цикла может выполняться разное число раз.</p>
+      </div>
+    </section>
+
+    <section class="section" id="nested">
+      <h2 class="h2"><span class="badge">🧱</span>Почему у <code>print</code> другой отступ</h2>
+      <p>В примере выше строки <code class="inl">result = number * 2</code> и <code class="inl">print(result)</code> стоят дальше от края, чем <code class="inl">if</code>. Это не для красоты: отступ говорит Python, к какому блоку относится строка. Уровней здесь три, и каждый следующий означает «внутри предыдущего».</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Отступ</th><th>Какая строка</th><th>К какому блоку относится</th></tr></thead>
+          <tbody>
+            <tr><td><code>0</code> пробелов</td><td><code>for number in numbers:</code></td><td>заголовок цикла, начало верхнего уровня</td></tr>
+            <tr><td><code>4</code> пробела</td><td><code>if number &gt; 3:</code></td><td>тело цикла: выполняется на каждой итерации</td></tr>
+            <tr><td><code>8</code> пробелов</td><td><code>result = number * 2</code>, <code>print(result)</code></td><td>тело условия: выполняется только при <code>True</code></td></tr>
+            <tr><td><code>0</code> пробелов</td><td>строка после цикла</td><td>снова верхний уровень, к циклу не относится</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Читается это так: «для каждого числа из списка — если число больше трёх — удвоить его и напечатать». Строка с <code class="inl">print</code> на 4 пробелах читалась бы иначе: «для каждого числа — если больше трёх, удвоить; а потом напечатать» — и это уже другая программа.</p>
+
+      <p>Именно в такой ситуации новичка и поджидает <code class="inl">NameError</code>. Если <code class="inl">print(result)</code> стоит на 4 пробелах, он выполняется на каждой итерации, а переменная <code class="inl">result</code> появляется только внутри <code class="inl">if</code>. На первом же числе <code class="inl">1</code> условие ложно, <code class="inl">result</code> ещё не существует — программа падает.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_if.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">numbers = [1, 2, 3, 4, 5]
+for number in numbers:
+    if number &gt; 3:
+        result = number * 2
+    print(result)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Traceback в консоли</div>
+        <pre><code>Traceback (most recent call last):
+  File "C:\Users\student\PycharmProjects\english-trainer\demo\demo_if.py", line 5, in &lt;module&gt;
+    print(result)
+          ^^^^^^
+NameError: name 'result' is not defined</code></pre>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Отступ решает, где живёт переменная</div>
+        <p>Переменная, созданная внутри <code class="inl">if</code>, появляется только после того, как условие впервые сработало. До этого её не существует — и обращение к ней даёт <code class="inl">NameError</code>. Сдвинь <code class="inl">print(result)</code> на 8 пробелов — и ошибка исчезнет: печать снова станет частью тела условия. А если оставить <code class="inl">print</code> на 0 пробелах, после цикла напечатается одно число — значение, которое осталось в <code class="inl">result</code> от последней итерации.</p>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Простое правило</div>
+        <p>Смотри не на длину строки, а на смысл: эта строка должна выполняться для каждого элемента или только когда условие истинно? Если для каждого — 4 пробела. Если только при «да» — 8. Отступ — это и есть ответ на вопрос «чья это строка».</p>
+      </div>
+    </section>
+
+    <section class="section" id="words">
+      <h2 class="h2"><span class="badge">🔤</span>Фильтр по длине слова</h2>
+      <p>Теперь тот же приём, но со словами. Методист оставил в теме «животные» слова разной длины, а для тренировки нужны только длинные — те, где больше четырёх букв. Считать буквы вручную не придётся: <code class="inl">len(word)</code> уже умеет это делать.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_if.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">words = ["deer", "bear", "rabbit", "tiger", "fox"]
+for word in words:
+    if len(word) &gt; 4:
+        print(word)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>rabbit
+tiger</code></pre>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Слово</th><th><code>len(word)</code></th><th><code>len(word) &gt; 4</code></th><th>Что попадёт в вывод</th></tr></thead>
+          <tbody>
+            <tr><td><code>deer</code></td><td><code>4</code></td><td><code>False</code></td><td>—</td></tr>
+            <tr><td><code>bear</code></td><td><code>4</code></td><td><code>False</code></td><td>—</td></tr>
+            <tr><td><code>rabbit</code></td><td><code>6</code></td><td><code>True</code></td><td><code>rabbit</code></td></tr>
+            <tr><td><code>tiger</code></td><td><code>5</code></td><td><code>True</code></td><td><code>tiger</code></td></tr>
+            <tr><td><code>fox</code></td><td><code>3</code></td><td><code>False</code></td><td>—</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Список при этом не изменился: в нём по-прежнему пять слов. Фильтр ничего не удаляет — он только решает, печатать слово или промолчать. Если после запуска снова напечатать <code class="inl">print(words)</code>, увидишь исходный набор целиком.</p>
+
+      <div class="tip">
+        <div class="callout__title">🧰 В PyCharm</div>
+        <p>Поставь точку останова на строке <code class="inl">if len(word) &gt; 4:</code> и запусти отладку. На каждой паузе в панели Debug видно текущее значение <code class="inl">word</code> и результат <code class="inl">len(word)</code>. Так можно проверить фильтр по шагам, не добавляя лишних <code class="inl">print</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="even">
+      <h2 class="h2"><span class="badge">🧮</span>Чётные числа: остаток от деления</h2>
+      <p>Условие внутри цикла не обязано быть сравнением с числом. Можно проверить свойство элемента — например, чётность. В уроке 3 ты уже встречал <code class="inl">%</code> — остаток от деления. Число чётное, если остаток от деления на 2 равен нулю.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_if.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">numbers = [1, 2, 3, 4, 5]
+for number in numbers:
+    if number % 2 == 0:
+        print("Чётное:", number)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Чётное: 2
+Чётное: 4</code></pre>
+      </div>
+
+      <p>Разберём проверку: <code class="inl">2 % 2</code> даёт <code class="inl">0</code>, <code class="inl">4 % 2</code> тоже <code class="inl">0</code>, а <code class="inl">1 % 2</code>, <code class="inl">3 % 2</code> и <code class="inl">5 % 2</code> дают <code class="inl">1</code>. Условие <code class="inl">== 0</code> пропускает дальше только те числа, где остатка нет. Обрати внимание: в сравнении стоит <code class="inl">==</code>, а не <code class="inl">=</code>, — об этом отдельно поговорим в ошибках.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Остаток — из урока 3</div>
+        <p><code class="inl">number % 2</code> — это остаток от деления <code class="inl">number</code> на <code class="inl">2</code>. Для чётных чисел он всегда <code class="inl">0</code>, для нечётных — <code class="inl">1</code>. Такой проверкой можно отбирать не только чётные: например, <code class="inl">number % 3 == 0</code> оставит числа, кратные трём.</p>
+      </div>
+    </section>
+
+    <section class="section" id="order">
+      <h2 class="h2"><span class="badge">🧠</span>Порядок в голове: цикл → элемент → условие → действие</h2>
+      <p>Когда условие появляется внутри цикла, легко потерять, что происходит раньше, а что позже. Запомни порядок из четырёх шагов — он одинаков для любой такой программы.</p>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step__title">Шаг 1 · цикл берёт элемент</div>
+          <p><code class="inl">for</code> достаёт из списка очередной элемент и кладёт его во временную переменную. Начинается новая итерация — пока без всяких условий.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Шаг 2 · условие проверяет элемент</div>
+          <p><code class="inl">if</code> сравнивает то, что лежит в переменной, с нужным значением или свойством. Ответ всегда один из двух: <code class="inl">True</code> или <code class="inl">False</code>.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Шаг 3 · «да» — выполняется действие</div>
+          <p>Если проверка дала <code class="inl">True</code>, выполняется тело <code class="inl">if</code> — то, что записано на 8 пробелах. Здесь может быть сколько угодно строк.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Шаг 4 · «нет» — итерация идёт дальше</div>
+          <p>Если проверка дала <code class="inl">False</code>, тело пропускается целиком. Цикл сразу берёт следующий элемент — и всё повторяется.</p>
+        </div>
+      </div>
+
+      <figure class="art">
+        <img src="assets/maps/if-map.svg" alt="Схема: карточки едут по ленте, условие number больше 3 отправляет подходящие на умножение и печать, а остальные пропускает" width="1040" height="460" loading="lazy">
+        <figcaption>Схема: цикл берёт элемент, условие решает «да» или «нет», действие выполняется только при «да».</figcaption>
+      </figure>
+
+      <p>Проверь себя: если в списке три элемента и только один проходит условие, сколько раз выполнится тело <code class="inl">if</code>? Один. А сколько раз выполнится тело цикла? Три — по числу элементов. Это разные числа, и путать их не стоит.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что считаем</th><th>Сколько раз для списка из трёх элементов</th><th>Почему</th></tr></thead>
+          <tbody>
+            <tr><td>Итерации цикла</td><td><code>3</code></td><td>цикл проходит по каждому элементу списка</td></tr>
+            <tr><td>Проверки условия</td><td><code>3</code></td><td><code>if</code> стоит в теле цикла — проверяется на каждой итерации</td></tr>
+            <tr><td>Выполнения тела <code>if</code></td><td><code>1</code></td><td>только элементы, для которых условие истинно</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="demo">
+      <h2 class="h2"><span class="badge">🧪</span>Полный прогон <code>demo_if.py</code></h2>
+      <p>Собери все три примера остановки в один файл <code class="inl">demo/demo_if.py</code> в проекте <code class="inl">english-trainer</code> — так, как это принято в уроках серии. Запуск целиком должен напечатать шесть строк.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_if.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">numbers = [1, 2, 3, 4, 5]
+for number in numbers:
+    if number &gt; 3:
+        result = number * 2
+        print(result)
+
+words = ["deer", "bear", "rabbit", "tiger", "fox"]
+for word in words:
+    if len(word) &gt; 4:
+        print(word)
+
+for number in numbers:
+    if number % 2 == 0:
+        print("Чётное:", number)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>8
+10
+rabbit
+tiger
+Чётное: 2
+Чётное: 4</code></pre>
+      </div>
+
+      <p>Сверь свой вывод с этим посимвольно. Если строк больше или меньше, смотри отступы: скорее всего, какая-то строка стоит не на своём уровне и выполняется не там, где задумано.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s04-run-if.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s04-run-if.webp" alt="PyCharm: панель Run с выводом demo_if.py — числа 8 и 10, слова rabbit и tiger, строки Чётное: 2 и Чётное: 4" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Панель Run: три примера подряд. <code>8</code> и <code>10</code> — только большие числа, <code>rabbit</code> и <code>tiger</code> — только длинные слова, две строки — только чётные числа.</figcaption>
+      </figure>
+
+      <div class="tip">
+        <div class="callout__title">🧰 В PyCharm</div>
+        <p>Если вывод не совпал, включи отображение пробелов: <code class="inl">View → Appearance → Show Whitespaces</code>. Точки вместо пробелов сразу покажут, какая строка на 4, а какая на 8. Это быстрее, чем считать пробелы глазами и догадываться.</p>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Три ошибки, которые встречаются сразу</h2>
+      <p>Цикл с условием выглядит просто, но три ситуации повторяются у всех: условие осталось после цикла, знак равенства перепутан со сравнением, а тело условия потеряло отступ.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ if после цикла проверяет только последний элемент</div>
+          <div class="error-card__row"><b>Когда:</b> написал <code class="inl">if len(word) &gt; 4:</code> после цикла, а не внутри него. Условие стоит на 0 пробелов, значит, к циклу не относится.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> цикл просто напечатает все слова, а условие после него проверит только последнее значение переменной <code class="inl">word</code> — то, которое осталось от последней итерации. Остальные слова оно не увидит.</div>
+          <div class="error-card__row"><b>Как починить:</b> перенести <code class="inl">if</code> внутрь тела цикла, на 4 пробела. Тогда условие будет проверяться для каждого слова.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ <code>=</code> вместо <code>==</code></div>
+          <div class="error-card__row"><b>Когда:</b> в условии написано <code class="inl">if number = 4:</code>. Одинарный знак равенства — это присваивание, а в проверке нужно сравнение.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> <code class="inl">SyntaxError: invalid syntax</code>. Python покажет место ошибки стрелкой и даже подскажет: «Maybe you meant <code class="inl">==</code>». Программа не запустится вовсе.</div>
+          <div class="error-card__row"><b>Как починить:</b> поставить двойной знак: <code class="inl">if number == 4:</code>. Присваивание в условии не пишут, для него есть отдельная строка.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Забыл отступ у тела <code>if</code></div>
+          <div class="error-card__row"><b>Когда:</b> строка после <code class="inl">if number &gt; 3:</code> записана на 4 пробелах, как будто она относится к телу цикла, а не к условию.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> <code class="inl">IndentationError: expected an indented block after 'if' statement on line 3</code>. Python видит двоеточие и ждёт блок глубже, а его нет.</div>
+          <div class="error-card__row"><b>Как починить:</b> сдвинуть тело условия на 8 пробелов. Внутри <code class="inl">if</code> всегда нужен отступ больше, чем у самого <code class="inl">if</code>.</div>
+        </div>
+      </div>
+
+      <p>Вот как выглядит третий случай в коде и в консоли:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_if.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">numbers = [1, 2, 3]
+for number in numbers:
+    if number &gt; 2:
+    print(number)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Traceback в консоли</div>
+        <pre><code>  File "C:\Users\student\PycharmProjects\english-trainer\demo\demo_if.py", line 4
+    print(number)
+    ^^^^^
+IndentationError: expected an indented block after 'if' statement on line 3</code></pre>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Забыл двоеточие — тоже SyntaxError</div>
+        <p>У заголовка <code class="inl">if</code> обязательно двоеточие в конце: именно оно говорит Python, что дальше начинается тело. Без него появляется <code class="inl">SyntaxError: expected ':'</code> — и программа не запускается вовсе, ещё до первой итерации.</p>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Traceback в консоли</div>
+        <pre><code>  File "C:\Users\student\PycharmProjects\english-trainer\demo\demo_if.py", line 3
+    if number &gt; 2
+                 ^
+SyntaxError: expected ':'</code></pre>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Сначала проверь, потом ищи сложное</div>
+        <p>Все три ошибки — про отступы и знаки, а не про алгоритм. Когда код не работает, сначала посмотри на уровни отступов и на знак сравнения. Чаще всего этого достаточно.</p>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три маленькие задачи на цикл с условием. Сначала реши сам, потом открывай ответ.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Как проверять себя</div>
+        <p>Для каждой задачи сначала скажи ответ вслух, а потом запусти код в PyCharm. Если не совпало — найди, на какой итерации проверка сказала «да», а на какой «нет».</p>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · предскажи вывод</div>
+        <h3>Что напечатает фильтр с порогом 3?</h3>
+        <p>Не запускай код сразу — сначала попробуй сказать ответ вслух, а потом проверь себя.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task1.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">numbers = [1, 2, 3, 4, 5]
+for number in numbers:
+    if number &gt; 3:
+        print(number * 2)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>8
+10</code></pre>
+          </div>
+          <p>Условие <code class="inl">number &gt; 3</code> пропускает только числа 4 и 5 — они больше трёх. Для каждого из них тело умножает число на 2 и печатает результат: <code class="inl">8</code> и <code class="inl">10</code>. Числа 1, 2 и 3 условие не проходят, поэтому в выводе их нет.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · чётные числа</div>
+        <h3>Кто пройдёт проверку на остаток?</h3>
+        <p>В списке числа от 1 до 5. Какие строки появятся в консоли и в каком порядке?</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task2.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">numbers = [1, 2, 3, 4, 5]
+for number in numbers:
+    if number % 2 == 0:
+        print("Чётное:", number)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>Чётное: 2
+Чётное: 4</code></pre>
+          </div>
+          <p>Чётные здесь 2 и 4: у них остаток от деления на 2 равен нулю. Единица, тройка и пятёрка нечётные, их условие не пропускает. Порядок вывода совпадает с порядком в списке: сначала 2, потом 4 — цикл не сортирует элементы.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · найди ошибку</div>
+        <h3>Условие после цикла</h3>
+        <p>Методист хотел напечатать длинные слова, но <code class="inl">if</code> оказался вне цикла. Почему длинных слов в выводе нет и как исправить код?</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task3.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">words = ["deer", "bear", "rabbit", "tiger", "fox"]
+for word in words:
+    print(word)
+if len(word) &gt; 4:
+    print("Длинное слово:", word)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <p>Цикл напечатает все пять слов, а <code class="inl">if</code> после него проверит только последнее значение <code class="inl">word</code> — <code class="inl">fox</code>. Длина <code class="inl">fox</code> равна трём, условие ложно, поэтому строка «Длинное слово» не появится ни разу.</p>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">task3.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">words = ["deer", "bear", "rabbit", "tiger", "fox"]
+for word in words:
+    if len(word) &gt; 4:
+        print("Длинное слово:", word)</code></pre>
+          </div>
+          <p>Теперь условие стоит внутри цикла и проверяет каждое слово. В консоли появятся две строки: <code class="inl">Длинное слово: rabbit</code> и <code class="inl">Длинное слово: tiger</code>.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+      <p>Два коротких вопроса на цикл с условием. Выбирай вариант и читай объяснение — оно важнее правильного ответа.</p>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Что напечатает код: <code>for number in [1, 2, 3, 4]:</code>, внутри <code>if number &gt; 2:</code>, затем на 8 пробелах <code>print(number)</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Все числа: <code>1</code>, <code>2</code>, <code>3</code>, <code>4</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Только <code>3</code> и <code>4</code> — они больше двух</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Только <code>4</code> — последнее число списка</button>
+        </div>
+        <p class="quiz__why" hidden>Условие <code>number &gt; 2</code> истинно для чисел 3 и 4, поэтому тело <code>if</code> выполняется только на этих двух итерациях. Числа 1 и 2 проверку не проходят. Вариант «только последнее» был бы верен, если бы <code>if</code> стоял после цикла, но он стоит внутри — на 8 пробелах.</p>
+      </div>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">В цикле с <code>if</code> строку <code>print(result)</code> записали на 4 пробелах вместо 8. Переменная <code>result</code> создаётся только внутри <code>if</code>. Что произойдёт?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Код напечатает <code>8</code> и <code>10</code>, как и раньше</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">На первой итерации возникнет <code>NameError: name 'result' is not defined</code></button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Python напечатает <code>None</code> вместо результата</button>
+        </div>
+        <p class="quiz__why" hidden>На 4 пробелах <code>print(result)</code> относится к телу цикла и выполняется сразу, ещё до того, как условие создаст <code>result</code>. На первом числе <code>1</code> условия <code>number &gt; 3</code> ложно, переменной нет — возникает <code>NameError</code>. Чтобы печать шла только для подходящих чисел, <code>print</code> должен стоять на 8 пробелах, внутри <code>if</code>.</p>
+      </div>
+    </section>
+
+    <div class="note">
+      <div class="callout__title">💡 Что дальше</div>
+      <p>Условие внутри цикла — мощный приём, но он держится на отступах: именно они говорят Python, что относится к циклу, что к условию, а что идёт после. На следующей остановке разберём лестницу отступов подробно — с уровнями 0, 4 и 8 и двумя реальными ошибками.</p>
+    </div>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li><code>if</code> внутри цикла проверяется на каждой итерации — для того элемента, который цикл взял сейчас.</li>
+        <li>Условие работает как фильтр: подходящие элементы идут в действие, остальные просто пропускаются.</li>
+        <li>Уровни отступов: заголовок <code>for</code> — 0, тело цикла — 4, тело <code>if</code> — 8.</li>
+        <li><code>print</code> на 4 пробелах выполняется каждую итерацию, на 8 — только при истинном условии.</li>
+        <li>Если переменная создаётся внутри <code>if</code>, снаружи её может не быть — отсюда <code>NameError: name 'result' is not defined</code>.</li>
+        <li>В сравнении пишут <code>==</code>, а не <code>=</code>: <code>if number == 4:</code>.</li>
+        <li>Если <code>if</code> стоит после цикла, он видит только последнее значение переменной цикла.</li>
+        <li>Чётность проверяется остатком: <code>number % 2 == 0</code>.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 6 · «Циклы: повторяем для каждого»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

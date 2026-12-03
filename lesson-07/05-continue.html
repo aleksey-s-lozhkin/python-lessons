@@ -1,0 +1,510 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>05 · continue: пропускаем итерацию — Урок 7</title>
+<meta name="description" content="continue в Python: как пропустить остаток текущей итерации и перейти к следующей, чем continue отличается от break, где ставить счётчик, чтобы не получить бесконечный цикл, и как пропускать нечётные числа, лишние элементы списка и пустые строки.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="continue">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">7</span>
+      <span class="brand__title">Циклы: while, break и continue<small>Урок 7 · цикл while</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 5 · управление циклом</div>
+      <h1>continue: <span class="accent">пропускаем итерацию</span></h1>
+      <p class="hero__lead">Иногда цикл должен не остановиться, а просто пропустить один шаг: нечётное число, лишнюю карточку, пустую строку. Для этого есть <code class="inl">continue</code> — короткая команда, которая говорит Python: «эту итерацию пропусти, дальше работай как обычно».</p>
+      <div class="meta">
+        <span class="chip">⏱ ~25 минут</span>
+        <span class="chip">🐍 Python 3.12+</span>
+        <span class="chip">🧰 PyCharm</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/continue-skip.webp" alt="Ряд карточек со словами: одна карточка перепрыгнута, остальные идут дальше по порядку" width="1200" height="800">
+      <figcaption>Одну карточку пропустили, но ряд не закончился: следующая уже ждёт.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Представь, что ты листаешь колоду карточек со словами и на одной карточке написано что-то непонятное. Ты не закрываешь колоду и не убираешь её в ящик — ты просто перекладываешь эту карточку в сторону и берёшь следующую.</p>
+        <p>Ряд продолжается, остальные карточки ты всё равно просмотришь. Именно так ведёт себя <code class="inl">continue</code>: пропускает одну карточку и идёт дальше, не заканчивая цикл.</p>
+        <p><b>Главная мысль:</b> <code class="inl">continue</code> не выходит из цикла, а пропускает только текущую итерацию. Следующая начинается как обычно.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Итерация</div>
+      <p>Один проход тела цикла. Пока условие истинно, цикл делает итерацию за итерацией. В каждой итерации выполняется один и тот же код, но с разными значениями переменных.</p>
+      <p class="term__example">Пример: в цикле от 1 до 5 пять итераций — на каждой переменная <code class="inl">count</code> получает новое значение.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Команда <code>continue</code></div>
+      <p>Команда управления циклом. Когда Python встречает <code class="inl">continue</code>, он прекращает выполнять остаток тела текущей итерации и сразу переходит к следующей проверке условия.</p>
+      <p class="term__example">Пример: <code class="inl">if count % 2 == 1: continue</code> — нечётное число пропускается, и <code class="inl">print</code> ниже не выполняется.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Остаток тела</div>
+      <p>Строки цикла, которые стоят после <code class="inl">continue</code> внутри той же итерации. При пропуске они не выполняются, а цикл не заканчивается: просто начинается следующий проход.</p>
+      <p class="term__example">Пример: в теле цикла после <code class="inl">continue</code> может стоять <code class="inl">print("Фрукт:", fruit)</code> — при пропуске эта печать не случится.</p>
+    </div>
+
+    <section class="section" id="what">
+      <h2 class="h2"><span class="badge">⏭️</span>Что делает continue</h2>
+      <p>Синтаксис у команды совсем короткий: одно слово <code class="inl">continue</code> на отдельной строке. Чаще всего оно живёт внутри <code class="inl">if</code>: «если попался такой-то случай — пропусти его». Отступ у <code class="inl">continue</code> такой же, как у остальных команд внутри тела цикла.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_continue.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">while count < 5:
+    count += 1
+    if count % 2 == 1:
+        continue
+    print("Это четное число:", count)</code></pre>
+      </div>
+
+      <p>Прочитай по-русски: «пока счётчик меньше пяти — увеличь его; если число нечётное — пропусти итерацию; иначе напечатай». Счётчик меняется в самом начале тела, поэтому <code class="inl">continue</code> не может помешать циклу двигаться вперёд. Это важная деталь, к ней мы вернёмся в ошибках.</p>
+
+      <p>После <code class="inl">continue</code> Python не выполняет оставшиеся строки тела, а сразу уходит на проверку условия. Если оно всё ещё истинно — начинается новая итерация. Если нет — цикл заканчивается, и управление уходит на первую строку после него.</p>
+
+      <p>Вот что происходит в этом примере шаг за шагом:</p>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step__title">Итерация 1 · count = 1</div>
+          <p>Счётчик увеличился до единицы. <code class="inl">1 % 2</code> равно <code class="inl">1</code>, условие истинно — срабатывает <code class="inl">continue</code>. Печать пропущена.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Итерация 2 · count = 2</div>
+          <p>Двойка чётная, <code class="inl">2 % 2</code> равно <code class="inl">0</code>. Условие пропуска ложное, поэтому печатается «Это четное число: 2».</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Итерация 3 · count = 3</div>
+          <p>Тройка снова нечётная — <code class="inl">continue</code> пропускает печать. Цикл при этом не заканчивается.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Итерации 4 и 5 · count = 4 и 5</div>
+          <p>Четвёрка печатается, пятёрка пропускается. После этого <code class="inl">count</code> становится равно пяти и условие <code class="inl">count &lt; 5</code> перестаёт быть истинным — цикл завершается.</p>
+        </div>
+      </div>
+
+      <figure class="art art--map">
+        <img src="assets/maps/continue-map.svg" alt="Схема: цикл проверяет условие, выполняет тело, встречает continue, пропускает остаток тела и возвращается к проверке условия, а не выходит из цикла" width="1040" height="440" loading="lazy">
+        <figcaption>Схема: <code>continue</code> — это стрелка назад к условию. Из цикла выходит только ложное условие, а не сама команда.</figcaption>
+      </figure>
+
+      <div class="note">
+        <div class="callout__title">💡 continue не печатает и не удаляет</div>
+        <p>Сама команда ничего не выводит в консоль и не меняет данные. Она только меняет путь выполнения: остаток тела не выполняется. Всё, что должно случиться в этой итерации, не случается — вот и весь эффект.</p>
+      </div>
+    </section>
+
+    <section class="section" id="even">
+      <h2 class="h2"><span class="badge">🔢</span>Пример 1: пропускаем нечётные числа</h2>
+      <p>Самый понятный пример — напечатать только чётные числа от 1 до 5. Без <code class="inl">continue</code> пришлось бы писать сложное условие, а с ним получается просто: «если нечётное — пропусти, остальное печатай».</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_continue.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">count = 0
+while count < 5:
+    count += 1
+    if count % 2 == 1:
+        continue
+    print("Это четное число:", count)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Это четное число: 2
+Это четное число: 4</code></pre>
+      </div>
+
+      <p>Всего было пять итераций, а напечатались только две. Числа <code class="inl">1</code>, <code class="inl">3</code> и <code class="inl">5</code> попали под <code class="inl">continue</code>, поэтому строка <code class="inl">print</code> для них была пропущена. Обрати внимание: цикл не завершился на первой же нечётной единице — он дошёл до конца и проверил все пять значений.</p>
+
+      <p>Сравни с тем, как это выглядело бы без <code class="inl">continue</code>. Можно было бы написать <code class="inl">if count % 2 == 0:</code> и печатать внутри этого условия. Результат тот же, но <code class="inl">continue</code> читается как «отсеять лишнее» и позволяет не увеличивать вложенность. Когда условий пропуска несколько, это особенно удобно.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s08-run-continue.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s08-run-continue.webp" alt="PyCharm: панель Run с выводом demo_continue.py — в первом фрагменте напечатаны только чётные числа 2 и 4, ниже остальные примеры" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Панель Run после всего файла: в первом фрагменте — только две строки (2 и 4), хотя цикл прошёл пять итераций; ниже идут остальные примеры. Нечётные значения отсеял <code>continue</code>.</figcaption>
+      </figure>
+
+      <div class="tip">
+        <div class="callout__title">🧰 В PyCharm</div>
+        <p>Поставь точку останова на строке с <code class="inl">continue</code> и запусти отладку. На каждой остановке смотри на <code class="inl">count</code>: для нечётных значений ты окажешься на <code class="inl">continue</code>, а для чётных — на <code class="inl">print</code>. Так порядок итераций виден глазами.</p>
+      </div>
+    </section>
+
+    <section class="section" id="list">
+      <h2 class="h2"><span class="badge">📋</span>Пример 2: пропускаем элемент списка</h2>
+      <p><code class="inl">continue</code> работает не только с <code class="inl">while</code>, но и с <code class="inl">for</code>. Представь, что в наборе карточек есть значение, которое методист попросил не показывать: например, слово под номером пять. Все остальные элементы должны остаться в выводе.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_continue.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">numbers = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10]
+target = 5
+for num in numbers:
+    if num == target:
+        continue
+    print("Элемент:", num)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Элемент: 1
+Элемент: 2
+Элемент: 3
+Элемент: 4
+Элемент: 6
+Элемент: 7
+Элемент: 8
+Элемент: 9
+Элемент: 10</code></pre>
+      </div>
+
+      <p>Пятёрка встретилась один раз — и ровно на ней сработал пропуск. Цикл не остановился: он спокойно перешёл к шестёрке и дошёл до десятки. В выводе девять строк вместо десяти, и в середине есть разрыв между <code class="inl">4</code> и <code class="inl">6</code> — именно его оставил <code class="inl">continue</code>.</p>
+
+      <p>Это главное отличие от <code class="inl">break</code>: если бы вместо <code class="inl">continue</code> стоял <code class="inl">break</code>, после пятёрки цикл закончился бы и в консоли остались бы только <code class="inl">1</code>, <code class="inl">2</code>, <code class="inl">3</code> и <code class="inl">4</code>. А с <code class="inl">continue</code> все остальные элементы на месте.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s09-run-continue-list.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s09-run-continue-list.webp" alt="PyCharm: вывод demo_continue.py с пропуском target = 5 и пустых строк в списке фруктов" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> Панель Run: в списке чисел пропущена только пятёрка, а во фруктах — две пустые строки. Оба пропуска сделал один и тот же <code>continue</code>.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="empty">
+      <h2 class="h2"><span class="badge">🍎</span>Пример 3: пропускаем пустые строки</h2>
+      <p>Ещё одна частая ситуация в тренажёре — пустые значения в списке. Карточку могли добавить, но слово забыли заполнить, и в списке появилась пустая строка. Печатать «Фрукт: » с пустотой после двоеточия бессмысленно, поэтому такие строки нужно отсеять.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_continue.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">fruits = ["яблоко", "банан", "", "груша", "клубника", ""]
+for fruit in fruits:
+    if not fruit:
+        continue
+    print("Фрукт:", fruit)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Фрукт: яблоко
+Фрукт: банан
+Фрукт: груша
+Фрукт: клубника</code></pre>
+      </div>
+
+      <p>Условие <code class="inl">if not fruit:</code> истинно для пустой строки: пустота в Python считается ложным значением. Поэтому на двух пустых строках срабатывает <code class="inl">continue</code>, и <code class="inl">print</code> до них не доходит. Остальные четыре фрукта печатаются в исходном порядке.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 not — это проверка «пусто или нет»</div>
+        <p><code class="inl">not fruit</code> читается как «фрукт пустой». Для строк, чисел и списков такое условие работает одинаково: пустая строка и ноль считаются ложными. Если нужно проверить только пустую строку, можно написать <code class="inl">if fruit == "":</code> — результат будет тем же, но запись длиннее.</p>
+      </div>
+
+      <p>Такую же проверку удобно ставить в начале обработки ответа ученика: если он нажал Enter, не набрав ничего, ответ нужно пропустить, а не сравнивать с правильным. Об этом подробнее — в домашке урока.</p>
+    </section>
+
+    <section class="section" id="project">
+      <h2 class="h2"><span class="badge">🧰</span>continue в проекте english-trainer</h2>
+      <p>В тренажёре английского <code class="inl">continue</code> встречается там, где нужно пропустить «неполноценный» шаг: пустой ответ, уже обработанную карточку, слово не из текущей темы. Методисту важно, чтобы одна пропущенная карточка не сбивала весь проход по списку.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Ситуация в тренажёре</th><th>Условие пропуска</th><th>Что происходит дальше</th></tr></thead>
+          <tbody>
+            <tr><td>Ученик нажал Enter, не набрав ответа</td><td><code>if not answer: continue</code></td><td>вопрос пропущен, следующий печатается как обычно</td></tr>
+            <tr><td>Слово уже встречалось в тренировке</td><td><code>if word in seen: continue</code></td><td>дубль не попадает в вывод, набор продолжается</td></tr>
+            <tr><td>Карточка помечена как черновик</td><td><code>if not fruit: continue</code></td><td>пустая строка отсеивается, остальные фрукты печатаются</td></tr>
+            <tr><td>Число относится к другому упражнению</td><td><code>if num == 6: continue</code></td><td>шестёрка не попадает в сумму, счёт продолжается</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Обрати внимание на последнюю строку таблицы: пропуск не меняет количество итераций. Цикл всё равно проходит по всем элементам, просто для части из них тело заканчивается раньше. Если бы мы хотели остановиться совсем, понадобился бы <code class="inl">break</code> — ему посвящена предыдущая остановка.</p>
+
+      <div class="tip">
+        <div class="callout__title">💡 Пропуск — это фильтр</div>
+        <p>Удобно думать о <code class="inl">continue</code> как о фильтре в начале итерации: всё, что не проходит проверку, отсеивается, а остальное обрабатывается общим кодом. Так программа читается сверху вниз: сначала отсеяли мусор, потом сделали полезное.</p>
+      </div>
+    </section>
+
+    <section class="section" id="sum">
+      <h2 class="h2"><span class="badge">🧮</span>Пример 4: continue и счётчик</h2>
+      <p><code class="inl">continue</code> пригодится и в подсчётах, когда часть чисел нужно не учитывать. Например, методист просит сложить числа от 1 до 7, но шестёрку в сумму не включать — она относится к другому упражнению.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_continue.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">total = 0
+for num in range(1, 8):
+    if num == 6:
+        continue
+    total += num
+print(total)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>22</code></pre>
+      </div>
+
+      <p>Сумма чисел от 1 до 7 равна 28. Шестёрка под <code class="inl">continue</code> не дошла до строки <code class="inl">total += num</code>, поэтому итог получился на шесть меньше: 22. Обрати внимание: <code class="inl">total</code> объявлен до цикла, иначе первая же итерация упала бы с <code class="inl">NameError</code>.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Счётчик должен меняться до continue</div>
+        <p>В цикле <code class="inl">while</code> следи, чтобы команда, меняющая переменную условия, стояла <b>до</b> <code class="inl">continue</code>. Если поставить <code class="inl">count += 1</code> после пропуска, при первом же подходящем значении цикл вернётся к условию с тем же <code class="inl">count</code> и будет крутиться вечно.</p>
+      </div>
+    </section>
+
+    <section class="section" id="compare">
+      <h2 class="h2"><span class="badge">⚖️</span>break и continue: в чём разница</h2>
+      <p>Обе команды управляют циклом, обе встречаются внутри тела и обе меняют привычный порядок выполнения. Но делают они противоположные вещи: <code class="inl">break</code> заканчивает цикл, а <code class="inl">continue</code> — только текущую итерацию.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Вопрос</th><th><code>break</code></th><th><code>continue</code></th></tr></thead>
+          <tbody>
+            <tr><td>Что происходит с циклом</td><td>завершается немедленно</td><td>продолжается со следующей итерации</td></tr>
+            <tr><td>Остаток тела итерации</td><td>не выполняется</td><td>не выполняется</td></tr>
+            <tr><td>Следующая итерация</td><td>не начнётся</td><td>начнётся как обычно</td></tr>
+            <tr><td>Куда уходит управление</td><td>на первую строку после цикла</td><td>на проверку условия цикла</td></tr>
+            <tr><td>Когда ставить</td><td>нашли то, что искали, или пора остановиться</td><td>этот элемент нужно отсеять, но не закончить</td></tr>
+            <tr><td>Пример из тренажёра</td><td>ученик ввёл <code>stop</code> — викторина закончена</td><td>ученик оставил пустой ответ — вопрос пропущен</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Запомнить легко по смыслу слов: <b>break</b> — «сломать, прервать», <b>continue</b> — «продолжить». Если после события цикл должен жить дальше, ставь <code class="inl">continue</code>. Если после события цикл больше не нужен, ставь <code class="inl">break</code>.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Оба работают и в for, и в while</div>
+        <p>Неважно, какой цикл у тебя перед глазами: <code class="inl">for</code> по списку или <code class="inl">while</code> по условию. <code class="inl">break</code> и <code class="inl">continue</code> ведут себя одинаково в обоих. Разница только в том, что именно перебирает цикл.</p>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Три ошибки, которые встречаются сразу</h2>
+      <p>С <code class="inl">continue</code> легко перепутать назначение команды или поставить её не туда. Вот три ситуации, которые повторяются чаще всего.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ Перепутал break и continue</div>
+          <div class="error-card__row"><b>Когда:</b> нужно было пропустить одну карточку, а написал <code class="inl">break</code>. Или наоборот: нужно было закончить поиск, а поставил <code class="inl">continue</code>.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> с <code class="inl">break</code> цикл закончится на первом же совпадении, и остальные элементы не обработаются. С <code class="inl">continue</code> цикл пойдёт дальше, хотя ты ждал остановки.</div>
+          <div class="error-card__row"><b>Как починить:</b> задай вопрос «цикл должен жить дальше?». Если да — <code class="inl">continue</code>, если нет — <code class="inl">break</code>. Проверь по выводу: сколько строк должно остаться после совпадения.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ continue вне цикла</div>
+          <div class="error-card__row"><b>Когда:</b> написал <code class="inl">continue</code> на верхнем уровне программы, вне тела цикла. Команда управления циклом без цикла не имеет смысла.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> программа не запустится: <code class="inl">SyntaxError: 'continue' not properly in loop</code> — «continue не находится в цикле». Ошибка находится ещё до выполнения кода.</div>
+          <div class="error-card__row"><b>Как починить:</b> перенести <code class="inl">continue</code> внутрь тела цикла и проверить отступ: он должен быть глубже, чем строка <code class="inl">while</code> или <code class="inl">for</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Счётчик не увеличился до continue</div>
+          <div class="error-card__row"><b>Когда:</b> в <code class="inl">while</code> команда <code class="inl">count += 1</code> стоит после <code class="inl">continue</code>. Тогда при пропуске счётчик остаётся прежним.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> бесконечный цикл: условие никогда не станет ложным, программа зависнет. В PyCharm её придётся останавливать красной кнопкой Stop.</div>
+          <div class="error-card__row"><b>Как починить:</b> поставить изменение счётчика в начало тела, до всех проверок и <code class="inl">continue</code>. Тогда каждая итерация гарантированно двигает цикл вперёд.</div>
+        </div>
+      </div>
+
+      <p>Общее правило: <b>continue не должен быть последней надеждой на изменение условия</b>. Сначала убедись, что цикл может завершиться, и только потом расставляй пропуски. Если программа зависла — ищи <code class="inl">continue</code> выше строки, которая меняет переменную условия.</p>
+    </section>
+
+    <section class="section" id="read">
+      <h2 class="h2"><span class="badge">🔍</span>Как читать код с continue</h2>
+      <p>Код с <code class="inl">continue</code> удобно проверять по шагам, будто ты сам исполняешь программу на бумаге. Три вопроса помогают не запутаться и заранее заметить бесконечный цикл.</p>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step__title">Шаг 1 · найди условие пропуска</div>
+          <p>Посмотри, при каком значении срабатывает <code class="inl">if</code> перед <code class="inl">continue</code>. Выпиши это значение на бумаге: например, «пропускаем нечётные» или «пропускаем элемент, равный пяти».</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Шаг 2 · отметь, что не выполнится</div>
+          <p>Все строки тела ниже <code class="inl">continue</code> для этого значения будут пропущены. Полезно провести карандашом черту под командой: всё, что ниже, на этой итерации не работает.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Шаг 3 · проверь, что цикл движется</div>
+          <p>Главный вопрос: изменится ли переменная условия на этой итерации? Если изменение стоит до <code class="inl">continue</code> — всё хорошо. Если после — цикл может застрять на одном значении навсегда.</p>
+        </div>
+      </div>
+
+      <p>Потренируйся на примере с чётными числами. Условие пропуска — <code class="inl">count % 2 == 1</code>. Строка <code class="inl">print</code> стоит ниже <code class="inl">continue</code>, значит для нечётных она не выполняется. А <code class="inl">count += 1</code> стоит выше, поэтому счётчик меняется на каждой итерации и цикл обязательно завершится.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Читай continue как «дальше не сегодня»</div>
+        <p>Мысленно замени <code class="inl">continue</code> фразой «этот элемент обрабатывать не будем, берём следующий». Такая замена сразу делает код понятным и помогает объяснить его однокласснику или методисту.</p>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три маленькие задачи на <code class="inl">continue</code>. Сначала реши сам, потом открывай ответ.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Как проверять себя</div>
+        <p>После решения запускай код в PyCharm и сверяй вывод посимвольно. В задачах на <code class="inl">continue</code> важны две вещи: какие строки пропущены и не закончился ли цикл раньше времени.</p>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · предскажи вывод</div>
+        <h3>Что напечатает цикл?</h3>
+        <p>Не запускай код сразу — сначала попробуй сказать ответ вслух, а потом проверь себя.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task1.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">count = 0
+while count < 5:
+    count += 1
+    if count % 2 == 1:
+        continue
+    print("Это четное число:", count)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>Это четное число: 2
+Это четное число: 4</code></pre>
+          </div>
+          <p>Нечётные <code class="inl">1</code>, <code class="inl">3</code> и <code class="inl">5</code> попадают под <code class="inl">continue</code>, поэтому <code class="inl">print</code> для них пропускается. Цикл при этом проходит все пять итераций и завершается, когда <code class="inl">count</code> становится равен пяти.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · допиши пропуск</div>
+        <h3>Фрукты без пустых строк</h3>
+        <p>В списке есть две пустые строки. Допиши цикл так, чтобы пустые строки не печатались, — и проверь вывод.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task2.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">fruits = ["яблоко", "банан", "", "груша", "клубника", ""]
+for fruit in fruits:
+    if not fruit:
+        continue
+    print("Фрукт:", fruit)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>Фрукт: яблоко
+Фрукт: банан
+Фрукт: груша
+Фрукт: клубника</code></pre>
+          </div>
+          <p>Пустая строка считается ложным значением, поэтому условие <code class="inl">if not fruit:</code> срабатывает ровно на двух пустых элементах. <code class="inl">continue</code> пропускает печать, а остальные четыре фрукта выводятся в исходном порядке.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · найди ошибку</div>
+        <h3>Цикл, который не может закончиться</h3>
+        <p>Этот код должен напечатать чётные числа, но вместо этого зависает. Почему и что исправить?</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task3.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">count = 0
+while count < 5:
+    if count % 2 == 1:
+        continue
+    count += 1
+    print("Это четное число:", count)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <p>На первой же итерации <code class="inl">count</code> равно нулю, условие <code class="inl">0 % 2 == 1</code> ложно, счётчик увеличивается до единицы и печатается «Это четное число: 1». Дальше на единице условие пропуска истинно, <code class="inl">continue</code> уводит управление к проверке <code class="inl">count &lt; 5</code>, а <code class="inl">count</code> по-прежнему равен единице. Цикл повторяет это бесконечно.</p>
+          <p>Исправление: увеличивать счётчик до проверки пропуска, как в примере выше.</p>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">task3.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">count = 0
+while count < 5:
+    count += 1
+    if count % 2 == 1:
+        continue
+    print("Это четное число:", count)</code></pre>
+          </div>
+          <p>Теперь каждая итерация гарантированно увеличивает <code class="inl">count</code>, и цикл заканчивается после пятого шага. Вывод снова содержит только чётные числа.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+      <p>Два коротких вопроса на <code class="inl">continue</code>. Выбирай вариант и читай объяснение — оно важнее правильного ответа.</p>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Что делает команда <code>continue</code> внутри цикла?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Полностью завершает цикл</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Пропускает остаток текущей итерации и переходит к следующей</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Удаляет текущий элемент из списка</button>
+        </div>
+        <p class="quiz__why" hidden><code>continue</code> не выходит из цикла — он только прекращает выполнять остаток тела на текущей итерации. Управление сразу уходит к проверке условия. Завершает цикл другая команда — <code>break</code>. Элементы списка <code>continue</code> не удаляет.</p>
+      </div>
+
+      <div class="quiz" data-answer="a">
+        <p class="quiz__q">Куда нужно поставить <code>count += 1</code> в цикле <code>while</code>, чтобы <code>continue</code> не вызвал бесконечный цикл?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">До проверки и <code>continue</code> — в начало тела</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">После <code>continue</code> — в самый конец тела</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">После цикла, вне его тела</button>
+        </div>
+        <p class="quiz__why" hidden>Если <code>count += 1</code> стоит после <code>continue</code>, то при пропуске счётчик не меняется, условие остаётся истинным, и цикл повторяется бесконечно. Поэтому изменение счётчика ставят в начало тела — до всех проверок. Строка после цикла на ход итераций вообще не влияет.</p>
+      </div>
+    </section>
+
+    <div class="note">
+      <div class="callout__title">💡 Что дальше</div>
+      <p>Ты умеешь выходить из цикла и пропускать ненужное. Остался главный вопрос урока: какой цикл вообще выбирать — <code class="inl">for</code> или <code class="inl">while</code>? Этому посвящена следующая остановка с большой схемой выбора.</p>
+    </div>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li><code>continue</code> пропускает остаток текущей итерации и переходит к следующей — цикл продолжается.</li>
+        <li><code>break</code> завершает цикл, а <code>continue</code> — только один проход. Разница в слове: прервать или продолжить.</li>
+        <li>Синтаксис: одно слово <code>continue</code> на отдельной строке, обычно внутри <code>if</code> в теле цикла.</li>
+        <li>Строки тела после <code>continue</code> не выполняются, но условие проверяется снова.</li>
+        <li>В <code>while</code> меняй переменную условия <b>до</b> <code>continue</code>, иначе цикл станет бесконечным.</li>
+        <li><code>continue</code> работает и в <code>for</code>, и в <code>while</code> — так же, как <code>break</code>.</li>
+        <li>Пустую строку или элемент можно отсеять через <code>if not fruit: continue</code>.</li>
+        <li><code>continue</code> вне цикла — синтаксическая ошибка: <code>SyntaxError: 'continue' not properly in loop</code>.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 7 · «Циклы: while, break и continue»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

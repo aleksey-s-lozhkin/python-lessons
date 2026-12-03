@@ -1,0 +1,509 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>07 · range(len()): проходим по индексам — Урок 6</title>
+<meta name="description" content="range(len()) в Python: как пройти по списку по индексам, зачем нужен номер элемента, как вывести нумерацию с единицы через index + 1, как взять последние три элемента через range(-3, 0) и почему range(len() + 1) даёт IndexError: list index out of range.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="indices">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6</span>
+      <span class="brand__title">Циклы: повторяем для каждого<small>Урок 6 · циклы for</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 7 · номера элементов</div>
+      <h1>range(len()): <span class="accent">проходим по индексам</span></h1>
+      <p class="hero__lead">Цикл <code class="inl">for</code> уже умеет проходить по списку и отдавать элементы по одному. Но иногда нужен не сам элемент, а его номер: «первое слово», «третья карточка», «последние три». Сегодня научимся получать номер через <code class="inl">range</code> и доставать по этому номеру элемент.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~30 минут</span>
+        <span class="chip">🐍 Python 3.12+</span>
+        <span class="chip">🧰 PyCharm</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/index-cells.webp" alt="Полка с пронумерованными ячейками-кармашками, в каждой лежит карточка слова, палец указывает на номер ячейки" width="1200" height="800">
+      <figcaption>Ячейки пронумерованы: сначала берём номер, потом по номеру достаём карточку.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Представь полку с пронумерованными ячейками. Ты не хватаешь карточки наугад: сначала смотришь на номер ячейки — 0, 1, 2, — а потом по этому номеру достаёшь то, что внутри.</p>
+        <p>Цикл <code class="inl">for</code> с <code class="inl">range</code> работает как такой номер: он по очереди называет «ноль», «один», «два», а ты подставляешь номер в квадратные скобки и получаешь карточку.</p>
+        <p><b>Главная мысль:</b> <code class="inl">range(len(fruits))</code> даёт не элементы списка, а их <b>номера</b>. Элемент достаётся отдельно: <code class="inl">fruits[index]</code>.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Индекс в цикле</div>
+      <p>Номер элемента в списке, который на каждой итерации лежит в переменной цикла. Обычно её называют <code class="inl">index</code>, и она принимает значения <code class="inl">0</code>, <code class="inl">1</code>, <code class="inl">2</code> и так далее.</p>
+      <p class="term__example">Пример: в записи <code class="inl">for index in range(len(fruits))</code> переменная <code class="inl">index</code> — это индекс, а не слово.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Пара <code>range(len())</code></div>
+      <p>Две знакомые операции вместе: <code class="inl">len(fruits)</code> считает длину списка, а <code class="inl">range(len(fruits))</code> — это <code class="inl">range(stop)</code> с <code class="inl">stop = len(fruits)</code>: числа от <code class="inl">0</code> до <code class="inl">len(fruits) - 1</code>. Получается ровно столько номеров, сколько элементов в списке.</p>
+      <p class="term__example">Пример: в списке три слова, <code class="inl">len(fruits)</code> равно <code class="inl">3</code>, значит <code class="inl">range(3)</code> даст <code class="inl">0</code>, <code class="inl">1</code>, <code class="inl">2</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Нумерация с нуля</div>
+      <p>Python считает элементы списка с нуля: первый элемент имеет индекс <code class="inl">0</code>, последний — <code class="inl">len − 1</code>. Для людей привычнее нумерация с единицы, поэтому в печати к индексу прибавляют <code class="inl">1</code>.</p>
+      <p class="term__example">Пример: <code class="inl">index + 1</code> превращает индекс <code class="inl">0</code> в человеческую единицу.</p>
+    </div>
+
+    <section class="section" id="why">
+      <h2 class="h2"><span class="badge">🔢</span>Зачем номер, если цикл и так даёт элемент</h2>
+      <p>С циклом из остановки 1 всё просто: <code class="inl">for fruit in fruits</code> кладёт в переменную <code class="inl">fruit</code> само слово — «яблоко», потом «банан». Но если методист просит напечатать <b>«Индекс 0: яблоко»</b>, одного элемента уже мало: нужен ещё и его номер.</p>
+
+      <p>Вот как эта задача решается через <code class="inl">range(len())</code>. Сравни с остановкой 1: там переменная цикла была словом, а здесь она стала числом.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_index.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">fruits = ["яблоко", "банан", "груша"]
+for index in range(len(fruits)):
+    current_index = index
+    current_fruit = fruits[current_index]
+    print(f"Индекс {current_index}: {current_fruit}")</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Индекс 0: яблоко
+Индекс 1: банан
+Индекс 2: груша</code></pre>
+      </div>
+
+      <p>Разберём по строкам. <code class="inl">len(fruits)</code> возвращает <code class="inl">3</code> — в списке три слова. <code class="inl">range(3)</code> выдаёт три числа: <code class="inl">0</code>, <code class="inl">1</code>, <code class="inl">2</code>. На каждой итерации число попадает в <code class="inl">index</code>, а строка <code class="inl">fruits[current_index]</code> достаёт из списка слово с этим номером.</p>
+
+      <p>Две строки <code class="inl">current_index = index</code> и <code class="inl">current_fruit = fruits[current_index]</code> ничего не меняют в работе программы — это подсказки для читателя. В них видно, что в переменной <code class="inl">index</code> лежит именно номер, а слово появляется только после обращения к списку по этому номеру.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Два имени — две роли</div>
+        <p><code class="inl">index</code> — это номер (число), <code class="inl">fruit</code> — это элемент (слово). В уроке 1 переменную цикла звали <code class="inl">fruit</code>, потому что она хранила слово. Здесь имя <code class="inl">index</code> подсказывает, что внутри число, а не карточка.</p>
+      </div>
+    </section>
+
+    <section class="section" id="how">
+      <h2 class="h2"><span class="badge">🔍</span><span class="h2__text">Как это работает: <code class="inl">len</code>, <code class="inl">range</code> и квадратные скобки</span></h2>
+      <p>Вся конструкция собирается из трёх уже знакомых деталей. Ничего нового, кроме их порядка, здесь нет.</p>
+
+      <ol class="steps">
+        <li class="step">
+          <div class="step__title">Шаг 1 · <code>len</code> считает длину</div>
+          <p><code class="inl">len(fruits)</code> отвечает на вопрос «сколько элементов в списке». Для трёх слов это <code class="inl">3</code>. Длина не меняется от того, что внутри списка — слова, числа или что-то ещё.</p>
+        </li>
+        <li class="step">
+          <div class="step__title">Шаг 2 · <code>range</code> строит номера</div>
+          <p><code class="inl">range(3)</code> даёт <code class="inl">0</code>, <code class="inl">1</code>, <code class="inl">2</code> — ровно три числа, начиная с нуля. Верхняя граница не включается, поэтому последний номер всегда на единицу меньше длины.</p>
+        </li>
+        <li class="step">
+          <div class="step__title">Шаг 3 · цикл раздаёт номера</div>
+          <p>Заголовок <code class="inl">for index in range(len(fruits)):</code> на каждой итерации кладёт в <code class="inl">index</code> очередное число. Тело цикла выполняется три раза — по одному на номер.</p>
+        </li>
+        <li class="step">
+          <div class="step__title">Шаг 4 · скобки достают элемент</div>
+          <p><code class="inl">fruits[index]</code> — обращение по номеру, как в уроке 4. В первый раз это <code class="inl">fruits[0]</code> — «яблоко», во второй <code class="inl">fruits[1]</code> — «банан». Пока в <code class="inl">index</code> лежит допустимый номер, скобки не ошибаются.</p>
+        </li>
+      </ol>
+
+      <p>Соберём соответствие в таблицу. Полезно проговорить её вслух: «на индексе ноль лежит яблоко, на индексе один — банан».</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Итерация</th><th>Что в <code>index</code></th><th>Что в <code>fruits[index]</code></th><th>Что напечатает f-строка</th></tr></thead>
+          <tbody>
+            <tr><td>первая</td><td><code>0</code></td><td><code>яблоко</code></td><td><code>Индекс 0: яблоко</code></td></tr>
+            <tr><td>вторая</td><td><code>1</code></td><td><code>банан</code></td><td><code>Индекс 1: банан</code></td></tr>
+            <tr><td>третья</td><td><code>2</code></td><td><code>груша</code></td><td><code>Индекс 2: груша</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Обрати внимание на последнюю итерацию: <code class="inl">index</code> равен <code class="inl">2</code>, а не <code class="inl">3</code>. Именно поэтому <code class="inl">range(len(fruits))</code> никогда не выходит за границы списка: он заканчивается на числе, которое на единицу меньше длины.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Ноль — это первый элемент</div>
+        <p>Если нужно достать первый элемент, пиши <code class="inl">fruits[0]</code>, а не <code class="inl">fruits[1]</code>. <code class="inl">fruits[1]</code> — это уже второй элемент. Путаница «первый = 1» — самая частая причина ошибок в этой теме, и она родом из урока 4.</p>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ <code>range</code> — это числа, а не элементы</div>
+        <p>Если написать <code class="inl">for fruit in range(len(fruits))</code>, в <code class="inl">fruit</code> будут лежать <code class="inl">0</code>, <code class="inl">1</code>, <code class="inl">2</code>. Слова появятся только после <code class="inl">fruits[fruit]</code>. Название переменной не превращает число в слово — оно только помогает читать код.</p>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">🧰 В PyCharm</div>
+        <p>Когда набираешь <code class="inl">fruits[</code>, редактор подсказывает, что внутри квадратных скобок ждут целое число. Если подставить туда слово, подсказка сразу подсветит проблему ещё до запуска. А по <span class="kbd">Ctrl</span>+<span class="kbd">Q</span> на слове <code class="inl">range</code> PyCharm покажет короткую справку: верхняя граница не включается.</p>
+      </div>
+    </section>
+
+    <section class="section" id="numbering">
+      <h2 class="h2"><span class="badge">🔁</span>Нумерация для людей: <code class="inl">index + 1</code></h2>
+      <p>«Индекс 0» программисту понятен, а ученику в отчёте удобнее видеть «1. яблоко». Python нумерует с нуля, но при печати это легко исправить: прибавить единицу к номеру прямо в f-строке.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_index.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">fruits = ["яблоко", "банан", "груша"]
+for index in range(len(fruits)):
+    print(f"{index + 1}. {fruits[index]}")</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>1. яблоко
+2. банан
+3. груша</code></pre>
+      </div>
+
+      <p>Изменилась ровно одна вещь: в f-строке появилось <code class="inl">index + 1</code>. Сам индекс остался прежним — <code class="inl">0</code>, <code class="inl">1</code>, <code class="inl">2</code>, — а в скобки по-прежнему подставляется <code class="inl">fruits[index]</code>. Поэтому слова достаются правильно, а номера выглядят по-человечески.</p>
+
+      <p>Слева от точки — номер для человека, справа — слово. Точка с пробелом после неё тоже часть строки, поэтому вывод читается как обычный нумерованный список, а не как набор случайных символов.</p>
+
+      <figure class="shot">
+        <a href="assets/shots/s12-run-numbering.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s12-run-numbering.webp" alt="PyCharm: вывод demo_index.py с нумерацией с единицы — 1. яблоко, 2. банан, 3. груша" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Панель Run: <code>index + 1</code> добавил единицу только к номеру в выводе. В списке по-прежнему три элемента, и слово на первом месте — яблоко.</figcaption>
+      </figure>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Не меняй сам индекс</div>
+        <p>Прибавлять единицу нужно <b>только в печати</b>. Если написать в теле цикла <code class="inl">index = index + 1</code>, то к третьей итерации переменная станет равной <code class="inl">3</code>, и обращение <code class="inl">fruits[3]</code> выйдет за границы списка. Индекс — это номер ячейки, а не счётчик, который можно двигать.</p>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Зачем это в тренировке</div>
+        <p>В отчёте по тренировке слова удобно показывать списком: «1. deer», «2. bear», «3. rabbit». Так методист видит и слово, и его место в теме. Именно эту нумерацию мы соберём в домашке.</p>
+      </div>
+    </section>
+
+    <section class="section" id="negative">
+      <h2 class="h2"><span class="badge">📍</span><span class="h2__text">Последние три: отрицательные индексы в <code class="inl">range</code></span></h2>
+      <p>В уроке 4 ты узнал, что индексы бывают отрицательными: <code class="inl">-1</code> — последний элемент, <code class="inl">-2</code> — предпоследний. В <code class="inl">range</code> отрицательные числа работают так же, и это самый короткий способ взять хвост списка.</p>
+
+      <p>Список из шести фруктов, а нужны последние три слова. Хочется начать с третьего с конца — это индекс <code class="inl">-3</code> — и остановиться перед нулём.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_index.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">fruits = ["яблоко", "банан", "груша", "ананас", "кокос", "персик"]
+for index in range(-3, 0):
+    print(fruits[index])</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>ананас
+кокос
+персик</code></pre>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Число из <code>range(-3, 0)</code></th><th>Что лежит в списке</th><th>Объяснение</th></tr></thead>
+          <tbody>
+            <tr><td><code>-3</code></td><td><code>ананас</code></td><td>третий с конца</td></tr>
+            <tr><td><code>-2</code></td><td><code>кокос</code></td><td>второй с конца</td></tr>
+            <tr><td><code>-1</code></td><td><code>персик</code></td><td>последний элемент</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Верхняя граница <code class="inl">0</code> не включается, поэтому цикл останавливается перед нулём. Получается три числа: <code class="inl">-3</code>, <code class="inl">-2</code>, <code class="inl">-1</code> — и три слова из конца списка. Если написать <code class="inl">range(-3, 1)</code>, в последовательность попадёт ещё и ноль — это уже первый элемент списка. А вот <code class="inl">range(-3, 7)</code> для списка из шести слов закончится <code class="inl">IndexError</code>: индекса <code class="inl">6</code> там нет.</p>
+
+      <figure class="shot">
+        <a href="assets/shots/s11-run-negative.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s11-run-negative.webp" alt="PyCharm: вывод demo_index.py с последними тремя словами — ананас, кокос, персик" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> Панель Run: <code>range(-3, 0)</code> прошёл по отрицательным индексам и напечатал три последних слова списка.</figcaption>
+      </figure>
+
+      <p>Схема остановки собирает все три приёма вместе: номера из <code class="inl">range(len())</code>, нумерацию с единицы и хвост через отрицательные индексы.</p>
+
+      <figure class="art">
+        <img src="assets/maps/index-map.svg" alt="Схема: range(len(fruits)) выдаёт индексы 0, 1, 2, по ним берутся элементы fruits[0..2]; нумерация с единицы через index + 1; range(-3, 0) даёт три последних элемента" width="1040" height="460" loading="lazy">
+        <figcaption>Схема: индекс из <code>range</code> — это ключ к ячейке. Номера можно печатать с единицы, а хвост списка брать через отрицательные индексы.</figcaption>
+      </figure>
+
+      <div class="note">
+        <div class="callout__title">💡 Сколько слов попросили — столько и взяли</div>
+        <p>Если нужны пять последних слов, начало будет <code class="inl">-5</code>: <code class="inl">range(-5, 0)</code>. Правило простое: от какого числа до нуля — столько элементов с конца и попадёт в цикл. Главное, чтобы это число не оказалось больше длины списка.</p>
+      </div>
+    </section>
+
+    <section class="section" id="full">
+      <h2 class="h2"><span class="badge">🧾</span>Полный прогон: номер и слово рядом</h2>
+      <p>Самая полезная форма вывода для отчёта — номер и слово в одной строке. Здесь <code class="inl">print</code> получает два значения через запятую: число из <code class="inl">range</code> и элемент, который по этому числу достали.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_index.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">fruits = ["яблоко", "банан", "груша", "ананас", "кокос", "персик"]
+for index in range(len(fruits)):
+    print(index, fruits[index])</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>0 яблоко
+1 банан
+2 груша
+3 ананас
+4 кокос
+5 персик</code></pre>
+      </div>
+
+      <p>Шесть строк — шесть элементов. Слева номер, справа слово: <code class="inl">print</code> с запятой разделяет значения пробелом. Заметно, что номера начинаются с нуля и заканчиваются на пятёрке, хотя слов шесть. Это и есть нумерация с нуля: <code class="inl">len(fruits) − 1</code> — последний допустимый индекс.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s10-run-index.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s10-run-index.webp" alt="PyCharm: панель Run с выводом demo_index.py — Индекс 0: яблоко, нумерация с единицы и строки от 0 яблоко до 5 персик" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 3.</b> Панель Run после полного запуска <code>demo_index.py</code>: сначала строки вида «Индекс 0: яблоко», потом нумерация с единицы, затем последние три слова и пары «номер + слово».</figcaption>
+      </figure>
+
+      <div class="tip">
+        <div class="callout__title">🧰 В PyCharm</div>
+        <p>Поставь точку останова на строке с <code class="inl">print(index, fruits[index])</code> и запусти отладку. В панели Debug на каждой остановке видно два значения: <code class="inl">index</code> и <code class="inl">fruits[index]</code>. Так сразу понятно, что номер и слово — две разные переменные, а не одно и то же.</p>
+      </div>
+    </section>
+
+    <section class="section" id="demo">
+      <h2 class="h2"><span class="badge">🐍</span>Демо-файл целиком</h2>
+      <p>Собери все четыре примера остановки в один файл <code class="inl">demo/demo_index.py</code>. Порядок важен: сначала короткий список из трёх слов, потом тот же список для нумерации, затем длинный список из шести слов для хвоста и полного перебора.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_index.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">fruits = ["яблоко", "банан", "груша"]
+for index in range(len(fruits)):
+    current_index = index
+    current_fruit = fruits[current_index]
+    print(f"Индекс {current_index}: {current_fruit}")
+
+for index in range(len(fruits)):
+    print(f"{index + 1}. {fruits[index]}")
+
+fruits = ["яблоко", "банан", "груша", "ананас", "кокос", "персик"]
+for index in range(-3, 0):
+    print(fruits[index])
+
+for index in range(len(fruits)):
+    print(index, fruits[index])</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Индекс 0: яблоко
+Индекс 1: банан
+Индекс 2: груша
+1. яблоко
+2. банан
+3. груша
+ананас
+кокос
+персик
+0 яблоко
+1 банан
+2 груша
+3 ананас
+4 кокос
+5 персик</code></pre>
+      </div>
+
+      <p>Вывод длинный, но устроен он из четырёх знакомых кусков. Первые три строки — номера с нуля и слова. Следующие три — те же слова, но с человеческой нумерацией. Потом три последних слова через отрицательные индексы. И в конце шесть пар «номер + слово» для полного списка.</p>
+
+      <p>Запусти файл целиком и сверь вывод построчно. Если где-то разошлось — почти всегда дело в одном из трёх: забыл квадратные скобки после <code class="inl">fruits</code>, прибавил единицу не в той строке или взял <code class="inl">range</code> с лишним числом.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Имя переменной цикла</div>
+        <p>В одном блоке переменную назвали <code class="inl">index</code>, в другом — <code class="inl">number</code>, и это нормально: имя выбирается по смыслу. Но внутри одного цикла держись одного имени. Если назвать номер словом <code class="inl">fruit</code>, через пару строк легко забыть, что внутри число, и написать <code class="inl">fruit[0]</code> — Python ответит <code class="inl">TypeError</code>, потому что у числа нет индексов; первая буква была бы только у строки.</p>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Три ошибки, которые встречаются сразу</h2>
+      <p>Перебор по индексам выглядит простым, но три ошибки повторяются почти у всех. Все они — про границы и про путаницу между номером и словом.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ IndexError: list index out of range</div>
+          <div class="error-card__row"><b>Когда:</b> в <code class="inl">range</code> попало лишнее число. Например, написал <code class="inl">for index in range(len(fruits) + 1):</code> — для трёх слов это <code class="inl">range(4)</code>, то есть <code class="inl">0</code>, <code class="inl">1</code>, <code class="inl">2</code>, <code class="inl">3</code>.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> на последней итерации программа попросит <code class="inl">fruits[3]</code>, а такого элемента нет: индексы заканчиваются на <code class="inl">2</code>. Python остановится с <code class="inl">IndexError</code>.</div>
+          <div class="error-card__row"><b>Как починить:</b> убрать <code class="inl">+ 1</code>. <code class="inl">range(len(fruits))</code> уже даёт ровно нужные номера, потому что верхняя граница не включается.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Перепутал индекс и значение</div>
+          <div class="error-card__row"><b>Когда:</b> в квадратные скобки попал элемент вместо номера: <code class="inl">fruits[fruit]</code>, где <code class="inl">fruit</code> — слово «яблоко». Или наоборот: хочешь напечатать номер, а печатаешь само слово.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> в первом случае — ошибка: индекс списка должен быть целым числом, а строка им не является. Во втором программа не упадёт, но в отчёте вместо «1. яблоко» появится «яблоко яблоко».</div>
+          <div class="error-card__row"><b>Как починить:</b> держать в голове две роли: <code class="inl">index</code> — число, <code class="inl">fruits[index]</code> — слово. В скобки идёт всегда число, в печать можно и то и другое.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Ждал, что <code>range(len())</code> даёт элементы</div>
+          <div class="error-card__row"><b>Когда:</b> написал <code class="inl">for fruit in range(len(fruits)):</code> и ждёшь, что <code class="inl">fruit</code> станет словом. На самом деле в переменной лежит <code class="inl">0</code>, потом <code class="inl">1</code>, потом <code class="inl">2</code>.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> ошибки нет, но вместо слов напечатаются числа. Следующая попытка написать <code class="inl">print(fruits[fruit])</code> сработает, а вот <code class="inl">len(fruit)</code> — уже нет: у числа нет длины.</div>
+          <div class="error-card__row"><b>Как починить:</b> помнить: <code class="inl">range</code> — это всегда числа. Элемент достаётся через <code class="inl">fruits[index]</code>, а если элементы и номера не нужны вместе — хватит простого <code class="inl">for fruit in fruits</code> из остановки 1.</div>
+        </div>
+      </div>
+
+      <p>Общее правило: <b>размер <code class="inl">range</code> должен совпадать с длиной списка</b>. Если в <code class="inl">range</code> столько же чисел, сколько элементов в списке, индекс не выйдет за границы. А если нужно слово — обращайся к списку по номеру; сама переменная цикла хранит число.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Напечатай длину раньше</div>
+        <p>Перед перебором по индексам добавь <code class="inl">print(len(fruits))</code>. Одна строка сразу показывает, до какого номера можно дойти: индексы заканчиваются на <code class="inl">len − 1</code>. Это спасает от половины <code class="inl">IndexError</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три задачи на перебор по индексам. Сначала предскажи вывод сам, потом открывай ответ.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Как проверять себя</div>
+        <p>Перед запуском скажи вслух: «индекс 0 — это первое слово, индекс 2 — последнее». После запуска сверь вывод построчно. В задачах на индексы важны две вещи: с какого числа начинается <code class="inl">range</code> и какое число не включается.</p>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · предскажи вывод</div>
+        <h3>Что напечатает цикл?</h3>
+        <p>Сколько строк появится в консоли и как выглядит последняя? Не запускай код сразу — сначала ответь.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task1.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">fruits = ["яблоко", "банан", "груша"]
+for index in range(len(fruits)):
+    print(f"Индекс {index}: {fruits[index]}")</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>Индекс 0: яблоко
+Индекс 1: банан
+Индекс 2: груша</code></pre>
+          </div>
+          <p><code class="inl">len(fruits)</code> равно <code class="inl">3</code>, значит <code class="inl">range(3)</code> даёт <code class="inl">0</code>, <code class="inl">1</code>, <code class="inl">2</code>. Три итерации — три строки. Последняя строка — «Индекс 2: груша»: тройки в выводе нет, потому что верхняя граница <code class="inl">range</code> не включается.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · нумерация с единицы</div>
+        <h3>Как сделать «1. яблоко»?</h3>
+        <p>Методист хочет видеть слова пронумерованными начиная с единицы. Что изменить в предыдущей задаче?</p>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">task2.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">fruits = ["яблоко", "банан", "груша"]
+for index in range(len(fruits)):
+    print(f"{index + 1}. {fruits[index]}")</code></pre>
+          </div>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>1. яблоко
+2. банан
+3. груша</code></pre>
+          </div>
+          <p>К номеру прибавляется единица прямо в f-строке: <code class="inl">index + 1</code>. Сам <code class="inl">index</code> при этом не меняется, и <code class="inl">fruits[index]</code> по-прежнему достаёт правильное слово. Если бы мы прибавили единицу к самому индексу в теле цикла, на третьей итерации получили бы <code class="inl">fruits[3]</code> и <code class="inl">IndexError</code>.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · найди ошибку</div>
+        <h3>Почему программа упала?</h3>
+        <p>Код почти правильный, но на последнем слове что-то ломается. Найди лишнее и исправь.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task3.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">fruits = ["яблоко", "банан", "груша"]
+for index in range(len(fruits) + 1):
+    print(fruits[index])</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <p>Лишняя единица в <code class="inl">range</code>: <code class="inl">len(fruits) + 1</code> равно <code class="inl">4</code>, поэтому цикл дойдёт до индекса <code class="inl">3</code>. В списке три элемента, последний допустимый индекс — <code class="inl">2</code>. На четвёртой итерации появляется <code class="inl">IndexError: list index out of range</code>.</p>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">task3.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">fruits = ["яблоко", "банан", "груша"]
+for index in range(len(fruits)):
+    print(fruits[index])</code></pre>
+          </div>
+          <p>Теперь в <code class="inl">range</code> ровно три числа: <code class="inl">0</code>, <code class="inl">1</code>, <code class="inl">2</code>. В консоли появятся «яблоко», «банан», «груша» — по строке на элемент. <code class="inl">+ 1</code> нужен только для человеческой нумерации и только внутри f-строки.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+      <p>Два коротких вопроса на перебор по индексам. Выбирай вариант и читай объяснение — оно важнее правильного ответа.</p>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">В списке <code>fruits</code> три элемента. Какое число окажется в <code>index</code> на <b>последней</b> итерации цикла <code>for index in range(len(fruits))</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А"><code>3</code> — по числу элементов</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б"><code>2</code> — потому что индексы идут от 0 до длины минус один</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Слово «груша» — последний элемент списка</button>
+        </div>
+        <p class="quiz__why" hidden><code>len(fruits)</code> равно <code>3</code>, а <code>range(3)</code> даёт <code>0</code>, <code>1</code>, <code>2</code>: верхняя граница не включается. Поэтому последнее число — <code>2</code>, и <code>fruits[2]</code> — это «груша». Число <code>3</code> вышло бы за границы списка.</p>
+      </div>
+
+      <div class="quiz" data-answer="v">
+        <p class="quiz__q">Как вывести слова с нумерацией <b>с единицы</b>: «1. яблоко», «2. банан»?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А"><code>print(f"{index}. {fruits[index]}")</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б"><code>print(f"{index + 1}. {fruits}")</code></button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В"><code>print(f"{index + 1}. {fruits[index]}")</code></button>
+        </div>
+        <p class="quiz__why" hidden>Номер печатается как <code>index + 1</code>, а слово достаётся по настоящему индексу <code>fruits[index]</code> — прибавлять единицу к индексу внутри скобок нельзя. Вариант с <code>{fruits}</code> напечатал бы весь список целиком, а не одно слово.</p>
+      </div>
+    </section>
+
+    <div class="note">
+      <div class="callout__title">💡 Что дальше</div>
+      <p>Теперь ты умеешь проходить по списку и по элементам, и по номерам. Осталось собрать всё вместе: <code class="inl">for</code>, <code class="inl">if</code>, счётчик, <code class="inl">range</code> и индексы. На следующей странице — домашка: программа-отчёт по тренировке, где пригодятся все приёмы урока.</p>
+    </div>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li><code>range(len(fruits))</code> даёт номера элементов: все числа от <code>0</code> до <code>len − 1</code>.</li>
+        <li>Переменная цикла <code>index</code> хранит <b>число</b>, а не элемент. Слово достаётся по номеру: <code>fruits[index]</code>.</li>
+        <li>Нумерация в Python начинается с нуля: первый элемент — <code>fruits[0]</code>, последний — <code>fruits[len − 1]</code>.</li>
+        <li>Для человеческой нумерации прибавляй единицу только в печати: <code>f"{index + 1}. {fruits[index]}"</code>.</li>
+        <li>Отрицательные индексы работают и в <code>range</code>: <code>range(-3, 0)</code> — три последних элемента.</li>
+        <li><code>range(len(fruits) + 1)</code> — лишний номер: последняя итерация даёт <code>IndexError: list index out of range</code>.</li>
+        <li>Если нужны только элементы, без номеров, хватит простого <code>for fruit in fruits</code> из остановки 1.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 6 · «Циклы: повторяем для каждого»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
