@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>07 · Класс по шагам — Урок 19</title>
+<meta name="description" content="Урок 19: пошаговая инструкция создания класса — название и суть, поля, конструктор __init__, методы и атрибуты класса на примере Employee. Финальный класс с raise_amount и apply_raise, чтение готового класса, типичные ошибки и чек-лист «класс готов».">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="steps">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">19</span>
+      <span class="brand__title">Объекты и их чертежи<small>Урок 19 · ООП</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 7 · Класс по шагам</div>
+      <h1>Класс по шагам: от <span class="accent">пустого файла</span> до готового чертежа</h1>
+      <p class="hero__lead">Пять шагов, после которых в <code class="inl">main.py</code> появляется рабочий класс. Собираем <code class="inl">Employee</code> по частям, как дом по чертежу, и учимся читать чужой код сверху вниз.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~25 минут</span>
+        <span class="chip">🐍 Python 3.12+</span>
+        <span class="chip">🧰 PyCharm</span>
+        <span class="chip">✅ чек-лист класса</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/mascot-medyanka.webp" alt="Медянка — медная змейка с чертежом в лапках" width="900" height="900">
+      <figcaption>Медянка знает: класс не рисуют целиком — его собирают по шагам.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Представь, что ты строишь дом по чертежу. Сначала решают, что это будет за дом. Потом рисуют план комнат. Дальше — коробка, крыша и двери. И только в конце ставят общий для всех домов забор.</p>
+        <p>Класс собирают так же. Никто не пишет его одной строкой из головы: сначала имя, потом поля, потом конструктор, методы и общие данные. На каждом шаге класс остаётся рабочим — его можно запустить и посмотреть, что получилось.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Класс</div>
+      <p>Чертёж, по которому создаются объекты. В файле он описывает, какие данные будут у объекта и что объект умеет делать.</p>
+      <p class="term__example">Имя класса пишут с заглавной буквы: <code class="inl">Employee</code>, <code class="inl">Product</code>, <code class="inl">Category</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Экземпляр</div>
+      <p>Конкретный объект, созданный по классу. У двух экземпляров одинаковые поля и методы, но разные значения в них.</p>
+      <p class="term__example"><code class="inl">emp_1 = Employee('Ivan', 'Ivanov', 50000)</code> — это экземпляр класса <code class="inl">Employee</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Конструктор</div>
+      <p>Метод <code class="inl">__init__</code>, который Python вызывает сам в момент создания объекта. Принимает данные и раскладывает их по атрибутам.</p>
+      <p class="term__example">Вручную <code class="inl">__init__</code> не вызывают: он срабатывает на строке <code class="inl">Employee(...)</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">self</div>
+      <p>Первый параметр метода — ссылка на тот объект, для которого метод вызвали. Через <code class="inl">self</code> метод берёт данные именно этого объекта.</p>
+      <p class="term__example">При вызове <code class="inl">emp_1.fullname()</code> внутри метода <code class="inl">self</code> — это <code class="inl">emp_1</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Атрибут класса</div>
+      <p>Данные, общие для всех экземпляров. Живут на уровне класса и находятся в единственном экземпляре на весь класс.</p>
+      <p class="term__example"><code class="inl">raise_amount = 1.04</code> внутри класса, но вне <code class="inl">__init__</code> — это атрибут класса.</p>
+    </div>
+
+    <section class="section" id="plan">
+      <h2 class="h2"><span class="badge">🗺</span>Пять шагов: карта маршрута</h2>
+      <p>Класс удобно собирать по одному и тому же плану. Он одинаковый для любого класса: для сотрудника, товара или категории.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Шаг</th><th>Что определяем</th><th>Вопрос, на который отвечаем</th></tr></thead>
+          <tbody>
+            <tr><td><b>1</b></td><td>название и суть класса</td><td>что это вообще за штука?</td></tr>
+            <tr><td><b>2</b></td><td>поля (свойства)</td><td>какие данные есть у каждого объекта?</td></tr>
+            <tr><td><b>3</b></td><td>конструктор <code class="inl">__init__</code></td><td>откуда эти данные берутся?</td></tr>
+            <tr><td><b>4</b></td><td>методы</td><td>что объект умеет делать?</td></tr>
+            <tr><td><b>5</b></td><td>атрибуты класса</td><td>что общего у всех объектов?</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Порядок не случайный: каждый следующий шаг опирается на предыдущий. Поля без конструктора — просто подсказка, методы без полей — нечего обрабатывать, а общие данные без объектов считать не для кого.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Можно возвращаться</div>
+        <p>Это не жёсткий конвейер. Понял, что забыл поле, — вернулся на шаг 2 и добавил. План нужен, чтобы ничего не потерять, а не чтобы пройти его за один раз.</p>
+      </div>
+    </section>
+
+    <section class="section" id="step1">
+      <h2 class="h2"><span class="badge">1</span>Шаг 1. Название и суть</h2>
+      <p>Сначала ответь на вопрос: что описывает класс? Ответ становится именем. Для сотрудника — <code class="inl">Employee</code>, для товара — <code class="inl">Product</code>, для категории — <code class="inl">Category</code>.</p>
+      <p>Имя — существительное в единственном числе, с заглавной буквы, без подчёркиваний. <code class="inl">Employee</code> — хорошо. <code class="inl">employees</code> и <code class="inl">EmployeeClass</code> — плохо: первое похоже на список, второе просто шум.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class Employee:
+    """Класс для представления сотрудника."""
+    pass</code></pre>
+      </div>
+
+      <p>Первую строку внутри класса занимает docstring — короткое описание в тройных кавычках. Оно нужно и тебе через месяц, и PyCharm: IDE показывает его при наведении на класс.</p>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Пустой класс уже работает</div>
+        <p>Даже такой класс можно создать: <code class="inl">emp_1 = Employee()</code> не упадёт. Пока объект ничего не хранит и ничего не делает — но чертёж уже есть.</p>
+      </div>
+    </section>
+
+    <section class="section" id="step2">
+      <h2 class="h2"><span class="badge">2</span>Шаг 2. Поля класса</h2>
+      <p>Теперь выпиши данные, которые нужны каждому объекту. Для сотрудника это имя, фамилия и зарплата. Их записывают в начало класса с подсказками типов.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class Employee:
+    """Класс для представления сотрудника."""
+
+    first: str
+    last: str
+    pay: float</code></pre>
+      </div>
+
+      <p>Тип помогает понять, что за данные: <code class="inl">str</code> — строка, <code class="inl">float</code> — число с копейками. Аннотация — это подсказка, а не запрет: Python не остановит тебя, если положить в <code class="inl">pay</code> строку. Договорённость держишь ты сам.</p>
+
+      <div class="note">
+        <div class="callout__title">✍️ Поле — это ещё не значение</div>
+        <p>Строки <code class="inl">first: str</code> недостаточно, чтобы у объекта появилось имя. Она только объявляет, что такое поле будет. Сами значения положит конструктор на следующем шаге.</p>
+      </div>
+    </section>
+
+    <section class="section" id="step3">
+      <h2 class="h2"><span class="badge">3</span>Шаг 3. Конструктор __init__</h2>
+      <p>Конструктор — это сборочный цех класса. Он принимает данные, которые ты передаёшь при создании объекта, и сохраняет их в атрибуты через <code class="inl">self</code>.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class Employee:
+    """Класс для представления сотрудника."""
+
+    first: str
+    last: str
+    pay: float
+
+    def __init__(self, first, last, pay):
+        """Метод для инициализации экземпляра класса."""
+        self.first = first
+        self.last = last
+        self.pay = pay
+        self.email = f'{first}.{last}@email.com'</code></pre>
+      </div>
+
+      <p>Что здесь важно:</p>
+      <ul>
+        <li><b>первый параметр — <code class="inl">self</code></b>. Его не передают при создании: Python подставляет объект сам;</li>
+        <li><b>имена параметров</b> повторяют поля, но это разные вещи: <code class="inl">first</code> справа — аргумент, <code class="inl">self.first</code> слева — атрибут объекта;</li>
+        <li><b>производные поля</b> тоже можно заполнить здесь. Email не приходит снаружи — он собирается из имени и фамилии.</li>
+      </ul>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">emp_1 = Employee('Ivan', 'Ivanov', 50000)
+emp_2 = Employee('Petr', 'Petrov', 60000)
+
+print(emp_1.email)
+print(emp_2.email)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Ivan.Ivanov@email.com
+Petr.Petrov@email.com</code></pre>
+      </div>
+
+      <p>Два объекта созданы по одному чертежу, но данные в них разные. Конструктор сработал дважды — по разу на каждый вызов <code class="inl">Employee(...)</code>.</p>
+    </section>
+
+    <section class="section" id="step4">
+      <h2 class="h2"><span class="badge">4</span>Шаг 4. Методы класса</h2>
+      <p>Метод — это функция, которая живёт внутри класса и работает с данными своего объекта. Первый параметр у неё тоже <code class="inl">self</code>.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">    def fullname(self):
+        """Возвращает полное имя сотрудника."""
+        return f'{self.first} {self.last}'</code></pre>
+      </div>
+
+      <p>Внутри метода уже не нужно передавать сотрудника: <code class="inl">self</code> — это и есть тот объект, у которого вызвали метод. Один и тот же код вернёт разные имена для <code class="inl">emp_1</code> и <code class="inl">emp_2</code>.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">print(emp_1.fullname())
+print(emp_2.fullname())</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Ivan Ivanov
+Petr Petrov</code></pre>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Метод лучше возвращает, а не печатает</div>
+        <p><code class="inl">return</code> отдаёт результат наружу — его можно сохранить, сравнить и проверить тестом. Если метод только печатает, проверить результат сложнее. Печать оставь для демонстраций в <code class="inl">main.py</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="step5">
+      <h2 class="h2"><span class="badge">5</span>Шаг 5. Атрибуты класса</h2>
+      <p>Последний шаг — данные, которые общие для всех объектов. У сотрудников это коэффициент повышения зарплаты <code class="inl">raise_amount</code> и счётчик созданных сотрудников <code class="inl">number_of_employees</code>.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class Employee:
+    """Класс для представления сотрудника."""
+
+    raise_amount = 1.04
+    number_of_employees = 0
+
+    first: str
+    last: str
+    pay: float
+
+    def __init__(self, first, last, pay):
+        """Метод для инициализации экземпляра класса."""
+        self.first = first
+        self.last = last
+        self.pay = pay
+        self.email = f'{first}.{last}@email.com'
+        Employee.number_of_employees += 1
+
+    def fullname(self):
+        """Возвращает полное имя сотрудника."""
+        return f'{self.first} {self.last}'
+
+    def apply_raise(self):
+        """Повышает зарплату на коэффициент raise_amount."""
+        self.pay = self.pay * self.raise_amount</code></pre>
+      </div>
+
+      <p>В методе <code class="inl">apply_raise</code> стоит <code class="inl">self.raise_amount</code>. Python ищет атрибут так: сначала у объекта, потом у класса. У объекта своего коэффициента нет — берётся общий <code class="inl">1.04</code>. Если когда-нибудь задать коэффициент конкретному сотруднику, он перекроет общий.</p>
+
+      <p>А счётчик увеличивают от класса: <code class="inl">Employee.number_of_employees += 1</code>. Если написать <code class="inl">self.number_of_employees += 1</code>, счётчик заведётся у каждого объекта отдельно и общий останется нулём.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">emp_1 = Employee('Ivan', 'Ivanov', 50000)
+emp_2 = Employee('Petr', 'Petrov', 60000)
+
+print(emp_1.fullname())
+print(emp_1.pay)
+emp_1.apply_raise()
+print(emp_1.pay)
+print(Employee.number_of_employees)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Ivan Ivanov
+50000
+52000.0
+2</code></pre>
+      </div>
+
+      <p>Зарплата выросла на 4%: 50 000 стало 52 000.0. Счётчик показывает <code class="inl">2</code>, потому что создано два сотрудника — каждый вызов конструктора добавил единицу.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s18-class-final.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s18-class-final.webp" alt="PyCharm: файл main.py с финальным классом Employee — raise_amount, number_of_employees, конструктор, методы fullname и apply_raise" width="1350" height="1221" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Финальный <code class="inl">Employee</code> в <code class="inl">main.py</code>: атрибуты класса, конструктор, методы и счётчик.</figcaption>
+      </figure>
+
+      <div class="note">
+        <div class="callout__title">💡 Порядок внутри класса</div>
+        <p>Общепринятый вид: docstring, атрибуты класса, аннотации полей, затем <code class="inl">__init__</code>, затем остальные методы. Python порядок не проверяет, но человеку так читать проще.</p>
+      </div>
+    </section>
+
+    <section class="section" id="read">
+      <h2 class="h2"><span class="badge">📖</span>Как читать готовый класс</h2>
+      <p>Чужой класс не читают построчно, как стихотворение. Его просматривают сверху вниз по четырём вопросам. Через минуту ты уже понимаешь, что это за штука.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что видишь</th><th>Что это значит</th></tr></thead>
+          <tbody>
+            <tr><td><code class="inl">class Employee:</code></td><td>имя и назначение класса; docstring рядом говорит, для чего он</td></tr>
+            <tr><td><code class="inl">raise_amount = 1.04</code></td><td>общее значение для всех объектов, атрибут класса</td></tr>
+            <tr><td><code class="inl">first: str</code>, <code class="inl">pay: float</code></td><td>какие поля есть у объекта и какого они типа</td></tr>
+            <tr><td><code class="inl">def __init__(self, ...)</code></td><td>что нужно передать при создании; смотри, какие <code class="inl">self.x</code> заполняются</td></tr>
+            <tr><td><code class="inl">def fullname(self)</code></td><td>что объект умеет делать и какие данные для этого берёт</td></tr>
+            <tr><td><code class="inl">Employee.number_of_employees += 1</code></td><td>общий счётчик меняется от класса, а не от объекта</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Главное правило: <code class="inl">__init__</code> — это список того, что появится у объекта. Всё, что там заполнено через <code class="inl">self</code>, у экземпляра будет. Всё, что описано на уровне класса, — общее.</p>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Быстрая проверка понимания</div>
+        <p>Создай объект и распечатай его поля: <code class="inl">print(emp_1.first, emp_1.pay)</code>. Если значения совпали с тем, что ты передал, поля на месте. Если получил <code class="inl">AttributeError</code> — ищи опечатку в имени.</p>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Типичные ошибки ООП</h2>
+      <p>Четыре ошибки, на которых спотыкаются почти все. У каждой — настоящий текст из консоли, чтобы ты узнал её сразу.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ Забыл self в методе</div>
+          <div class="error-card__row"><b>Причина:</b> в сигнатуре метода нет первого параметра <code class="inl">self</code>, а при вызове Python передаёт объект автоматически.</div>
+          <div class="error-card__row"><b>Лечение:</b> добавь <code class="inl">self</code> первым параметром. Внутри метода тогда станут доступны данные объекта.</div>
+          <div class="error-card__row"><code class="inl">TypeError: Employee.fullname() takes 0 positional arguments but 1 was given</code></div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ AttributeError: опечатка в имени</div>
+          <div class="error-card__row"><b>Причина:</b> метод называется <code class="inl">fullname</code>, а вызван <code class="inl">full_name</code>. Объект не нашёл такое имя.</div>
+          <div class="error-card__row"><b>Лечение:</b> сверь имя по классу и по документации метода.</div>
+          <div class="error-card__row"><code class="inl">AttributeError: 'Employee' object has no attribute 'full_name'</code></div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Забыл __init__ или аргументы</div>
+          <div class="error-card__row"><b>Причина:</b> класс остался пустым (<code class="inl">pass</code>), а объект создают с аргументами. Конструктор их не принимает.</div>
+          <div class="error-card__row"><b>Лечение:</b> добавь <code class="inl">__init__</code> и перечисли в нём ровно те параметры, которые передаёшь. Лишний аргумент — та же ошибка, только наоборот.</div>
+          <div class="error-card__row"><code class="inl">TypeError: Employee() takes no arguments</code></div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Счётчик растёт у объекта, а не у класса</div>
+          <div class="error-card__row"><b>Причина:</b> в <code class="inl">__init__</code> написано <code class="inl">self.number_of_employees += 1</code>. Python создаёт личный счётчик у каждого объекта, а общий остаётся нулём. Ошибки нет — есть неверный результат.</div>
+          <div class="error-card__row"><b>Лечение:</b> увеличивай от класса: <code class="inl">Employee.number_of_employees += 1</code>. Тогда значение увидят все объекты.</div>
+          <div class="error-card__row"><code class="inl">0</code> и <code class="inl">1</code> — два разных счётчика</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три маленькие задачи на класс <code class="inl">Employee</code>. Открывай <code class="inl">main.py</code> и правь код — ответы сверяй после попытки.</p>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · Найди пропажу</div>
+        <h3>Почему метод падает?</h3>
+        <p>Класс создан, объект создан, но вызов метода заканчивается ошибкой. Что не так и как исправить?</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">class Employee:
+    def __init__(self, first, last):
+        self.first = first
+        self.last = last
+
+    def fullname():
+        return f'{self.first} {self.last}'
+
+
+emp_1 = Employee('Ivan', 'Ivanov')
+print(emp_1.fullname())</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>В сигнатуре метода нет <code class="inl">self</code>. Python при вызове передаёт объект первым аргументом, но принимать его некому — отсюда <code class="inl">TypeError</code>. Внутри метода <code class="inl">self</code> тоже не определён.</p>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+            <pre><code class="lang-python">    def fullname(self):
+        return f'{self.first} {self.last}'</code></pre>
+          </div>
+          <p>После исправления на экране появится <code class="inl">Ivan Ivanov</code>.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · Счётчик на два объекта</div>
+        <h3>Сколько сотрудников насчитает класс?</h3>
+        <p>Что выведут два последних <code class="inl">print</code>? Почему? Исправь класс так, чтобы счётчик считал всех сотрудников.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">class Employee:
+    number_of_employees = 0
+
+    def __init__(self, first, last):
+        self.first = first
+        self.last = last
+        self.number_of_employees += 1
+
+
+emp_1 = Employee('Ivan', 'Ivanov')
+emp_2 = Employee('Petr', 'Petrov')
+print(Employee.number_of_employees)
+print(emp_1.number_of_employees)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>Выведется <code class="inl">0</code> и <code class="inl">1</code>. Строка <code class="inl">self.number_of_employees += 1</code> читает общее значение, прибавляет единицу и записывает результат в личный атрибут объекта. У класса остаётся ноль.</p>
+          <p>Лечение — увеличивать от класса:</p>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+            <pre><code class="lang-python">        Employee.number_of_employees += 1</code></pre>
+          </div>
+          <p>Теперь <code class="inl">print(Employee.number_of_employees)</code> покажет <code class="inl">2</code>.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · Допиши метод</div>
+        <h3>Приветствие по полному имени</h3>
+        <p>Добавь в класс <code class="inl">Employee</code> метод <code class="inl">greet</code>, который возвращает строку <code class="inl">Привет, Ivan Ivanov!</code>. Метод должен брать имя из данных объекта, а не из аргументов.</p>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>Метод принимает только <code class="inl">self</code> и переиспользует <code class="inl">fullname</code>:</p>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+            <pre><code class="lang-python">    def greet(self):
+        """Возвращает приветствие с полным именем."""
+        return f'Привет, {self.fullname()}!'</code></pre>
+          </div>
+          <p>Проверка: <code class="inl">print(emp_1.greet())</code> → <code class="inl">Привет, Ivan Ivanov!</code>. Ссылка на <code class="inl">self.fullname()</code> работает, потому что метод ищется у того же объекта.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Какие данные стоит вынести в атрибут класса?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Имя и фамилию сотрудника</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Коэффициент повышения зарплаты, одинаковый для всех</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Email конкретного сотрудника</button>
+        </div>
+        <p class="quiz__why" hidden>Общее значение живёт на уровне класса: его видят все объекты и можно поменять один раз для всех. Имя, фамилия и email у каждого свои.</p>
+      </div>
+
+      <div class="quiz" data-answer="v">
+        <p class="quiz__q">Что произойдёт при выполнении <code>emp_1 = Employee('Ivan', 'Ivanov', 50000)</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Создастся пустой объект, поля заполнятся только при первом обращении</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Вызовется метод <code>fullname</code> и напечатает имя</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Создастся объект, и <code>__init__</code> сразу заполнит его поля</button>
+        </div>
+        <p class="quiz__why" hidden>Конструктор вызывается автоматически в момент создания: через <code>self</code> он раскладывает переданные аргументы по атрибутам объекта.</p>
+      </div>
+    </section>
+
+    <section class="section" id="checklist">
+      <h2 class="h2"><span class="badge">✅</span>Чек-лист «класс готов»</h2>
+      <p>Пройди по пунктам перед тем, как считать класс законченным. Отмечай по-настоящему: если сомневаешься — вернись к шагу и проверь.</p>
+
+      <div class="checklist">
+        <label class="check"><input type="checkbox" data-check="class-01"><span><b>Имя класса — существительное в CamelCase.</b> Одно слово, с заглавной, без подчёркиваний: <code class="inl">Employee</code>, а не <code class="inl">employee_list</code>.</span></label>
+        <label class="check"><input type="checkbox" data-check="class-02"><span><b>У класса есть docstring.</b> Одна строка, которая объясняет, что описывает класс.</span></label>
+        <label class="check"><input type="checkbox" data-check="class-03"><span><b>Поля перечислены с типами.</b> <code class="inl">first: str</code>, <code class="inl">pay: float</code> — до конструктора.</span></label>
+        <label class="check"><input type="checkbox" data-check="class-04"><span><b>В <code>__init__</code> первым идёт <code>self</code>.</b> Остальные параметры — то, что нужно передать при создании.</span></label>
+        <label class="check"><input type="checkbox" data-check="class-05"><span><b>Каждый аргумент сохранён через <code>self</code>.</b> Сверь: сколько параметров — столько строк <code>self.x = x</code> (плюс производные поля).</span></label>
+        <label class="check"><input type="checkbox" data-check="class-06"><span><b>У методов есть <code>self</code>.</b> И внутри методов к данным обращаешься через него, а не через имя переменной снаружи.</span></label>
+        <label class="check"><input type="checkbox" data-check="class-07"><span><b>Общие данные — на уровне класса, счётчики меняются от класса.</b> <code class="inl">Employee.number_of_employees += 1</code>, а не <code class="inl">self</code>.</span></label>
+        <label class="check"><input type="checkbox" data-check="class-08"><span><b>Класс запускается.</b> Объект создаётся, методы вызываются, в консоли нет <code class="inl">TypeError</code> и <code class="inl">AttributeError</code>.</span></label>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li>Класс собирают по пяти шагам: имя → поля → конструктор → методы → атрибуты класса.</li>
+        <li><code class="inl">__init__</code> вызывается сам при создании объекта и заполняет его атрибуты через <code class="inl">self</code>.</li>
+        <li>Первый параметр метода — <code class="inl">self</code>, ссылка на конкретный объект. При вызове его не передают.</li>
+        <li>Данные, общие для всех объектов, живут на уровне класса: <code class="inl">raise_amount</code>, <code class="inl">number_of_employees</code>.</li>
+        <li>Счётчик созданных объектов увеличивают от класса, иначе он размножится по объектам.</li>
+        <li>Чужой класс читают сверху вниз: имя и docstring, общие данные, поля, конструктор, методы.</li>
+        <li>Забыл <code class="inl">self</code> или перепутал имя атрибута — Python скажет об этом в первой же строке ошибки.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 19 · «Объекты и их чертежи»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

@@ -1,0 +1,528 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Шпаргалка урока 23 — JWT-авторизация и права доступа в DRF</title>
+<meta name="description" content="Шпаргалка по правам доступа в DRF: JWT и simplejwt, permission_classes, свои классы BasePermission, группа модераторов, владелец объекта, perform_create, get_queryset и комбинирование прав. Таблицы, шаблоны кода, словарь терминов.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="cheatsheet">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">23</span>
+      <span class="brand__title">Пропуска и охрана<small>Урок 23 · JWT и права доступа</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+  <div class="narrow">
+    <header class="hero hero--compact">
+      <div>
+        <div class="hero__eyebrow">Шпаргалка · урок 23</div>
+        <h1>Всё про доступ</h1>
+        <p class="hero__lead">Один лист на весь урок: JWT, права на контроллер, свои пермишены, модератор, владелец объекта и проверка по ролям. Держи под рукой во время домашки.</p>
+        <div class="meta meta--top">
+          <span class="chip">📌 10 таблиц</span>
+          <span class="chip">🧠 24 термина</span>
+          <span class="chip">🖨 Можно печатать</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Шпаргалка — это карточка охранника на стене у входа: кому пропуск, кого пускать, чей столик. Каждый день её не читаешь, но когда проверяешь API, глаза сами находят нужную строку.</p>
+        <p>Пробеги таблицы глазами сейчас, а перед домашкой открой нужную. Три-четыре возвращения — и порядок «пропуск → дверь → столик» запомнится без зубрёжки.</p>
+      </div>
+    </div>
+
+    <figure class="art">
+      <img src="assets/img/cheatsheet-cards.webp" alt="Веер бумажных карточек-шпаргалок на кремовом фоне" width="1200" height="800" loading="lazy">
+      <figcaption>Один лист вместо перечитывания восьми страниц.</figcaption>
+    </figure>
+
+    <section class="section" id="jwt">
+      <h2 class="h2"><span class="badge">🪪</span>Как устроен JWT</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th>Понятие</th><th>Что это</th><th>Живёт</th></tr></thead>
+          <tbody>
+            <tr><td><b>JWT</b></td><td>строка из трёх частей: <code>header.payload.signature</code></td><td>—</td></tr>
+            <tr><td><b>access</b></td><td>короткий токен доступа: его предъявляют в каждом запросе</td><td>в демо 15 минут</td></tr>
+            <tr><td><b>refresh</b></td><td>долгий токен: по нему получают новый access без пароля</td><td>в демо 1 день</td></tr>
+            <tr><td><b>Bearer</b></td><td>способ предъявления: «предъявитель токена»</td><td>—</td></tr>
+            <tr><td><b>Заголовок</b></td><td><code>Authorization: Bearer &lt;access&gt;</code></td><td>в каждом защищённом запросе</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="note">
+        <div class="callout__title">💡 Три части токена</div>
+        <p><code class="inl">header</code> — алгоритм подписи, <code class="inl">payload</code> — данные (например, <code class="inl">user_id</code> и срок), <code class="inl">signature</code> — подпись сервера. Подпись не даёт подделать payload: без секретного ключа его не пересобрать.</p>
+      </div>
+    </section>
+
+    <section class="section" id="setup">
+      <h2 class="h2"><span class="badge">⚙️</span>Настройка simplejwt</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Где</th><th>Что написать</th></tr></thead>
+          <tbody>
+            <tr><td>Установка</td><td><code>poetry add djangorestframework-simplejwt</code></td></tr>
+            <tr><td><code>INSTALLED_APPS</code></td><td><code>"rest_framework_simplejwt"</code></td></tr>
+            <tr><td>Аутентификация</td><td><code>"DEFAULT_AUTHENTICATION_CLASSES": ("rest_framework_simplejwt.authentication.JWTAuthentication",)</code></td></tr>
+            <tr><td>Время жизни</td><td><code>"SIMPLE_JWT": {"ACCESS_TOKEN_LIFETIME": timedelta(minutes=15), "REFRESH_TOKEN_LIFETIME": timedelta(days=1)}</code></td></tr>
+            <tr><td>Получить пару</td><td><code>POST /api/token/</code> с <code>{"username": ..., "password": ...}</code></td></tr>
+            <tr><td>Обновить access</td><td><code>POST /api/token/refresh/</code> с <code>{"refresh": ...}</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">school_api/urls.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
+
+urlpatterns = [
+    path("admin/", admin.site.urls),
+    path("api/", include("materials.urls")),
+    path("api/token/", TokenObtainPairView.as_view(), name="token_obtain_pair"),
+    path("api/token/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
+]</code></pre>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Терминал</span><span class="codecard__badge">HTTP</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">curl -X POST http://127.0.0.1:8000/api/token/ \
+  -H "Content-Type: application/json" \
+  -d '{"username": "author", "password": "author-pass-123"}'</code></pre>
+        <div class="output">
+          <div class="output__label">Ответ (токены сокращены для читаемости)</div>
+          <pre><code>{"refresh": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...", "access": "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9..."}</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="builtin">
+      <h2 class="h2"><span class="badge">🚪</span>Встроенные права</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Класс</th><th>Кого пускает</th><th>Когда ставить</th></tr></thead>
+          <tbody>
+            <tr><td><code>AllowAny</code></td><td>всех, включая анонимов</td><td>вход, регистрация, публичный каталог</td></tr>
+            <tr><td><code>IsAuthenticated</code></td><td>только с валидным токеном</td><td>всё, что не должно быть открыто</td></tr>
+            <tr><td><code>IsAdminUser</code></td><td>только <code>is_staff=True</code></td><td>админские действия</td></tr>
+            <tr><td><code>IsAuthenticatedOrReadOnly</code></td><td>анонимам — чтение, авторизованным — всё</td><td>публичное чтение + правка для своих</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class LessonListCreateAPIView(generics.ListCreateAPIView):
+    queryset = Lesson.objects.all()
+    serializer_class = LessonSerializer
+    permission_classes = [permissions.IsAuthenticated]</code></pre>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ DEFAULT_PERMISSION_CLASSES</div>
+        <p>Можно закрыть всё API одной настройкой в <code class="inl">REST_FRAMEWORK</code>. Но тогда не забудь явно открыть <code class="inl">AllowAny</code> на входе и регистрации — иначе токен не получить.</p>
+      </div>
+    </section>
+
+    <section class="section" id="custom">
+      <h2 class="h2"><span class="badge">🛡️</span>Свой пермишен</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Шаг</th><th>Код</th></tr></thead>
+          <tbody>
+            <tr><td>1. Наследовать</td><td><code>class IsModerator(permissions.BasePermission):</code></td></tr>
+            <tr><td>2. Проверить дверь</td><td><code>def has_permission(self, request, view):</code></td></tr>
+            <tr><td>3. Вернуть True/False</td><td>например, <code>request.user.groups.filter(name="Модераторы").exists()</code></td></tr>
+            <tr><td>4. Подключить</td><td><code>permission_classes = [permissions.IsAuthenticated, IsModerator]</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">materials/permissions.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">from rest_framework import permissions
+
+
+class IsModerator(permissions.BasePermission):
+    def has_permission(self, request, view):
+        return request.user.groups.filter(name="Модераторы").exists()</code></pre>
+      </div>
+      <div class="tip">
+        <div class="callout__title">💡 Группа — это имя</div>
+        <p>Название «Модераторы» должно совпадать символ в символ: регистр и пробелы важны. Проверить проще всего в shell: <code class="inl">Group.objects.get(name="Модераторы")</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="object">
+      <h2 class="h2"><span class="badge">🍽️</span>Права на объект</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Метод / класс</th><th>Когда вызывается</th><th>Что проверяет</th></tr></thead>
+          <tbody>
+            <tr><td><code>has_permission</code></td><td>до получения объекта, на входе</td><td>можно ли вообще этот запрос</td></tr>
+            <tr><td><code>has_object_permission</code></td><td>после <code>get_object()</code></td><td>можно ли именно этот объект</td></tr>
+            <tr><td><code>IsOwner</code></td><td>на <code>PATCH</code>/<code>DELETE</code> урока</td><td><code>obj.owner == request.user</code></td></tr>
+            <tr><td><code>IsOwnerOrReadOnly</code></td><td>на объекте</td><td>читать можно всем, менять — владельцу</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">materials/permissions.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class IsOwner(permissions.BasePermission):
+    def has_object_permission(self, request, view, obj):
+        return obj.owner == request.user</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Чужая правка — реальный ответ</div>
+        <pre><code>{"detail":"You do not have permission to perform this action."}
+HTTP 403</code></pre>
+      </div>
+    </section>
+
+    <section class="section" id="permissions-action">
+      <h2 class="h2"><span class="badge">🎛️</span>get_permissions по действию</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Действие ViewSet</th><th>Когда срабатывает</th><th>Кто пускается в демо</th></tr></thead>
+          <tbody>
+            <tr><td><code>list</code></td><td><code>GET /api/courses/</code></td><td>любой авторизованный (список фильтруется по владельцу)</td></tr>
+            <tr><td><code>retrieve</code></td><td><code>GET /api/courses/1/</code></td><td>любой авторизованный</td></tr>
+            <tr><td><code>create</code></td><td><code>POST /api/courses/</code></td><td>любой авторизованный, кроме модератора</td></tr>
+            <tr><td><code>update</code> / <code>partial_update</code></td><td><code>PUT</code> / <code>PATCH</code></td><td>авторизованный (объект — по владельцу или модератору)</td></tr>
+            <tr><td><code>destroy</code></td><td><code>DELETE /api/courses/1/</code></td><td>авторизованный, кроме модератора</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class CourseViewSet(viewsets.ModelViewSet):
+    ...
+    def get_permissions(self):
+        if self.action in ("create", "destroy"):
+            self.permission_classes = [permissions.IsAuthenticated &amp; ~IsModerator]
+        else:
+            self.permission_classes = [permissions.IsAuthenticated]
+        return [permission() for permission in self.permission_classes]</code></pre>
+      </div>
+      <div class="note">
+        <div class="callout__title">💡 Зачем список заново</div>
+        <p><code class="inl">get_permissions()</code> должен вернуть <b>экземпляры</b> классов, а не сами классы. Поэтому в конце — <code class="inl">[permission() for permission in ...]</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="owner">
+      <h2 class="h2"><span class="badge">🪪</span>Владелец объекта</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Файл</th><th>Что добавить</th></tr></thead>
+          <tbody>
+            <tr><td><code>materials/models.py</code></td><td><code>owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE, related_name="courses", null=True, blank=True)</code></td></tr>
+            <tr><td>Миграция</td><td><code>makemigrations</code> → <code>migrate</code></td></tr>
+            <tr><td><code>materials/views.py</code></td><td><code>perform_create(self, serializer): serializer.save(owner=self.request.user)</code></td></tr>
+            <tr><td>Сериализатор</td><td>поле <code>owner</code> можно не выводить — клиенту оно не нужно</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">def perform_create(self, serializer):
+    serializer.save(owner=self.request.user)</code></pre>
+      </div>
+      <div class="tip">
+        <div class="callout__title">💡 Почему null=True</div>
+        <p>В базе уже есть курсы без владельца. Строгое <code class="inl">null=False</code> потребует ввести значение для старых строк — миграция остановится. <code class="inl">null=True</code> позволяет добавить поле и постепенно заполнить его.</p>
+      </div>
+    </section>
+
+    <section class="section" id="queryset">
+      <h2 class="h2"><span class="badge">📜</span>get_queryset: своё меню</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Кто</th><th>Что видит в списке</th><th>Код</th></tr></thead>
+          <tbody>
+            <tr><td>Модератор</td><td>все курсы и уроки</td><td><code>Course.objects.all()</code></td></tr>
+            <tr><td>Обычный пользователь</td><td>только свои</td><td><code>Course.objects.filter(owner=request.user)</code></td></tr>
+            <tr><td>Аноним</td><td>ничего: 401</td><td>до <code>get_queryset</code> не доходит</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">def get_queryset(self):
+    user = self.request.user
+    if user.groups.filter(name="Модераторы").exists():
+        return Course.objects.all()
+    return Course.objects.filter(owner=user)</code></pre>
+      </div>
+    </section>
+
+    <section class="section" id="combine">
+      <h2 class="h2"><span class="badge">➕</span>Комбинирование прав</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Оператор</th><th>Смысл</th><th>Пример</th></tr></thead>
+          <tbody>
+            <tr><td><code>&amp;</code></td><td>И: должны пройти оба</td><td><code>IsAuthenticated &amp; IsOwner</code></td></tr>
+            <tr><td><code>|</code></td><td>ИЛИ: достаточно одного</td><td><code>IsModerator | IsOwner</code></td></tr>
+            <tr><td><code>~</code></td><td>НЕ: обратное условие</td><td><code>IsAuthenticated &amp; ~IsModerator</code></td></tr>
+            <tr><td><code>[A, B]</code></td><td>тоже И: каждый по очереди</td><td><code>permission_classes = [IsAuthenticated, IsOwner]</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="warn">
+        <div class="callout__title">⚠️ Список — это не ИЛИ</div>
+        <p>Права в списке <code class="inl">permission_classes</code> проверяются все: запрос проходит, только если прошёл каждый. Для «или» нужен оператор <code class="inl">|</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="statuses">
+      <h2 class="h2"><span class="badge">🚦</span>Статусы и типичные ошибки</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Симптом</th><th>Причина</th><th>Лечение</th></tr></thead>
+          <tbody>
+            <tr><td><code>401 Authentication credentials were not provided.</code></td><td>нет заголовка <code>Authorization</code></td><td>передать <code>Bearer &lt;access&gt;</code></td></tr>
+            <tr><td><code>401 Token is invalid or expired</code></td><td>токен просрочен или испорчен</td><td>получить новый через <code>token/refresh/</code></td></tr>
+            <tr><td><code>403 You do not have permission...</code></td><td>прав нет у этого пользователя</td><td>проверить группу/владельца, не ослаблять права наугад</td></tr>
+            <tr><td><code>404 Not Found</code> вместо 403</td><td>объект скрыт фильтром <code>get_queryset</code></td><td>это нормально: чужие объекты не видны</td></tr>
+            <tr><td>Модератор создаёт курс</td><td>забыли <code>~IsModerator</code> на <code>create</code></td><td>добавить в <code>get_permissions</code></td></tr>
+            <tr><td>Список показывает чужое</td><td>нет фильтра по владельцу</td><td>переопределить <code>get_queryset</code></td></tr>
+            <tr><td><code>NameError: IsModerator is not defined</code></td><td>не импортировали класс</td><td><code>from materials.permissions import IsModerator</code></td></tr>
+            <tr><td>Токен не работает после перезапуска</td><td>истёк срок или сменился <code>SECRET_KEY</code></td><td>получить новую пару</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="c">
+        <p class="quiz__q">Что проверяет <code>has_object_permission</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Есть ли у пользователя токен</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Существует ли такой эндпоинт</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="В">Можно ли пользователю работать с конкретным объектом</button>
+        </div>
+        <p class="quiz__why" hidden>Метод вызывается после получения объекта и обычно сравнивает <code class="inl">obj.owner</code> с <code class="inl">request.user</code>.</p>
+      </div>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Как разрешить действие всем, кроме модераторов?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А"><code>[IsAuthenticated, IsModerator]</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б"><code>IsAuthenticated &amp; ~IsModerator</code></button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="В"><code>IsAuthenticated | IsModerator</code></button>
+        </div>
+        <p class="quiz__why" hidden><code class="inl">&amp;</code> требует оба условия, <code class="inl">~</code> инвертирует модератора: авторизован и при этом не модератор.</p>
+      </div>
+    </section>
+
+    <section class="section" id="checklist">
+      <h2 class="h2"><span class="badge">☑️</span>Чек-лист «API закрыт»</h2>
+      <div class="checklist">
+        <label class="check"><input type="checkbox" data-check="sec-01"> <code>rest_framework_simplejwt</code> установлен и добавлен в <code>INSTALLED_APPS</code></label>
+        <label class="check"><input type="checkbox" data-check="sec-02"> <code>DEFAULT_AUTHENTICATION_CLASSES</code> указывает на <code>JWTAuthentication</code></label>
+        <label class="check"><input type="checkbox" data-check="sec-03"> <code>POST /api/token/</code> возвращает <code>access</code> и <code>refresh</code></label>
+        <label class="check"><input type="checkbox" data-check="sec-04"> <code>POST /api/token/refresh/</code> выдаёт новый access</label>
+        <label class="check"><input type="checkbox" data-check="sec-05"> Без токена защищённый эндпоинт отвечает <code>401</code></label>
+        <label class="check"><input type="checkbox" data-check="sec-06"> Все рабочие эндпоинты закрыты <code>IsAuthenticated</code>, открыты только token и регистрация</label>
+        <label class="check"><input type="checkbox" data-check="sec-07"> Группа «Модераторы» создана, в ней нужные люди</label>
+        <label class="check"><input type="checkbox" data-check="sec-08"> Модератор не может создать и удалить курс (403)</label>
+        <label class="check"><input type="checkbox" data-check="sec-09"> У <code>Course</code> и <code>Lesson</code> есть владелец и миграция</label>
+        <label class="check"><input type="checkbox" data-check="sec-10"> <code>perform_create</code> записывает авторизованного пользователя</label>
+        <label class="check"><input type="checkbox" data-check="sec-11"> Чужой объект нельзя изменить (<code>403</code> или <code>404</code>)</label>
+        <label class="check"><input type="checkbox" data-check="sec-12"> Список для обычного пользователя содержит только его объекты</label>
+      </div>
+    </section>
+
+    <section class="section" id="words">
+      <h2 class="h2"><span class="badge">📖</span>Словарь</h2>
+
+      <div class="term">
+        <div class="term__word">JWT</div>
+        <p>JSON Web Token — компактная строка-токен из трёх частей, которую сервер подписывает и потом проверяет.</p>
+        <p class="term__example">Браслет-пропуск: предъявил — тебя узнали.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">Токен</div>
+        <p>Строка — идентификатор текущей сессии пользователя.</p>
+        <p class="term__example">Вместо логина и пароля в каждом запросе — один токен.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">Access-токен</div>
+        <p>Короткоживущий токен доступа, который предъявляют в заголовке запроса.</p>
+        <p class="term__example">Пропуск на вечер: действует 15 минут.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">Refresh-токен</div>
+        <p>Долгоживущий токен, по которому получают новый access без пароля.</p>
+        <p class="term__example">Возможность продлить пропуск, не возвращаясь к стойке.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">Bearer</div>
+        <p>Способ авторизации по предъявлению токена: «кто предъявил, тот и авторизован».</p>
+        <p class="term__example"><code class="inl">Authorization: Bearer &lt;access&gt;</code>.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">Аутентификация</div>
+        <p>Проверка, кто ты: логин и пароль обменяли на токен.</p>
+        <p class="term__example">Охрана смотрит браслет и узнаёт гостя.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">Авторизация</div>
+        <p>Проверка, что тебе можно: права на действие или объект.</p>
+        <p class="term__example">Пропуск есть, а в служебную комнату всё равно нельзя.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">permission_classes</div>
+        <p>Атрибут контроллера со списком классов прав доступа.</p>
+        <p class="term__example">Один список — правила на всю дверь.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">AllowAny</div>
+        <p>Класс прав, который пускает всех, включая анонимных пользователей.</p>
+        <p class="term__example">Открытый вход и регистрация.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">IsAuthenticated</div>
+        <p>Класс прав: только пользователь с валидным токеном.</p>
+        <p class="term__example">Без браслета — 401.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">IsAdminUser</div>
+        <p>Класс прав: только пользователь с <code>is_staff=True</code>.</p>
+        <p class="term__example">Админские действия и админка.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">IsAuthenticatedOrReadOnly</div>
+        <p>Права: анонимам только чтение, авторизованным — любые действия.</p>
+        <p class="term__example">Публичный каталог, который наполняют изнутри.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">BasePermission</div>
+        <p>Базовый класс DRF для собственных правил доступа.</p>
+        <p class="term__example">От него наследуются <code class="inl">IsModerator</code> и <code class="inl">IsOwner</code>.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">has_permission</div>
+        <p>Метод проверки прав на весь контроллер, вызывается до получения объекта.</p>
+        <p class="term__example">Проверка на двери: входить ли вообще.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">has_object_permission</div>
+        <p>Метод проверки прав на конкретный объект, вызывается после его получения.</p>
+        <p class="term__example">Проверка у столика: ваш ли он.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">DEFAULT_PERMISSION_CLASSES</div>
+        <p>Настройка в <code>REST_FRAMEWORK</code>: права по умолчанию для всех контроллеров.</p>
+        <p class="term__example">Общая инструкция охране, если у двери нет своей.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">get_permissions</div>
+        <p>Метод контроллера, который возвращает права для текущего действия.</p>
+        <p class="term__example">Для <code class="inl">create</code> — одни, для <code class="inl">list</code> — другие.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">IsModerator</div>
+        <p>Свой класс прав: пропускает пользователя из группы «Модераторы».</p>
+        <p class="term__example">Значок менеджера зала.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">Группа</div>
+        <p>Набор пользователей Django с общим названием; удобно проверять права по группе.</p>
+        <p class="term__example"><code class="inl">request.user.groups.filter(name="Модераторы").exists()</code>.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">IsOwner</div>
+        <p>Свой класс прав: разрешает действие, только если объект принадлежит пользователю.</p>
+        <p class="term__example">«Это мой столик».</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">owner</div>
+        <p>Поле модели — внешний ключ на пользователя, владельца объекта.</p>
+        <p class="term__example"><code class="inl">owner = ForeignKey(settings.AUTH_USER_MODEL, ...)</code>.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">perform_create</div>
+        <p>Метод контроллера, который вызывается при создании объекта; сюда добавляют владельца.</p>
+        <p class="term__example"><code class="inl">serializer.save(owner=self.request.user)</code>.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">get_queryset</div>
+        <p>Метод контроллера, который возвращает набор объектов для списка и деталей.</p>
+        <p class="term__example">Каждому — своё меню: модератору всё, остальным только своё.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">403 Forbidden</div>
+        <p>Статус: пользователь известен, но прав на действие нет.</p>
+        <p class="term__example">Пропуск есть, но в эту дверь нельзя.</p>
+      </div>
+    </section>
+
+    <section class="section" id="print">
+      <h2 class="h2"><span class="badge">🖨️</span>Распечатать</h2>
+      <p>Шпаргалка свёрстана так, чтобы уместиться на несколько листов А4. Нажми кнопку — браузер откроет печать, лишние элементы интерфейса спрячутся.</p>
+      <p><button class="big-cta" type="button" onclick="window.print()"><span><span class="big-cta__title">Распечатать шпаргалку</span><span class="big-cta__sub">Ctrl+P или ⌘+P</span></span><span class="big-cta__arrow" aria-hidden="true">🖨️</span></button></p>
+    </section>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 23 · «Пропуска и охрана»</span>
+      <span><a href="index.html">Обложка</a> · <a href="08-homework.html">Домашка</a> · <a href="01-auth.html">Начать с JWT</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

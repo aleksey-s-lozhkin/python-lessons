@@ -1,0 +1,512 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>07 · Класс по шагам — Урок 20</title>
+<meta name="description" content="Урок 20: финальный класс Employee со всеми типами методов, алгоритм выбора обычного метода, @classmethod и @staticmethod, алгоритм выбора режима доступа, @property как управляемый доступ, типичные ошибки и чек-лист «класс готов».">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="steps">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">20</span>
+      <span class="brand__title">Обёртки и замки<small>Урок 20 · декораторы и доступ</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 7 · Класс по шагам</div>
+      <h1>Финальный <span class="accent">Employee</span>: каждый метод на своём месте</h1>
+      <p class="hero__lead">Собираем класс, в котором живут все три типа методов сразу. Заодно получаем два коротких алгоритма: как выбрать тип метода и как выбрать режим доступа — чтобы не гадать, а решать.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~25 минут</span>
+        <span class="chip">🐍 Python 3.12+</span>
+        <span class="chip">🧰 PyCharm</span>
+        <span class="chip">✅ чек-лист класса</span>
+      </div>
+    </div>
+    <figure class="hero__art">
+      <img src="assets/img/method-choice.webp" alt="Три разных инструмента на подставках: молоток, отвёртка и ключ — каждый под своим делом" width="1200" height="800">
+      <figcaption>Три инструмента — три типа методов. Важно не то, какой мощнее, а то, для какой работы он нужен.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>В мастерской на стене висят три инструмента. Молоток бьёт по гвоздю, отвёртка крутит винт, ключ открывает замок. Можно, конечно, забивать гвоздь ключом — но получится долго и криво.</p>
+        <p>С методами так же. Обычный метод работает с конкретным объектом, класс-метод — с классом, статик-метод — сам по себе. Выбирают не «какой круче», а какой подходит к задаче. Сегодня разложим инструменты по местам.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Декоратор</div>
+      <p>Функция, которая принимает другую функцию и меняет её поведение, не переписывая её код. Запись <code class="inl">@имя</code> над функцией — короткий способ применить декоратор.</p>
+      <p class="term__example"><code class="inl">@classmethod</code>, <code class="inl">@staticmethod</code>, <code class="inl">@property</code> — всё это декораторы.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Метод класса</div>
+      <p>Метод с декоратором <code class="inl">@classmethod</code>. Первым параметром получает не объект, а класс — его принято называть <code class="inl">cls</code>.</p>
+      <p class="term__example"><code class="inl">Employee.set_raise_amt(1.05)</code> меняет коэффициент сразу у всех сотрудников.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Статик-метод</div>
+      <p>Метод с декоратором <code class="inl">@staticmethod</code>. Не получает ни <code class="inl">self</code>, ни <code class="inl">cls</code> — обычная функция, которая лежит внутри класса для порядка.</p>
+      <p class="term__example"><code class="inl">Employee.is_workday(my_date)</code> проверяет дату, но к данным сотрудника не обращается.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Режим доступа</div>
+      <p>Договорённость об имени атрибута: одно подчёркивание — защищённый, два — приватный. Показывает, откуда атрибут можно менять.</p>
+      <p class="term__example"><code class="inl">pay</code> — публичный, <code class="inl">_email</code> — защищённый, <code class="inl">__first</code> — приватный.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Свойство</div>
+      <p>Метод с декоратором <code class="inl">@property</code>, к которому обращаются как к атрибуту, без скобок. Так делают управляемый доступ: чтение и запись идут через код.</p>
+      <p class="term__example"><code class="inl">emp.email</code> выглядит как поле, но на самом деле вызывает метод.</p>
+    </div>
+
+    <section class="section" id="final">
+      <h2 class="h2"><span class="badge">🧩</span>Финальный Employee</h2>
+      <p>Перед тобой класс, в котором собрано всё, что мы прошли: обычные методы, методы класса и статик-метод. Читай его сверху вниз — как инструкцию к мастерской.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">import datetime
+
+class Employee:
+
+    num_of_emps = 0
+    raise_amt = 1.04
+
+    def __init__(self, first, last, pay):
+        self.first = first
+        self.last = last
+        self.email = first + '.' + last + '@email.com'
+        self.pay = pay
+        Employee.num_of_emps += 1
+
+    def fullname(self):
+        return f'{self.first} {self.last}'
+
+    def apply_raise(self):
+        self.pay = int(self.pay * self.raise_amt)
+
+    @classmethod
+    def set_raise_amt(cls, amount):
+        cls.raise_amt = amount
+
+    @classmethod
+    def from_string(cls, emp_str):
+        first, last, pay = emp_str.split('-')
+        return cls(first, last, pay)
+
+    @staticmethod
+    def is_workday(day):
+        if day.weekday() == 5 or day.weekday() == 6:
+            return False
+        return True</code></pre>
+      </div>
+
+      <p>Здесь три типа методов и два атрибута класса. <code class="inl">num_of_emps</code> считает созданных сотрудников, <code class="inl">raise_amt</code> хранит общий коэффициент повышения. Обычные методы работают с данными объекта, класс-методы — с классом, статик-метод — с датой.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s19-employee-final.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s19-employee-final.webp" alt="PyCharm: файл main.py с финальным классом Employee — обычные методы fullname и apply_raise, методы класса set_raise_amt и from_string, статик-метод is_workday" width="1350" height="1161" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Финальный <code class="inl">Employee</code> в <code class="inl">main.py</code>: сначала обычные методы, ниже — методы класса и статик-метод.</figcaption>
+      </figure>
+
+      <p>Теперь запусти класс и проверь, что каждый метод отвечает за своё. Ниже — демонстрационная часть и реальный вывод.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">emp_1 = Employee('Jon', 'Snow', 50000)
+emp_2 = Employee('Ivan', 'Ivanov', 60000)
+
+Employee.set_raise_amt(1.05)
+
+print(Employee.raise_amt)
+print(emp_1.raise_amt)
+print(emp_2.raise_amt)
+
+emp_str_1 = 'Jon-Snow-70000'
+new_emp_1 = Employee.from_string(emp_str_1)
+
+print(new_emp_1.email)
+print(new_emp_1.pay)
+
+my_date = datetime.date(2023, 1, 31)
+print(Employee.is_workday(my_date))</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>1.05
+1.05
+1.05
+Jon.Snow@email.com
+70000
+True</code></pre>
+      </div>
+
+      <p>Коэффициент сменился один раз, а увидели его все: <code class="inl">1.05</code> три раза — у класса и у двух объектов. <code class="inl">from_string</code> собрал третьего сотрудника из строки, а <code class="inl">is_workday</code> сказал, что 31 января 2023 года — рабочий день.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s20-run-final.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s20-run-final.webp" alt="PyCharm Run: в консоли вывод программы — 1.05 три раза, Jon.Snow@email.com, 70000 и True" width="1350" height="1151" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> Запуск: <code class="inl">1.05</code> ×3, email, зарплата и <code class="inl">True</code> — результат работы всех трёх типов методов.</figcaption>
+      </figure>
+
+      <div class="note">
+        <div class="callout__title">💡 Порядок внутри класса</div>
+        <p>Сначала атрибуты класса, потом <code class="inl">__init__</code>, потом обычные методы, затем класс-методы и статик-методы. Python порядок не проверяет, но человек читает класс сверху вниз и быстро находит нужное.</p>
+      </div>
+    </section>
+
+    <section class="section" id="method-types">
+      <h2 class="h2"><span class="badge">🧭</span>Алгоритм: какой тип метода выбрать</h2>
+      <p>Тип метода выбирают по данным, с которыми он работает, а не по привычке. Задай себе один вопрос — и ответ появится сам.</p>
+
+      <figure class="art">
+        <img src="assets/maps/method-types.svg" alt="Схема: три колонки — обычный метод получает self, метод класса получает cls, статик-метод не получает ничего" width="1040" height="420" loading="lazy">
+        <figcaption>Три типа методов: что каждый получает и с чем работает.</figcaption>
+      </figure>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Тип</th><th>Первый параметр</th><th>С чем работает</th><th>Пример из класса</th></tr></thead>
+          <tbody>
+            <tr><td>обычный метод</td><td><code class="inl">self</code></td><td>данные конкретного объекта</td><td><code class="inl">apply_raise</code></td></tr>
+            <tr><td><code class="inl">@classmethod</code></td><td><code class="inl">cls</code></td><td>данные класса и создание объекта</td><td><code class="inl">from_string</code></td></tr>
+            <tr><td><code class="inl">@staticmethod</code></td><td>ничего</td><td>только свои аргументы</td><td><code class="inl">is_workday</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step__title">Нужны данные объекта?</div>
+          <p>Метод читает или меняет <code class="inl">self.x</code> — значит, это обычный метод. Он вызывается у объекта и получает ссылку на него первым аргументом.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Нужны данные класса?</div>
+          <p>Метод меняет общий коэффициент или создаёт объект по-новому — это <code class="inl">@classmethod</code>. Первым аргументом приходит <code class="inl">cls</code>, ссылка на класс.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Данные не нужны?</div>
+          <p>Логика относится к теме класса, но ни объект, ни класс ей не нужны — <code class="inl">@staticmethod</code>. Функция живёт внутри класса, чтобы не потерялась.</p>
+        </div>
+      </div>
+
+      <p>Главная проверка — заглянуть внутрь метода. Если в нём есть <code class="inl">self.</code> — это обычный метод. Если <code class="inl">cls.</code> — метод класса. Если нет ни того, ни другого и все данные приходят аргументами — статик-метод.</p>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Не усложняй</div>
+        <p>Статик-метод — это не «продвинутый» метод, а самый простой. Если сомневаешься, начни с обычного: <code class="inl">self</code> всегда можно добавить позже. А вот убирать <code class="inl">self</code> из метода, которому он нужен, — больно.</p>
+      </div>
+    </section>
+
+    <section class="section" id="access">
+      <h2 class="h2"><span class="badge">🔐</span>Алгоритм: какой режим доступа выбрать</h2>
+      <p>Режим доступа — это ответ на вопрос «кто имеет право менять значение». Имя атрибута подсказывает ответ подчёркиваниями.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class Employee:
+
+    def __init__(self, first, last, pay):
+        self.__first = first                        # приватный
+        self.__last = last                          # приватный
+        self._email = f'{first}.{last}@email.com'   # защищённый
+        self.pay = pay                              # публичный
+
+
+emp = Employee('Ivan', 'Ivanov', 50000)
+print(emp.pay)
+print(emp._email)
+print([name for name in dir(emp) if 'first' in name])</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>50000
+Ivan.Ivanov@email.com
+['_Employee__first']</code></pre>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Кто должен видеть атрибут</th><th>Имя</th><th>Пример</th></tr></thead>
+          <tbody>
+            <tr><td>все: и внутри класса, и снаружи</td><td>публичный</td><td><code class="inl">pay</code></td></tr>
+            <tr><td>класс и его наследники</td><td>защищённый, одно подчёркивание</td><td><code class="inl">_email</code></td></tr>
+            <tr><td>только сам класс</td><td>приватный, два подчёркивания</td><td><code class="inl">__first</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Приватный атрибут Python не прячет по-настоящему: он переименовывает его в <code class="inl">_Employee__first</code>. Это называется name mangling. Снаружи ты можешь обратиться к такому имени, но не делай так: договорённость важнее возможности.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Приватное — только внутри</div>
+        <p>Обращение <code class="inl">emp.__first</code> снаружи заканчивается <code class="inl">AttributeError</code>. Если очень нужно посмотреть, что внутри, используй <code class="inl">dir(emp)</code>: там будет <code class="inl">_Employee__first</code>. Это знание полезно на собеседовании, но не для боевого кода.</p>
+      </div>
+    </section>
+
+    <section class="section" id="link">
+      <h2 class="h2"><span class="badge">🔗</span>Декораторы и доступ: одна связка</h2>
+      <p>Декораторы не только меняют способ вызова. Каждый из них ещё и управляет доступом: к чему метод получит доступ и как его можно использовать снаружи.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Декоратор</th><th>Что даёт методу</th><th>Как связан с доступом</th></tr></thead>
+          <tbody>
+            <tr><td><code class="inl">@classmethod</code></td><td><code class="inl">cls</code> — ссылку на класс</td><td>даёт доступ к данным класса, но не к данным объекта</td></tr>
+            <tr><td><code class="inl">@staticmethod</code></td><td>ничего лишнего</td><td>закрывает доступ к данным: только аргументы</td></tr>
+            <tr><td><code class="inl">@property</code></td><td>вызов без скобок</td><td>делает доступ управляемым: чтение идёт через геттер</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Свойство — самый наглядный пример управляемого доступа. Снаружи <code class="inl">email</code> выглядит как обычное поле, но за ним стоит метод. Значение всегда пересобирается из актуальных имени и фамилии — ты не можешь получить устаревшую копию.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class Employee:
+
+    def __init__(self, first, last):
+        self.first = first
+        self.last = last
+
+    @property
+    def email(self):
+        return f'{self.first}.{self.last}@email.com'
+
+
+emp_1 = Employee('Jon', 'Snow')
+emp_1.first = 'Tim'
+print(emp_1.first)
+print(emp_1.email)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Tim
+Tim.Snow@email.com</code></pre>
+      </div>
+
+      <p>Имя поменяли — email поменялся сам. Никакой отдельный сеттер для этого не нужен: геттер собирает строку заново при каждом чтении. По умолчанию свойство только для чтения.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Свойство — это не атрибут</div>
+        <p>Управляемый доступ полезен, когда значение нужно проверять или собирать. Но если поле хранится как есть и никаких правил нет, обычный публичный атрибут проще. <code class="inl">@property</code> — инструмент, а не обязательный ритуал.</p>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Типичные ошибки</h2>
+      <p>Четыре ошибки, на которых спотыкаются почти все. У каждой — настоящий текст из консоли Python 3.12, чтобы ты узнал её сразу.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ Забыл self в обычном методе</div>
+          <div class="error-card__row"><b>Причина:</b> в сигнатуре нет первого параметра, а Python при вызове от объекта передаёт его автоматически. Принимать аргумент некому.</div>
+          <div class="error-card__row"><b>Лечение:</b> добавь <code class="inl">self</code> первым параметром. Внутри метода станут доступны данные объекта: <code class="inl">self.first</code>. Та же история у <code class="inl">classmethod</code> без <code class="inl">cls</code> — <code class="inl">TypeError: Employee.set_raise_amt() takes 1 positional argument but 2 were given</code>.</div>
+          <div class="error-card__row"><code class="inl">TypeError: Employee.fullname() takes 0 positional arguments but 1 was given</code></div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Оставил self в staticmethod</div>
+          <div class="error-card__row"><b>Причина:</b> метод объявлен статическим, но в сигнатуре остался <code class="inl">self</code>. Python его не передаёт, и первый настоящий аргумент уходит не туда.</div>
+          <div class="error-card__row"><b>Лечение:</b> убери <code class="inl">self</code> и <code class="inl">cls</code>. Если данные нужны — это уже не статик-метод, а обычный или метод класса.</div>
+          <div class="error-card__row"><code class="inl">TypeError: Employee.is_workday() missing 1 required positional argument: 'day'</code></div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Обратился к __first снаружи</div>
+          <div class="error-card__row"><b>Причина:</b> приватный атрибут доступен только внутри класса. Python хранит его под именем <code class="inl">_Employee__first</code>, а не под тем, что написан в коде.</div>
+          <div class="error-card__row"><b>Лечение:</b> не лезь снаружи. Если значение нужно показать — сделай публичный метод или геттер, который вернёт его по правилам класса.</div>
+          <div class="error-card__row"><code class="inl">AttributeError: 'Employee' object has no attribute '__first'</code></div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ property без сеттера</div>
+          <div class="error-card__row"><b>Причина:</b> геттер объявлен, а записывать в свойство некому. По умолчанию <code class="inl">@property</code> открывает только чтение.</div>
+          <div class="error-card__row"><b>Лечение:</b> добавь сеттер с декоратором <code class="inl">@имя.setter</code> или не присваивай значение снаружи.</div>
+          <div class="error-card__row"><code class="inl">AttributeError: property 'fullname' of 'Employee' object has no setter</code></div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три задачи на выбор метода и режима доступа. Ответы — после попытки, не раньше.</p>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · Разложи методы</div>
+        <h3>Кто получает self, кто cls, а кто ничего?</h3>
+        <p>Посмотри на класс и объясни: почему у трёх методов разные первые параметры? Что каждый из них получит при вызове?</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">class Basket:
+
+    tax = 0.2
+
+    def __init__(self, price):
+        self.price = price
+
+    def total(self):
+        return self.price * (1 + self.tax)
+
+    @classmethod
+    def from_text(cls, text):
+        return cls(int(text))
+
+    @staticmethod
+    def is_weekend(day):
+        return day.weekday() >= 5</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p><code class="inl">total</code> — обычный метод: работает с ценой конкретной корзины, поэтому получает <code class="inl">self</code>. <code class="inl">from_text</code> — метод класса: сам создаёт объект, поэтому получает <code class="inl">cls</code>. <code class="inl">is_weekend</code> — статик-метод: дата приходит аргументом, ни объект, ни класс не нужны.</p>
+          <p>Вызовы: <code class="inl">basket.total()</code> — объект подставится в <code class="inl">self</code>; <code class="inl">Basket.from_text('250')</code> — класс подставится в <code class="inl">cls</code>; <code class="inl">Basket.is_weekend(day)</code> — только дата.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · Назови режимы</div>
+        <h3>Кто из атрибутов закрыт?</h3>
+        <p>Определи режим доступа каждого атрибута и скажи, что произойдёт при обращении <code class="inl">card.__cvv</code> снаружи.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">class Card:
+
+    def __init__(self, number, owner, cvv):
+        self.number = number
+        self._owner = owner
+        self.__cvv = cvv</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p><code class="inl">number</code> — публичный: доступен везде. <code class="inl">_owner</code> — защищённый: менять внутри класса и наследников. <code class="inl">__cvv</code> — приватный: только внутри класса.</p>
+          <p>Обращение <code class="inl">card.__cvv</code> даст <code class="inl">AttributeError: 'Card' object has no attribute '__cvv'</code>. Внутри Python имя превратилось в <code class="inl">_Card__cvv</code> — это видно в <code class="inl">dir(card)</code>. Пользоваться таким именем снаружи не надо.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · Почини статик</div>
+        <h3>Почему метод не получает дату?</h3>
+        <p>Метод объявлен статическим, но при вызове падает. Найди ошибку и исправь её одной правкой.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">import datetime
+
+class Calendar:
+
+    @staticmethod
+    def is_workday(self, day):
+        return day.weekday() < 5
+
+
+my_date = datetime.date(2023, 1, 31)
+print(Calendar.is_workday(my_date))</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>Ошибка в сигнатуре: у статик-метода не должно быть <code class="inl">self</code>. При вызове <code class="inl">Calendar.is_workday(my_date)</code> дата попадёт в <code class="inl">self</code>, а для <code class="inl">day</code> аргумента не останется. Отсюда <code class="inl">TypeError: Calendar.is_workday() missing 1 required positional argument: 'day'</code>.</p>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+            <pre><code class="lang-python">    @staticmethod
+    def is_workday(day):
+        return day.weekday() < 5</code></pre>
+          </div>
+          <p>После исправления <code class="inl">print(Calendar.is_workday(my_date))</code> выведет <code class="inl">True</code>.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Чем метод класса отличается от обычного метода?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Он не принимает никаких аргументов</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Первым параметром он получает <code>cls</code> — ссылку на класс</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Он вызывается только у объекта и только после создания</button>
+        </div>
+        <p class="quiz__why" hidden>Метод класса получает класс, а не объект. Поэтому он может менять общие данные и создавать экземпляры, не имея ни одного готового объекта.</p>
+      </div>
+
+      <div class="quiz" data-answer="v">
+        <p class="quiz__q">Что вернёт <code>print(emp._Employee__first)</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А"><code>AttributeError</code> — доступа нет</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б"><code>None</code> — значение скрыто</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Значение атрибута — оно доступно</button>
+        </div>
+        <p class="quiz__why" hidden>Приватность в Python — договорённость, а не запрет. Имя переименовывается, и по новому имени значение доступно. Пользоваться этим снаружи не рекомендуется.</p>
+      </div>
+    </section>
+
+    <section class="section" id="checklist">
+      <h2 class="h2"><span class="badge">✅</span>Чек-лист «класс готов»</h2>
+      <p>Пройди по пунктам перед тем, как считать класс законченным. Галочки сохраняются в браузере.</p>
+
+      <div class="checklist">
+        <label class="check"><input type="checkbox" data-check="ready-01"><span><b>Все три типа методов на месте.</b> Обычные методы, хотя бы один <code class="inl">@classmethod</code> и хотя бы один <code class="inl">@staticmethod</code>, если им есть работа.</span></label>
+        <label class="check"><input type="checkbox" data-check="ready-02"><span><b>У каждого метода правильный первый параметр.</b> <code class="inl">self</code> там, где нужны данные объекта; <code class="inl">cls</code> — где класса; ничего — у статик-метода.</span></label>
+        <label class="check"><input type="checkbox" data-check="ready-03"><span><b>Декораторы стоят над нужными методами.</b> <code class="inl">@classmethod</code> и <code class="inl">@staticmethod</code> не перепутаны, а <code class="inl">@property</code> надет на геттер, а не на сеттер.</span></label>
+        <label class="check"><input type="checkbox" data-check="ready-04"><span><b>Режимы доступа выбраны осознанно.</b> Секреты закрыты двумя подчёркиваниями, «полусекреты» — одним, остальное публичное.</span></label>
+        <label class="check"><input type="checkbox" data-check="ready-05"><span><b>Снаружи нет обращений к <code class="inl">__attr</code>.</b> Если значение нужно, для него есть публичный метод или свойство.</span></label>
+        <label class="check"><input type="checkbox" data-check="ready-06"><span><b>У свойства есть сеттер, если значение меняют.</b> Иначе присваивание даст <code class="inl">AttributeError</code> про отсутствие setter.</span></label>
+        <label class="check"><input type="checkbox" data-check="ready-07"><span><b>Класс запускается и даёт ожидаемый вывод.</b> Создаются объекты, работают все методы, в консоли нет <code class="inl">TypeError</code> и <code class="inl">AttributeError</code>.</span></label>
+        <label class="check"><input type="checkbox" data-check="ready-08"><span><b>Класс читается сверху вниз.</b> Атрибуты класса, <code class="inl">__init__</code>, обычные методы, класс-методы, статик-методы — без прыжков по файлу.</span></label>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li>Три типа методов: обычный получает <code class="inl">self</code>, <code class="inl">@classmethod</code> — <code class="inl">cls</code>, <code class="inl">@staticmethod</code> — ничего.</li>
+        <li>Тип метода выбирают по данным: объект → обычный, класс → classmethod, только аргументы → staticmethod.</li>
+        <li>Режим доступа выбирают по тому, кто меняет значение: все → публичный, класс и наследники → <code class="inl">_attr</code>, только класс → <code class="inl">__attr</code>.</li>
+        <li>Приватный атрибут Python переименовывает в <code class="inl">_Класс__attr</code>; снаружи к нему не обращаются.</li>
+        <li>Декораторы управляют доступом: classmethod даёт класс, staticmethod забирает данные, property делает доступ управляемым.</li>
+        <li><code class="inl">@property</code> по умолчанию только для чтения: без сеттера присваивание даёт <code class="inl">AttributeError</code>.</li>
+        <li>Ошибку читай с последней строки: она называет и класс, и метод, и нехватку аргумента.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 20 · «Обёртки и замки»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

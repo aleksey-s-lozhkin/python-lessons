@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02 · Пневмопочта — Урок 26</title>
+<meta name="description" content="Настройка Celery в Django: celery.py, __init__.py, app.config_from_object с namespace CELERY, autodiscover_tasks, настройки CELERY_BROKER_URL, CELERY_RESULT_BACKEND, CELERY_TIMEZONE и запуск worker проекта school-api.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="setup">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">26</span>
+      <span class="brand__title">Фоновая кухня<small>Урок 26 · Celery и фоновые задачи</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 2 · Настройка</div>
+      <h1>Пневмопочта: <span class="accent">подключаем Celery</span></h1>
+      <p class="hero__lead">Чтобы кухня заработала, нужны три вещи: приложение Celery внутри Django, адрес брокера и команда запуска worker. На этой остановке соберём минимальную настройку целиком — такую, которую потом не стыдно оставить в проекте.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~35 минут</span>
+        <span class="chip">⚙️ celery.py</span>
+        <span class="chip">🔧 settings.py</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/celery-config.webp" alt="Бумажный ресторан: на стене схема с трубой пневмопочты от зала к кухне и списком адресов" width="1200" height="800">
+      <figcaption>Пневмопочта работает, когда указан адрес и кто-то на другом конце слушает.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Пневмопочта — это трубка между залом и кухней. Пока не указан адрес, заказ непонятно куда кидать. Пока на кухне никто не слушает, заказы лежат в трубке.</p>
+        <p>В Celery роль трубки играет Redis, роль «кто слушает» — worker, а адрес и правила записаны в настройках. Сейчас всё это и соберём.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Экземпляр Celery</div>
+      <p>Объект <code class="inl">app</code>, созданный в <code class="inl">celery.py</code>. Через него Celery узнаёт настройки проекта и находит задачи.</p>
+      <p class="term__example"><code class="inl">app = Celery("school_api")</code></p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">config_from_object</div>
+      <p>Метод, который читает настройки Celery из Django. С <code class="inl">namespace="CELERY"</code> берутся только ключи с этим префиксом.</p>
+      <p class="term__example"><code class="inl">app.config_from_object("django.conf:settings", namespace="CELERY")</code></p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">autodiscover_tasks</div>
+      <p>Метод, который заставляет Celery искать файлы <code class="inl">tasks.py</code> в приложениях Django — вручную регистрировать задачи не нужно.</p>
+      <p class="term__example"><code class="inl">app.autodiscover_tasks()</code></p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">CELERY_BROKER_URL</div>
+      <p>Адрес брокера: куда складывать очередь. У нас локальный Redis на порту 6379.</p>
+      <p class="term__example"><code class="inl">"redis://127.0.0.1:6379/0"</code></p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">CELERY_TIMEZONE</div>
+      <p>Часовой пояс расписания. Для beat он должен совпадать с часовым поясом Django, иначе задачи будут срабатывать не тогда.</p>
+      <p class="term__example"><code class="inl">CELERY_TIMEZONE = "Europe/Moscow"</code></p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Ключ -A</div>
+      <p>Указывает, какое приложение Celery запускать. Обычно это имя пакета с проектом Django.</p>
+      <p class="term__example"><code class="inl">celery -A school_api worker -l info -P solo</code></p>
+    </div>
+
+    <section class="section" id="celery-py">
+      <h2 class="h2"><span class="badge">🐍</span>Файл celery.py</h2>
+      <p>Создаём в пакете проекта, рядом с <code class="inl">settings.py</code>. Здесь три строки по делу: сказать Celery, где настройки Django, создать приложение и попросить найти задачи.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">school_api/celery.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">import os
+
+from celery import Celery
+
+os.environ.setdefault("DJANGO_SETTINGS_MODULE", "school_api.settings")
+
+app = Celery("school_api")
+
+app.config_from_object("django.conf:settings", namespace="CELERY")
+
+app.autodiscover_tasks()</code></pre>
+      </div>
+
+      <ul>
+        <li><code class="inl">DJANGO_SETTINGS_MODULE</code> — чтобы Celery понимал, какой проект настраивать.</li>
+        <li><code class="inl">Celery("school_api")</code> — имя приложения; обычно совпадает с именем пакета.</li>
+        <li><code class="inl">config_from_object(..., namespace="CELERY")</code> — читает все настройки с префиксом <code class="inl">CELERY_</code> из <code class="inl">settings.py</code>.</li>
+        <li><code class="inl">autodiscover_tasks()</code> — находит <code class="inl">tasks.py</code> в приложениях.</li>
+      </ul>
+
+      <p>Второй файл — <code class="inl">school_api/__init__.py</code>. Он нужен, чтобы при старте Django приложение Celery загружалось вместе с проектом: именно из-за него задачи находят друг друга.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">school_api/__init__.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">from .celery import app as celery_app
+
+__all__ = ("celery_app",)</code></pre>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Без __init__.py не работает</div>
+        <p>Если забыть эту пару строк, Celery может не увидеть настройки и задачи. Симптом: worker запускается, но в разделе <code class="inl">[tasks]</code> пусто.</p>
+      </div>
+    </section>
+
+    <section class="section" id="settings">
+      <h2 class="h2"><span class="badge">🔧</span>Настройки в settings.py</h2>
+      <p>Добавляем блок в конец файла настроек. Пять строк закрывают почти всё, что нужно на уроке.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">school_api/settings.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">CELERY_BROKER_URL = "redis://127.0.0.1:6379/0"
+CELERY_RESULT_BACKEND = "redis://127.0.0.1:6379/1"
+CELERY_TIMEZONE = "Europe/Moscow"
+CELERY_TASK_TRACK_STARTED = True
+CELERY_TASK_TIME_LIMIT = 30 * 60</code></pre>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Настройка</th><th>Что задаёт</th></tr></thead>
+          <tbody>
+            <tr><td><code>CELERY_BROKER_URL</code></td><td>адрес брокера, где лежит очередь</td></tr>
+            <tr><td><code>CELERY_RESULT_BACKEND</code></td><td>где хранить статусы и результаты; отдельная база Redis</td></tr>
+            <tr><td><code>CELERY_TIMEZONE</code></td><td>часовой пояс расписания; совпадает с <code>TIME_ZONE</code></td></tr>
+            <tr><td><code>CELERY_TASK_TRACK_STARTED</code></td><td>задача получает статус <code>STARTED</code>, а не «висит в PENDING»</td></tr>
+            <tr><td><code>CELERY_TASK_TIME_LIMIT</code></td><td>максимальное время задачи; зависшую задачу worker прибьёт</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s05-celery-settings.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s05-celery-settings.webp" alt="PyCharm: блок настроек Celery в settings.py — адрес брокера, result backend, часовой пояс, лимит времени" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Блок <code>CELERY_*</code> в <code>settings.py</code>: брокер, backend, таймзона и лимиты.</figcaption>
+      </figure>
+
+      <div class="tip">
+        <div class="callout__title">💡 Почему разные базы Redis</div>
+        <p><code class="inl">/0</code> для очереди и <code class="inl">/1</code> для результатов — так удобнее смотреть: очередь не смешивается с результатами. Можно использовать одну базу, но с двумя проще разбираться, особенно в учебном проекте.</p>
+      </div>
+    </section>
+
+    <section class="section" id="run">
+      <h2 class="h2"><span class="badge">▶️</span>Запускаем worker</h2>
+      <p>Перед запуском убедись, что Redis отвечает. Потом — команда worker в отдельном терминале.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">redis-cli ping
+celery -A school_api worker -l info -P solo</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что покажет worker (фрагмент старта)</div>
+        <pre><code> -------------- celery@Mac-mini-Aleksej.local v5.7.0 (collider)
+- ** ---------- [config]
+- ** ---------- .> app:         school_api:0x106ff6000
+- ** ---------- .> transport:   redis://:**@127.0.0.1:6379/0
+- ** ---------- .> results:     redis://127.0.0.1:6379/1
+- *** --- * --- .> concurrency: 1 (solo)
+-- ******* ---- .> task events: OFF (enable -E to monitor tasks in this worker)
+--- ***** ----- 
+ -------------- [queues]
+                .> celery           exchange=celery(direct) key=celery
+
+[tasks]
+  . materials.tasks.add_numbers
+  . materials.tasks.build_course_report
+  . materials.tasks.build_daily_digest
+  . materials.tasks.send_course_update_email
+
+[2026-12-05 10:57:26,871: INFO/MainProcess] celery@Mac-mini-Aleksej.local ready.</code></pre>
+      </div>
+
+      <p>Три строки, которые стоит проверять каждый раз:</p>
+      <ul>
+        <li><code class="inl">transport</code> — брокер подключён по тому адресу, который мы задали;</li>
+        <li><code class="inl">results</code> — backend результатов на месте;</li>
+        <li><code class="inl">[tasks]</code> — задачи найдены (на остановке 3 появятся свои).</li>
+      </ul>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s06-worker-start.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s06-worker-start.webp" alt="Терминал PyCharm: команда celery -A school_api worker -l info -P solo, баннер worker, список задач и строка ready." width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> Worker запущен: видны брокер, backend, список задач и <code>ready.</code> — можно ставить задачи.</figcaption>
+      </figure>
+
+      <div class="note">
+        <div class="callout__title">🧾 Зачем -P solo</div>
+        <p><code class="inl">-P solo</code> — пул из одного процесса. На занятии так удобнее читать логи: задачи выполняются по одной. На Windows иногда нужен <code class="inl">-P eventlet</code> — об этом была оговорка на подготовке.</p>
+      </div>
+    </section>
+
+    <section class="section" id="check">
+      <h2 class="h2"><span class="badge">✅</span>Проверка настройки</h2>
+      <p>Прежде чем писать задачи, убедись, что Celery вообще видит проект. Это сэкономит полчаса на остановке 3.</p>
+      <div class="principles principles--2x2">
+        <div class="principle">
+          <div class="principle__icon">📄</div>
+          <h3>Файлы на месте</h3>
+          <p><code>celery.py</code> внутри <code>school_api</code>, импорт в <code>__init__.py</code>, пустой <code>tasks.py</code> в <code>materials</code>.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🔧</div>
+          <h3>Настройки читаются</h3>
+          <p>В баннере worker адрес брокера и backend именно те, что в <code>settings.py</code>.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🟢</div>
+          <h3>ready</h3>
+          <p>Строка <code>celery@… ready.</code> и отсутствие ошибок подключения.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">📮</div>
+          <h3>Redis жив</h3>
+          <p><code>redis-cli ping</code> → <code>PONG</code>. Если PONG нет, worker будет переподключаться.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · Порядок настройки</div>
+        <h3>Собери цепочку</h3>
+        <p>Расставь шаги: настройки в <code class="inl">settings.py</code>, задача в <code class="inl">tasks.py</code>, <code class="inl">celery.py</code>, импорт в <code class="inl">__init__.py</code>, запуск worker. Что будет, если пропустить <code class="inl">config_from_object</code>?</p>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>Сначала <code class="inl">celery.py</code> и импорт в <code class="inl">__init__.py</code>, затем настройки, затем задачи и worker. Без <code class="inl">config_from_object</code> Celery не узнает <code class="inl">CELERY_BROKER_URL</code> и попытается подключиться к брокеру по умолчанию — обычно это заканчивается ошибкой подключения.</p>
+        </details>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-bash">celery -A school_api inspect ping</code></pre>
+        </div>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · Диагностика</div>
+        <h3>Worker запустился, задач нет</h3>
+        <p>В логе worker пусто в разделе <code class="inl">[tasks]</code>. Назови три причины и способ проверки для каждой.</p>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>Причины: <code class="inl">tasks.py</code> не в приложении из <code class="inl">INSTALLED_APPS</code>; нет <code class="inl">autodiscover_tasks()</code>; не импортируется <code class="inl">celery_app</code> в <code class="inl">__init__.py</code>. Проверка: в shell импортировать задачу и посмотреть, что она зарегистрирована; перезапустить worker после правок.</p>
+        </details>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-bash">celery -A school_api inspect registered</code></pre>
+        </div>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · Настройки</div>
+        <h3>Подбери значения</h3>
+        <p>Что поставить в <code class="inl">CELERY_BROKER_URL</code>, если Redis работает на том же компьютере? А что изменится, если указать <code class="inl">redis://127.0.0.1:6379/2</code> для backend?</p>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>Брокер: <code class="inl">"redis://127.0.0.1:6379/0"</code>. Backend на другой базе — результаты будут лежать отдельно; на работу задач это не влияет, но искать их нужно в базе <code class="inl">/2</code>. Главное — не перепутать адреса и не оставить backend пустым.</p>
+        </details>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-bash">redis-cli -n 0 ping
+redis-cli -n 1 ping</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚫</span>Частые ошибки</h2>
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ Worker не подключается к Redis</div>
+          <div class="error-card__row"><b>Причина:</b> Redis не запущен или адрес неверен. В логе — <code class="inl">Cannot connect</code> и <code class="inl">Trying again in 2.00 seconds…</code></div>
+          <div class="error-card__row"><b>Лечение:</b> проверь <code class="inl">redis-cli ping</code> и сравни адрес с <code class="inl">CELERY_BROKER_URL</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Пустой список [tasks]</div>
+          <div class="error-card__row"><b>Причина:</b> нет <code class="inl">autodiscover_tasks()</code> или <code class="inl">tasks.py</code> лежит не в приложении.</div>
+          <div class="error-card__row"><b>Лечение:</b> добавь вызов в <code class="inl">celery.py</code>, проверь путь и перезапусти worker.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Задачи выполняются не в той базе</div>
+          <div class="error-card__row"><b>Причина:</b> настроили брокер на <code class="inl">/0</code>, а worker запустили с другим адресом вручную.</div>
+          <div class="error-card__row"><b>Лечение:</b> не передавай адрес в команде, если он уже в настройках; сверь <code class="inl">transport</code> в баннере.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Настройки не подхватились</div>
+          <div class="error-card__row"><b>Причина:</b> после правок <code class="inl">settings.py</code> worker не перезапущен.</div>
+          <div class="error-card__row"><b>Лечение:</b> останови worker (<code class="inl">Ctrl+C</code>) и запусти заново — настройки читаются при старте.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Что делает <code class="inl">config_from_object("django.conf:settings", namespace="CELERY")</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Создаёт задачи из настроек Django</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Читает настройки Celery с префиксом CELERY_ из settings.py</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Запускает worker при старте Django</button>
+        </div>
+        <p class="quiz__why" hidden>Именно эта строка связывает Django-настройки и Celery: ключи <code>CELERY_*</code> превращаются в настройки приложения.</p>
+      </div>
+
+      <div class="quiz" data-answer="v">
+        <p class="quiz__q">Где worker берёт адрес брокера?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Из <code>tasks.py</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Из команды запуска в обязательном порядке</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Из настроек Django через celery.py</button>
+        </div>
+        <p class="quiz__why" hidden>Команда запуска может переопределить адрес, но обычный путь — настройка <code>CELERY_BROKER_URL</code>, которую читает приложение Celery.</p>
+      </div>
+    </section>
+
+
+    <section class="section" id="structure">
+      <h2 class="h2"><span class="badge">🗂</span>Кто где лежит</h2>
+      <p>Три файла — три обязанности. Не смешивай их: приложение Celery создаётся один раз, настройки живут в Django, задачи — в приложениях.</p>
+
+      <figure class="art">
+        <img src="assets/maps/celery-architecture.svg" alt="Схема: Django-контроллер отправляет задачу в брокер Redis, worker забирает её, выполняет и пишет результат в backend" width="1040" height="400" loading="lazy">
+        <figcaption>Django, брокер, worker и backend — четыре части одной схемы.</figcaption>
+      </figure>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Файл</th><th>Задача</th><th>Меняется</th></tr></thead>
+          <tbody>
+            <tr><td><code>school_api/celery.py</code></td><td>создать приложение и научить его читать настройки</td><td>редко</td></tr>
+            <tr><td><code>materials/tasks.py</code></td><td>хранить функции-задачи</td><td>часто</td></tr>
+            <tr><td><code>school_api/settings.py</code></td><td>брокер, backend, таймзона, расписание</td><td>при изменении инфраструктуры</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Отдельный вопрос — где создавать задачи. Логичное место: то приложение, к данным которого задача относится. Письма по курсам — в <code class="inl">materials</code>, потому что задача читает курс и подписчиков. Не складывай всё в один общий <code class="inl">tasks.py</code> в корне проекта.</p>
+    </section>
+
+    <section class="section" id="env">
+      <h2 class="h2"><span class="badge">🔐</span>Настройки и окружение</h2>
+      <p>Для учебы хватит значений прямо в <code class="inl">settings.py</code>. В настоящем проекте адреса и пароли выносят в переменные окружения: тогда один и тот же код работает и локально, и на сервере.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">.env</span><span class="codecard__badge">env</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">CELERY_BROKER_URL=redis://127.0.0.1:6379/0
+CELERY_RESULT_BACKEND=redis://127.0.0.1:6379/1</code></pre>
+      </div>
+
+      <p>В коде настройки читаются из окружения, а в репозиторий попадает только пример файла без значений. Секреты и адреса в git не коммитят.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Результаты и очередь не смешивай</div>
+        <p>Очередь и результаты — разные базы Redis. Если положить всё в одну, разбираться в ключах будет сложнее, а очистка очереди может заодно стереть историю результатов.</p>
+      </div>
+
+      <p>Ещё одна мелочь: после правки <code class="inl">settings.py</code> worker нужно перезапустить. Настройки читаются при старте, и старый процесс продолжит жить со старыми значениями.</p>
+    </section>
+
+
+    <section class="section" id="checks">
+      <h2 class="h2"><span class="badge">🧪</span>Три быстрые проверки</h2>
+      <p>После настройки прогони три команды. Они занимают минуту и закрывают большинство проблем «работает через раз».</p>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Команда</th><th>Что доказывает</th></tr></thead>
+          <tbody>
+            <tr><td><code>redis-cli ping</code></td><td>брокер отвечает</td></tr>
+            <tr><td><code>celery -A school_api inspect ping</code></td><td>worker жив и слышит брокер</td></tr>
+            <tr><td><code>celery -A school_api inspect registered</code></td><td>задачи зарегистрированы</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Если все три зелёные, а задача всё равно не выполняется — смотри имя задачи и очередь: возможно, контроллер отправляет не туда.</p>
+    </section>
+
+
+    <section class="section" id="mistake">
+      <h2 class="h2"><span class="badge">🪤</span>Одна частая путаница</h2>
+      <p>Брокер и backend — не одно и то же. Брокер хранит <b>очередь работы</b>, backend — <b>результаты</b>. Если перепутать базы, задача выполнится, а статус останется <code class="inl">PENDING</code>: результат записался не туда, куда его ищут.</p>
+      <p>Проверка простая: очередь смотри в одной базе, результаты — в другой. Оба адреса заданы в <code class="inl">settings.py</code>.</p>
+    </section>
+
+
+    <section class="section" id="sequence">
+      <h2 class="h2"><span class="badge">🙋</span>Медянка спрашивает</h2>
+      <p><i>«Если задач много, они выполняются параллельно?»</i> Зависит от worker'а. В демо мы запускали <code class="inl">-P solo</code>: один процесс, задачи идут по одной. Если запустить несколько worker'ов или пул побольше, задачи будут выполняться параллельно.</p>
+      <p><i>«А если worker упал посреди задачи?»</i> По умолчанию Celery подтверждает сообщение до выполнения (<code class="inl">task_acks_late=False</code>), поэтому при падении worker задача может потеряться. Чтобы она вернулась в очередь, включают <code class="inl">CELERY_TASK_ACKS_LATE = True</code> и <code class="inl">CELERY_TASK_REJECT_ON_WORKER_LOST = True</code>. Поэтому задачи делают идемпотентными: повтор — нормальная ситуация, а не авария.</p>
+      <p><i>«Можно ли отменить задачу?»</i> Технически очередь можно почистить, но проще проектировать задачу так, чтобы она сама проверяла актуальность: например, отправляла письмо только если подписка ещё активна.</p>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Что ты теперь умеешь</div>
+      <ul>
+        <li>Создавать <code class="inl">celery.py</code> с приложением и автопоиском задач.</li>
+        <li>Подключать Celery к Django через <code class="inl">__init__.py</code>.</li>
+        <li>Задавать брокер, backend, таймзону и лимиты в <code class="inl">settings.py</code>.</li>
+        <li>Запускать worker и читать его баннер.</li>
+        <li>Понимать, какие настройки влияют на очередь, а какие — на результаты.</li>
+        <li>Диагностировать «worker есть, задач нет».</li>
+        <li>Не путать адрес брокера, backend и перезапуск настроек.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 26 · «Фоновая кухня»</span>
+      <span><a href="index.html">Обложка</a> · <a href="03-tasks.html">Дальше: задачи</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

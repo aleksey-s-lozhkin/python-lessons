@@ -1,0 +1,169 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Урок 25. Документация под ключ — документирование, CORS и безопасность API</title>
+<meta name="description" content="Учимся документировать Django REST Framework: docstring и help_text, OpenAPI и Swagger UI через drf-spectacular, ручное описание @extend_schema, CORS через django-cors-headers, интеграции на requests и безопасность API. 8 остановок, проект school-api, домашка по шагам.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="home" data-nopager="1">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">25</span>
+      <span class="brand__title">Документация под ключ<small>Урок 25 · документирование и безопасность API</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+  <header class="cover-hero">
+    <div class="cover-hero__grid">
+      <div>
+        <div class="hero__eyebrow">Урок 25 · 8 остановок</div>
+        <h1>Документация<span class="line2">под ключ</span></h1>
+        <p class="cover-hero__lead">API школы работает: курсы, уроки, права, владельцы. Но пользоваться им может только тот, кто заглянул в код. Сегодня делаем так, чтобы API <b>рассказывал о себе сам</b>: подключаем Swagger UI, описываем нестандартные места, открываем вход для соседнего фронтенда и закрываем секреты.</p>
+        <div class="meta meta--top">
+          <span class="chip">⏱ ~3 часа</span>
+          <span class="chip">🪟 Windows</span>
+          <span class="chip">🧰 PyCharm</span>
+          <span class="chip">🐍 Python 3.12</span>
+        </div>
+        <a class="continue-card" id="continue" hidden href="01-docs.html"></a>
+      </div>
+      <div class="cover-hero__art">
+        <img src="assets/img/hero-docs.webp" alt="Бумажный ресторан: у входа стенд с меню и схемой блюд, рядом столик с ноутбуком, на стене — табличка с правилами" width="1536" height="864">
+        <img class="cover-hero__mascot" src="assets/img/mascot-medyanka.webp" alt="Медянка — медная змейка" width="900" height="900" loading="lazy">
+        <div class="cover-hero__badge">С тобой будет Медянка<span>медная змейка и главный объяснятор</span></div>
+      </div>
+    </div>
+  </header>
+
+  <div class="narrow">
+
+    <section class="section" id="why">
+      <div class="kicker">Почему это важно</div>
+      <h2 class="h2"><span class="badge">📖</span>Меню, которое никто не читает</h2>
+      <p>Представь ресторан, где меню есть только у повара. Гость садится за столик и начинает угадывать: что тут готовят, сколько стоит, есть ли аллергены. Так же и с API без документации: фронтендер, мобильный разработчик и ты сам через месяц блуждаете по эндпоинтам наугад.</p>
+      <p>За этот урок мы сделаем четыре вещи. Опишем API так, чтобы его понял человек (<b>документация</b>). Подключим автогенерацию и интерактивную витрину (<b>Swagger UI</b>). Разрешим браузеру с другого адреса обращаться к нашему API (<b>CORS</b>). И уберём из кода то, что нельзя показывать (<b>безопасность</b>).</p>
+
+      <div class="principles principles--2x2">
+        <div class="principle">
+          <div class="principle__icon">📝</div>
+          <h3>Документация</h3>
+          <p>Docstring у контроллера, <code class="inl">help_text</code> у поля, <code class="inl">description</code> у операции — это и есть описание API.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🧾</div>
+          <h3>Схема и витрина</h3>
+          <p><code class="inl">drf-spectacular</code> собирает OpenAPI-схему, Swagger UI и ReDoc показывают её браузеру.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🌉</div>
+          <h3>CORS</h3>
+          <p><code class="inl">django-cors-headers</code> объясняет браузеру, каким Origin можно ходить в наш API.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🔐</div>
+          <h3>Безопасность</h3>
+          <p>Секреты — в <code class="inl">.env</code>, ключи не в git, права на месте, лимиты запросов и HTTPS.</p>
+        </div>
+      </div>
+
+      <p>Главная мысль урока: документация — это не отдельный документ, который пишут «потом». Это часть кода. Если поле поменялось, а описание осталось старым, документация врёт — и хуже, чем её отсутствие.</p>
+    </section>
+
+    <section class="section" id="map">
+      <div class="kicker">Маршрут</div>
+      <h2 class="h2"><span class="badge">🗺️</span>Восемь остановок</h2>
+      <p>Сначала теория и настройка, потом практика: документация, Swagger, ручное описание, CORS, интеграции и безопасность. Каждая остановка заканчивается реальным запросом или сгенерированной схемой.</p>
+
+      <figure class="art">
+        <img src="assets/maps/map-lesson.svg" alt="Маршрут урока: восемь остановок от документации до домашки с оплатой через Stripe" width="1040" height="290" loading="lazy">
+        <figcaption>Маршрут урока: от меню для людей до безопасного обмена между сервисами.</figcaption>
+      </figure>
+
+      <div class="stops-grid" id="stops"></div>
+
+      <div class="note">
+        <div class="callout__title">🧭 Как читать</div>
+        <p>Остановки 1–2 — про документацию и Swagger. 3–4 — про то, как описать нестандартные места и не дать схеме соврать. 5 — CORS, 6 — интеграции с другими сервисами, 7 — безопасность. Остановка 8 — домашка. Вся теория на одном листе — в <a href="09-cheatsheet.html">шпаргалке</a>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="how">
+      <div class="kicker">Правила игры</div>
+      <h2 class="h2"><span class="badge">🎮</span>Три правила, чтобы не запутаться</h2>
+      <div class="principles">
+        <div class="principle">
+          <div class="principle__icon">📦</div>
+          <h3>Ставь не с CDN</h3>
+          <p>Swagger UI приходит пакетом, статика лежит локально. Сайт должен открываться без интернета и без внешних скриптов.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🧪</div>
+          <h3>Проверяй на реальном запросе</h3>
+          <p>После каждой правки — curl или Swagger UI. Схема, которую не открывали, почти всегда содержит ошибку.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🙈</div>
+          <h3>Секреты — не в коде</h3>
+          <p>Ключи и пароли живут в <code class="inl">.env</code>, а <code class="inl">.env</code> не попадает в git. В схеме и документации секретов тоже нет.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="need">
+      <div class="kicker">Что понадобится</div>
+      <h2 class="h2"><span class="badge">🧰</span>Проект с прошлого урока</h2>
+      <div class="need">
+        <div class="need__item">✅ <b>school-api из урока 24</b> — курсы, уроки, права и владельцы уже работают</div>
+        <div class="need__item">✅ <b>Python 3.12+</b> и Poetry — пакеты ставим через <code class="inl">poetry add</code></div>
+        <div class="need__item">✅ <b>Ветка <code class="inl">feature/docs</code></b> — урок в отдельной ветке, домашку делаем в <code class="inl">homework</code></div>
+        <div class="need__item">✅ <b>Токен автора</b> — часть эндпоинтов закрыта, без пропуска получишь 401</div>
+      </div>
+      <p class="small">Выводы в уроке сняты на Python 3.12.9; на 3.13 код работает так же. Сервер запускаем на <code class="inl">http://127.0.0.1:8000/</code>.</p>
+    </section>
+
+    <section class="section" id="homework">
+      <div class="kicker">Финиш</div>
+      <h2 class="h2"><span class="badge">🏁</span>А в конце — домашка</h2>
+      <p>Восьмая остановка — задание по критериям. Оформишь документацию проекта, выведешь её по адресам <code class="inl">/api/schema/</code> и <code class="inl">/api/docs/</code>, опишешь нестандартные параметры вручную и подключишь оплату курсов через Stripe в тестовом режиме. Готовых решений не будет: только шаги, тест-кейсы и чек-лист.</p>
+      <div class="tip">
+        <div class="callout__title">💡 Так проще</div>
+        <p>Не пытайся описать весь API за один заход. Сначала включи схему и посмотри, что сгенерировалось само. Потом добавь руками только то, что генератор не понял: фильтры, примеры, тексты ошибок.</p>
+      </div>
+
+      <a class="big-cta" href="00-start.html">
+        <span>
+          <span class="big-cta__title">Поехали — остановка 0</span>
+          <span class="big-cta__sub">Ветка feature/docs и два новых пакета</span>
+        </span>
+        <span class="big-cta__arrow" aria-hidden="true">→</span>
+      </a>
+    </section>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 25 · «Документация под ключ»</span>
+      <span><a href="01-docs.html">Начать с документации</a> · <a href="09-cheatsheet.html">Шпаргалка</a> · <a href="08-homework.html">Домашка</a></span>
+    </footer>
+  </div>
+
+</main>
+
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

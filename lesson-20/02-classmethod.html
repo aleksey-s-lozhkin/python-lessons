@@ -1,0 +1,476 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02 · Класс-методы — Урок 20</title>
+<meta name="description" content="@classmethod и cls в Python: метод уровня класса, изменение raise_amt через set_raise_amt и from_string как альтернативный конструктор. Урок 20 — Обёртки и замки.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="classmethod">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">20</span>
+      <span class="brand__title">Обёртки и замки<small>Урок 20 · декораторы и доступ</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 2 · Класс-методы</div>
+      <h1>Метод, который <span class="accent">говорит от класса</span></h1>
+      <p class="hero__lead">Обычный метод работает с одним объектом. Но некоторые правила относятся ко всем сотрудникам сразу — например, коэффициент надбавки. Для таких случаев есть <code class="inl">@classmethod</code>.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~25 минут</span>
+        <span class="chip">🐍 Python 3.12</span>
+        <span class="chip">🧰 PyCharm</span>
+      </div>
+    </div>
+    <figure class="hero__art">
+      <img src="assets/img/classmethod-cls.webp" alt="Печать-штамп прикладывают к зданию фабрики, а не к отдельной игрушке" width="1200" height="800">
+      <figcaption>Класс-метод ставит печать на фабрику целиком — правило действует для всех её изделий.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Обычный метод — записка, которую кладут в конкретную коробку с игрушкой. Достаёшь коробку — читаешь записку. В соседней коробке записка другая.</p>
+        <p><b>Класс-метод</b> — объявление на двери фабрики. Оно относится ко всем коробкам сразу, и чтобы его изменить, не нужно открывать ни одну из них. Первым аргументом такому методу приходит не коробка, а сама фабрика — <code class="inl">cls</code>.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">@classmethod</div>
+      <p>Декоратор, который превращает метод в метод класса. Первым аргументом ему автоматически передаётся ссылка на класс, а не на экземпляр.</p>
+      <p class="term__example">Такой метод можно вызывать прямо от класса: <code class="inl">Employee.set_raise_amt(1.05)</code>, не создавая ни одного объекта.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">cls</div>
+      <p>Первый параметр класс-метода. Это ссылка на сам класс — то, чем для обычного метода был <code class="inl">self</code>.</p>
+      <p class="term__example">Строка <code class="inl">cls.raise_amt = amount</code> меняет атрибут класса. Имя <code class="inl">cls</code> — договорённость, как и <code class="inl">self</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Атрибут класса</div>
+      <p>Значение, которое хранится у класса и общее для всех его объектов. В примерах это <code class="inl">raise_amt</code>.</p>
+      <p class="term__example">Если класс-метод поменял <code class="inl">raise_amt</code>, новое значение увидят и все уже созданные сотрудники.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">set_raise_amt</div>
+      <p>Класс-метод, который принимает новое значение коэффициента и записывает его в атрибут класса.</p>
+      <p class="term__example">Вызов <code class="inl">Employee.set_raise_amt(1.05)</code> меняет надбавку для всего класса, а не для одного сотрудника.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">from_string</div>
+      <p>Класс-метод, который собирает объект из строки. Разбирает строку на части и вызывает <code class="inl">cls(...)</code> — то есть создаёт экземпляр.</p>
+      <p class="term__example">Вызов <code class="inl">Employee.from_string('Jon-Snow-70000')</code> вернёт готового сотрудника.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Альтернативный конструктор</div>
+      <p>Дополнительный способ создать объект — не через обычный <code class="inl">__init__</code> с тремя аргументами, а из другого формата данных.</p>
+      <p class="term__example"><code class="inl">from_string</code> удобен, когда данные приходят строкой: из файла, лога или ответа сервера.</p>
+    </div>
+
+    <section class="section" id="why">
+      <h2 class="h2"><span class="badge">🏛️</span>Правило на всех, а не на одного</h2>
+      <p>У класса <code class="inl">Employee</code> есть общий атрибут <code class="inl">raise_amt</code> — коэффициент надбавки. Он один на весь класс: у всех сотрудников одинаковый, пока не изменили.</p>
+      <p>Когда надбавку пересматривают, меняют правило для всех. Обычный метод принимает <code class="inl">self</code> и работает с одним объектом. Для правила класса нужен метод, который получает не объект, а класс.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class Employee:
+    raise_amt = 1.04
+
+    def __init__(self, first, last, pay):
+        self.first = first
+        self.last = last
+        self.email = first + '.' + last + '@email.com'
+        self.pay = pay
+
+    @classmethod
+    def set_raise_amt(cls, amount):
+        cls.raise_amt = amount
+
+
+emp_1 = Employee('Jon', 'Snow', 50000)
+emp_2 = Employee('Ivan', 'Ivanov', 60000)
+
+Employee.set_raise_amt(1.05)
+
+print(Employee.raise_amt)
+print(emp_1.raise_amt)
+print(emp_2.raise_amt)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>1.05
+1.05
+1.05</code></pre>
+      </div>
+
+      <p>Один вызов поменял значение для всех. Обрати внимание: <code class="inl">set_raise_amt</code> нигде не использует объект и не обращается к <code class="inl">self</code>. Ему нужен только класс — поэтому первый параметр <code class="inl">cls</code>.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s07-run-classmethod.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s07-run-classmethod.webp" alt="Окно Run в PyCharm: три раза выведено число 1.05" width="1350" height="1176" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> После вызова <code>Employee.set_raise_amt(1.05)</code> новое значение видно и у класса, и у обоих сотрудников.</figcaption>
+      </figure>
+
+      <div class="note">
+        <div class="callout__title">💡 Почему не просто Employee.raise_amt = 1.05</div>
+        <p>Присвоить атрибут напрямую можно. Но метод удобнее: у изменения появляется имя, его видно в коде и в подсказках PyCharm, а позже в него легко добавить проверку значения.</p>
+      </div>
+    </section>
+
+    <section class="section" id="cls">
+      <h2 class="h2"><span class="badge">🫱</span>cls — это класс, а не объект</h2>
+      <p>Сравни два первых параметра. Обычный метод получает <code class="inl">self</code> — ссылку на конкретный объект. Класс-метод получает <code class="inl">cls</code> — ссылку на класс.</p>
+      <p>Python подставляет <code class="inl">cls</code> сам, как и <code class="inl">self</code>. Внутри метода ты пишешь <code class="inl">cls.raise_amt</code> — и работаешь с атрибутом класса, а не с чьим-то личным значением.</p>
+
+      <figure class="art">
+        <img src="assets/maps/classmethod-cls.svg" alt="Схема: обычный метод получает self и работает с объектом, класс-метод получает cls и работает с классом" width="1040" height="360" loading="lazy">
+        <figcaption><code>self</code> ведёт к объекту, <code>cls</code> — к классу: от первого параметра зависит, чьи атрибуты видит метод.</figcaption>
+      </figure>
+
+      <p>Имя <code class="inl">cls</code> тоже договорённость. Технически параметр можно назвать иначе, но весь Python-мир пишет <code class="inl">cls</code>, чтобы код читался с первого взгляда.</p>
+    </section>
+
+    <section class="section" id="from-string">
+      <h2 class="h2"><span class="badge">🏭</span>from_string: второй способ создать объект</h2>
+      <p>Иногда данные о сотруднике приходят одной строкой: <code class="inl">'Jon-Snow-70000'</code>. Разбирать её вручную каждый раз неудобно. Класс-метод может взять это на себя.</p>
+      <p><code class="inl">from_string</code> делит строку по дефису, получает имя, фамилию и зарплату, а затем вызывает <code class="inl">cls(first, last, pay)</code>. Такой метод называется альтернативным конструктором: он создаёт объект другим путём.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class Employee:
+    def __init__(self, first, last, pay):
+        self.first = first
+        self.last = last
+        self.email = first + '.' + last + '@email.com'
+        self.pay = pay
+
+    @classmethod
+    def from_string(cls, emp_str):
+        first, last, pay = emp_str.split('-')
+        return cls(first, last, pay)
+
+
+emp_str_1 = 'Jon-Snow-70000'
+new_emp_1 = Employee.from_string(emp_str_1)
+
+print(new_emp_1.email)
+print(new_emp_1.pay)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Jon.Snow@email.com
+70000</code></pre>
+      </div>
+
+      <p>Снаружи виден один вызов <code class="inl">from_string</code>. Внутри произошло то же самое, что при обычном создании: сработал <code class="inl">__init__</code> и заполнил атрибуты. Просто данные перед этим были упакованы в строку.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s08-run-from-string.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s08-run-from-string.webp" alt="Окно Run в PyCharm: строки Jon.Snow@email.com и 70000" width="1350" height="966" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> Сотрудник, созданный из строки: <code>email</code> собран в <code>__init__</code>, зарплата пришла из третьей части строки.</figcaption>
+      </figure>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Не забудь вернуть объект</div>
+        <p><code class="inl">from_string</code> — обычная функция: без <code class="inl">return cls(...)</code> она создаст объект и тут же потеряет его. Наружу вернётся <code class="inl">None</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="together">
+      <h2 class="h2"><span class="badge">🧩</span>Всё вместе</h2>
+      <p>Оба класс-метода могут жить в одном классе. Сначала меняем общий коэффициент, потом создаём сотрудника из строки — и проверяем результат.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class Employee:
+    raise_amt = 1.04
+
+    def __init__(self, first, last, pay):
+        self.first = first
+        self.last = last
+        self.email = first + '.' + last + '@email.com'
+        self.pay = pay
+
+    @classmethod
+    def set_raise_amt(cls, amount):
+        cls.raise_amt = amount
+
+    @classmethod
+    def from_string(cls, emp_str):
+        first, last, pay = emp_str.split('-')
+        return cls(first, last, pay)
+
+
+Employee.set_raise_amt(1.05)
+
+emp = Employee.from_string('Jon-Snow-70000')
+
+print(Employee.raise_amt)
+print(emp.email)
+print(emp.pay)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>1.05
+Jon.Snow@email.com
+70000</code></pre>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s06-classmethod-code.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s06-classmethod-code.webp" alt="PyCharm: файл main.py с атрибутом raise_amt, методами set_raise_amt и from_string" width="1350" height="951" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 3.</b> <code>main.py</code> остановки: атрибут класса <code>raise_amt</code> и два класс-метода — <code>set_raise_amt</code> и <code>from_string</code>.</figcaption>
+      </figure>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Как читать объявление</div>
+        <p>Строка <code class="inl">@classmethod</code> стоит над <code class="inl">def</code>. Первый параметр — <code class="inl">cls</code>. Внутри используем <code class="inl">cls</code>, а не <code class="inl">self</code>: объекта в этот момент может ещё не быть.</p>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три задачи: две с кодом и одна на поиск ошибки. Сначала попробуй сам, потом открывай ответ.</p>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · set_raise_amt</div>
+        <h3>Поменяй надбавку для всего класса</h3>
+        <p>Добавь в класс <code class="inl">Employee</code> класс-метод <code class="inl">set_raise_amt</code>, который меняет <code class="inl">raise_amt</code>. Вызови его от класса со значением <code class="inl">1.10</code> и выведи коэффициент у класса и у нового сотрудника.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">class Employee:
+    raise_amt = 1.04
+
+    def __init__(self, first, last, pay):
+        self.first = first
+        self.last = last
+        self.pay = pay
+
+    # добавь класс-метод set_raise_amt
+
+
+Employee.set_raise_amt(1.10)
+print(Employee.raise_amt)
+print(Employee('Ivan', 'Ivanov', 50000).raise_amt)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">class Employee:
+    raise_amt = 1.04
+
+    def __init__(self, first, last, pay):
+        self.first = first
+        self.last = last
+        self.pay = pay
+
+    @classmethod
+    def set_raise_amt(cls, amount):
+        cls.raise_amt = amount
+
+
+Employee.set_raise_amt(1.10)
+print(Employee.raise_amt)
+print(Employee('Ivan', 'Ivanov', 50000).raise_amt)</code></pre>
+          </div>
+          <p>В консоли будет:</p>
+          <div class="output">
+            <div class="output__label">Проверь себя</div>
+            <pre><code>1.1
+1.1</code></pre>
+          </div>
+          <p>Сотрудник создан уже после вызова метода, но значение берётся из класса — поэтому у него тоже 1.1. У метода нет <code class="inl">self</code>: он не привязан ни к одному объекту.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · from_string</div>
+        <h3>Собери сотрудника из строки</h3>
+        <p>Добавь класс-метод <code class="inl">from_string</code>, который принимает строку вида <code class="inl">'Имя-Фамилия-Зарплата'</code> и возвращает готового сотрудника. Создай сотрудника из строки <code class="inl">'Alice-Cooper-90000'</code> и выведи имя, фамилию и зарплату одной строкой через запятую.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">class Employee:
+    def __init__(self, first, last, pay):
+        self.first = first
+        self.last = last
+        self.pay = pay
+
+    # добавь класс-метод from_string
+
+
+emp = Employee.from_string('Alice-Cooper-90000')
+print(emp.first, emp.last, emp.pay)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">class Employee:
+    def __init__(self, first, last, pay):
+        self.first = first
+        self.last = last
+        self.pay = pay
+
+    @classmethod
+    def from_string(cls, emp_str):
+        first, last, pay = emp_str.split('-')
+        return cls(first, last, pay)
+
+
+emp = Employee.from_string('Alice-Cooper-90000')
+print(emp.first, emp.last, emp.pay)</code></pre>
+          </div>
+          <p>В консоли будет:</p>
+          <div class="output">
+            <div class="output__label">Проверь себя</div>
+            <pre><code>Alice Cooper 90000</code></pre>
+          </div>
+          <p><code class="inl">split('-')</code> разбил строку на три части, а <code class="inl">cls(first, last, pay)</code> создал объект так же, как обычный вызов <code class="inl">Employee(...)</code>.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · найди ошибку</div>
+        <h3>Почему from_string не сработал?</h3>
+        <p>Метод должен создавать сотрудника из строки. Но при запуске программа падает. Найди ошибку до запуска.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">class Employee:
+    def __init__(self, first, last, pay):
+        self.first = first
+        self.last = last
+        self.email = first + '.' + last + '@email.com'
+        self.pay = pay
+
+    def from_string(cls, emp_str):
+        first, last, pay = emp_str.split('-')
+        return cls(first, last, pay)
+
+
+emp = Employee.from_string('Jon-Snow-70000')</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать ответ</summary>
+          <p>Над методом <code class="inl">from_string</code> нет декоратора <code class="inl">@classmethod</code>. Без него это обычный метод: Python считает <code class="inl">cls</code> первым параметром, ждёт отдельно строку — но при вызове от класса объект не подставляется.</p>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">Как правильно</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">    @classmethod
+    def from_string(cls, emp_str):
+        first, last, pay = emp_str.split('-')
+        return cls(first, last, pay)</code></pre>
+          </div>
+          <p>Вот настоящая ошибка из консоли:</p>
+          <div class="output">
+            <div class="output__label">Traceback</div>
+            <pre><code>TypeError: Employee.from_string() missing 1 required positional argument: 'emp_str'</code></pre>
+          </div>
+          <p>Python передал строку в первый параметр, а второго аргумента не хватило. Декоратор <code class="inl">@classmethod</code> как раз и подставляет <code class="inl">cls</code> автоматически.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Что ломается в класс-методах</h2>
+      <p>Три ошибки, которые встречаются чаще всего: забытый декоратор, забытый <code class="inl">return</code> и неверный разделитель в строке.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ Забыл @classmethod</div>
+          <div class="error-card__row"><b>Причина:</b> метод объявлен с параметром <code class="inl">cls</code>, но без декоратора. При вызове от класса Python не подставляет класс, и аргументов не хватает.</div>
+          <div class="error-card__row"><b>Лечение:</b> добавь <code class="inl">@classmethod</code> строкой выше <code class="inl">def</code>. Тогда первый параметр получит класс автоматически.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ from_string забыл вернуть объект</div>
+          <div class="error-card__row"><b>Причина:</b> внутри метода есть <code class="inl">cls(first, last, pay)</code>, но нет <code class="inl">return</code>. Объект создаётся и теряется, наружу уходит <code class="inl">None</code>.</div>
+          <div class="error-card__row"><b>Лечение:</b> верни созданный объект: <code class="inl">return cls(first, last, pay)</code>. Альтернативный конструктор обязан отдать сотрудника тому, кто его вызвал.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Неверный разделитель в split</div>
+          <div class="error-card__row"><b>Причина:</b> строка <code class="inl">'Jon-Snow-70000'</code> разделена дефисом, а в коде написано <code class="inl">split(',')</code>. Получается одна часть вместо трёх.</div>
+          <div class="error-card__row"><b>Лечение:</b> используй тот же символ, что и в строке: <code class="inl">emp_str.split('-')</code>. Проверь формат данных до разбора.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Что получает класс-метод первым аргументом?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Конкретный объект, у которого вызвали метод</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Ссылку на класс — <code>cls</code></button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Ничего: класс-методы вызываются без аргументов</button>
+        </div>
+        <p class="quiz__why" hidden><code>@classmethod</code> заменяет <code>self</code> на <code>cls</code>: метод получает класс и работает с его атрибутами, а не с данными одного объекта.</p>
+      </div>
+
+      <div class="quiz" data-answer="v">
+        <p class="quiz__q">Зачем нужен <code>from_string</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Чтобы запретить создание объектов через <code>__init__</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Чтобы изменить строку, переданную в метод</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Чтобы создавать объект из строки — это альтернативный конструктор</button>
+        </div>
+        <p class="quiz__why" hidden><code>from_string</code> разбирает строку и вызывает <code>cls(...)</code>. Это дополнительный способ создать экземпляр, когда данные приходят не по одному аргументу.</p>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li><code class="inl">@classmethod</code> делает метод методом класса: первым аргументом приходит <code class="inl">cls</code>, а не <code class="inl">self</code>.</li>
+        <li><code class="inl">cls</code> — ссылка на класс; через неё читают и меняют атрибуты класса, например <code class="inl">raise_amt</code>.</li>
+        <li>Класс-метод можно вызвать от класса, не создавая объект: <code class="inl">Employee.set_raise_amt(1.05)</code>.</li>
+        <li>Изменение атрибута через <code class="inl">cls</code> видят все объекты класса — и старые, и новые.</li>
+        <li><code class="inl">from_string</code> — альтернативный конструктор: разбирает строку и возвращает готовый объект.</li>
+        <li>Внутри альтернативного конструктора обязателен <code class="inl">return cls(...)</code>, иначе наружу уйдёт <code class="inl">None</code>.</li>
+        <li>Без <code class="inl">@classmethod</code> метод остаётся обычным, и вызов от класса упадёт с <code class="inl">TypeError</code>.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 20 · «Обёртки и замки»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

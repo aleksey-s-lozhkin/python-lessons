@@ -1,0 +1,477 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Шпаргалка урока 26 — Celery: фоновые и периодические задачи</title>
+<meta name="description" content="Шпаргалка по Celery: архитектура и роли, установка и настройка, celery.py, shared_task, delay и apply_async, AsyncResult и статусы, retry, celery beat и расписания, логи и мониторинг, когда очередь не нужна. Таблицы, словарь, чек-лист.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="cheatsheet">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">26</span>
+      <span class="brand__title">Фоновая кухня<small>Урок 26 · Celery и фоновые задачи</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+  <div class="narrow">
+    <header class="hero hero--compact">
+      <div>
+        <div class="hero__eyebrow">Шпаргалка · урок 26</div>
+        <h1>Всё про фоновые задачи</h1>
+        <p class="hero__lead">Один лист на весь урок: роли Celery, настройка, задачи и вызовы, статусы, повторы, beat, логи и чек-лист «когда очередь не нужна». Держи под рукой во время домашки.</p>
+        <div class="meta meta--top">
+          <span class="chip">📌 10 таблиц</span>
+          <span class="chip">🧠 24 термина</span>
+          <span class="chip">🖨 Можно печатать</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Шпаргалка — это карточка смены на стене кухни: кто принимает заказ, куда его кладут, кто готовит и как узнать, готово ли блюдо.</p>
+        <p>Пробеги таблицы глазами сейчас, а перед домашкой вернись к нужной. Три-четыре возвращения — и порядок запомнится без зубрёжки.</p>
+      </div>
+    </div>
+
+    <figure class="art">
+      <img src="assets/img/cheatsheet-celery.webp" alt="Веер бумажных карточек-шпаргалок с рисунками пневмопочты и кухни на кремовом фоне" width="1200" height="800" loading="lazy">
+      <figcaption>Один лист вместо перечитывания восьми страниц.</figcaption>
+    </figure>
+
+    <section class="section" id="roles">
+      <h2 class="h2"><span class="badge">🧩</span>Роли Celery</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Роль</th><th>Что делает</th><th>Где живёт</th></tr></thead>
+          <tbody>
+            <tr><td>Приложение Django</td><td>принимает запрос и ставит задачу</td><td><code>views.py</code></td></tr>
+            <tr><td>Брокер</td><td>хранит очередь сообщений</td><td>Redis, база <code>/0</code></td></tr>
+            <tr><td>Worker</td><td>выполняет задачи</td><td><code>celery worker</code></td></tr>
+            <tr><td>Result backend</td><td>хранит статус и результат</td><td>Redis, база <code>/1</code></td></tr>
+            <tr><td>Beat</td><td>ставит задачи по расписанию</td><td><code>celery beat</code></td></tr>
+            <tr><td>Задача</td><td>функция с <code>@shared_task</code></td><td><code>tasks.py</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="install">
+      <h2 class="h2"><span class="badge">📦</span>Установка и файлы</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что</th><th>Команда / файл</th></tr></thead>
+          <tbody>
+            <tr><td>Celery и Redis</td><td><code>pip install celery redis</code></td></tr>
+            <tr><td>Периодика в админке</td><td><code>pip install django-celery-beat</code></td></tr>
+            <tr><td>Приложение Celery</td><td><code>school_api/celery.py</code></td></tr>
+            <tr><td>Подключение к Django</td><td><code>school_api/__init__.py</code></td></tr>
+            <tr><td>Задачи</td><td><code>materials/tasks.py</code></td></tr>
+            <tr><td>Запуск worker</td><td><code>celery -A school_api worker -l info -P solo</code></td></tr>
+            <tr><td>Запуск beat</td><td><code>celery -A school_api beat -l info</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="settings">
+      <h2 class="h2"><span class="badge">⚙️</span>Настройки</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Настройка</th><th>Назначение</th><th>Пример</th></tr></thead>
+          <tbody>
+            <tr><td><code>CELERY_BROKER_URL</code></td><td>адрес брокера</td><td><code>redis://127.0.0.1:6379/0</code></td></tr>
+            <tr><td><code>CELERY_RESULT_BACKEND</code></td><td>хранилище результатов</td><td><code>redis://127.0.0.1:6379/1</code></td></tr>
+            <tr><td><code>CELERY_TIMEZONE</code></td><td>таймзона расписаний</td><td><code>Europe/Moscow</code></td></tr>
+            <tr><td><code>CELERY_TASK_TRACK_STARTED</code></td><td>статус STARTED</td><td><code>True</code></td></tr>
+            <tr><td><code>CELERY_TASK_TIME_LIMIT</code></td><td>лимит времени задачи</td><td><code>30 * 60</code></td></tr>
+            <tr><td><code>CELERY_BEAT_SCHEDULE</code></td><td>расписание в коде</td><td>словарь задач</td></tr>
+            <tr><td><code>django_celery_beat</code></td><td>расписание в БД через админку</td><td>в <code>INSTALLED_APPS</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="task">
+      <h2 class="h2"><span class="badge">📋</span>Задача: объявление и вызов</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Приём</th><th>Как выглядит</th><th>Когда нужен</th></tr></thead>
+          <tbody>
+            <tr><td>Объявление</td><td><code>@shared_task</code></td><td>обычная задача</td></tr>
+            <tr><td>Простой вызов</td><td><code>task.delay(a, b)</code></td><td>задача без настроек</td></tr>
+            <tr><td>Гибкий вызов</td><td><code>task.apply_async(args=[a], countdown=5)</code></td><td>задержка, очередь, параметры</td></tr>
+            <tr><td>Через время</td><td><code>countdown=5</code></td><td>через N секунд</td></tr>
+            <tr><td>В момент времени</td><td><code>eta=timezone.now() + ...</code></td><td>по календарю</td></tr>
+            <tr><td>С повторами</td><td><code>bind=True, max_retries=3</code></td><td>ненадёжные операции</td></tr>
+            <tr><td>Синхронная проверка</td><td><code>task.get()</code></td><td>только вне контроллера</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="result">
+      <h2 class="h2"><span class="badge">🔢</span>AsyncResult и статусы</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что</th><th>Смысл</th></tr></thead>
+          <tbody>
+            <tr><td><code>result.id</code></td><td>идентификатор задачи</td></tr>
+            <tr><td><code>result.status</code></td><td>текущий статус</td></tr>
+            <tr><td><code>result.get(timeout=10)</code></td><td>дождаться и вернуть результат</td></tr>
+            <tr><td><code>result.ready()</code></td><td>задача завершилась (любым исходом)</td></tr>
+            <tr><td><code>result.successful()</code></td><td>завершилась успешно</td></tr>
+            <tr><td><code>PENDING</code></td><td>не начиналась или потерялась</td></tr>
+            <tr><td><code>STARTED</code></td><td>выполняется (нужна настройка)</td></tr>
+            <tr><td><code>SUCCESS</code></td><td>успешно выполнена</td></tr>
+            <tr><td><code>FAILURE</code></td><td>упала, есть traceback</td></tr>
+            <tr><td><code>RETRY</code></td><td>ждёт повторной попытки</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="retry">
+      <h2 class="h2"><span class="badge">🔁</span>Повторы и идемпотентность</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Параметр</th><th>Что делает</th><th>Совет</th></tr></thead>
+          <tbody>
+            <tr><td><code>bind=True</code></td><td>даёт <code>self</code> и <code>self.retry()</code></td><td>обязателен для повторов</td></tr>
+            <tr><td><code>max_retries</code></td><td>сколько раз повторять</td><td>3–5, не бесконечно</td></tr>
+            <tr><td><code>default_retry_delay</code></td><td>пауза между попытками</td><td>5–10 секунд для демо</td></tr>
+            <tr><td><code>raise self.retry(...)</code></td><td>завершить попытку и попросить новую</td><td>не «продолжить после ошибки»</td></tr>
+            <tr><td>Идемпотентность</td><td>повтор не ломает результат</td><td>сначала проверь, потом включай retry</td></tr>
+            <tr><td>Дубли писем</td><td>типичная беда повторов</td><td>отметка «уже отправлено»</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="beat">
+      <h2 class="h2"><span class="badge">⏰</span>Расписания</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что нужно</th><th>Как записать</th></tr></thead>
+          <tbody>
+            <tr><td>каждые 30 секунд</td><td><code>"schedule": 30.0</code></td></tr>
+            <tr><td>каждую минуту</td><td><code>"schedule": 60.0</code></td></tr>
+            <tr><td>каждый час</td><td><code>crontab(minute=0)</code></td></tr>
+            <tr><td>каждый день в 9:00</td><td><code>crontab(minute=0, hour=9)</code></td></tr>
+            <tr><td>по будням в 18:30</td><td><code>crontab(minute=30, hour=18, day_of_week="mon-fri")</code></td></tr>
+            <tr><td>интервал в админке</td><td><code>IntervalSchedule</code></td></tr>
+            <tr><td>задача в админке</td><td><code>PeriodicTask</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="logs">
+      <h2 class="h2"><span class="badge">📜</span>Логи и проверка</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Строка / команда</th><th>Что означает</th></tr></thead>
+          <tbody>
+            <tr><td><code>Task … received</code></td><td>worker забрал задачу</td></tr>
+            <tr><td><code>Task … succeeded in …s: …</code></td><td>выполнена, результат в конце</td></tr>
+            <tr><td><code>retry: Retry in 5s</code></td><td>задача ушла на повтор</td></tr>
+            <tr><td><code>Scheduler: Sending due task …</code></td><td>beat поставил периодическую задачу</td></tr>
+            <tr><td><code>Connection refused</code></td><td>брокер недоступен — проверь Redis</td></tr>
+            <tr><td><code>celery -A school_api inspect ping</code></td><td>жив ли worker</td></tr>
+            <tr><td><code>redis-cli -n 1 get celery-task-meta-&lt;id&gt;</code></td><td>JSON со статусом задачи</td></tr>
+            <tr><td><code>redis-cli -n 0 llen celery</code></td><td>сколько сообщений ждёт в очереди</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="when">
+      <h2 class="h2"><span class="badge">🧭</span>Когда очередь нужна</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Признак</th><th>Вывод</th></tr></thead>
+          <tbody>
+            <tr><td>операция дольше пары секунд</td><td>в очередь</td></tr>
+            <tr><td>внешний сервис (почта, платёжка, API)</td><td>в очередь</td></tr>
+            <tr><td>работа по расписанию</td><td>в очередь + beat</td></tr>
+            <tr><td>тяжёлые вычисления и файлы</td><td>в очередь</td></tr>
+            <tr><td>быстрая операция с одной базой</td><td>синхронно</td></tr>
+            <tr><td>нет возможности сопровождать worker</td><td>пока синхронно</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚫</span>Ошибка → причина</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Симптом</th><th>Причина</th></tr></thead>
+          <tbody>
+            <tr><td>202, но ничего не выполняется</td><td>worker не запущен</td></tr>
+            <tr><td>пустой список <code>[tasks]</code></td><td>нет <code>autodiscover_tasks()</code> или <code>tasks.py</code> не в приложении</td></tr>
+            <tr><td>статус всегда PENDING</td><td>нет result backend или задача потерялась</td></tr>
+            <tr><td>Connection refused</td><td>Redis не запущен / неверный адрес</td></tr>
+            <tr><td>периодика не срабатывает</td><td>не запущен beat или неверный путь к задаче</td></tr>
+            <tr><td>письма приходят дважды</td><td>retry на неидемпотентной задаче</td></tr>
+            <tr><td>задача видит старые данные</td><td><code>delay()</code> до коммита транзакции</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Что произойдёт, если запустить beat без worker?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Задачи выполнятся как обычно</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Задачи появятся в очереди, но выполняться не будут</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Beat откажется запускаться</button>
+        </div>
+        <p class="quiz__why" hidden>Beat только ставит задачи в очередь. Без worker они будут копиться, а в логе beat при этом всё будет выглядеть нормально.</p>
+      </div>
+
+      <div class="quiz" data-answer="a">
+        <p class="quiz__q">Какая настройка спасёт повторы от бесконечного цикла?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">max_retries</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">CELERY_TIMEZONE</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">CELERY_TASK_TIME_LIMIT</button>
+        </div>
+        <p class="quiz__why" hidden><code>max_retries</code> ограничивает число попыток. Лимит времени тоже полезен, но от бесконечных повторов спасает именно он.</p>
+      </div>
+    </section>
+
+    <section class="section" id="checklist">
+      <h2 class="h2"><span class="badge">☑️</span>Чек-лист «Кухня работает»</h2>
+      <div class="checklist">
+        <label class="check"><input type="checkbox" data-check="cel-01"> Установлены <code>celery</code>, <code>redis</code> и, если нужна периодика, <code>django-celery-beat</code></label>
+        <label class="check"><input type="checkbox" data-check="cel-02"> Есть <code>celery.py</code>, импорт в <code>__init__.py</code> и <code>autodiscover_tasks()</code></label>
+        <label class="check"><input type="checkbox" data-check="cel-03"> Брокер и backend заданы, Redis отвечает на <code>ping</code></label>
+        <label class="check"><input type="checkbox" data-check="cel-04"> Таймзона Celery совпадает с <code>TIME_ZONE</code></label>
+        <label class="check"><input type="checkbox" data-check="cel-05"> Worker запускается, в баннере видны брокер, backend и задачи</label>
+        <label class="check"><input type="checkbox" data-check="cel-06"> Задачи объявлены через <code>@shared_task</code> и получают только простые данные</label>
+        <label class="check"><input type="checkbox" data-check="cel-07"> Контроллер вызывает <code>.delay()</code> и отвечает 202 с <code>task_id</code></label>
+        <label class="check"><input type="checkbox" data-check="cel-08"> В Redis появляются ключи <code>celery-task-meta-*</code></label>
+        <label class="check"><input type="checkbox" data-check="cel-09"> Для ненадёжной работы включены повторы с лимитом</label>
+        <label class="check"><input type="checkbox" data-check="cel-10"> Периодические задачи запускаются: beat и worker работают вместе</label>
+        <label class="check"><input type="checkbox" data-check="cel-11"> Видно, где смотреть ошибку: лог worker и статус задачи</label>
+        <label class="check"><input type="checkbox" data-check="cel-12"> Для быстрых операций очередь не добавлена «на всякий случай»</label>
+      </div>
+    </section>
+
+    <section class="section" id="words">
+      <h2 class="h2"><span class="badge">📖</span>Словарь</h2>
+
+      <div class="term">
+        <div class="term__word">Celery</div>
+        <p>Библиотека для фоновой обработки задач: ставит работу в очередь и выполняет её отдельным процессом.</p>
+        <p class="term__example">Кухня ресторана: заказ принимают отдельно, готовят отдельно.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">Задача</div>
+        <p>Функция с декоратором, которую можно выполнить не сразу, а через очередь.</p>
+        <p class="term__example">Рецепт на карточке.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">@shared_task</div>
+        <p>Декоратор, превращающий функцию в задачу Celery, доступную из разных приложений проекта.</p>
+        <p class="term__example">Карточка рецепта, общая для всей кухни.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">Брокер</div>
+        <p>Хранилище очереди сообщений между приложением и worker.</p>
+        <p class="term__example">Пневмопочта между залом и кухней.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">Redis</div>
+        <p>Быстрое хранилище ключ-значение; в уроке — брокер и backend результатов.</p>
+        <p class="term__example">Труба и полка для готовых блюд.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">Worker</div>
+        <p>Процесс, который забирает задачи из очереди и выполняет их.</p>
+        <p class="term__example">Повар на кухне.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">Beat</div>
+        <p>Планировщик: ставит задачи по расписанию, но сам их не выполняет.</p>
+        <p class="term__example">Будильник кухни.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">Очередь</div>
+        <p>Список сообщений, ждущих выполнения, в порядке поступления.</p>
+        <p class="term__example">Лента заказов.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">delay()</div>
+        <p>Метод, который ставит задачу в очередь и возвращает <code>AsyncResult</code>.</p>
+        <p class="term__example">Отправить заказ на кухню.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">apply_async()</div>
+        <p>Расширенный вызов задачи с параметрами: <code>countdown</code>, <code>eta</code>, очередь.</p>
+        <p class="term__example">Отправить заказ с условиями: «к восьми». </p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">AsyncResult</div>
+        <p>Объект-номерок: id задачи, статус, результат.</p>
+        <p class="term__example">Номерок на стойке.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">PENDING</div>
+        <p>Статус «ещё не начиналась» (или задача потерялась).</p>
+        <p class="term__example">Заказ приняли, но повар ещё не взял.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">STARTED</div>
+        <p>Статус «в работе»; появляется при включённом отслеживании старта.</p>
+        <p class="term__example">Повар начал готовить.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">SUCCESS</div>
+        <p>Задача выполнена успешно, результат можно забрать.</p>
+        <p class="term__example">Блюдо готово.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">FAILURE</div>
+        <p>Задача завершилась ошибкой, в логе есть traceback.</p>
+        <p class="term__example">Блюдо сгорело.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">RETRY</div>
+        <p>Задача ждёт повторной попытки после ошибки.</p>
+        <p class="term__example">Переделать блюдо.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">countdown</div>
+        <p>Задержка перед выполнением задачи в секундах.</p>
+        <p class="term__example">«Через пять минут».</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">eta</div>
+        <p>Конкретный момент времени, когда задачу надо выполнить.</p>
+        <p class="term__example">«К восьми вечера».</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">retry</div>
+        <p>Повторная попытка выполнить задачу после ошибки.</p>
+        <p class="term__example">Ещё одна попытка приготовить.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">max_retries</div>
+        <p>Предел числа повторов задачи.</p>
+        <p class="term__example">Три попытки, дальше — разбор.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">Идемпотентность</div>
+        <p>Свойство задачи не менять результат при повторном запуске.</p>
+        <p class="term__example">Пересчёт отчёта безопасен, двойное письмо — нет.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">Result backend</div>
+        <p>Хранилище статусов и результатов выполненных задач.</p>
+        <p class="term__example">Полка с номерками и готовыми блюдами.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">PeriodicTask</div>
+        <p>Модель <code>django-celery-beat</code> с записью «задача + расписание».</p>
+        <p class="term__example">Строка в списке дел на каждый день.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">Flower</div>
+        <p>Веб-панель мониторинга Celery: задачи, очереди, worker'ы.</p>
+        <p class="term__example">Табло кухни с текущими заказами.</p>
+      </div>
+    </section>
+
+
+    <section class="section" id="quick">
+      <h2 class="h2"><span class="badge">🚀</span>Быстрый старт</h2>
+      <p>Минимальный набор шагов, чтобы поднять очередь в новом проекте. Держи под рукой, когда делаешь домашку.</p>
+      <ol class="steps">
+        <li class="step"><span class="step__title">Установи пакеты</span><code class="inl">pip install celery redis</code>; для расписания в админке — ещё <code class="inl">django-celery-beat</code>.</li>
+        <li class="step"><span class="step__title">Создай приложение Celery</span>Файл рядом с настройками и импорт в <code class="inl">__init__.py</code>.</li>
+        <li class="step"><span class="step__title">Задай настройки</span>Брокер, backend, таймзона; при необходимости — лимиты.</li>
+        <li class="step"><span class="step__title">Напиши задачу</span>Функция с декоратором в <code class="inl">tasks.py</code> приложения.</li>
+        <li class="step"><span class="step__title">Запусти worker</span>И проверь, что задача есть в разделе <code class="inl">[tasks]</code>.</li>
+        <li class="step"><span class="step__title">Вызови из контроллера</span>Через <code class="inl">.delay()</code>, ответ — 202 и <code class="inl">task_id</code>.</li>
+      </ol>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">redis-cli ping
+celery -A school_api worker -l info -P solo
+celery -A school_api beat -l info</code></pre>
+      </div>
+
+      <figure class="art">
+        <img src="assets/maps/cheatsheet-map.svg" alt="Карта шпаргалки: роли Celery, настройка, задачи, статусы, повторы, расписания, логи и критерии выбора" width="1040" height="400" loading="lazy">
+        <figcaption>Карта шпаргалки: от ролей Celery до критериев выбора.</figcaption>
+      </figure>
+
+      <div class="note">
+        <div class="callout__title">🧠 Порядок важнее скорости</div>
+        <p>Каждый шаг проверяется до перехода к следующему. Так ошибка находится сразу, а не после трёх новых слоёв.</p>
+      </div>
+    </section>
+
+    <section class="section" id="print">
+      <h2 class="h2"><span class="badge">🖨️</span>Распечатать</h2>
+      <p>Шпаргалка свёрстана так, чтобы уместиться на несколько листов А4. Нажми кнопку — браузер откроет печать, лишние элементы интерфейса спрячутся.</p>
+      <p><button class="big-cta" type="button" onclick="window.print()"><span><span class="big-cta__title">Распечатать шпаргалку</span><span class="big-cta__sub">Ctrl+P или ⌘+P</span></span><span class="big-cta__arrow" aria-hidden="true">🖨️</span></button></p>
+    </section>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 26 · «Фоновая кухня»</span>
+      <span><a href="index.html">Обложка</a> · <a href="08-homework.html">Домашка</a> · <a href="01-why.html">Начать с очереди</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

@@ -1,0 +1,272 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>00 · Новая смена — Урок 24 «Контроль качества»</title>
+<meta name="description" content="Подготовка к уроку 24: ветка feature/validators, установка coverage в группу dev, структура проекта school-api и проверка запуска. Валидаторы, пагинация и тесты в DRF.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="start">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">24</span>
+      <span class="brand__title">Контроль качества<small>Урок 24 · проверки, страницы, тесты</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 0 · Подготовка</div>
+      <h1>Новая <span class="accent">смена</span></h1>
+      <p class="hero__lead">API умеет отдавать данные и проверять, кто пришёл. Но что, если гость заказывает блюдо из странных ингредиентов? Или просит показать всё меню сразу — на тысячу позиций? Сегодня добавляем в проект контроль качества: проверки данных, страницы в списках и автотесты.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~15 минут</span>
+        <span class="chip">🐍 Python 3.12+</span>
+        <span class="chip">🧰 PyCharm</span>
+        <span class="chip">🌿 Git</span>
+      </div>
+    </div>
+    <figure class="hero__art">
+      <img src="assets/img/mascot-medyanka.webp" alt="Медянка — медная змейка в фартуке, готова к новой смене" width="900" height="900">
+      <figcaption>Медянка переоделась в фартук: сегодня проверяем заказы и дегустируем код.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Каждую смену в ресторане начинают с одного и того же: проверить, что кухня работает, продукты свежие, а меню на месте. Мы тоже начнём с короткой подготовки — создадим ветку и поставим один пакет.</p>
+        <p>Дальше смена пойдёт по трём залам: <b>валидаторы</b> проверят заказы, <b>пагинация</b> нарежет меню на страницы, а <b>тесты</b> продегустируют блюда до того, как их увидит гость.</p>
+      </div>
+    </div>
+
+    <section class="section" id="what">
+      <h2 class="h2"><span class="badge">🧭</span>Что уже умеет проект</h2>
+      <p>К уроку 24 у нас рабочий проект <code class="inl">school-api</code>: курсы и уроки в базе, права доступа и вход по токенам. Прежде чем что-то менять, полезно вспомнить, с чем работаем.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что</th><th>Где</th><th>Что умеет</th></tr></thead>
+          <tbody>
+            <tr><td>модели</td><td><code>materials/models.py</code></td><td>курс и урок с владельцем</td></tr>
+            <tr><td>сериализаторы</td><td><code>materials/serializers.py</code></td><td>отдают курсы с уроками</td></tr>
+            <tr><td>контроллеры</td><td><code>materials/views.py</code></td><td>CRUD курсов и уроков</td></tr>
+            <tr><td>права</td><td><code>materials/permissions.py</code></td><td>владелец и модератор</td></tr>
+            <tr><td>вход по токену</td><td><code>/api/token/</code></td><td>JWT из урока 23</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Этого достаточно: сегодня добавляем проверки данных, страницы списков и тесты. Новых моделей и маршрутов не потребуется.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Проверь себя перед стартом</div>
+        <p>Открой <code class="inl">/api/lessons/</code> в Postman с токеном. Если приходит список уроков — с проектом всё в порядке, можно начинать смену.</p>
+      </div>
+    </section>
+
+    <section class="section" id="branch">
+      <h2 class="h2"><span class="badge">🌿</span>Ветка для новой смены</h2>
+      <p>Работу над уроком ведём в отдельной ветке от <code class="inl">develop</code>. Это правило проекта из прошлых уроков: новая задача — новая ветка.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">Git</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">git switch develop
+git pull
+git switch -c feature/validators</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в терминале</div>
+        <pre><code>Already on 'develop'
+Your branch is up to date with 'origin/develop'.
+
+Already up to date.
+
+Switched to a new branch 'feature/validators'</code></pre>
+      </div>
+
+      <p>Первая строка говорит, что мы уже на <code class="inl">develop</code>. Вторая — что новых коммитов с сервера нет. Последняя — что ветка создана и мы в ней.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Проверь рабочую папку</div>
+        <p>Перед созданием ветки посмотри <code class="inl">git status</code>. Если в нём висят незакоммиченные правки из прошлого урока, сначала разберись с ними: иначе они переедут в новую ветку и смешаются с этой задачей.</p>
+      </div>
+    </section>
+
+    <section class="section" id="install">
+      <h2 class="h2"><span class="badge">📦</span>Пакет для покрытия</h2>
+      <p>Тесты в проекте уже можно писать: инструменты <code class="inl">unittest</code> и <code class="inl">DRF</code> входят в зависимости. А вот для подсчёта покрытия нужен отдельный пакет <code class="inl">coverage</code>. Поставим его в группу разработки.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">Терминал</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">poetry add coverage --group dev</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в терминале</div>
+        <pre><code>Using version ^7.18.0 for coverage
+
+Updating dependencies
+Resolving dependencies...
+
+Package operations: 1 install, 0 updates, 0 removals
+
+  - Installing coverage (7.18.0)
+
+Writing lock file</code></pre>
+      </div>
+
+      <p>Флаг <code class="inl">--group dev</code> кладёт пакет в группу разработки: он нужен тебе и коллегам, но не на рабочем сервере. В <code class="inl">pyproject.toml</code> появится отдельная секция <code class="inl">[tool.poetry.group.dev.dependencies]</code>.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Зачем отдельная группа</div>
+        <p>На сервере тесты и coverage не запускают, поэтому держать их в основных зависимостях незачем. Группа <code class="inl">dev</code> ставится командой <code class="inl">poetry install</code> на машине разработчика и не попадает в продакшен-сборку.</p>
+      </div>
+    </section>
+
+    <section class="section" id="project">
+      <h2 class="h2"><span class="badge">🗂️</span>Что появится в проекте</h2>
+      <p>За урок добавим три новых файла и обновим ещё три. Вот карта изменений, к ней будем возвращаться.</p>
+
+      <figure class="art">
+        <img src="assets/maps/project-structure.svg" alt="Схема проекта school-api: приложение materials с файлами models, serializers, validators, paginators, views, tests; приложение users; настройки и маршруты" width="1040" height="420" loading="lazy">
+        <figcaption>Структура проекта: проверки данных, пагинация и тесты живут рядом с сериализаторами и контроллерами.</figcaption>
+      </figure>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Файл</th><th>Что меняется</th><th>Остановка</th></tr></thead>
+          <tbody>
+            <tr><td><code>materials/serializers.py</code></td><td>проверки полей и объекта</td><td>1–2</td></tr>
+            <tr><td><code>materials/validators.py</code></td><td>новый: кастомные валидаторы</td><td>2</td></tr>
+            <tr><td><code>materials/paginators.py</code></td><td>новый: классы пагинации</td><td>3–4</td></tr>
+            <tr><td><code>materials/views.py</code></td><td><code>pagination_class</code> у контроллеров</td><td>4</td></tr>
+            <tr><td><code>materials/tests.py</code></td><td>новый: тесты API</td><td>5–6</td></tr>
+            <tr><td><code>pyproject.toml</code></td><td>пакет <code>coverage</code> в группе dev</td><td>0</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="check">
+      <h2 class="h2"><span class="badge">✅</span>Проверяем, что всё на месте</h2>
+      <p>Перед работой убедимся, что проект запускается. В <code class="inl">tests.py</code> пока пусто: тесты появятся на остановке 5, поэтому команда тестов найдёт ноль. Это нормально — главное, что нет ошибок.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">Терминал</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">python manage.py check
+python manage.py test</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Вывод (запуск из папки school-api)</div>
+        <pre><code>System check identified no issues (0 silenced).
+
+Found 0 test(s).
+System check identified no issues (0 silenced).
+
+----------------------------------------------------------------------
+Ran 0 tests in 0.000s
+
+NO TESTS RAN</code></pre>
+      </div>
+
+      <p>Пустой набор — это нормально для старта: раньше тестов в проекте не было. К остановке 5 появятся свои, и прогон покажет шесть тестов и <code class="inl">OK</code>. Если у тебя вывод отличается, сверься с этим блоком: главное, чтобы не было ошибок.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s01-project-structure.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s01-project-structure.webp" alt="PyCharm: открыт файл materials/serializers.py с кодом сериализатора; дерево проекта видно на полном кадре по клику" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Редактор <code>serializers.py</code>: сюда добавим проверки. Дерево проекта — на полном кадре, открой его кликом.</figcaption>
+      </figure>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s02-poetry-add-coverage.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s02-poetry-add-coverage.webp" alt="Терминал PowerShell: команда poetry add coverage --group dev и вывод установки пакета" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> Установка <code>coverage</code> в группу разработки: один пакет и запись lock-файла.</figcaption>
+      </figure>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Выводы сняты на Python 3.12.9</div>
+        <p>На Python 3.13 проект работает так же: синтаксис и версии библиотек совместимы, отличий в выводе команд не будет.</p>
+      </div>
+    </section>
+
+    <section class="section" id="ready">
+      <h2 class="h2"><span class="badge">🚀</span>Готов к смене</h2>
+      <p>Проверь короткий список перед тем, как идти дальше.</p>
+
+      <div class="note">
+        <div class="callout__title">📋 Чек-лист подготовки</div>
+        <ul>
+          <li>Ветка <code class="inl">feature/validators</code> создана от свежего <code class="inl">develop</code>.</li>
+          <li><code class="inl">coverage</code> установлен в группу <code class="inl">dev</code>, lock-файл обновлён.</li>
+          <li><code class="inl">python manage.py check</code> не выдаёт ошибок.</li>
+          <li>База данных на месте, сервер запускается.</li>
+          <li>В проекте есть пользователь <code class="inl">author</code> и несколько курсов — на них будем проверять пагинацию.</li>
+        </ul>
+      </div>
+
+      <p>Если что-то не сходится, вернись на нужный шаг. Дальше начинаем с проверки данных: научим сериализатор отказывать плохим заказам.</p>
+
+      <div class="tip">
+        <div class="callout__title">🧰 PowerShell и Poetry</div>
+        <p>Команды в уроке — для PowerShell из папки проекта. Если включено виртуальное окружение Poetry, <code class="inl">python</code> уже смотрит в него. Проверить можно так: <code class="inl">poetry env info --path</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="trouble">
+      <h2 class="h2"><span class="badge">🚑</span>Если что-то пошло не так</h2>
+      <p>Три ситуации, которые встречаются при подготовке.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ Ветка не создаётся</div>
+          <div class="error-card__row"><b>Причина:</b> в рабочей папке есть незакоммиченные изменения.</div>
+          <div class="error-card__row"><b>Лечение:</b> сделай коммит или отложи изменения через <code class="inl">git stash</code>, потом создай ветку.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ coverage уже есть</div>
+          <div class="error-card__row"><b>Причина:</b> пакет добавляли раньше.</div>
+          <div class="error-card__row"><b>Лечение:</b> это нормально — проверь <code class="inl">poetry show coverage</code>, установка не нужна.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Тесты не найдены</div>
+          <div class="error-card__row"><b>Причина:</b> в <code class="inl">tests.py</code> ещё нет классов с методами <code class="inl">test_</code>.</div>
+          <div class="error-card__row"><b>Лечение:</b> так и должно быть на старте; тесты появятся на остановке 5.</div>
+        </div>
+      </div>
+    </section>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 24 · «Контроль качества»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

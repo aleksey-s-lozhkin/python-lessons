@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Остановка 0. Новая смена — ветка feature/permissions и simplejwt · Урок 23</title>
+<meta name="description" content="Готовим school-api к уроку 23: проверяем API, создаём ветку feature/permissions, ставим djangorestframework-simplejwt, заводим пользователей и группу «Модераторы», разбираем новые файлы проекта.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="start">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">23</span>
+      <span class="brand__title">Пропуска и охрана<small>Урок 23 · JWT и права доступа</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+  <div class="narrow">
+    <div class="crumbs"><a href="index.html">← Обложка урока</a><span class="crumbs__sep">·</span><span>Остановка 0</span></div>
+
+    <header class="hero">
+      <div>
+        <div class="hero__eyebrow">Остановка 0 · Подготовка</div>
+        <h1>Новая смена</h1>
+        <p class="hero__lead">API из урока 22 работает и отдаёт данные — вот только делает это для всех подряд. Сегодня новая смена: заводим ветку <b>feature/permissions</b>, ставим пакет для JWT и готовим людей: обычного автора, модератора и второго пользователя, чтобы было на ком проверять права.</p>
+        <div class="meta meta--top">
+          <span class="chip">⏱ ~15 минут</span>
+          <span class="chip">🌿 GitHub</span>
+          <span class="chip">📦 Poetry</span>
+          <span class="chip">👥 Пользователи</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Перед сменой в ресторане проверяют: работает ли свет, на месте ли персонал, готовы ли браслеты для гостей. У нас то же самое: сначала убедимся, что API отвечает, потом отведём ветку, поставим пакет пропусков и заведём трёх человек с разными правами.</p>
+        <p>Три роли на всю смену: <b>author</b> — обычный автор курсов, <b>moder</b> — модератор из группы «Модераторы», <b>other</b> — второй обычный пользователь. На них мы и будем проверять, кто что видит и может.</p>
+      </div>
+    </div>
+
+    <section class="section" id="check-api">
+      <h2 class="h2"><span class="badge">1</span>Шаг 1. Проверяем, что API живо</h2>
+      <p>Открой <code class="inl">school-api</code> в PyCharm, переключись на <code class="inl">develop</code> и подтяни изменения с GitHub.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">Git</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">git switch develop
+git pull</code></pre>
+      </div>
+
+      <p>Запусти сервер и открой в браузере <code class="inl">http://127.0.0.1:8000/api/courses/</code>. Сейчас API открыт: JSON с курсами виден без всякого входа. Это и есть проблема, которую будем закрывать.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">poetry run python manage.py runserver</code></pre>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">💡 Запомни этот ответ</div>
+        <p>Сейчас <code class="inl">/api/courses/</code> отдаёт <code class="inl">200 OK</code> анонимному браузеру. В конце урока тот же адрес без токена вернёт <code class="inl">401</code> — это и будет видимая разница.</p>
+      </div>
+    </section>
+
+    <section class="section" id="branch">
+      <h2 class="h2"><span class="badge">2</span>Шаг 2. Ветка новой смены</h2>
+      <p>От <code class="inl">develop</code> создаём ветку урока. Она называется <code class="inl">feature/permissions</code> — по главной теме.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">Git</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">git switch -c feature/permissions</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что покажет git</div>
+        <pre><code>Switched to a new branch 'feature/permissions'</code></pre>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Не работай в develop</div>
+        <p>Ветка урока — это отдельная смена. Если правки попадут в <code class="inl">develop</code>, домашка не сможет ответвиться от чистого состояния, а в pull request будет каша из чужих изменений.</p>
+      </div>
+    </section>
+
+    <section class="section" id="install">
+      <h2 class="h2"><span class="badge">3</span>Шаг 3. Завозим simplejwt</h2>
+      <p>Сам DRF токенов не выдаёт. Для JWT есть официально рекомендуемый пакет <code class="inl">djangorestframework-simplejwt</code>. Ставим его через Poetry, как раньше ставили DRF и django-filter.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">Poetry</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">poetry add djangorestframework-simplejwt</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в терминале</div>
+        <pre><code>Using version ^5.5.1 for djangorestframework-simplejwt
+
+Updating dependencies
+Resolving dependencies...
+
+Package operations: 2 installs, 0 updates, 0 removals
+
+  - Installing pyjwt (2.15.1)
+  - Installing djangorestframework-simplejwt (5.5.1)
+
+Writing lock file</code></pre>
+      </div>
+
+      <p>Проверим, что пакет виден проекту:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">poetry run python -c "import rest_framework_simplejwt; print(rest_framework_simplejwt.__version__)"</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в терминале</div>
+        <pre><code>5.5.1</code></pre>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s02-poetry-add-simplejwt.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s02-poetry-add-simplejwt.webp" alt="Терминал PowerShell: команда poetry add djangorestframework-simplejwt и установка пакета версии 5.5.1" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> <code>poetry add djangorestframework-simplejwt</code>: Poetry подобрал версию <code>^5.5.1</code>, поставил два пакета и обновил <code>poetry.lock</code>.</figcaption>
+      </figure>
+
+      <div class="note">
+        <div class="callout__title">💡 Настройки — на остановке 1</div>
+        <p>Пакет установлен, но пока не включён. <code class="inl">INSTALLED_APPS</code> и <code class="inl">REST_FRAMEWORK</code> настроим на первой остановке, когда поймём, как устроен токен.</p>
+      </div>
+    </section>
+
+    <section class="section" id="users">
+      <h2 class="h2"><span class="badge">4</span>Шаг 4. Заводим людей и группу</h2>
+      <p>Права доступа проверяются на пользователях, поэтому без них урок не пройдёт. Создай суперпользователя, если его ещё нет:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">Django</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">poetry run python manage.py createsuperuser</code></pre>
+      </div>
+
+      <p>Дальше — через админку <code class="inl">http://127.0.0.1:8000/admin/</code>:</p>
+      <ol>
+        <li>В разделе <b>Users</b> создай трёх пользователей: <code class="inl">author</code>, <code class="inl">moder</code>, <code class="inl">other</code>. Пароли придумай сам — они понадобятся для получения токена.</li>
+        <li>В разделе <b>Groups</b> создай группу с названием <b>Модераторы</b> (именно так, с большой буквы).</li>
+        <li>Добавь <code class="inl">moder</code> в группу «Модераторы», остальных не добавляй.</li>
+      </ol>
+
+      <p>Проверим, что группа видна в коде и в ней ровно один человек:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">Shell</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">poetry run python manage.py shell</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что покажет shell</div>
+        <pre><code>&gt;&gt;&gt; from django.contrib.auth.models import Group
+&gt;&gt;&gt; list(Group.objects.get(name="Модераторы").user_set.values_list("username", flat=True))
+['moder']</code></pre>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Пароли и токены — не в git</div>
+        <p>В демо пароли простые, чтобы удобно было вводить. В настоящем проекте так нельзя. И никогда не коммить настоящие токены: они дают доступ к API, как пароль.</p>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">💡 Зачем сразу три пользователя</div>
+        <p>С одним пользователем проверка прав всегда «работает» — только потому, что некому нарушить. Три роли (аноним, владелец, модератор, плюс второй обычный пользователь) покажут разницу между 401, 403 и 200.</p>
+      </div>
+    </section>
+
+    <section class="section" id="structure">
+      <h2 class="h2"><span class="badge">5</span>Шаг 5. Что где лежит</h2>
+      <p>Структура проекта почти не меняется: новые права появятся в отдельном файле <code class="inl">permissions.py</code> приложения <code class="inl">materials</code>. Приложение <code class="inl">users</code> появится в домашке, а JWT-настройки разберём на остановке 1. В уроке мы работаем с проектом после урока 22 и добавляем аутентификацию.</p>
+
+      <figure class="art">
+        <img src="assets/maps/project-structure.svg" alt="Схема проекта school-api: school_api с настройками и токенами, materials с models, serializers, views, permissions.py, приложение users появится в домашке" width="1040" height="420" loading="lazy">
+        <figcaption>Куда пойдут правки урока: <code>permissions.py</code>, <code>views.py</code>, <code>models.py</code>, настройки и маршруты.</figcaption>
+      </figure>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s01-project-opened.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s01-project-opened.webp" alt="PyCharm: открыт файл materials/permissions.py с классами IsModerator и IsOwner; дерево проекта с приложением users — в полном кадре" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> Проект <code>school-api</code> в PyCharm: открыт демо-файл <code>materials/permissions.py</code> с обоими классами; приложение <code>users</code> и фикстура <code>groups.json</code> — в дереве на полном кадре. В своём проекте создадим файл на остановке 4.</figcaption>
+      </figure>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Файл</th><th>Что там будет</th></tr></thead>
+          <tbody>
+            <tr><td><code>school_api/settings.py</code></td><td><code>rest_framework_simplejwt</code> в <code>INSTALLED_APPS</code>, <code>DEFAULT_AUTHENTICATION_CLASSES</code> и <code>SIMPLE_JWT</code> — остановка 1</td></tr>
+            <tr><td><code>school_api/urls.py</code></td><td>маршруты <code>api/token/</code> и <code>api/token/refresh/</code> — остановка 1</td></tr>
+            <tr><td><code>materials/permissions.py</code></td><td>новый файл: <code>IsModerator</code> и <code>IsOwner</code> — остановки 4–6</td></tr>
+            <tr><td><code>materials/models.py</code></td><td>поле <code>owner</code> у <code>Course</code> и <code>Lesson</code> — остановка 5</td></tr>
+            <tr><td><code>materials/views.py</code></td><td><code>permission_classes</code>, <code>get_permissions</code>, <code>perform_create</code>, <code>get_queryset</code> — остановки 3–6</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">📁 Файла permissions.py ещё нет</div>
+        <p>В уроке 22 его не было. Создай пустой файл сейчас через <b>New → Python File</b> или дай ему появиться на остановке 4 — как удобнее. Импорт добавим вместе с первым классом.</p>
+      </div>
+    </section>
+
+    <section class="section" id="ready">
+      <h2 class="h2"><span class="badge">6</span>Готов к уроку, если…</h2>
+      <div class="principles principles--2x2">
+        <div class="principle">
+          <div class="principle__icon">✅</div>
+          <h3>API отвечает</h3>
+          <p><code class="inl">/api/courses/</code> открывается и отдаёт JSON с курсами: значит, Django и база на месте.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🌿</div>
+          <h3>Ветка на месте</h3>
+          <p><code class="inl">git branch</code> показывает звёздочку у <code class="inl">feature/permissions</code>.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🔑</div>
+          <h3>simplejwt стоит</h3>
+          <p>Проверка печатает <code class="inl">5.5.1</code>, а в <code class="inl">poetry.lock</code> появился новый пакет.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">👥</div>
+          <h3>Люди и группа</h3>
+          <p>Есть <code class="inl">author</code>, <code class="inl">moder</code> и <code class="inl">other</code>; группа «Модераторы» содержит только <code class="inl">moder</code>.</p>
+        </div>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">🧭 Что дальше</div>
+        <p>Первая остановка — теория без паники: что такое аутентификация, чем она отличается от авторизации и почему JWT похож на браслет-пропуск. Кода почти не будет, зато станет понятно, зачем все эти настройки.</p>
+      </div>
+    </section>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 23 · «Пропуска и охрана»</span>
+      <span><a href="index.html">Обложка</a> · <a href="01-auth.html">Дальше: фейс-контроль</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

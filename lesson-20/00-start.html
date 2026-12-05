@@ -1,0 +1,469 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>00 · Возвращаемся в shop-core — Урок 20</title>
+<meta name="description" content="Подготовка к уроку 20: возвращаемся в проект shop-core после урока 19, переключаемся на develop, создаём ветку feature/decorators и проверяем, что три теста pytest зелёные.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="start">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">20</span>
+      <span class="brand__title">Обёртки и замки<small>Урок 20 · декораторы и доступ</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 0 · Подготовка</div>
+      <h1>Возвращаемся в <span class="accent">shop-core</span></h1>
+      <p class="hero__lead">Проект с прошлого урока на месте. Сейчас наведём порядок: переключимся на <code class="inl">develop</code>, заведём ветку <code class="inl">feature/decorators</code> и убедимся, что тесты зелёные. Дальше весь урок — про обёртки и замки.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~20 минут</span>
+        <span class="chip">🐍 Python 3.12</span>
+        <span class="chip">🧰 PyCharm</span>
+        <span class="chip">🌿 GitFlow</span>
+      </div>
+    </div>
+    <figure class="hero__art">
+      <img src="assets/img/mascot-medyanka.webp" alt="Медянка — медная змейка" width="900" height="900">
+      <figcaption>Медянка — медная змейка. Она проведёт через весь урок.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Ты возвращаешься в мастерскую после перерыва. Инструменты на месте, но прежде чем включать станок, ты проверяешь: деталь та, станок работает, лампочка на панели зелёная.</p>
+        <p>В коде так же. Сначала <b>ветка</b> и <b>тесты</b>, потом новая тема. Пять минут проверки — и весь урок идёт спокойно.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Ветка</div>
+      <p>Отдельная линия истории в Git. В каждой ветке можно спокойно менять код, не трогая основную версию. Ветка — как отдельный черновик: испортил — выбросил, основная тетрадь цела.</p>
+      <p class="term__example">Создать и сразу перейти: <code class="inl">git checkout -b имя-ветки</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word"><code>develop</code></div>
+      <p>Рабочая ветка GitFlow. Сюда вливаются готовые задачи, а в <code class="inl">main</code> попадает только проверенное. Новую работу всегда начинают от <code class="inl">develop</code>.</p>
+      <p class="term__example">Как полка «почти готово»: всё свежее, но ещё не в витрине.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word"><code>feature/decorators</code></div>
+      <p>Ветка этого урока. Имя из двух частей: <code class="inl">feature/</code> — тип задачи, <code class="inl">decorators</code> — её суть. По имени сразу видно, зачем ветку создали.</p>
+      <p class="term__example">Новая тема — новая ветка. Не работай сразу в <code class="inl">develop</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">pytest</div>
+      <p>Инструмент, который находит тесты в папке <code class="inl">tests</code>, запускает их и показывает результат. Один тест — одна точка в выводе. Пока тесты зелёные, старый код работает как раньше.</p>
+      <p class="term__example">Запуск внутри окружения проекта: <code class="inl">poetry run pytest</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Покрытие</div>
+      <p>Доля кода, которая выполнилась во время тестов. Отчёт снимает <code class="inl">coverage</code> или <code class="inl">pytest --cov</code>. В домашке нужно покрытие функционального кода больше 75%.</p>
+      <p class="term__example">Покрытие — как список продуктов, которые реально потрогали на кухне, а не просто купили.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Линтер</div>
+      <p>Инструмент проверки стиля. У нас это <code class="inl">flake8</code>: он находит длинные строки, лишние пробелы и неиспользуемые импорты. Линтер не ищет логические ошибки — он следит за аккуратностью.</p>
+      <p class="term__example">В домашке — не больше пяти замечаний: <code class="inl">poetry run flake8 --count main.py tests</code>.</p>
+    </div>
+
+    <section class="section" id="project">
+      <h2 class="h2"><span class="badge">1</span>Шаг 1. Что уже лежит в shop-core</h2>
+      <p>Открой проект <code class="inl">shop-core</code> в PyCharm. Слева в дереве — файлы прошлого урока: код, тесты, настройки Poetry. Ничего заново создавать не нужно: новый проект на этом уроке не появляется.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s01-project-opened.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s01-project-opened.webp" alt="PyCharm: дерево проекта shop-core, файл main.py из урока 19 и папка tests" width="1350" height="1071" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Проект <code>shop-core</code> открыт: в дереве <code>main.py</code> с классом <code>Employee</code> и папка <code>tests</code>.</figcaption>
+      </figure>
+
+      <p>Что именно лежит в проекте и зачем это пригодится сегодня:</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Файл</th><th>Что внутри</th><th>Зачем в уроке</th></tr></thead>
+          <tbody>
+            <tr><td><code>main.py</code></td><td>класс <code>Employee</code> и примеры из урока 19</td><td>сюда добавим декораторы и защиту данных</td></tr>
+            <tr><td><code>tests/test_developer.py</code></td><td>фикстура и три теста</td><td>проверим, что старый код не сломался</td></tr>
+            <tr><td><code>pyproject.toml</code></td><td>зависимости Poetry</td><td>ставить заново ничего не нужно</td></tr>
+            <tr><td><code>.gitignore</code></td><td>служебные папки и файлы</td><td>окружение не попадёт в историю</td></tr>
+            <tr><td><code>README.md</code></td><td>описание проекта</td><td>обновим перед сдачей домашки</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Дерево проекта целиком:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">shop-core/</span><span class="codecard__badge">Дерево</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">shop-core/
+├── main.py                 # класс Employee и примеры урока
+├── tests/
+│   └── test_developer.py   # фикстура и три теста
+├── .gitignore
+├── poetry.lock             # зафиксированные версии библиотек
+├── pyproject.toml          # зависимости и настройки Poetry
+└── README.md               # описание проекта</code></pre>
+      </div>
+
+      <p>Служебные папки и файлы перечислены в <code class="inl">.gitignore</code>. Благодаря ему виртуальное окружение, кэш и отчёты не попадают в историю Git:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">.gitignore</span><span class="codecard__badge">Git</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">.idea/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
+htmlcov/
+dist/</code></pre>
+      </div>
+
+      <p>Структура и ветки GitFlow на одной схеме:</p>
+
+      <figure class="art">
+        <img src="assets/maps/project-structure.svg" alt="Схема проекта shop-core: main.py, папка tests, pyproject.toml, .gitignore и две постоянные ветки main и develop" width="1040" height="420" loading="lazy">
+        <figcaption>Дерево <code>shop-core</code> и постоянные ветки GitFlow.</figcaption>
+      </figure>
+
+      <div class="note">
+        <div class="callout__title">💡 Если проекта нет на месте</div>
+        <p>Значит, он остался на другой машине или в другом клоне. Открой папку с проектом через <b>File → Open</b> и убедись, что внизу справа выбран интерпретатор <code class="inl">Poetry (shop-core) Python 3.12</code>. Заново проходить урок 19 не нужно.</p>
+      </div>
+    </section>
+
+    <section class="section" id="branch">
+      <h2 class="h2"><span class="badge">2</span>Шаг 2. Ветка под урок</h2>
+      <p>По договорённости GitFlow работа идёт в отдельной ветке. Сегодняшняя называется <code class="inl">feature/decorators</code>: <code class="inl">feature</code> — новая функциональность, <code class="inl">decorators</code> — что именно добавляем.</p>
+      <p>Открой терминал в PyCharm (<b>Alt+F12</b>) и выполни три команды по очереди. Первая переводит тебя на <code class="inl">develop</code>, вторая создаёт ветку от неё, третья показывает список веток.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">Git</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">git checkout develop
+git checkout -b feature/decorators
+git branch</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в терминале</div>
+        <pre><code>Switched to branch 'develop'
+Switched to a new branch 'feature/decorators'
+  develop
+* feature/decorators
+  homework
+  main</code></pre>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s02-git-branch.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s02-git-branch.webp" alt="Терминал PowerShell: команды git checkout develop, git checkout -b feature/decorators и git branch" width="1545" height="398" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> Три команды в терминале PyCharm: переход на <code>develop</code>, новая ветка и проверка списка веток.</figcaption>
+      </figure>
+
+      <p>В списке у текущей ветки стоит звёздочка. Строка со звёздочкой — ответ на вопрос «где я сейчас». Если звёздочка не у <code class="inl">feature/decorators</code>, значит, вторая команда не сработала: проверь, что ты находишься в папке проекта.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Не правь develop напрямую</div>
+        <p>Если начать менять файлы прямо в <code class="inl">develop</code>, изменения смешаются с чужими задачами и откатить их станет сложнее. Новая задача — новая ветка. Ветку <code class="inl">homework</code> заведём отдельно, когда дойдём до домашки.</p>
+      </div>
+
+      <h3>Если ты оказался не там</h3>
+      <p>Три частые ситуации и что с ними делать. Ни одна из них не требует пересоздавать проект.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что видишь</th><th>Что это значит</th><th>Что сделать</th></tr></thead>
+          <tbody>
+            <tr><td>Звёздочка у <code>main</code> или <code>homework</code></td><td>Ты на другой ветке</td><td><code>git checkout develop</code>, потом снова <code>git checkout -b feature/decorators</code></td></tr>
+            <tr><td>Ветки <code>feature/decorators</code> нет в списке</td><td>Команда с <code>-b</code> не выполнилась</td><td>Проверь путь до папки проекта и повтори команду</td></tr>
+            <tr><td>При переходе Git пишет про незакоммиченные изменения</td><td>В рабочей папке остались правки прошлой задачи</td><td>Закоммить или отложи их через <code>git stash</code>, потом переходи</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Проверка занимает одну строку: <code class="inl">git status</code> показывает файлы с изменениями, а первую строку вывода — текущую ветку.</p>
+    </section>
+
+    <section class="section" id="tests">
+      <h2 class="h2"><span class="badge">3</span>Шаг 3. Тесты зелёные</h2>
+      <p>Перед новой темой нужно знать, что старое работает. Запусти тесты той же командой, что и в прошлом уроке:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">pytest</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">poetry run pytest</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в терминале</div>
+        <pre><code>tests/test_developer.py ...                                  [100%]
+
+3 passed</code></pre>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s03-pytest-green.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s03-pytest-green.webp" alt="Терминал: запуск poetry run pytest, три точки и строка 3 passed" width="1500" height="371" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 3.</b> Тесты прошлого урока прошли: три точки в строке отчёта и <code>3 passed</code>.</figcaption>
+      </figure>
+
+      <p>Три точки — три пройденных теста. Тесты из урока 19 проверяют создание разработчика, начало работы и уход в отпуск. Пока они зелёные, класс ведёт себя как раньше, и можно спокойно добавлять новое.</p>
+
+      <div class="tip">
+        <div class="callout__title">💡 Тест упал — не спеши править тест</div>
+        <p>Красный тест чаще всего означает, что сломался код, а не проверка. Сначала прочитай последнюю строку вывода: там написано, какое условие не сошлось. И только потом решай, что менять — код или ожидание в тесте.</p>
+      </div>
+
+      <p>Заодно вспомни, как выглядит покрытие. Эту команду понадобится запускать в домашке, когда тесты будут готовы:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">coverage</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">poetry run pytest --cov=.</code></pre>
+      </div>
+
+      <p>В отчёте будет таблица по файлам и колонка с процентом покрытия. Сегодня высокий процент не нужен — важно, что команда работает и цифры не нулевые: значит, тесты действительно выполняют код из <code class="inl">main.py</code>.</p>
+    </section>
+
+    <section class="section" id="baseline">
+      <h2 class="h2"><span class="badge">4</span>Шаг 4. Что уже умеет Employee</h2>
+      <p>Новая тема ляжет поверх старой, поэтому коротко освежи в памяти, что было в уроке 19. Это тот фундамент, на котором сегодня появятся декораторы.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Понятие</th><th>Как выглядит в коде</th><th>Что даёт</th></tr></thead>
+          <tbody>
+            <tr><td>Класс</td><td><code>class Employee:</code></td><td>шаблон, по которому создаются объекты</td></tr>
+            <tr><td>Конструктор</td><td><code>def __init__(self, first, last, pay):</code></td><td>заполняет атрибуты при создании объекта</td></tr>
+            <tr><td><code>self</code></td><td><code>self.first = first</code></td><td>ссылка на конкретный объект внутри метода</td></tr>
+            <tr><td>Обычный метод</td><td><code>def fullname(self):</code></td><td>работает с данными объекта</td></tr>
+            <tr><td>Атрибут класса</td><td><code>raise_amt = 1.04</code></td><td>общее значение для всех объектов</td></tr>
+            <tr><td>Тест</td><td><code>assert emp_1.first == 'Jon'</code></td><td>проверка, что поведение не сломалось</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Всё это остаётся на месте. Урок 20 не переписывает класс с нуля: он добавляет новые способы объявлять методы и новые правила доступа к атрибутам.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Зачем возвращаться к теории</div>
+        <p>Декоратор <code class="inl">@classmethod</code> меняет первый аргумент метода, а <code class="inl">@property</code> превращает метод в атрибут. Если не помнить, откуда берутся <code class="inl">self</code> и обычные методы, новые декораторы будут выглядеть магией. С ними — ещё одна короткая запись над <code class="inl">def</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="plan">
+      <h2 class="h2"><span class="badge">5</span>Шаг 5. Задача урока: обёртки и замки</h2>
+      <p>Название урока — «Обёртки и замки». Обёртки — это <b>декораторы</b>: они накидывают на функцию дополнительное поведение, не меняя её саму. Замки — это <b>режимы доступа</b>: они решают, что видно снаружи, а что спрятано внутри класса.</p>
+      <p>Кроме них освоим методы классов: <code class="inl">@classmethod</code> и <code class="inl">@staticmethod</code>. И соберём всё вместе в <code class="inl">@property</code> с геттером, сеттером и делитером.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Остановка</th><th>Тема</th><th>Что освоишь</th></tr></thead>
+          <tbody>
+            <tr><td><b>1</b></td><td>Декораторы</td><td>обёртка функции, <code>inner</code>, <code>*args/**kwargs</code>, синтаксис <code>@</code></td></tr>
+            <tr><td><b>2</b></td><td><code>@classmethod</code></td><td><code>cls</code>, изменение атрибута класса, альтернативный конструктор</td></tr>
+            <tr><td><b>3</b></td><td><code>@staticmethod</code></td><td>функция внутри класса без <code>self</code> и <code>cls</code></td></tr>
+            <tr><td><b>4</b></td><td>Режимы доступа</td><td>публичные, защищённые и приватные атрибуты, name mangling</td></tr>
+            <tr><td><b>5</b></td><td><code>@property</code></td><td>геттер: метод, к которому обращаются как к атрибуту</td></tr>
+            <tr><td><b>6</b></td><td>Сеттер и делитер</td><td>проверка значения при записи, удаление через <code>del</code></td></tr>
+            <tr><td><b>7</b></td><td>Класс по шагам</td><td>сборка финального класса и выбор типа метода</td></tr>
+            <tr><td><b>8</b></td><td>Домашка</td><td>приватный список товаров, геттер, класс-метод, цена под защитой</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Весь код урока — правки в <code class="inl">main.py</code> того же проекта. Новых папок и новых проектов не будет: только новые способы писать методы.</p>
+
+      <div class="tip">
+        <div class="callout__title">💡 Правило урока</div>
+        <p>После каждой темы запускай <code class="inl">poetry run pytest</code>. Если старые три теста остаются зелёными, новый приём не сломал проект. Если покраснели — сразу видно, на каком шаге.</p>
+      </div>
+    </section>
+
+    <section class="section" id="how">
+      <h2 class="h2"><span class="badge">6</span>Шаг 6. Как устроена каждая остановка</h2>
+      <p>Страницы урока собраны по одному образцу. Когда знаешь порядок, легче учиться: сначала слово и смысл, потом код и запуск, в конце — проверка себя.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Блок страницы</th><th>Зачем он нужен</th></tr></thead>
+          <tbody>
+            <tr><td>Карточки терминов</td><td>короткие определения новыми словами урока</td></tr>
+            <tr><td>Код и вывод</td><td>пример, который можно повторить в <code>main.py</code> и сравнить с консолью</td></tr>
+            <tr><td>Три задачи «Попробуй сам»</td><td>практика на новом материале с ответом под спойлером</td></tr>
+            <tr><td>Два вопроса с выбором</td><td>быстрая самопроверка: ответ и объяснение сразу</td></tr>
+            <tr><td>Карточки ошибок</td><td>что будет, если сделать типичную опечатку, и как это лечить</td></tr>
+            <tr><td>Итог «Запомни»</td><td>пять-семь строк, которые стоит держать в голове</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Ты не обязан проходить всё за один вечер. Остановка — это примерно 25 минут работы: прочитал, повторил код, ответил на вопросы. Между остановками можно закрыть ноутбук и вернуться завтра.</p>
+
+      <h3>Команды дня</h3>
+      <p>Эти пять команд пригодятся на каждой остановке. Держи их под рукой, чтобы не искать заново.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Команда</th><th>Что делает</th></tr></thead>
+          <tbody>
+            <tr><td><code>git status</code></td><td>показывает текущую ветку и изменённые файлы</td></tr>
+            <tr><td><code>git branch</code></td><td>список веток; звёздочка — текущая</td></tr>
+            <tr><td><code>poetry run pytest</code></td><td>запускает тесты</td></tr>
+            <tr><td><code>poetry run python main.py</code></td><td>запускает файл внутри окружения проекта</td></tr>
+            <tr><td><code>poetry run flake8 --count main.py tests</code></td><td>проверяет стиль; число в конце — сколько замечаний</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">💡 Где закончится урок</div>
+        <p>В конце — домашка: те же классы <code class="inl">Product</code> и <code class="inl">Category</code> из урока 19 получат приватные атрибуты, геттеры и сеттер с проверкой цены. Новый код не пишется с нуля, меняются уже существующие классы.</p>
+      </div>
+    </section>
+
+    <div class="try">
+      <div class="try__label">Попробуй сам</div>
+      <h3>Собери команды в правильном порядке</h3>
+      <p>Ты только что открыл проект. Нужно создать ветку <code class="inl">feature/decorators</code> от <code class="inl">develop</code>. Три команды перемешаны — расставь их по смыслу и объясни порядок.</p>
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">Git</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">git branch
+git checkout -b feature/decorators
+git checkout develop</code></pre>
+      </div>
+      <details class="answer">
+        <summary>Показать ответ</summary>
+        <p>Сначала <code>git checkout develop</code> — переходим на ветку, от которой будем ответвляться. Потом <code>git checkout -b feature/decorators</code> — создаём новую ветку и сразу в неё переходим. В конце <code>git branch</code> — проверяем, что звёздочка стоит у новой ветки.</p>
+        <p>Если начать с <code>git checkout -b</code> на случайной ветке, новая ветка ответвится не от <code>develop</code>, и в ней окажутся лишние коммиты.</p>
+      </details>
+    </div>
+
+    <div class="try">
+      <div class="try__label">Попробуй сам</div>
+      <h3>Прочитай отчёт pytest</h3>
+      <p>Посмотри на вывод и ответь: сколько тестов прогнано, сколько прошло и сколько упало? Куда смотреть в первую очередь, если строк было бы три с буквой <code class="inl">F</code> вместо точек?</p>
+      <div class="output">
+        <div class="output__label">Вывод тестов</div>
+        <pre><code>tests/test_developer.py ...                                  [100%]
+
+3 passed</code></pre>
+      </div>
+      <details class="answer">
+        <summary>Показать ответ</summary>
+        <p>Прогнано три теста, все три прошли, упавших нет. Три точки — это три успешных теста, <code>[100%]</code> — доля выполненных тестов файла. Строка <code>3 passed</code> подводит итог.</p>
+        <p>Буква <code>F</code> вместо точки означает упавший тест. Тогда в отчёте появится блок <code>FAILED</code> с именем теста, а ниже — какой <code>assert</code> не сошёлся. Читать начинай с конца: там написано, что именно не совпало.</p>
+      </details>
+    </div>
+
+    <div class="try">
+      <div class="try__label">Попробуй сам</div>
+      <h3>Проверь версию Python в проекте</h3>
+      <p>Код урока рассчитан на Python 3.12 и новее. Добавь в <code class="inl">main.py</code> две строки и запусти файл: убедись, что проект работает на нужной версии.</p>
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">import sys
+
+print(sys.version_info[:2])</code></pre>
+      </div>
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>(3, 12)</code></pre>
+      </div>
+      <details class="answer">
+        <summary>Показать ответ</summary>
+        <p><code>sys.version_info</code> — сведения об интерпретаторе, который запускает файл. Срез <code>[:2]</code> оставляет только номер версии: <code>(3, 12)</code>. На Python 3.13 будет <code>(3, 13)</code> — код урока работает и там.</p>
+        <p>Если увидел <code>(3, 10)</code> или <code>(3, 11)</code>, интерпретатор проекта выбран неверно. Проверь внизу справа в PyCharm: должно быть <code>Poetry (shop-core) Python 3.12</code>.</p>
+      </details>
+    </div>
+
+    <div class="quiz" data-answer="b">
+      <p class="quiz__q">От какой ветки создаём ветку урока <code>feature/decorators</code>?</p>
+      <div class="quiz__opts">
+        <button class="quiz__opt" type="button" data-opt="a" data-letter="А">От <code>main</code> — это же главная ветка</button>
+        <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">От <code>develop</code> — рабочей ветки GitFlow</button>
+        <button class="quiz__opt" type="button" data-opt="c" data-letter="В">От <code>homework</code> — там же прошлая домашка</button>
+      </div>
+      <p class="quiz__why" hidden>По GitFlow задачи ответвляются от <code>develop</code>. <code>main</code> — стабильная версия, туда попадает только проверенное; <code>homework</code> — ветка прошлой домашки, для новой задачи она не основа.</p>
+    </div>
+
+    <div class="quiz" data-answer="c">
+      <p class="quiz__q">Pytest показал <code>3 passed</code>. Что это значит?</p>
+      <div class="quiz__opts">
+        <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Три теста упали и требуют исправления</button>
+        <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">В проекте всего три файла с кодом</button>
+        <button class="quiz__opt" type="button" data-opt="c" data-letter="В">Три теста запустились и все три прошли</button>
+      </div>
+      <p class="quiz__why" hidden><code>passed</code> — «прошли». Упавшие тесты pytest перечисляет отдельно со словом <code>FAILED</code> и завершает прогон кодом ошибки.</p>
+    </div>
+
+    <div class="errors">
+      <div class="error-card">
+        <div class="error-card__title">❌ <code>fatal: not a git repository (or any of the parent directories): .git</code></div>
+        <div class="error-card__row">Команда <code>git</code> запущена не в папке проекта. Git ищет папку <code>.git</code> рядом с текущим местом и выше — и не находит.</div>
+        <div class="error-card__row"><b>Лечение:</b> проверь путь в строке приглашения и перейди в корень <code>shop-core</code>. Проще всего открыть терминал кнопкой <b>Alt+F12</b> прямо в PyCharm — он стартует в папке проекта.</div>
+      </div>
+      <div class="error-card">
+        <div class="error-card__title">❌ <code>fatal: a branch named 'feature/decorators' already exists</code></div>
+        <div class="error-card__row">Ветка уже создана раньше. Может быть, ты запускал команду дважды или возвращался к этому шагу.</div>
+        <div class="error-card__row"><b>Лечение:</b> <code class="inl">git checkout feature/decorators</code> — без ключа <code class="inl">-b</code>. Ключ <code class="inl">-b</code> означает «создать новую», а нам нужна существующая.</div>
+      </div>
+      <div class="error-card">
+        <div class="error-card__title">❌ <code>error: pathspec 'feature/decorators' did not match any file(s) known to git</code></div>
+        <div class="error-card__row">Ты пытаешься перейти на ветку, которой нет. Например, писал <code class="inl">git checkout feature/decorators</code> до создания ветки.</div>
+        <div class="error-card__row"><b>Лечение:</b> сначала <code class="inl">git checkout -b feature/decorators</code> от <code class="inl">develop</code>, потом работай. Список существующих веток показывает <code class="inl">git branch</code>.</div>
+      </div>
+    </div>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li>Проект <code>shop-core</code> продолжается: новый проект не создаём, работаем в <code>main.py</code>.</li>
+        <li>Ветку урока создаём от <code>develop</code>: <code>git checkout develop</code>, затем <code>git checkout -b feature/decorators</code>.</li>
+        <li>Текущую ветку показывает <code>git branch</code> — звёздочка стоит у активной.</li>
+        <li>Перед новой темой запускаем <code>poetry run pytest</code>: <code>3 passed</code> — старый код цел.</li>
+        <li>Точка в отчёте pytest — пройденный тест, <code>F</code> — упавший.</li>
+        <li>Урок про обёртки (декораторы) и замки (режимы доступа), плюс методы классов и <code>@property</code>.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 20 · «Обёртки и замки»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

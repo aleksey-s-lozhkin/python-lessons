@@ -1,0 +1,532 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>03 · Документация в DRF — Урок 25</title>
+<meta name="description" content="SPECTACULAR_SETTINGS, @extend_schema и extend_schema_view, теги, summary, description, параметры и примеры: как описать нестандартные эндпоинты в drf-spectacular. Урок 25.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="drf-docs">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">25</span>
+      <span class="brand__title">Документация под ключ<small>Урок 25 · документирование и безопасность API</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+  <div class="narrow">
+    <div class="crumbs"><a href="index.html">← Обложка урока</a><span class="crumbs__sep">·</span><span>Остановка 3</span></div>
+
+    <header class="hero">
+      <div>
+        <div class="hero__eyebrow">Остановка 3 · Ручное описание</div>
+        <h1>Документация<span class="accent"> в коде</span></h1>
+        <p class="hero__lead">Генератор уже собрал схему: адреса, поля, типы. Но он не знает бизнес-правил и не догадывается, что фильтр <code class="inl">?course=</code> вообще существует. Сегодня добавляем руками то, что автоматика не поняла: теги, описания, параметры и примеры через <b>@extend_schema</b>.</p>
+        <div class="meta">
+          <span class="chip">⏱ ~50 минут</span>
+          <span class="chip">🐍 Python 3.12+</span>
+          <span class="chip">🧾 drf-spectacular</span>
+          <span class="chip">🏷️ Теги</span>
+        </div>
+      </div>
+      <figure class="hero__art">
+        <img src="assets/img/schema-blueprint.webp" alt="Чертёж API на бумаге: блоки эндпоинтов, стрелки параметров и подписи к полям" width="1200" height="800">
+        <figcaption>Ручное описание — это чертёж поверх автоматической схемы: то, чего не видно в коде.</figcaption>
+      </figure>
+    </header>
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Автоматическое меню перечисляет блюда и цену, но не пишет «острое» или «подавать с белым вином». Такие пометки делает человек, который знает кухню. В API то же самое: генератор даёт структуру, а бизнес-смысл — правила видимости, фильтры, примеры — дописываем мы.</p>
+        <p>И делать это нужно в коде, рядом с контроллером. Тогда при правке бизнес-правила описание лежит на соседней строке, а не в отдельной таблице, о которой все забыли.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">SPECTACULAR_SETTINGS</div>
+      <p>Словарь настроек drf-spectacular: название, версия, описание проекта, поведение схемы.</p>
+      <p class="term__example">Попадает в блок <code class="inl">info</code> OpenAPI-документа.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">@extend_schema</div>
+      <p>Декоратор, который дополняет описание операции: summary, description, теги, параметры, примеры.</p>
+      <p class="term__example">Ставится на метод или передаётся в <code class="inl">@extend_schema_view</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">extend_schema_view</div>
+      <p>Декоратор класса, который раскладывает описания по методам: списку, созданию, получению одного объекта.</p>
+      <p class="term__example">Позволяет описать <code class="inl">list</code> и <code class="inl">create</code> по-разному, не переопределяя методы.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">OpenApiParameter</div>
+      <p>Описание параметра: имя, тип, где находится (path, query, header) и что означает.</p>
+      <p class="term__example">Нужен для фильтров, которые генератор не видит: например, <code class="inl">?course=1</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Тег</div>
+      <p>Группа операций в документации: «Курсы», «Уроки», «Пользователи».</p>
+      <p class="term__example">Без тегов все операции свалятся в одну кучу.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">summary</div>
+      <p>Короткое название операции: «Список курсов», «Создать урок».</p>
+      <p class="term__example">Заголовок в Swagger UI и в оглавлении ReDoc.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Компоненты</div>
+      <p>Раздел <code class="inl">components</code> в OpenAPI: описания моделей, которые переиспользуются в операциях.</p>
+      <p class="term__example">Схема <code class="inl">Lesson</code> одна, а ссылаются на неё все операции с уроками.</p>
+    </div>
+
+    <section class="section" id="settings">
+      <h2 class="h2"><span class="badge">⚙️</span>Общие сведения о проекте</h2>
+      <p>Начнём с шапки документа. <code class="inl">SPECTACULAR_SETTINGS</code> задаёт то, что видно на каждой странице документации: имя API, версию и описание.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">school_api/settings.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">SPECTACULAR_SETTINGS = {
+    "TITLE": "School API",
+    "DESCRIPTION": "Учебный API школы: курсы, уроки, пользователи.",
+    "VERSION": "1.0.0",
+    "SERVE_INCLUDE_SCHEMA": False,
+}</code></pre>
+      </div>
+
+      <p>Версию стоит менять при заметных изменениях API: по ней фронтенд понимает, с какой версией имеет дело. <code class="inl">SERVE_INCLUDE_SCHEMA: False</code> убирает эндпоинт схемы из самой схемы — иначе в документации появится операция «получить документацию».</p>
+
+      <figure class="shot">
+        <a href="assets/shots/s03-settings-installed.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s03-settings-installed.webp" alt="PyCharm: settings.py проекта school-api, приложения drf_spectacular и corsheaders в INSTALLED_APPS" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Новые приложения в <code>INSTALLED_APPS</code>: без них генератор и CORS не заработают.</figcaption>
+      </figure>
+
+      <figure class="shot">
+        <a href="assets/shots/s04-settings-schema.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s04-settings-schema.webp" alt="PyCharm: SPECTACULAR_SETTINGS и DEFAULT_SCHEMA_CLASS в настройках проекта" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> <code>SPECTACULAR_SETTINGS</code> и подключение <code>AutoSchema</code> к DRF.</figcaption>
+      </figure>
+
+      <div class="tip">
+        <div class="callout__title">💡 Описание — не реклама</div>
+        <p>В <code class="inl">DESCRIPTION</code> пиши, что это за API и кому он нужен. Фразы «лучший API в мире» не помогают подключить фронтенд.</p>
+      </div>
+    </section>
+
+    <section class="section" id="viewset">
+      <h2 class="h2"><span class="badge">🎛️</span>Описываем ViewSet</h2>
+      <p>У <code class="inl">CourseViewSet</code> шесть действий. Описывать каждое отдельным методом долго, поэтому используют <code class="inl">@extend_schema_view</code>: он раскладывает описания по действиям.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">@extend_schema_view(
+    list=extend_schema(
+        summary="Список курсов",
+        description="Модератор видит все курсы, остальные — только свои.",
+        tags=["Курсы"],
+    ),
+    retrieve=extend_schema(summary="Один курс", tags=["Курсы"]),
+    create=extend_schema(
+        summary="Создать курс",
+        description="Владелец подставляется из токена, поле owner в запрос не входит.",
+        tags=["Курсы"],
+    ),
+    update=extend_schema(summary="Обновить курс", tags=["Курсы"]),
+    partial_update=extend_schema(summary="Частично обновить курс", tags=["Курсы"]),
+    destroy=extend_schema(summary="Удалить курс", tags=["Курсы"]),
+)
+class CourseViewSet(viewsets.ModelViewSet):
+    ...</code></pre>
+      </div>
+
+      <p>Ключи словаря — имена действий ViewSet: <code class="inl">list</code>, <code class="inl">retrieve</code>, <code class="inl">create</code>, <code class="inl">update</code>, <code class="inl">partial_update</code>, <code class="inl">destroy</code>. Если ошибиться в имени, генератор предупредит, что метод не найден, и описание потеряется.</p>
+
+      <figure class="shot">
+        <a href="assets/shots/s13-extend-schema.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s13-extend-schema.webp" alt="PyCharm: декоратор extend_schema_view над CourseViewSet с описаниями list, retrieve, create и других действий" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 3.</b> <code>extend_schema_view</code>: описания действий лежат рядом с контроллером.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="generic">
+      <h2 class="h2"><span class="badge">🧩</span>Осторожно с generic-контроллерами</h2>
+      <p>С ViewSet всё понятно: действия называются так, как указано в документации DRF. А вот у <code class="inl">ListCreateAPIView</code> действий <code class="inl">list</code> и <code class="inl">create</code> нет — есть методы <code class="inl">get</code> и <code class="inl">post</code>. Это частая ловушка.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">@extend_schema_view(
+    get=extend_schema(
+        summary="Список уроков",
+        description="Модератор видит все уроки, остальные — только свои. Фильтр по курсу: `?course=<id>`.",
+        parameters=[
+            OpenApiParameter(
+                name="course",
+                type=OpenApiTypes.INT,
+                location=OpenApiParameter.QUERY,
+                description="id курса, чьи уроки нужны",
+            )
+        ],
+        tags=["Уроки"],
+    ),
+    post=extend_schema(
+        summary="Создать урок",
+        description="Урок привязывается к курсу, владелец берётся из токена.",
+        tags=["Уроки"],
+    ),
+)
+class LessonListCreateAPIView(generics.ListCreateAPIView):
+    ...</code></pre>
+      </div>
+
+      <p>Отсюда правило: для <code class="inl">ViewSet</code> ключи — это названия действий (<code class="inl">list</code>, <code class="inl">create</code>, <code class="inl">retrieve</code>), а для generic-контроллера — HTTP-методы (<code class="inl">get</code>, <code class="inl">post</code>). На остановке 1 мы описывали <code class="inl">CourseViewSet</code> ключом <code class="inl">list</code>, а <code class="inl">get</code>/<code class="inl">post</code> понадобились здесь, для <code class="inl">ListCreateAPIView</code>. Если перепутать, схема всё равно соберётся, но нужное описание потеряется, а в консоли появится предупреждение о ненайденном методе.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Контроллер</th><th>Ключи для extend_schema_view</th><th>Что получится</th></tr></thead>
+          <tbody>
+            <tr><td><code>ViewSet</code></td><td><code>list</code>, <code>retrieve</code>, <code>create</code>, <code>update</code>, <code>destroy</code></td><td>описания действий</td></tr>
+            <tr><td><code>ListCreateAPIView</code></td><td><code>get</code>, <code>post</code></td><td>описания методов</td></tr>
+            <tr><td><code>RetrieveUpdateDestroyAPIView</code></td><td><code>get</code>, <code>put</code>, <code>patch</code>, <code>delete</code></td><td>описания методов</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Ошибку не видно глазами</div>
+        <p>Если ключ не совпал с методом, генератор напишет предупреждение. Без него схема выглядит нормально — только без вашего описания. Поэтому после правок смотри вывод <code class="inl">manage.py spectacular</code>.</p>
+      </div>
+    </section>
+
+      <figure class="art">
+        <img src="assets/maps/spectacular-flow.svg" alt="Схема работы drf-spectacular: контроллер, сериализатор и декораторы превращаются в OpenAPI-схему и витрины Swagger UI и ReDoc" width="1040" height="400" loading="lazy">
+        <figcaption>Как ручные описания попадают в схему: код → генератор → OpenAPI → витрины.</figcaption>
+      </figure>
+
+    <section class="section" id="params">
+      <h2 class="h2"><span class="badge">🔧</span>Параметры, которых нет в коде</h2>
+      <p>Фильтр <code class="inl">?course=1</code> задан через <code class="inl">filterset_fields</code>. Генератор видит фильтр, но не знает, что это за параметр и зачем он нужен. <code class="inl">OpenApiParameter</code> закрывает эту дыру.</p>
+
+      <p>Параметр описывает четыре вещи: <code class="inl">name</code> — как он называется в запросе, <code class="inl">type</code> — какой тип данных, <code class="inl">location</code> — где искать (query, path, header), <code class="inl">description</code> — что означает.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">импорт</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">from drf_spectacular.types import OpenApiTypes
+from drf_spectacular.utils import (
+    OpenApiExample,
+    OpenApiParameter,
+    extend_schema,
+    extend_schema_view,
+)</code></pre>
+      </div>
+
+      <p>После генерации параметр появляется в схеме с описанием и типом. Вот как выглядит операция списка курсов в <code class="inl">schema.yml</code>:</p>
+
+      <div class="output">
+        <div class="output__label">Фрагмент schema.yml</div>
+        <pre><code>    get:
+      operationId: courses_list
+      description: Модератор видит все курсы, остальные — только свои.
+      summary: Список курсов
+      parameters:
+      - name: ordering
+        required: false
+        in: query
+        description: Which field to use when ordering the results.
+        schema:
+          type: string
+      - name: search
+        required: false
+        in: query
+        description: A search term.
+        schema:
+          type: string
+      tags:
+      - Курсы</code></pre>
+      </div>
+
+      <p>Параметры <code class="inl">ordering</code> и <code class="inl">search</code> генератор добавил сам — он видит <code class="inl">SearchFilter</code> и <code class="inl">OrderingFilter</code>. А параметр <code class="inl">course</code> у уроков пришлось описать руками, потому что фильтр подключён через сторонний пакет.</p>
+    </section>
+
+    <section class="section" id="check">
+      <h2 class="h2"><span class="badge">✅</span>Проверяем результат</h2>
+      <p>Перегенерируй схему и убедись, что теги и описания на месте. Вот фрагмент с уроком — тег, summary и описание параметра:</p>
+
+      <div class="output">
+        <div class="output__label">Фрагмент schema.yml</div>
+        <pre><code>  /api/lessons/:
+    get:
+      operationId: lessons_list
+      description: 'Модератор видит все уроки, остальные — только свои. Фильтр по
+        курсу: `?course=&lt;id&gt;`.'
+      summary: Список уроков
+      parameters:
+      - in: query
+        name: course
+        schema:
+          type: integer
+        description: id курса, чьи уроки нужны
+      tags:
+      - Уроки</code></pre>
+      </div>
+
+      <p>А вот как в схеме выглядит сам компонент <code class="inl">Lesson</code>: у полей появились описания из <code class="inl">help_text</code>, а служебный <code class="inl">id</code> помечен <code class="inl">readOnly</code>.</p>
+
+      <div class="output">
+        <div class="output__label">Фрагмент schema.yml</div>
+        <pre><code>    Lesson:
+      type: object
+      properties:
+        id:
+          type: integer
+          readOnly: true
+        course:
+          type: integer
+          title: Курс
+        title:
+          type: string
+          description: Название урока, до 100 символов
+        description:
+          type: string
+          description: Короткое описание урока
+        video_url:
+          description: Ссылка на видео с уроком
+          oneOf:
+          - type: string
+            format: uri
+          - type: string
+            maxLength: 0
+      required:
+      - course
+      - id
+      - title</code></pre>
+      </div>
+
+      <figure class="shot">
+        <a href="assets/shots/s14-swagger-tags.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s14-swagger-tags.webp" alt="Swagger UI: операции сгруппированы по тегам Курсы и Уроки, у операций видны summary и описания" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 4.</b> Теги в Swagger UI: операции разложены по группам, у каждой своё название.</figcaption>
+      </figure>
+
+      <div class="note">
+        <div class="callout__title">💡 Генератор не всесилен</div>
+        <p>Он не знает, почему курсы видны по-разному и что означает фильтр. Ручное описание заполняет ровно этот пробел — и его стоит писать всегда, когда правило живёт в коде, а не в типе поля.</p>
+      </div>
+    </section>
+
+
+    <section class="section" id="order">
+      <h2 class="h2"><span class="badge">🪜</span>Порядок ручного описания</h2>
+      <p>Описывать всё сразу не нужно. Двигайся от общего к частному: сначала шапка проекта, потом группы операций, затем параметры и примеры.</p>
+      <div class="steps">
+        <div class="step"><div class="step__title">1. Шапка</div><p><code class="inl">SPECTACULAR_SETTINGS</code>: название, версия, описание проекта.</p></div>
+        <div class="step"><div class="step__title">2. Группы</div><p>Теги и summary на каждое действие: читатель должен видеть структуру, а не список URL.</p></div>
+        <div class="step"><div class="step__title">3. Детали</div><p>Параметры фильтров, описания полей и примеры — только там, где генератор не справился.</p></div>
+      </div>
+      <p>После каждого шага перегенерируй схему и загляни в Swagger UI. Так ошибка в имени действия видна сразу, а не через десять правок.</p>
+    </section>
+      <div class="note">
+        <div class="callout__title">💡 Описание не должно врать</div>
+        <p>Если правило изменилось, а <code class="inl">description</code> остался прежним, читатель попадёт в ловушку. Держи описание рядом с кодом и правь одновременно — в этом смысл «документации в коде».</p>
+      </div>
+    <section class="section" id="recap">
+      <h2 class="h2"><span class="badge">📌</span>Коротко о главном</h2>
+      <p>Генератор уже описывает типы, адреса и модели. Ручное описание добавляет то, что видно только человеку: бизнес-правило, фильтр, пример.</p>
+      <p>Шапка проекта — в <code class="inl">SPECTACULAR_SETTINGS</code>, группы — в тегах, детали — в <code class="inl">extend_schema</code>.</p>
+      <p>У <code class="inl">ViewSet</code> ключи описаний — действия, у generic-контроллеров — HTTP-методы. Это самая частая ошибка.</p>
+      <p><code class="inl">OpenApiParameter</code> нужен там, где фильтр подключён снаружи и генератор не понимает его смысл.</p>
+    </section>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    <section class="section" id="try">
+      <h2 class="h2"><span class="badge">🛠️</span>Пробуем сами</h2>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · теги</div>
+        <h3>Сгруппируй пользователей</h3>
+        <p>У контроллеров из приложения <code class="inl">users</code> нет тегов. Добавь им тег «Пользователи» через <code class="inl">extend_schema_view</code> и проверь, что в Swagger UI появилась новая группа.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">users/views.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">@extend_schema(tags=["Пользователи"])
+class RegisterAPIView(generics.CreateAPIView):
+    ...</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>Для контроллера с одним методом проще поставить <code class="inl">@extend_schema</code> над классом: тег применится ко всем его операциям. Для нескольких действий удобнее <code class="inl">@extend_schema_view</code>.</p>
+          <p>Проверка: в схеме у операции появится <code class="inl">tags: - Пользователи</code>.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · параметр</div>
+        <h3>Опиши фильтр по курсу</h3>
+        <p>В схеме у списка уроков параметр <code class="inl">course</code> уже есть, но без описания — если ты не добавлял <code class="inl">OpenApiParameter</code>. Добавь описание и тип, затем проверь схему.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">parameters=[
+    OpenApiParameter(
+        name="course",
+        type=OpenApiTypes.INT,
+        location=OpenApiParameter.QUERY,
+        description="id курса, чьи уроки нужны",
+    )
+],</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>Параметр кладётся в <code class="inl">extend_schema</code> для <code class="inl">get</code>: у списка и создания параметры разные, поэтому описывать их общим <code class="inl">@extend_schema</code> над классом не стоит.</p>
+          <p>Если тип указан как <code class="inl">str</code>, в Swagger UI поле будет текстовым — это мелочь, но она путает читателя.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · generic</div>
+        <h3>Поймай ловушку</h3>
+        <p>Попробуй описать <code class="inl">LessonListCreateAPIView</code> ключами <code class="inl">list</code> и <code class="inl">create</code>. Что произойдёт? Исправь на правильные и проверь, что описания появились.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-bash">python manage.py spectacular --file schema.yml</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>Генератор выдаст предупреждение, что аргумент «list» не найден на контроллере, и описание будет проигнорировано. Схема сгенерируется без ошибки — вот почему это можно пропустить.</p>
+          <p>Правильные ключи для generic-контроллера — <code class="inl">get</code> и <code class="inl">post</code>. После правки описание списка уроков появится в схеме.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚧</span>Частые ошибки</h2>
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">Описание не появилось</div>
+          <p>Ключ <code class="inl">list</code> у generic-контроллера или <code class="inl">get</code> у ViewSet: имена действий не совпали.</p>
+          <p><b>Как поймать:</b> прочитать предупреждения <code class="inl">manage.py spectacular</code>.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">Теги разъехались</div>
+          <p>Часть операций с тегом, часть без. Обычно тег поставили на <code class="inl">list</code>, а на <code class="inl">create</code> забыли.</p>
+          <p><b>Как поймать:</b> открыть Swagger UI и посмотреть, есть ли группа «Другие».</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">Параметр виден, но пустой</div>
+          <p>У <code class="inl">OpenApiParameter</code> не указан тип или локация. Без них Swagger UI не знает, как показать поле.</p>
+          <p><b>Как поймать:</b> сравнить фрагмент схемы с описанием: <code class="inl">in: query</code>, <code class="inl">type: integer</code>.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="b">
+        <div class="quiz__q">Чем <code class="inl">extend_schema</code> отличается от <code class="inl">extend_schema_view</code>?</div>
+        <div class="quiz__opts">
+          <div class="quiz__opt" data-opt="a">Ничем, это синонимы</div>
+          <div class="quiz__opt" data-opt="b">extend_schema описывает операцию, extend_schema_view раскладывает описания по действиям контроллера</div>
+          <div class="quiz__opt" data-opt="c">extend_schema_view работает только с CORS</div>
+        </div>
+        <div class="quiz__why" hidden>Внутри <code>extend_schema_view</code> лежат отдельные <code>extend_schema</code> для каждого действия.</div>
+      </div>
+
+      <div class="quiz" data-answer="c">
+        <div class="quiz__q">Какие ключи нужны для <code class="inl">ListCreateAPIView</code>?</div>
+        <div class="quiz__opts">
+          <div class="quiz__opt" data-opt="a">list и create</div>
+          <div class="quiz__opt" data-opt="b">get и create</div>
+          <div class="quiz__opt" data-opt="c">get и post</div>
+        </div>
+        <div class="quiz__why" hidden>У generic-контроллера действия называются по HTTP-методам: <code>get</code>, <code>post</code>, <code>put</code>, <code>patch</code>, <code>delete</code>.</div>
+      </div>
+    </section>
+
+    <section class="section" id="summary">
+      <div class="summary">
+        <div class="summary__title">Итоги остановки</div>
+        <ul>
+          <li><code class="inl">SPECTACULAR_SETTINGS</code> задаёт название, версию и описание проекта в схеме.</li>
+          <li><code class="inl">@extend_schema</code> дополняет одну операцию; <code class="inl">extend_schema_view</code> раскладывает описания по действиям.</li>
+          <li>У ViewSet ключи — <code class="inl">list</code>, <code class="inl">create</code>, <code class="inl">retrieve</code>; у generic-контроллеров — HTTP-методы.</li>
+          <li><code class="inl">OpenApiParameter</code> описывает параметры, которых генератор не видит: фильтры, поиск, сортировку.</li>
+          <li>Теги группируют операции в Swagger UI и ReDoc.</li>
+          <li>После правок смотри предупреждения генератора: они тихие, но важные.</li>
+        </ul>
+      </div>
+    </section>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 25 · «Документация под ключ»</span>
+      <span><a href="02-swagger.html">Назад: Swagger UI</a> · <a href="04-docs-practice.html">Дальше: практика</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

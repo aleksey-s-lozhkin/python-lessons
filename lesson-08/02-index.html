@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02 · Индекс символа: достаём букву из строки — Урок 8</title>
+<meta name="description" content="Индексы строки в Python: почему отсчёт начинается с нуля, как достать первый и последний символ, зачем нужны отрицательные индексы, что считается символом и почему выход за границу даёт IndexError. Реальные примеры вывода.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="index">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">8</span>
+      <span class="brand__title">Строки: кавычки, индексы и методы<small>Урок 8 · строки</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 2 · номер символа</div>
+      <h1>Индекс символа: <span class="accent">достаём букву из строки</span></h1>
+      <p class="hero__lead">Строка — это последовательность символов, и у каждого символа есть свой номер. Номер называется индексом, и по нему можно достать ровно одну букву. На этой остановке научимся брать первый символ, последний и любой в середине — а заодно поймём, почему отсчёт начинается с нуля и что делать, если номер оказался слишком большим.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~20 минут</span>
+        <span class="chip">🔢 номер символа</span>
+        <span class="chip">🐍 Python 3.12+</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/index-cards.webp" alt="Ряд картонных карточек с буквами и маленькие номерки-указатели под ними" width="1200" height="800" loading="lazy">
+      <figcaption>У каждой карточки-буквы есть номерок. В Python первый номерок — ноль, а не единица.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Представь театральный зал. У каждого кресла есть номер, и по номеру ты находишь своё место. Пришёл с билетом на место 7 — садишься в седьмое кресло, не перепутаешь.</p>
+        <p>С символами в строке так же: у каждой буквы есть свой номер-место. Хочешь достать букву — называешь её номер в квадратных скобках. Python отсчитывает места с нуля, поэтому первое кресло — это место 0.</p>
+        <p><b>Главная мысль:</b> строка — это не одно значение, а очередь символов. Индекс — номер места в этой очереди, и по нему можно обратиться к одному символу.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Индекс</div>
+      <p>Номер символа в строке. Записывается в квадратных скобках сразу после имени строки: <code class="inl">text[0]</code> — «символ с индексом ноль». В ответ Python возвращает один символ — тоже строку, просто короткую.</p>
+      <p class="term__example">Пример: <code class="inl">text[3]</code> — четвёртый по счёту символ, потому что отсчёт идёт с нуля.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Положительный индекс</div>
+      <p>Номер символа с начала строки. Первый символ имеет индекс <code class="inl">0</code>, второй — <code class="inl">1</code>, третий — <code class="inl">2</code> и так далее. Последний индекс всегда на единицу меньше длины строки.</p>
+      <p class="term__example">Пример: в строке <code class="inl">"Hello, World!"</code> тринадцать символов, значит, индексы идут от <code class="inl">0</code> до <code class="inl">12</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Отрицательный индекс</div>
+      <p>Номер символа с конца строки. <code class="inl">-1</code> — последний символ, <code class="inl">-2</code> — предпоследний, и так далее до первого символа. Удобно, когда нужен конец строки, а длину считать не хочется.</p>
+      <p class="term__example">Пример: <code class="inl">text[-1]</code> — последний символ, <code class="inl">text[-2]</code> — предпоследний.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Допустимый диапазон</div>
+      <p>Набор индексов, которые есть у строки. Для строки длиной <code class="inl">n</code> это числа от <code class="inl">0</code> до <code class="inl">n - 1</code> и от <code class="inl">-n</code> до <code class="inl">-1</code>. Всё, что выходит за эти границы, даёт <code class="inl">IndexError</code>.</p>
+      <p class="term__example">Пример: у строки из пяти символов работают индексы 0–4 и от −5 до −1.</p>
+    </div>
+
+    <section class="section" id="zero">
+      <h2 class="h2"><span class="badge">0️⃣</span>Индексы начинаются с нуля</h2>
+      <p>Самое непривычное в индексах — первый символ имеет номер <code class="inl">0</code>, а не <code class="inl">1</code>. Так устроены не только строки, но и списки, с которыми мы уже работали в уроке 4. Причина простая: индекс — это не «какой по счёту», а «сколько символов стоит перед ним». Перед первым символом не стоит ни одного, поэтому его индекс — ноль.</p>
+
+      <p>Возьмём строку <code class="inl">"Hello, World!"</code> и достанем первый символ. Запись читается так: «в строке <code class="inl">text</code> возьми символ с индексом 0».</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_index.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">text = "Hello, World!"
+first_char = text[0]
+print(first_char)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>H</code></pre>
+      </div>
+
+      <p>В консоли одна буква <code class="inl">H</code>. Не слово, не вся строка, а ровно один символ. Это важное свойство: обращение по индексу всегда возвращает один символ. Даже если ты напишешь <code class="inl">text[0]</code> без переменной, результат будет тем же — <code class="inl">"Hello, World!"[0]</code> даст ту же букву.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Почему не с единицы</div>
+        <p>К нулю легко привыкнуть, если думать о смещении: индекс говорит, на сколько символов отступить от начала. Ноль — не отступать, единица — отступить на один. В следующей таблице это видно наглядно.</p>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Символ</th><th>H</th><th>e</th><th>l</th><th>l</th><th>o</th><th>,</th><th>пробел</th><th>W</th><th>o</th><th>r</th><th>l</th><th>d</th><th>!</th></tr></thead>
+          <tbody>
+            <tr><td><b>Индекс</b></td><td>0</td><td>1</td><td>2</td><td>3</td><td>4</td><td>5</td><td>6</td><td>7</td><td>8</td><td>9</td><td>10</td><td>11</td><td>12</td></tr>
+            <tr><td><b>С конца</b></td><td>−13</td><td>−12</td><td>−11</td><td>−10</td><td>−9</td><td>−8</td><td>−7</td><td>−6</td><td>−5</td><td>−4</td><td>−3</td><td>−2</td><td>−1</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Верхняя строка таблицы — сами символы. Вторая строка — их индексы с начала, третья — те же места, но посчитанные с конца. Обе записи указывают на один и тот же символ: например, <code class="inl">text[12]</code> и <code class="inl">text[-1]</code> — это восклицательный знак.</p>
+    </section>
+
+    <section class="section" id="negative">
+      <h2 class="h2"><span class="badge">🔚</span>Последний символ: отрицательный индекс</h2>
+      <p>Чтобы достать последний символ, не нужно знать длину строки. Достаточно индекса <code class="inl">-1</code>: он всегда указывает на последний символ, как бы длинна ни была строка. Это удобно, когда строка приходит из <code class="inl">input()</code> и её длина заранее неизвестна.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_index.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">text = "Hello, World!"
+last_char = text[-1]
+print(last_char)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>!</code></pre>
+      </div>
+
+      <p>Сработало: <code class="inl">-1</code> отсчитывает один символ с конца. По той же логике <code class="inl">-2</code> — второй с конца, <code class="inl">-3</code> — третий. Если бы строка была короче, тот же <code class="inl">text[-1]</code> всё равно вернул бы её последний символ. Отрицательный индекс привязан к концу, а не к числу символов.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Запись</th><th>Что вернёт для <code>"Hello, World!"</code></th><th>Как читать</th></tr></thead>
+          <tbody>
+            <tr><td><code>text[0]</code></td><td><code>H</code></td><td>первый символ</td></tr>
+            <tr><td><code>text[1]</code></td><td><code>e</code></td><td>второй символ</td></tr>
+            <tr><td><code>text[-1]</code></td><td><code>!</code></td><td>последний символ</td></tr>
+            <tr><td><code>text[-2]</code></td><td><code>d</code></td><td>предпоследний символ</td></tr>
+            <tr><td><code>text[-13]</code></td><td><code>H</code></td><td>первый символ, посчитанный с конца</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Минус — это не вычитание</div>
+        <p>Запись <code class="inl">text[-1]</code> не вычитает единицу из строки. Минус здесь часть индекса: «один символ с конца». Не путай с <code class="inl">text[0] - 1</code>: числа со строкой так не складываются и не вычитаются.</p>
+      </div>
+    </section>
+
+    <section class="section" id="anywhere">
+      <h2 class="h2"><span class="badge">👆</span>Любой символ по номеру</h2>
+      <p>Индекс работает не только для краёв. Можно взять символ из середины: например, букву <code class="inl">W</code> в строке <code class="inl">"Hello, World!"</code>. По таблице видно, что она стоит под индексом <code class="inl">7</code>: перед ней символы с 0 по 6.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_index.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">text = "Hello, World!"
+char_at_index_7 = text[7]
+print(char_at_index_7)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>W</code></pre>
+      </div>
+
+      <p>Получили <code class="inl">W</code>. Заметим: это восьмой символ строки, но индекс у него седьмой. Разница в единице — та самая плата за отсчёт с нуля. Если считать «какой по счёту», получится 8; если считать индекс — 7.</p>
+
+      <p>Индекс можно хранить в переменной. Тогда код становится гибче: номер можно посчитать, передать, изменить — а обращение к строке останется тем же.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_index.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">text = "Hello, World!"
+index = 7
+print(text[index])</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>W</code></pre>
+      </div>
+
+      <p>Результат тот же. Важно, чтобы в переменной <code class="inl">index</code> лежало целое число. Строка <code class="inl">"7"</code> вместо числа <code class="inl">7</code> — уже ошибка другого типа, о ней поговорим в карточках ошибок.</p>
+
+      <p>Имя переменной с номером выбирай по смыслу: <code class="inl">index</code>, <code class="inl">position</code>, <code class="inl">last_char_index</code>. Через неделю такое имя подскажет, что внутри число, а не символ, и ты не перепутаешь его со строкой.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Индекс и символ — разные вещи</div>
+        <p><code class="inl">text[3]</code> — это символ, а <code class="inl">3</code> — индекс. Когда переменная хранит номер, работай с ней как с числом: сравнивай, прибавляй, передавай в скобки. Когда хранит символ — это уже строка, и в скобки её ставить нельзя.</p>
+      </div>
+    </section>
+
+    <section class="section" id="chars">
+      <h2 class="h2"><span class="badge">🔤</span>Пробел, запятая и восклицательный знак — тоже символы</h2>
+      <p>Новички часто думают, что индекс считает только буквы. Это не так: символом считается всё, что стоит между кавычками, — включая пробелы и знаки препинания. В строке <code class="inl">"Hello, World!"</code> тринадцать символов, и каждый занимает своё место.</p>
+
+      <p>Посмотри на таблицу из начала страницы: запятая стоит под индексом <code class="inl">5</code>, пробел — под индексом <code class="inl">6</code>, а восклицательный знак — под индексом <code class="inl">12</code>. Если «не считать» пробел, все номера после него сместятся, и <code class="inl">text[7]</code> вернёт уже не <code class="inl">W</code>.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что стоит в строке</th><th>Это символ?</th><th>Занимает индекс?</th><th>Пример</th></tr></thead>
+          <tbody>
+            <tr><td>буква</td><td>да</td><td>да</td><td><code>text[0]</code> → <code>H</code></td></tr>
+            <tr><td>запятая</td><td>да</td><td>да</td><td><code>text[5]</code> → <code>,</code></td></tr>
+            <tr><td>пробел</td><td>да</td><td>да</td><td><code>text[6]</code> → пробел</td></tr>
+            <tr><td>восклицательный знак</td><td>да</td><td>да</td><td><code>text[-1]</code> → <code>!</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Схема показывает строку целиком: сверху символы, снизу два ряда индексов — с начала и с конца. По ней удобно проверять себя, прежде чем писать <code class="inl">text[7]</code>.</p>
+
+      <figure class="art art--map">
+        <img src="assets/maps/index-map.svg" alt="Схема строки Hello, World!: символы сверху, индексы от 0 до 12 и отрицательные индексы от минус 13 до минус 1 снизу" width="1040" height="440" loading="lazy">
+        <figcaption>Схема: строка <code>Hello, World!</code> с индексами с начала и с конца. Каждый символ, включая запятую, пробел и знак, имеет свой номер.</figcaption>
+      </figure>
+
+      <p>Практический вывод: прежде чем брать символ по индексу, мысленно выпиши строку по символам. Особенно если внутри есть пробелы и знаки — именно они чаще всего сбивают счёт.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Пробел невидим, но считается</div>
+        <p>Пробел под индексом 6 выглядит как пустое место, но для Python это такой же символ, как буква. Если «не заметить» его, все индексы после него сдвинутся на единицу, и <code class="inl">text[7]</code> вернёт уже не <code class="inl">W</code>. Считай пробелы вместе с буквами.</p>
+      </div>
+
+      <p>Кстати, для строки без пробелов и знаков всё проще: в слове <code class="inl">"Python"</code> шесть символов, индексы 0–5, и никаких «невидимых» мест. Поэтому тренироваться лучше на коротком слове, а на фразе с пробелами проверять себя по таблице.</p>
+    </section>
+
+    <section class="section" id="warn">
+      <h2 class="h2"><span class="badge">🚫</span>Что будет, если выйти за границу</h2>
+      <p>Индекс должен указывать на существующий символ. Если попросить символ, которого нет, Python не придумывает пустое значение, а останавливает программу с ошибкой <code class="inl">IndexError</code>. Например, в короткой строке <code class="inl">"Hello"</code> пять символов, индексы 0–4, а мы просим десятый.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_index.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">text = "Hello"
+print(text[10])</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Traceback (most recent call last):
+  File "broken.py", line 2, in &lt;module&gt;
+    print(text[10])
+IndexError: string index out of range</code></pre>
+      </div>
+
+      <p>Последняя строка traceback — <code class="inl">IndexError: string index out of range</code> — переводится как «индекс строки вне диапазона». Программа не напечатала ничего: ошибка случилась на строке <code class="inl">print(text[10])</code> и остановила выполнение. Строка <code class="inl">"Hello"</code> не виновата — просто десятого места в ней нет.</p>
+
+      <p>Та же ошибка ждёт и с отрицательным индексом, если уйти слишком далеко влево: у строки из пяти символов <code class="inl">text[-6]</code> уже не существует. Допустимые значения — от <code class="inl">-5</code> до <code class="inl">-1</code>.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s04-error-index.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s04-error-index.webp" alt="PyCharm: панель Run с traceback IndexError: string index out of range после попытки взять символ за пределами строки" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Панель Run: Python показывает строку, где произошло обращение, и последнюю строку <code>IndexError: string index out of range</code>.</figcaption>
+      </figure>
+
+      <div class="note">
+        <div class="callout__title">💡 Проверяй границы</div>
+        <p>Самый надёжный способ не получить <code class="inl">IndexError</code> — запомнить: последний допустимый индекс равен длине строки минус один. Для строки <code class="inl">"Hello"</code> это <code class="inl">4</code>, а не <code class="inl">5</code>. Длину мы научимся считать на остановке 4.</p>
+      </div>
+    </section>
+
+    <section class="section" id="shot">
+      <h2 class="h2"><span class="badge">🖥️</span>Три символа из одной строки</h2>
+      <p>Запусти <code class="inl">demo_index.py</code> в PyCharm. Программа напечатает три символа: первый, последний и тот, что стоит под индексом 7. В панели Run они окажутся на отдельных строках — так удобнее видеть, что каждое обращение вернуло ровно один символ.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s03-run-index.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s03-run-index.webp" alt="PyCharm: панель Run после запуска demo_index.py — три строки вывода H, восклицательный знак и W" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> Панель Run: первая строка — <code>H</code>, вторая — <code>!</code>, третья — <code>W</code>. Каждый <code>print</code> печатает один символ.</figcaption>
+      </figure>
+
+      <div class="tip">
+        <div class="callout__title">🧰 В PyCharm</div>
+        <p>Поставь курсор после <code class="inl">text[</code> и посмотри на подсказку: PyCharm не показывает символы, но подчёркивает обращение, если индекс заведомо больше длины строки, заданной рядом. А ещё попробуй поменять число и предсказать букву до запуска — это лучшая тренировка счёта с нуля.</p>
+      </div>
+
+      <p>Обрати внимание на порядок вывода: сначала первый символ, потом последний, потом седьмой. Порядок печати задаёт код, а не строка. Строка остаётся неизменной — мы каждый раз только читаем из неё нужное место.</p>
+    </section>
+
+    <section class="section" id="project">
+      <h2 class="h2"><span class="badge">🧰</span>Где индексы нужны в тренажёре</h2>
+      <p>В проекте <code class="inl">english-trainer</code> символ по номеру понадобится на каждом шаге проверки текста. Имя ученика нужно напечатать с заглавной буквы, у пароля проверить первый и последний символ, а по первым буквам слов иногда собирают подсказку. Везде одна и та же запись: строка и квадратные скобки.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Задача</th><th>Что берём</th><th>Что получим</th></tr></thead>
+          <tbody>
+            <tr><td>Первый символ имени</td><td><code>name[0]</code></td><td>первая буква, например <code>С</code></td></tr>
+            <tr><td>Последняя буква слова</td><td><code>word[-1]</code></td><td>последний символ, например <code>t</code></td></tr>
+            <tr><td>Третья буква слова</td><td><code>word[2]</code></td><td>символ с индексом 2</td></tr>
+            <tr><td>Середина темы</td><td><code>theme[3]</code></td><td>один символ из названия темы</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Обрати внимание: в таблице везде целое число в скобках. Это не случайность, а правило языка. Даже если номер пришёл из <code class="inl">input()</code> строкой, его сначала превращают в число через <code class="inl">int()</code>, и только потом используют как индекс.</p>
+
+      <p>Скоро индексы пригодятся и для домашки: по условию нужно проверить первый и последний символ пароля. Пока просто запомни две записи — <code class="inl">password[0]</code> для первого и <code class="inl">password[-1]</code> для последнего. Остальное соберём на остановке 8.</p>
+
+      <div class="tip">
+        <div class="callout__title">🧰 В PyCharm</div>
+        <p>Попробуй в демо-файле вывести <code class="inl">text[0]</code>, <code class="inl">text[1]</code> и <code class="inl">text[-1]</code> подряд. В панели Run получится столбик из трёх символов — и сразу видно, как номер меняет результат. Это быстрее, чем держать таблицу в голове.</p>
+      </div>
+    </section>
+
+    <section class="section" id="selfcheck">
+      <h2 class="h2"><span class="badge">📝</span>Проверь себя на бумаге</h2>
+      <p>Индексы — та тема, где ошибки ловятся не запуском, а счётом. Прежде чем открывать ответ в задачах, выпиши строку по символам и пронумеруй места с нуля. Это занимает полминуты и снимает половину будущих <code class="inl">IndexError</code>.</p>
+
+      <ul>
+        <li><b>Сколько символов в строке?</b> Если их тринадцать, то последний индекс — 12, а последний отрицательный — −1.</li>
+        <li><b>Что стоит под индексом 7?</b> Отсчитай от нуля семь шагов: символы 0, 1, 2, 3, 4, 5, 6, 7 — всего восемь позиций.</li>
+        <li><b>Не перепутал ли счёт по порядку и индекс?</b> Восьмой по счёту — это индекс 7, а не 8.</li>
+        <li><b>Не выйдет ли за границу?</b> Сравни запрошенный индекс с длиной строки минус один.</li>
+      </ul>
+
+      <p>Такая проверка особенно полезна, когда строка содержит пробелы. Глаз «перескакивает» пробел, а Python считает его полноценным символом. Именно поэтому <code class="inl">text[7]</code> в <code class="inl">"Hello, World!"</code> — это <code class="inl">W</code>, а не <code class="inl">o</code>.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Считай вслух</div>
+        <p>Проговори: «ноль — H, один — e, два — l, три — l, четыре — o, пять — запятая, шесть — пробел, семь — W». Слух замечает пропущенный пробел лучше, чем глаз. Через несколько задач счёт с нуля станет автоматическим.</p>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Три ошибки с индексами</h2>
+      <p>С индексами путаются по трём причинам: забывают про отсчёт с нуля, выходят за границу строки или подставляют в скобки не число. Первая ошибка не ломает программу, зато даёт не тот символ; две другие останавливают выполнение.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ Взял индекс 1 вместо 0</div>
+          <div class="error-card__row"><b>Когда:</b> хотел первый символ и написал <code class="inl">text[1]</code>, потому что «первый — значит один».</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> ошибки не будет, но вернётся второй символ: для <code class="inl">"Hello, World!"</code> это <code class="inl">e</code>, а не <code class="inl">H</code>. Программа тихо напечатает не то, что задумано.</div>
+          <div class="error-card__row"><b>Как починить:</b> помни, что первый индекс — <code class="inl">0</code>. Если нужен последний символ, бери <code class="inl">-1</code>, а не «длину минус один» на глаз.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ <code class="inl">IndexError: string index out of range</code></div>
+          <div class="error-card__row"><b>Когда:</b> попросил символ с индексом, которого в строке нет: <code class="inl">text[10]</code> у строки <code class="inl">"Hello"</code> или <code class="inl">text[-6]</code> у неё же.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> программа остановится с <code class="inl">IndexError</code>. Последняя строка traceback прямо говорит: индекс вне диапазона.</div>
+          <div class="error-card__row"><b>Как починить:</b> проверь допустимые границы. Для строки длиной <code class="inl">n</code> работают индексы от <code class="inl">0</code> до <code class="inl">n - 1</code> и от <code class="inl">-n</code> до <code class="inl">-1</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ <code class="inl">TypeError: string indices must be integers, not 'str'</code></div>
+          <div class="error-card__row"><b>Когда:</b> в квадратные скобки попала строка, а не число. Так бывает, если перепутать символ и его индекс — например, в цикле по строке подставить в скобки сам символ.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> Python ждёт целое число, а получает <code class="inl">str</code>, и останавливается с <code>TypeError</code>: строка не может быть индексом.</div>
+          <div class="error-card__row"><b>Как починить:</b> в скобках должно быть целое число: <code class="inl">text[0]</code>, <code class="inl">text[index]</code>, где <code class="inl">index</code> — <code class="inl">int</code>. Строка <code class="inl">"0"</code> числом не считается.</div>
+        </div>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Как выглядит TypeError с индексом-строкой</div>
+        <pre><code>Traceback (most recent call last):
+  File "broken.py", line 3, in &lt;module&gt;
+    print(text[i])
+TypeError: string indices must be integers, not 'str'</code></pre>
+      </div>
+
+      <p>Полный traceback полезно читать сверху вниз: сначала Python показывает файл и строку, потом сам код, а в конце — тип ошибки и пояснение. Для карточки ошибок достаточно последней строки, но при поиске причины смотри на строку кода перед ней.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Индекс — это число</div>
+        <p>Правило короткое: в квадратных скобках у строки стоит целое число. Не буква, не слово, не строка <code class="inl">"0"</code>. Если очень нужно превратить текст в число, для этого есть <code class="inl">int()</code>, но обычно индекс и так известен как число.</p>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три задачи на индексы. Сначала посчитай символы в строке и определи номер, потом открывай ответ — там только одна строка вывода.</p>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · первый символ</div>
+        <h3>Достань букву H</h3>
+        <p>Какое число нужно поставить в квадратные скобки, чтобы напечатать первую букву строки <code class="inl">"Hello, World!"</code>? Что появится в консоли?</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task1.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">text = "Hello, World!"
+print(text[0])</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>H</code></pre>
+          </div>
+          <p>Первый символ имеет индекс <code class="inl">0</code>. Запись <code class="inl">text[0]</code> возвращает ровно одну букву, и <code class="inl">print()</code> печатает её с новой строки.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · последний символ</div>
+        <h3>Достань восклицательный знак</h3>
+        <p>Строка та же. Как достать последний символ, не считая длину строки? Что появится в консоли?</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task2.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">text = "Hello, World!"
+print(text[-1])</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>!</code></pre>
+          </div>
+          <p><code class="inl">-1</code> — всегда последний символ, сколько бы символов ни было в строке. Для <code class="inl">"Hello, World!"</code> это восклицательный знак. Тот же результат дал бы <code class="inl">text[12]</code>, но длину ещё нужно посчитать, а <code class="inl">-1</code> работает сразу.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · символ из середины</div>
+        <h3>Найди букву W</h3>
+        <p>Буква <code class="inl">W</code> в строке <code class="inl">"Hello, World!"</code> стоит восьмой по счёту. Какой у неё индекс и что напечатает программа?</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task3.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">text = "Hello, World!"
+print(text[7])</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>W</code></pre>
+          </div>
+          <p>Перед <code class="inl">W</code> стоят семь символов: <code class="inl">H</code>, <code class="inl">e</code>, два <code class="inl">l</code>, <code class="inl">o</code>, запятая и пробел. Значит, её индекс — <code class="inl">7</code>. Восьмой по счёту — седьмой по индексу: снова та самая разница в единицу.</p>
+        </details>
+      </div>
+
+      <div class="checklist">
+        <label class="check"><input type="checkbox" data-check="index-01"><span><b>Первый символ беру по индексу 0.</b> Отсчёт идёт с нуля, а не с единицы.</span></label>
+        <label class="check"><input type="checkbox" data-check="index-02"><span><b>Последний символ беру по индексу -1.</b> Отрицательный индекс считает с конца.</span></label>
+        <label class="check"><input type="checkbox" data-check="index-03"><span><b>Помню, что пробел и знаки — тоже символы.</b> Они занимают индексы и сдвигают счёт.</span></label>
+        <label class="check"><input type="checkbox" data-check="index-04"><span><b>Не выхожу за границы строки.</b> Последний допустимый индекс — длина минус один; в скобках всегда целое число.</span></label>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+      <p>Два вопроса на индексы. Выбирай вариант и читай объяснение: в нём главное.</p>
+
+      <div class="quiz" data-answer="a">
+        <p class="quiz__q">С какого индекса начинается отсчёт символов в строке?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">С нуля: первый символ — <code>text[0]</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">С единицы: первый символ — <code>text[1]</code></button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">С минус единицы: первый символ — <code>text[-1]</code></button>
+        </div>
+        <p class="quiz__why" hidden>Индексы считают, сколько символов стоит перед данным. Перед первым не стоит ничего, поэтому его индекс — <code>0</code>. Запись <code>text[1]</code> вернёт второй символ, а <code>text[-1]</code> — последний, а не первый.</p>
+      </div>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Что вернёт <code>text[-1]</code>, если <code>text = "Hello, World!"</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Первый символ <code>H</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Последний символ <code>!</code></button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Ошибку <code>IndexError</code></button>
+        </div>
+        <p class="quiz__why" hidden>Отрицательный индекс считает с конца: <code>-1</code> — последний символ, <code>-2</code> — предпоследний. Для этой строки <code>text[-1]</code> вернёт восклицательный знак. Ошибка возникла бы, только если уйти за границу, например взять <code>text[-14]</code> у строки из тринадцати символов.</p>
+      </div>
+    </section>
+
+    <div class="note">
+      <div class="callout__title">💡 Что дальше</div>
+      <p>Теперь мы умеем достать один символ по номеру. Но часто нужен не один символ, а кусок строки: слово из середины фразы или сразу несколько букв. Для этого есть срезы — им посвящена следующая остановка <a href="03-slices.html">«Срезы: подстрока из середины строки»</a>. А если захочется повторить кавычки, вернись на <a href="01-quotes.html">первую остановку</a> или загляни в <a href="09-cheatsheet.html">шпаргалку урока</a>.</p>
+    </div>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li>Индекс — номер символа в строке; пишется в квадратных скобках: <code>text[0]</code>.</li>
+        <li>Отсчёт начинается с нуля: первый символ — <code>text[0]</code>, второй — <code>text[1]</code>.</li>
+        <li>Отрицательный индекс считает с конца: <code>text[-1]</code> — последний символ.</li>
+        <li>Обращение по индексу возвращает один символ — тоже строку.</li>
+        <li>Пробел, запятая и восклицательный знак — такие же символы, они занимают индексы.</li>
+        <li>Последний допустимый индекс — длина строки минус один.</li>
+        <li>Выход за границу даёт <code>IndexError: string index out of range</code>.</li>
+        <li>Индекс — целое число; строка в скобках даёт <code>TypeError: string indices must be integers, not 'str'</code>.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 8 · «Строки: кавычки, индексы и методы»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

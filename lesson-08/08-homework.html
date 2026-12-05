@@ -1,0 +1,630 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>08 · Домашка: проверка пароля для тренажёра — Урок 8</title>
+<meta name="description" content="Домашка урока 8: программа проверяет пароль для тренажёра английского. Длина не меньше 8 символов, запрет пробелов, буквы и цифры, первая буква и последняя цифра, срез последних трёх символов, до трёх попыток. Десять критериев, девять шагов, три тест-кейса и пять подсказок — без готового решения.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="homework">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">8</span>
+      <span class="brand__title">Строки: кавычки, индексы и методы<small>Урок 8 · строки</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 8 · Домашка</div>
+      <h1>Домашка: <span class="accent">проверка пароля для тренажёра</span></h1>
+      <p class="hero__lead">Администратор школы Skypro просит добавить в тренажёр английского проверку пароля: не короче восьми символов, без пробелов, с буквами и цифрами, начинается с буквы и заканчивается цифрой. Ученик получает три попытки, а после успеха программа показывает последние три символа пароля. Один файл, девять шагов и десять критериев: код пишешь ты, страница следит, чтобы ты ничего не забыл.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~60 минут</span>
+        <span class="chip">🏁 10 критериев</span>
+        <span class="chip">🐍 Python 3.12+</span>
+        <span class="chip">🧰 PyCharm и Git</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/homework-password.webp" alt="Навесной замок, карточки с буквами, точки вместо пароля и чек-лист — проверка пароля для тренажёра английского" width="1200" height="800" loading="lazy">
+      <figcaption>Пароль проверяется по чек-листу из пяти пунктов: длина, пробелы, буквы и цифры, первая буква, последняя цифра.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Представь администратора школы, который выдаёт ученикам пароли для тренажёра. У него на столе чек-лист: пароль длинный? без пробелов? есть буквы? есть цифры? начинается с буквы? заканчивается цифрой? Рядом лежит карточка с пятью галочками — сколько пунктов прошёл пароль.</p>
+        <p>Ученик придумывает пароль, администратор проверяет его по списку и говорит: «Проверок пройдено: четыре из пяти, попробуй ещё раз». На третий раз, если пароль всё ещё не подходит, попытки заканчиваются.</p>
+        <p><b>Главная мысль:</b> вся домашка — это один цикл <code class="inl">while</code> из урока 7, внутри которого пять проверок из урока 8. Ты уже знаешь каждую конструкцию по отдельности — осталось соединить их в правильном порядке.</p>
+      </div>
+    </div>
+
+    <div class="note">
+      <div class="callout__title">✍️ Почему без готового кода</div>
+      <p>Списать чужое решение легко, а объяснить его на защите — нет. Поэтому на странице нет полного листинга <code class="inl">main.py</code>: только критерии, порядок шагов, тест-кейсы и подсказки. Код собираешь ты сам, а страница помогает не забыть ни одной детали.</p>
+      <p>Конструкции — только из этого урока и предыдущих: <code class="inl">input()</code>, <code class="inl">print()</code>, f-строки, <code class="inl">if/elif/else</code>, <code class="inl">while</code>, <code class="inl">break</code>, <code class="inl">for</code>, <code class="inl">len()</code>, <code class="inl">in</code>, <code class="inl">isalpha()</code>, <code class="inl">isdigit()</code>, срезы и <code class="inl">+=</code>. Никаких своих функций, словарей и обработки исключений.</p>
+    </div>
+
+    <section class="section" id="what">
+      <h2 class="h2"><span class="badge">🎯</span>Что нужно сдать</h2>
+      <p>Ты работаешь в том же проекте <code class="inl">english-trainer</code>, что и в уроках 3–7. Сдай файл с программой и точный вывод всех трёх тест-кейсов. Ветка <code class="inl">homework</code> — только если ты уже работаешь с Git, как в уроке 3; без Git домашка тоже сдаётся.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Часть</th><th>Что это</th><th>Как убедиться</th></tr></thead>
+          <tbody>
+            <tr><td>Ветка <code>homework</code> <span class="lead-note">(необязательно)</span></td><td>отдельная копия проекта, чтобы не трогать <code>main</code> и папку <code>demo</code></td><td>вкладка Git и Pull request в репозитории — если работаешь с Git</td></tr>
+            <tr><td>Файл <code>main.py</code></td><td>программа целиком, в корне проекта</td><td>файл открывается и запускается без красных подчёркиваний</td></tr>
+            <tr><td>Приветствие и правило</td><td>три строки: название тренажёра и требования к паролю</td><td>строки одинаковы во всех трёх кейсах</td></tr>
+            <tr><td>Имя ученика</td><td>одно <code class="inl">input()</code> и приветствие по имени</td><td>в выводе появляется <code class="inl">Привет, Сергей! Придумай пароль.</code></td></tr>
+            <tr><td>Цикл попыток</td><td>до трёх попыток, счётчик и пять проверок внутри</td><td>кейс Алисы показывает ровно три попытки</td></tr>
+            <tr><td>Результат</td><td>успех со срезом последних трёх символов или сообщение об исчерпании попыток</td><td>три тест-кейса дают три эталонных вывода</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <figure class="art art--map">
+        <img src="assets/maps/homework-pipeline.svg" alt="Схема домашки: имя, пароль, пять проверок, три попытки и итог" width="1040" height="330" loading="lazy">
+        <figcaption>Весь путь домашки — один конвейер: имя → пароль → пять проверок → три попытки → итог. Пять проверок укладываются в одну строку «Проверок пройдено: N из 5».</figcaption>
+      </figure>
+
+      <p>Критерии сдачи — в чек-листе из десяти пунктов ниже. Это то, по чему ты сам проверяешь работу: запусти <code class="inl">main.py</code>, введи данные из тест-кейса и сверь вывод с эталоном построчно.</p>
+      <p>Готового решения здесь нет специально: ниже — план, шаги и подсказки. Сверяйся с критериями и запускай свой код после каждого шага.</p>
+    </section>
+
+    <section class="section" id="criteria">
+      <h2 class="h2"><span class="badge">✅</span>Критерии: десять галочек</h2>
+      <p>Отмечай пункты по мере готовности. Галочки сохраняются в браузере — можно закрыть страницу и вернуться к работе позже.</p>
+
+      <div class="checklist">
+        <label class="check"><input type="checkbox" data-check="hw-01"><span><b>Приветствие и правило словами.</b> Где смотреть: первые три строки вывода — <code class="inl">Тренажёр английского: придумай пароль</code>, затем две строки требований: <code class="inl">Пароль должен быть надёжным: не короче 8 символов, без пробелов,</code> и <code class="inl">с буквами и цифрами, начинаться с буквы и заканчиваться цифрой.</code></span></label>
+        <label class="check"><input type="checkbox" data-check="hw-02"><span><b>Имя запрошено через <code>input()</code> и сохранено.</b> Где смотреть: ответ лежит в переменной, а в выводе появляется <code class="inl">Привет, Сергей! Придумай пароль.</code> — имя подставлено из ввода, а не вписано руками.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-03"><span><b>Счётчик попыток и ограничение в три попытки.</b> Где смотреть: переменная <code class="inl">attempt</code> начинается с нуля, а <code class="inl">while attempt &lt; 3:</code> пропускает ровно три попытки. Внутри цикла стоит <code class="inl">attempt += 1</code> — без него цикл станет бесконечным.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-04"><span><b>Проверка длины.</b> Где смотреть: <code class="inl">if len(password) &gt;= 8:</code> и <code class="inl">checks += 1</code> в этой ветке. Символы считаются вместе с пробелами и знаками — это работа <code class="inl">len()</code> из остановки 4.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-05"><span><b>Проверка пробелов.</b> Где смотреть: <code class="inl">if " " not in password:</code> и <code class="inl">checks += 1</code>. Строка <code class="inl">sky 1234</code> из кейса Дениса даёт четыре проверки из пяти именно из-за этого пробела.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-06"><span><b>Буквы и цифры в пароле.</b> Где смотреть: перебор <code class="inl">for char in password:</code> и два счётчика <code class="inl">letters</code> и <code class="inl">digits</code> через <code class="inl">isalpha()</code> и <code class="inl">isdigit()</code>. Проверка засчитывается, когда обе группы больше нуля: <code class="inl">if letters &gt; 0 and digits &gt; 0:</code>.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-07"><span><b>Первая буква и последняя цифра.</b> Где смотреть: <code class="inl">password[0].isalpha()</code> и <code class="inl">password[-1].isdigit()</code> — по одной галочке на каждую проверку. Индексы 0 и −1 уже знакомы по остановке 2.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-08"><span><b>Успех и срез последних трёх символов.</b> Где смотреть: при пяти проверках из пяти печатается <code class="inl">Пароль подходит!</code>, затем <code class="inl">Последние три символа: 026</code> — число берётся срезом <code class="inl">password[-3:]</code>, — и срабатывает <code class="inl">break</code>.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-09"><span><b>Счёт проверок после каждой попытки.</b> Где смотреть: строка <code class="inl">Проверок пройдено: 5 из 5</code> (или другое число из пяти) печатается после каждой попытки, до сообщения о результате. Счётчик <code class="inl">checks</code> обнуляется в начале каждой попытки.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-10"><span><b>Итог при исчерпании попыток и PEP 8.</b> Где смотреть: после цикла — <code class="inl">Попытки закончились. Пароль не принят.</code>, если подходящего пароля так и не было. Четыре пробела в отступах, пробелы вокруг <code class="inl">=</code> и <code class="inl">==</code>, имена в <code class="inl">snake_case</code>.</span></label>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Десять из десяти</div>
+        <p>Ставь галочку только там, где можешь показать место в коде или строку в выводе. «Кажется, работает» не считается: запусти три тест-кейса и добейся, чтобы все десять пунктов подтверждались фактами.</p>
+      </div>
+
+      <p>Если какой-то пункт не закрывается — ищи его в шагах ниже. Номер шага подскажет, где именно смотреть: шаги 3–6 про приветствие, имя и счётчики, шаг 7 про пять проверок, шаг 8 про успех и <code class="inl">break</code>, шаг 9 про итог.</p>
+    </section>
+
+    <section class="section" id="steps">
+      <h2 class="h2"><span class="badge">🛠</span>Девять шагов</h2>
+      <p>Иди сверху вниз. После каждого шага сохраняй файл и, если хочется, запускай программу — так сразу видно, где сломалось.</p>
+
+      <div class="steps">
+
+        <div class="step">
+          <div class="step__title">Шаг 1 · ветка <code>homework</code></div>
+          <p>Работать в <code class="inl">main</code> нельзя: там лежит учебный код и папка <code class="inl">demo</code> с файлами остановок. Сделай отдельную ветку — это твой черновик для сдачи.</p>
+
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">терминал</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+            <pre><code class="lang-bash">git switch main
+git pull
+git switch -c homework
+git branch</code></pre>
+          </div>
+
+          <p>Последняя команда покажет список веток: звёздочка стоит у <code class="inl">homework</code> — значит, ты в ней. То же самое можно сделать мышкой: в PyCharm справа внизу нажми на название ветки и выбери <b>New Branch</b>.</p>
+
+          <div class="tip">
+            <div class="callout__title">🧰 Если что-то не так</div>
+            <p>«not a git repository» — ты не в папке проекта, проверь путь <code class="inl">C:\Users\student\PycharmProjects\english-trainer</code>. «invalid reference: main» — ветка называется иначе: посмотри <code class="inl">git branch -a</code> и возьми её имя.</p>
+          </div>
+          <div class="note">
+            <div class="callout__title">💡 Git не обязателен</div>
+            <p>Если Git ещё не настроен или ты пришёл к уроку 8 без него — пропусти этот шаг. Домашка проверяет строки, проверки и циклы, а не работу с Git: отдельный урок по Git появится позже.</p>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step__title">Шаг 2 · файл <code>main.py</code> в корне проекта</div>
+          <p>Программа домашки живёт в корне проекта, рядом с README. Один файл — одна сдача: тебе самому не придётся искать его по папкам.</p>
+
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">структура проекта</span><span class="codecard__badge">text</span><button class="copy" type="button">Копировать</button></div>
+            <pre><code class="lang-text">english-trainer/
+├── main.py
+├── README.md
+└── demo/</code></pre>
+          </div>
+
+          <p>Создай файл: правый клик по корню проекта → <b>New</b> → <b>Python File</b> → имя <code class="inl">main</code>. PyCharm сам добавит расширение <code class="inl">.py</code>. Запускай зелёной стрелкой рядом с редактором или командой <code class="inl">python main.py</code> в терминале.</p>
+
+          <div class="note">
+            <div class="callout__title">💡 Почему в корне</div>
+            <p>В корне проекта <code class="inl">main.py</code> видно сразу: если спрятать файл в подпапку, его придётся искать, а путь запуска — угадывать. Корень проекта — самое ожидаемое место.</p>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step__title">Шаг 3 · приветствие и правило проверки</div>
+          <p>Начни с трёх строк, которые видны до первого ввода. Это не украшение: по ним ученик понимает, что от него хотят, и именно они сверяются с эталоном построчно.</p>
+
+          <div class="output">
+            <div class="output__label">Первые строки вывода</div>
+            <pre><code>Тренажёр английского: придумай пароль
+Пароль должен быть надёжным: не короче 8 символов, без пробелов,
+с буквами и цифрами, начинаться с буквы и заканчиваться цифрой.</code></pre>
+          </div>
+
+          <p>Первая строка — название тренажёра, две следующие — правило из пяти пунктов. Формулировку не переписывай: в ней перечислены ровно те проверки, которые программа выполнит дальше, и любое расхождение сломает сравнение вывода.</p>
+
+          <div class="warn">
+            <div class="callout__title">⚠️ Две строки правила — это два <code>print</code></div>
+            <p>В выводе правило занимает две строки, потому что в коде это два отдельных <code class="inl">print()</code>. Если напечатать всё одним длинным <code class="inl">print</code>, строка не совпадёт с эталоном: переносы в консоли появятся сами, а в нужных местах — нет.</p>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step__title">Шаг 4 · имя через <code>input()</code></div>
+          <p>Спроси имя и сразу поздоровайся. Ответ сохрани в переменную с понятным именем — например, <code class="inl">name</code>. Имя пригодится в приветствии и больше нигде не участвует.</p>
+
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+            <pre><code class="lang-python">name = input("Как тебя зовут? ")
+print(f"Привет, {name}! Придумай пароль.")</code></pre>
+          </div>
+
+          <p>В панели Run после приглашения видно набранный текст — это эхо ввода: строка выглядит как <code class="inl">Как тебя зовут? Сергей</code>. Следующая строка печати начинается уже с новой строки: <code class="inl">Привет, Сергей! Придумай пароль.</code> В блоках <code class="inl">.output</code> этой страницы ввод показан на строке приглашения — так видно, что именно ввёл пользователь. Сверяй вывод с учётом этого.</p>
+
+          <div class="tip">
+            <div class="callout__title">💡 Пробел в конце вопроса</div>
+            <p>Обрати внимание на пробел в конце строки <code class="inl">"Как тебя зовут? "</code>: без него пользователь начнёт вводить имя вплотную к вопросительному знаку. Это мелочь, но именно из мелочей складывается аккуратный диалог.</p>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step__title">Шаг 5 · счётчик попыток и <code>while</code></div>
+          <p>Дальше — цикл на три попытки. Счётчик начинается с нуля и увеличивается в начале каждой попытки, а условие проверяет, что попыток меньше трёх.</p>
+
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+            <pre><code class="lang-python">attempt = 0
+while attempt &lt; 3:
+    attempt += 1</code></pre>
+          </div>
+
+          <p>Пара <code class="inl">attempt = 0</code> и <code class="inl">attempt += 1</code> — та самая страховка от бесконечного цикла из урока 7. Если забыть увеличение, условие <code class="inl">attempt &lt; 3</code> никогда не станет ложным, и программа будет спрашивать пароль вечно. В кейсе Алисы видно, как цикл отрабатывает ровно три раза и останавливается.</p>
+
+          <div class="table-wrap">
+            <table class="table--compact">
+              <thead><tr><th>Что происходит</th><th>Чему равен <code>attempt</code></th><th>Условие <code>attempt &lt; 3</code></th></tr></thead>
+              <tbody>
+                <tr><td>до цикла</td><td><code>0</code></td><td>не проверяется</td></tr>
+                <tr><td>первая попытка</td><td><code>1</code></td><td><code>True</code> — цикл идёт</td></tr>
+                <tr><td>вторая попытка</td><td><code>2</code></td><td><code>True</code> — цикл идёт</td></tr>
+                <tr><td>третья попытка</td><td><code>3</code></td><td><code>False</code> — цикл заканчивается</td></tr>
+              </tbody>
+            </table>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step__title">Шаг 6 · чтение пароля внутри цикла</div>
+          <p>Сразу после увеличения счётчика читай пароль. Вопрос тот же, что в эталоне, — <code class="inl">Придумай пароль: </code>, с пробелом в конце.</p>
+
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+            <pre><code class="lang-python">password = input("Придумай пароль: ")</code></pre>
+          </div>
+
+          <p>Пароль — всегда строка, даже если состоит из одних цифр: <code class="inl">input()</code> возвращает текст. Поэтому <code class="inl">int()</code> здесь не нужен и даже вреден: на пароле <code class="inl">python2026</code> он вызовет ошибку, а нам нужны именно символы.</p>
+
+          <div class="note">
+            <div class="callout__title">💡 Читай пароль заново на каждой попытке</div>
+            <p><code class="inl">input()</code> стоит <b>внутри</b> цикла, поэтому вызывается трижды — по разу на попытку. Если случайно вынести его до цикла, программа спросит пароль один раз и будет трижды проверять одно и то же.</p>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step__title">Шаг 7 · пять проверок и счётчик <code>checks</code></div>
+          <p>Сердце домашки — пять проверок. Каждая независима от остальных, и за каждую пройденную проверку счётчик <code class="inl">checks</code> увеличивается на единицу. В начале каждой попытки счётчик обнуляется, иначе галочки от прошлого пароля перейдут к новому.</p>
+
+          <div class="table-wrap">
+            <table class="table--compact">
+              <thead><tr><th>№</th><th>Что проверяем</th><th>Как записать</th></tr></thead>
+              <tbody>
+                <tr><td>1</td><td>длина не меньше 8 символов</td><td><code>if len(password) &gt;= 8:</code></td></tr>
+                <tr><td>2</td><td>в пароле нет пробелов</td><td><code>if " " not in password:</code></td></tr>
+                <tr><td>3</td><td>есть и буквы, и цифры</td><td>перебор <code>for char in password:</code>, счётчики <code>letters</code> и <code>digits</code>, затем <code>if letters &gt; 0 and digits &gt; 0:</code></td></tr>
+                <tr><td>4</td><td>первый символ — буква</td><td><code>if password[0].isalpha():</code></td></tr>
+                <tr><td>5</td><td>последний символ — цифра</td><td><code>if password[-1].isdigit():</code></td></tr>
+              </tbody>
+            </table>
+          </div>
+
+          <p>Проверки 4 и 5 работают с индексами, поэтому перед ними нужно убедиться, что пароль не пустой: у пустой строки нет ни первого, ни последнего символа, и <code class="inl">password[0]</code> упадёт с <code class="inl">IndexError</code>. Достаточно добавить в условие проверку длины.</p>
+
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+            <pre><code class="lang-python">letters = 0
+digits = 0
+for char in password:
+    if char.isalpha():
+        letters += 1
+    if char.isdigit():
+        digits += 1</code></pre>
+          </div>
+
+          <p>Перебор строки из остановки 5 даёт каждый символ по очереди, а методы из остановки 7 решают, буква это или цифра. После цикла остаётся сравнить оба счётчика с нулём и засчитать проверку один раз, а не дважды.</p>
+
+          <div class="warn">
+            <div class="callout__title">⚠️ Два независимых <code>if</code>, а не <code>elif</code></div>
+            <p>Внутри перебора стоят два отдельных <code class="inl">if</code>: символ не может быть одновременно буквой и цифрой, поэтому <code class="inl">elif</code> ничего не сломает, но и смысла не добавит. А вот при подсчёте проверок важно не запутаться: <code class="inl">checks += 1</code> прибавляется ровно один раз за каждую пройденную проверку — всего максимум пять.</p>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step__title">Шаг 8 · вывод счёта, успех и <code>break</code></div>
+          <p>После пяти проверок напечатай, сколько их пройдено. Эта строка появляется после каждой попытки — и в удачной, и в неудачной.</p>
+
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+            <pre><code class="lang-python">print(f"Проверок пройдено: {checks} из 5")</code></pre>
+          </div>
+
+          <p>Если пройдены все пять, программа поздравляет ученика, показывает последние три символа пароля срезом <code class="inl">password[-3:]</code> и выходит из цикла через <code class="inl">break</code>. Ветка «иначе» просит попробовать ещё раз.</p>
+
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+            <pre><code class="lang-python">if checks == 5:
+    print("Пароль подходит!")
+    print(f"Последние три символа: {password[-3:]}")
+    break
+print("Попробуй ещё раз.")</code></pre>
+          </div>
+
+          <p>Срез <code class="inl">[-3:]</code> означает «от третьего символа с конца до конца» — три последних символа. У пароля <code class="inl">python2026</code> это <code class="inl">026</code>, у <code class="inl">Sky12345</code> — <code class="inl">345</code>. Именно эти значения стоят в эталонном выводе кейсов 1 и 3.</p>
+
+          <div class="note">
+            <div class="callout__title">💡 Почему <code>break</code>, а не <code>return</code></div>
+            <p>Внутри цикла нет функции, поэтому <code class="inl">break</code> — единственный способ выйти досрочно. Он завершает <code class="inl">while</code> целиком, и программа переходит к строкам после цикла. Строка <code class="inl">Попробуй ещё раз.</code> после успешной попытки не печатается именно потому, что <code class="inl">break</code> уводит выполнение дальше.</p>
+          </div>
+        </div>
+
+        <div class="step">
+          <div class="step__title">Шаг 9 · итог, когда попытки закончились</div>
+          <p>Если после трёх попыток подходящий пароль так и не был найден, цикл закончился сам, без <code class="inl">break</code>. Осталось напечатать итог — один раз, после цикла.</p>
+
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+            <pre><code class="lang-python">if checks != 5:
+    print("Попытки закончились. Пароль не принят.")</code></pre>
+          </div>
+
+          <p>Проверка <code class="inl">checks != 5</code> отсекает успешный случай: если последний пароль прошёл все пять проверок, <code class="inl">break</code> уже вывел программу из цикла, а итог печатать не нужно. В кейсе Алисы все три пароля дают две проверки из пяти, поэтому после третьей попытки появляется строка <code class="inl">Попытки закончились. Пароль не принят.</code></p>
+
+          <div class="warn">
+            <div class="callout__title">⚠️ Счётчик <code>checks</code> живёт и после цикла</div>
+            <p><code class="inl">checks</code> создаётся до цикла, а обнуляется в начале каждой попытки внутри него. После выхода из цикла в переменной лежит результат последней попытки — именно его и сравнивает строка <code class="inl">if checks != 5:</code>. Если обнулять счётчик только в начале попытки, а объявление переносить внутрь цикла, после успешного <code class="inl">break</code> всё сработает, но читать код станет сложнее. Держи <code class="inl">checks = 0</code> до <code class="inl">while</code>.</p>
+          </div>
+
+          <div class="note">
+            <div class="callout__title">💡 Сдай три вывода</div>
+            <p>Когда три кейса совпали, файл готов к сдаче. Если работаешь с Git — добавь его в коммит, запушь ветку и создай pull request из <code class="inl">homework</code> в <code class="inl">main</code>.</p>
+            <div class="codecard">
+              <div class="codecard__bar"><span class="codecard__name">терминал</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+              <pre><code class="lang-bash">git add main.py
+git commit -m "Домашка 8: проверка пароля"
+git push -u origin homework</code></pre>
+            </div>
+          </div>
+        </div>
+
+      </div>
+    </section>
+
+    <section class="section" id="layout">
+      <h2 class="h2"><span class="badge">📄</span>Порядок блоков в main.py</h2>
+      <p>В одном файле легко потеряться, если писать всё подряд. Держи такой порядок: он совпадает с шагами и с тем, как программа выполняется сверху вниз. Восемь блоков — и ни одного лишнего.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>№</th><th>Блок</th><th>Что внутри</th><th>Почему именно здесь</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>Приветствие</td><td>три строки: название и правило</td><td>печатаются до ввода, чтобы ученик понял задание</td></tr>
+            <tr><td>2</td><td>Имя</td><td><code>input()</code> и f-строка с приветствием</td><td>имя нужно до начала попыток</td></tr>
+            <tr><td>3</td><td>Счётчики</td><td><code>attempt = 0</code>, <code>checks = 0</code></td><td>до цикла, иначе они не накопят значения</td></tr>
+            <tr><td>4</td><td>Цикл</td><td><code>while attempt &lt; 3:</code> и <code>attempt += 1</code></td><td>основная работа программы</td></tr>
+            <tr><td>5</td><td>Пароль</td><td><code>input("Придумай пароль: ")</code> и <code>checks = 0</code></td><td>внутри цикла, по разу на попытку</td></tr>
+            <tr><td>6</td><td>Проверки</td><td>пять условий и <code>checks += 1</code></td><td>внутри цикла, после чтения пароля</td></tr>
+            <tr><td>7</td><td>Счёт и успех</td><td><code>Проверок пройдено</code>, <code>break</code>, срез</td><td>внутри цикла, когда проверки уже посчитаны</td></tr>
+            <tr><td>8</td><td>Итог</td><td><code>Попытки закончились</code></td><td>после цикла, когда все попытки израсходованы</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Проверять порядок просто: если строка стоит <b>до</b> цикла, она выполнится один раз; если <b>внутри</b> — на каждой попытке; если <b>после</b> — один раз, когда цикл закончился. Приветствие и итог должны быть снаружи, чтение пароля и проверки — внутри.</p>
+
+      <div class="tip">
+        <div class="callout__title">💡 Комментарии перед блоками</div>
+        <p>Перед каждым смысловым блоком полезен короткий комментарий: «правило», «цикл попыток», «пять проверок», «итог». Так проще читать, и тебе легче возвращаться к коду через неделю. Комментарий не заменяет код, а называет его часть.</p>
+      </div>
+    </section>
+
+    <section class="section" id="tests">
+      <h2 class="h2"><span class="badge">🧪</span>Тест-кейсы</h2>
+      <p>Тест-кейс — это сценарий проверки: что ввести и что должно получиться. У домашки три кейса, и все три прогоняют один и тот же код с разными данными. Программа спрашивает имя и до трёх паролей, но вводят их по-разному: где-то пароль подходит сразу, где-то только со второй попытки, а где-то не подходит никогда.</p>
+
+      <div class="term">
+        <div class="term__word">Тест-кейс</div>
+        <p>Готовая пара «входные данные → ожидаемый результат». Один тест-кейс — один сценарий запуска: столько-то строк ввода и вполне определённый вывод, с которым сравнивают то, что напечатала программа.</p>
+        <p class="term__example">Кейс Сергея: ввести имя <code class="inl">Сергей</code> и пароль <code class="inl">python2026</code> → ожидаемый вывод заканчивается строками <code class="inl">Пароль подходит!</code> и <code class="inl">Последние три символа: 026</code>.</p>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Кейс</th><th>Что ввести</th><th>Что должно получиться</th></tr></thead>
+          <tbody>
+            <tr><td>1 · Сергей</td><td>имя <code>Сергей</code>, пароль <code>python2026</code></td><td>5 из 5, <code>Пароль подходит!</code>, <code>Последние три символа: 026</code></td></tr>
+            <tr><td>2 · Алиса</td><td>имя <code>Алиса</code>, пароли <code>cat</code>, <code>katze</code>, <code>hello</code></td><td>2 из 5 трижды, затем <code>Попытки закончились. Пароль не принят.</code></td></tr>
+            <tr><td>3 · Денис</td><td>имя <code>Денис</code>, пароли <code>sky 1234</code>, <code>Sky12345</code></td><td>4 из 5, затем 5 из 5, <code>Пароль подходит!</code>, <code>345</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>В выводе ниже вопрос и набранный текст стоят на одной строке приглашения: <code class="inl">Как тебя зовут? Сергей</code> и <code class="inl">Придумай пароль: python2026</code>. Так показано, что вводил пользователь: в панели Run эхо ввода видно сразу после приглашения, а следующая строка печати идёт уже с новой строки. Сверяй построчно с учётом этого — пары «приглашение + ввод» считаются одной строкой.</p>
+
+      <p>Первый кейс проверяет успех с первого раза. Второй — исчерпание всех трёх попыток: важно, что <code class="inl">break</code> так и не сработал. Третий — успех со второй попытки: первый пароль провалил проверку пробелов, второй прошёл всё.</p>
+
+      <div class="output">
+        <div class="output__label">Кейс 1: Сергей — всё верно с первого раза</div>
+        <pre><code>Тренажёр английского: придумай пароль
+Пароль должен быть надёжным: не короче 8 символов, без пробелов,
+с буквами и цифрами, начинаться с буквы и заканчиваться цифрой.
+Как тебя зовут? Сергей
+Привет, Сергей! Придумай пароль.
+Придумай пароль: python2026
+Проверок пройдено: 5 из 5
+Пароль подходит!
+Последние три символа: 026</code></pre>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s13-homework-run.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s13-homework-run.webp" alt="PyCharm: вывод main.py для кейса 1 — Сергей, пароль python2026, 5 из 5, пароль подходит и последние три символа 026" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Кейс 1: все пять проверок пройдены с первого раза — программа показывает срез <code>026</code> и выходит из цикла.</figcaption>
+      </figure>
+
+      <div class="output">
+        <div class="output__label">Кейс 2: Алиса — три неудачные попытки</div>
+        <pre><code>Тренажёр английского: придумай пароль
+Пароль должен быть надёжным: не короче 8 символов, без пробелов,
+с буквами и цифрами, начинаться с буквы и заканчиваться цифрой.
+Как тебя зовут? Алиса
+Привет, Алиса! Придумай пароль.
+Придумай пароль: cat
+Проверок пройдено: 2 из 5
+Попробуй ещё раз.
+Придумай пароль: katze
+Проверок пройдено: 2 из 5
+Попробуй ещё раз.
+Придумай пароль: hello
+Проверок пройдено: 2 из 5
+Попробуй ещё раз.
+Попытки закончились. Пароль не принят.</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Кейс 3: Денис — со второй попытки</div>
+        <pre><code>Тренажёр английского: придумай пароль
+Пароль должен быть надёжным: не короче 8 символов, без пробелов,
+с буквами и цифрами, начинаться с буквы и заканчиваться цифрой.
+Как тебя зовут? Денис
+Привет, Денис! Придумай пароль.
+Придумай пароль: sky 1234
+Проверок пройдено: 4 из 5
+Попробуй ещё раз.
+Придумай пароль: Sky12345
+Проверок пройдено: 5 из 5
+Пароль подходит!
+Последние три символа: 345</code></pre>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s14-homework-alt.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s14-homework-alt.webp" alt="PyCharm: вывод main.py для кейса 3 — Денис, пароль sky 1234 даёт 4 из 5, Sky12345 даёт 5 из 5 и срез 345" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> Кейс 3: первый пароль не прошёл проверку пробелов, второй прошёл все пять — программа показала <code>345</code>.</figcaption>
+      </figure>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Запускай, а не представляй</div>
+        <p>Программу с вводом и ветками невозможно проверить глазами. Запусти её три раза — по одному на каждый кейс — и сравнивай вывод построчно. Одна опечатка в строке вопроса или в правиле сломает весь результат.</p>
+      </div>
+    </section>
+
+    <section class="section" id="breakdown">
+      <h2 class="h2"><span class="badge">🧮</span>Разбор: почему пароль набрал столько проверок</h2>
+      <p>Полезно уметь объяснить каждое число из вывода. Разложим пароли из трёх кейсов по пяти проверкам: в каждой колонке стоит галочка, если проверка пройдена.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Пароль</th><th>Длина ≥ 8</th><th>Без пробелов</th><th>Буквы и цифры</th><th>Первая — буква</th><th>Последняя — цифра</th><th>Итог</th></tr></thead>
+          <tbody>
+            <tr><td><code>python2026</code></td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>5 из 5</td></tr>
+            <tr><td><code>cat</code></td><td>—</td><td>✓</td><td>—</td><td>✓</td><td>—</td><td>2 из 5</td></tr>
+            <tr><td><code>katze</code></td><td>—</td><td>✓</td><td>—</td><td>✓</td><td>—</td><td>2 из 5</td></tr>
+            <tr><td><code>hello</code></td><td>—</td><td>✓</td><td>—</td><td>✓</td><td>—</td><td>2 из 5</td></tr>
+            <tr><td><code>sky 1234</code></td><td>✓</td><td>—</td><td>✓</td><td>✓</td><td>✓</td><td>4 из 5</td></tr>
+            <tr><td><code>Sky12345</code></td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>✓</td><td>5 из 5</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Посмотри на <code class="inl">cat</code>, <code class="inl">katze</code> и <code class="inl">hello</code>: все три дают 2 из 5, но по разным причинам. Это хорошая проверка критериев: программа не «знает», что пароль плохой, она просто считает выполненные условия. Число 2 складывается из двух галочек — «нет пробелов» и «первая буква — буква».</p>
+
+      <p>А вот <code class="inl">sky 1234</code> проваливает только одну проверку — пробелы. Длина у него ровно восемь символов, буквы и цифры на месте, первая <code class="inl">s</code> — буква, последняя <code class="inl">4</code> — цифра. Поэтому 4 из 5 и вежливое «Попробуй ещё раз.», а не успех.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Счётчик <code>checks</code> — это сумма галочек</div>
+        <p>Строка <code class="inl">Проверок пройдено: N из 5</code> печатает ровно то число галочек, которое набралось в таблице. Если твоя программа выдаёт другое число — сравни свой код с колонками таблицы: где-то условие записано не так, как проверка из шага 7.</p>
+      </div>
+    </section>
+
+    <section class="section" id="hints">
+      <h2 class="h2"><span class="badge">💡</span>Подсказки, а не решения</h2>
+      <p>Пять подсказок — по одной на самое частое место, где застревают. Читай ту, которая нужна, а не все сразу.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>№</th><th>О чём</th><th>Подсказка</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>Как посчитать буквы и цифры одним циклом</td><td>Заведи два счётчика — <code class="inl">letters</code> и <code class="inl">digits</code> — и перебери строку через <code class="inl">for char in password:</code>. Внутри проверь символ методами <code class="inl">isalpha()</code> и <code class="inl">isdigit()</code> и увеличь нужный счётчик. После цикла одной проверкой <code class="inl">if letters &gt; 0 and digits &gt; 0:</code> засчитай третью галочку.</td></tr>
+            <tr><td>2</td><td>Почему <code>len(password)</code> нужен до индекса</td><td>У пустой строки нет первого символа, поэтому <code class="inl">password[0]</code> упадёт с <code class="inl">IndexError</code>. Перед проверками 4 и 5 убедись, что пароль не пустой: добавь в условие <code class="inl">len(password) &gt; 0 and password[0].isalpha()</code>. Длину пароля уже проверяет первая проверка, но она не защищает индексы от пустой строки.</td></tr>
+            <tr><td>3</td><td>Как считать <code>checks</code></td><td>Один <code class="inl">checks += 1</code> на каждую пройденную проверку, всего максимум пять. Обнуляй счётчик в начале каждой попытки, иначе галочки от предыдущего пароля останутся. Строку <code class="inl">Проверок пройдено: {checks} из 5</code> печатай после всех пяти проверок.</td></tr>
+            <tr><td>4</td><td>Где <code>break</code></td><td><code>break</code> стоит в ветке успеха — после <code class="inl">print("Пароль подходит!")</code> и вывода среза. Без него цикл пойдёт на следующую попытку, и успешный пароль будет проверяться ещё раз, а в выводе появится лишняя строка <code class="inl">Попробуй ещё раз.</code></td></tr>
+            <tr><td>5</td><td>Как не забыть <code>attempt += 1</code></td><td>Счётчик попыток увеличивается в начале тела цикла, до чтения пароля. Если оставить его только в конце или забыть совсем, условие <code class="inl">attempt &lt; 3</code> не изменится и программа будет спрашивать пароль бесконечно.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Что обязательно добавить в условие, прежде чем брать <code>password[0]</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Ничего: Python сам вернёт <code>False</code> для пустой строки</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Проверку, что пароль не пустой: <code>len(password) &gt; 0</code></button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Вызов <code>int(password)</code>, чтобы получить число</button>
+        </div>
+        <p class="quiz__why" hidden>У пустой строки нет символа с индексом 0, и <code>password[0]</code> падает с <code>IndexError: string index out of range</code>. Поэтому перед индексом проверяют длину: <code>len(password) &gt; 0 and password[0].isalpha()</code>. <code>int()</code> тут только добавит новую ошибку на пароле с буквами.</p>
+      </div>
+
+      <div class="quiz" data-answer="a">
+        <p class="quiz__q">Денис ввёл <code>sky 1234</code>. Сколько проверок пройдено и почему?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">4 из 5: все, кроме проверки пробелов</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">3 из 5: провалены длина и пробелы</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">5 из 5: пробел внутри не мешает</button>
+        </div>
+        <p class="quiz__why" hidden>В пароле <code>sky 1234</code> восемь символов, значит, длина в порядке. Буквы и цифры есть. Первый символ <code>s</code> — буква, последний <code>4</code> — цифра. Провалена только проверка пробелов, потому что <code>" " in password</code> возвращает <code>True</code>. Отсюда <code>Проверок пройдено: 4 из 5</code> в кейсе 3.</p>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">💡 Если совсем застрял</div>
+        <p>Собери программу по частям. Сначала три строки правила и имя. Потом цикл с одним чтением пароля и печатью «попробуй ещё раз» — убедись, что три попытки идут по кругу. И только затем добавляй пять проверок по одной, запуская программу после каждой. Маленькая работающая программа лучше большой сломанной.</p>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Не вписывай готовый вывод руками</div>
+        <p>Если напечатать <code class="inl">Проверок пройдено: 5 из 5</code> готовой строкой, кейс Сергея совпадёт, а кейсы Алисы и Дениса — нет. Число должно получаться из счётчика <code class="inl">checks</code>, а не быть константой.</p>
+      </div>
+    </section>
+
+    <section class="section" id="self">
+      <h2 class="h2"><span class="badge">🔍</span>Готово к сдаче</h2>
+      <p>Пять пунктов, которые занимают минуту и экономят день ожидания. Отмечай честно.</p>
+
+      <div class="checklist">
+        <label class="check"><input type="checkbox" data-check="self-01"><span><b>Все три тест-кейса совпали построчно.</b> Сравнил не только счёт проверок, но и строки <code class="inl">Пароль подходит!</code>, <code class="inl">Последние три символа: 026</code>, <code class="inl">Попробуй ещё раз.</code> и <code class="inl">Попытки закончились. Пароль не принят.</code></span></label>
+        <label class="check"><input type="checkbox" data-check="self-02"><span><b>Кейс Алисы даёт ровно три попытки.</b> После третьего <code class="inl">Проверок пройдено: 2 из 5</code> программа не спрашивает пароль снова, а печатает итог: <code class="inl">attempt</code> дошёл до трёх.</span></label>
+        <label class="check"><input type="checkbox" data-check="self-03"><span><b>Кейс Дениса даёт сначала 4 из 5, потом 5 из 5.</b> Это значит, что проверка пробелов работает, а счётчик <code class="inl">checks</code> обнуляется в начале второй попытки.</span></label>
+        <label class="check"><input type="checkbox" data-check="self-04"><span><b>Пустой пароль не роняет программу.</b> Нажми Enter вместо пароля: программа должна напечатать <code class="inl">Проверок пройдено: 1 из 5</code> без <code class="inl">IndexError</code> и попросить попробовать ещё раз.</span></label>
+        <label class="check"><input type="checkbox" data-check="self-05"><span><b>В коде нет лишнего.</b> Четыре пробела в отступах, имена в <code class="inl">snake_case</code>, пробелы вокруг <code class="inl">=</code> и <code class="inl">==</code>, строчки не длиннее разумного. Если работаешь с Git — ветка <code class="inl">homework</code> запушена и PR создан.</span></label>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Проверка на пустой ввод</div>
+        <p>Быстрый тест вне таблицы: запусти программу, введи имя и сразу нажми Enter вместо пароля. Если увидел <code class="inl">Проверок пройдено: 1 из 5</code> и <code class="inl">Попробуй ещё раз.</code> — защита от пустой строки работает. Единица — это проверка «нет пробелов»: в пустой строке пробелов действительно нет, поэтому <code class="inl">" " not in password</code> истинно. Остальные четыре проверки ложны: длина меньше 8, букв и цифр нет, а первого и последнего символа у пустой строки не существует. Если программа упала с <code class="inl">IndexError</code>, вернись к шагу 7 и добавь проверку длины перед индексами.</p>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚫</span>Четыре ошибки, из-за которых работу не сдать</h2>
+      <p>Проверь каждую перед сдачей. Все четыре встречаются почти в каждой группе.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ Забыл <code>attempt += 1</code></div>
+          <div class="error-card__row"><b>Когда:</b> счётчик попыток создан до цикла, но внутри не увеличивается.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> условие <code class="inl">attempt &lt; 3</code> никогда не станет ложным, программа будет спрашивать пароль без остановки. Python не считает это ошибкой — цикл просто никогда не заканчивается.</div>
+          <div class="error-card__row"><b>Как починить:</b> добавить <code class="inl">attempt += 1</code> первой строкой тела цикла, до чтения пароля. Если программа уже висит, останови её красной кнопкой Stop в панели Run.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ <code>password[0]</code> на пустой строке</div>
+          <div class="error-card__row"><b>Когда:</b> ученик нажал Enter вместо пароля, а проверки 4 и 5 сразу берут первый и последний символ.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> программа падает, последняя строка traceback — <code class="inl">IndexError: string index out of range</code>. До счёта проверок дело не доходит.</div>
+          <div class="error-card__row"><b>Как починить:</b> проверять длину перед индексом: <code class="inl">len(password) &gt; 0 and password[0].isalpha()</code>. Та же защита нужна и для <code class="inl">password[-1]</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ <code>break</code> вне цикла</div>
+          <div class="error-card__row"><b>Когда:</b> <code class="inl">break</code> случайно оказался вне тела <code class="inl">while</code> — например, после выхода из цикла или под неправильным отступом.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> программа не запустится вообще: Python покажет <code class="inl">SyntaxError: 'break' outside loop</code> и укажет строку. Ошибка синтаксиса — самая ранняя: ни одна строка не выполнится.</div>
+          <div class="error-card__row"><b>Как починить:</b> перенести <code class="inl">break</code> внутрь цикла, под условие успеха, и проверить отступ: команда должна быть правее <code class="inl">while</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Проверку добавил, а <code>checks</code> не увеличил</div>
+          <div class="error-card__row"><b>Когда:</b> в одной из пяти проверок забыли строку <code class="inl">checks += 1</code> — например, в ветке с буквами и цифрами.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> правильный пароль набирает <code class="inl">Проверок пройдено: 4 из 5</code>, и программа просит попробовать ещё раз. Ошибка не видна глазами: код выглядит рабочим.</div>
+          <div class="error-card__row"><b>Как починить:</b> пересчитать пятёрку: длина, пробелы, буквы и цифры, первая буква, последняя цифра. В каждой ветке ровно один <code class="inl">checks += 1</code>; проще всего после исправления прогнать кейс Сергея — он должен дать 5 из 5.</div>
+        </div>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Четыре счётчика — четыре роли</div>
+        <p>Не путай <code class="inl">attempt</code>, <code class="inl">checks</code>, <code class="inl">letters</code> и <code class="inl">digits</code>. <code class="inl">attempt</code> считает попытки (максимум три), <code class="inl">checks</code> — пройденные проверки (максимум пять), а <code class="inl">letters</code> и <code class="inl">digits</code> — символы внутри одного пароля. Один счётчик на одну роль.</p>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Прогоняй кейсы по одному</div>
+        <p>Сначала кейс 1: он самый короткий, успех с первой попытки. Потом кейс 3: он проверяет, что программа умеет ошибаться и пробовать снова. Кейс 2 — контрольный: если он даёт не три попытки, ищи <code class="inl">attempt</code> и условие цикла. Так ошибка находится быстрее, чем при случайных запусках.</p>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li>Домашка — один файл <code class="inl">main.py</code> (ветка <code class="inl">homework</code> — если работаешь с Git): приветствие, имя, цикл попыток, пять проверок и итог.</li>
+        <li>Пять проверок пароля: длина <code class="inl">len(password) &gt;= 8</code>, отсутствие пробелов <code class="inl">" " not in password</code>, буквы и цифры через <code class="inl">isalpha()</code> и <code class="inl">isdigit()</code>, первая буква <code class="inl">password[0].isalpha()</code>, последняя цифра <code class="inl">password[-1].isdigit()</code>.</li>
+        <li>Перед взятием <code class="inl">password[0]</code> и <code class="inl">password[-1]</code> проверь, что пароль не пустой: иначе <code class="inl">IndexError: string index out of range</code>.</li>
+        <li>Счётчик попыток <code class="inl">attempt</code> начинается с нуля, увеличивается внутри цикла, а условие <code class="inl">while attempt &lt; 3:</code> даёт ровно три попытки.</li>
+        <li>Счётчик <code class="inl">checks</code> обнуляется в начале каждой попытки и растёт на единицу за каждую пройденную проверку; максимум — пять.</li>
+        <li>Строка <code class="inl">Проверок пройдено: {checks} из 5</code> печатается после каждой попытки, до решения о результате.</li>
+        <li>При пяти из пяти — <code class="inl">Пароль подходит!</code>, срез <code class="inl">password[-3:]</code> и <code class="inl">break</code>; после цикла — <code class="inl">Попытки закончились. Пароль не принят.</code>, если успеха не было.</li>
+        <li>Срез <code class="inl">[-3:]</code> берёт последние три символа: у <code class="inl">python2026</code> это <code class="inl">026</code>, у <code class="inl">Sky12345</code> — <code class="inl">345</code>.</li>
+      </ul>
+      <p>Повторить отдельные темы: <a href="02-index.html">остановка 2 про индексы</a>, <a href="04-len.html">остановка 4 про <code class="inl">len()</code></a>, <a href="07-methods.html">остановка 7 про методы</a>. Все операции и тексты ошибок — в <a href="09-cheatsheet.html">шпаргалке урока 8</a>.</p>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 8 · «Строки: кавычки, индексы и методы»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

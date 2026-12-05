@@ -1,0 +1,531 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Шпаргалка урока 22 — сериализаторы, вложенность и фильтрация</title>
+<meta name="description" content="Шпаргалка по сериализаторам DRF: ручной Serializer, ModelSerializer, SerializerMethodField, вложенность и вложенное создание, SearchFilter, OrderingFilter и django-filter. Таблицы, шаблоны кода, словарь терминов.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="cheatsheet">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">22</span>
+      <span class="brand__title">Блюда с начинкой<small>Урок 22 · Сериализаторы и фильтры</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+  <div class="narrow">
+    <header class="hero hero--compact">
+      <div>
+        <div class="hero__eyebrow">Шпаргалка · урок 22</div>
+        <h1>Всё про сериализаторы</h1>
+        <p class="hero__lead">Один лист на весь урок: ручной бланк, модельный, вычисляемые поля, вложенность, вложенное создание и фильтры. Держи под рукой во время домашки.</p>
+        <div class="meta meta--top">
+          <span class="chip">📌 10 таблиц</span>
+          <span class="chip">🧠 24 термина</span>
+          <span class="chip">🖨 Можно печатать</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Шпаргалка — это карточки с рецептами у повара на стене. Каждый день их не читаешь, но когда нужен точный порядок действий, глаза сами находят нужную.</p>
+        <p>Пробеги таблицы глазами сейчас, а перед домашкой открой нужную. Три-четыре возвращения — и конструкции запомнятся без зубрёжки.</p>
+      </div>
+    </div>
+
+    <figure class="art">
+      <img src="assets/img/cheatsheet-cards.webp" alt="Веер бумажных карточек-шпаргалок на кремовом фоне" width="1200" height="800" loading="lazy">
+      <figcaption>Один лист вместо перечитывания семи страниц.</figcaption>
+    </figure>
+
+    <section class="section" id="serializers">
+      <h2 class="h2"><span class="badge">📋</span>Два вида сериализаторов</h2>
+      <div class="table-wrap">
+        <table>
+          <thead><tr><th></th><th><code>serializers.Serializer</code></th><th><code>serializers.ModelSerializer</code></th></tr></thead>
+          <tbody>
+            <tr><td><b>Поля</b></td><td>описываешь сам</td><td>берутся из модели</td></tr>
+            <tr><td><b><code>create</code>/<code>update</code></b></td><td>пишешь руками</td><td>уже готовы</td></tr>
+            <tr><td><b>Когда брать</b></td><td>данные не из одной модели, особый формат</td><td>обычный CRUD по модели</td></tr>
+            <tr><td><b>Кода</b></td><td>больше</td><td>меньше</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">materials/serializers.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class LessonSerializer(serializers.Serializer):
+    id = serializers.IntegerField(read_only=True)
+    course = serializers.PrimaryKeyRelatedField(queryset=Course.objects.all())
+    title = serializers.CharField(max_length=100)
+    description = serializers.CharField(required=False, allow_blank=True)
+    video_url = serializers.URLField(required=False, allow_blank=True)
+
+    def create(self, validated_data):
+        return Lesson.objects.create(**validated_data)
+
+    def update(self, instance, validated_data):
+        instance.course = validated_data.get("course", instance.course)
+        instance.title = validated_data.get("title", instance.title)
+        instance.description = validated_data.get("description", instance.description)
+        instance.video_url = validated_data.get("video_url", instance.video_url)
+        instance.save()
+        return instance</code></pre>
+      </div>
+    </section>
+
+    <section class="section" id="fields">
+      <h2 class="h2"><span class="badge">🧩</span>Поля и их атрибуты</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Поле</th><th>Что описывает</th><th>Полезные атрибуты</th></tr></thead>
+          <tbody>
+            <tr><td><code>IntegerField</code></td><td>целое число</td><td><code>read_only=True</code></td></tr>
+            <tr><td><code>CharField</code></td><td>строка</td><td><code>max_length</code>, <code>required</code>, <code>allow_blank</code></td></tr>
+            <tr><td><code>URLField</code></td><td>ссылка</td><td><code>required=False</code>, <code>allow_blank=True</code></td></tr>
+            <tr><td><code>DateTimeField</code></td><td>дата и время</td><td><code>read_only=True</code></td></tr>
+            <tr><td><code>PrimaryKeyRelatedField</code></td><td>ссылка на объект по <code>id</code></td><td><code>queryset=...</code></td></tr>
+            <tr><td><code>SerializerMethodField</code></td><td>вычисляемое значение</td><td>метод <code>get_&lt;поле&gt;</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="note">
+        <div class="callout__title">💡 read_only и required</div>
+        <p><code class="inl">read_only=True</code> — поле только в ответ, клиент его не присылает. <code class="inl">required=False</code> — поле можно не присылать, но принимать его можно.</p>
+      </div>
+    </section>
+
+    <section class="section" id="meta">
+      <h2 class="h2"><span class="badge">🧾</span>Meta у ModelSerializer</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Атрибут</th><th>Зачем</th><th>Пример</th></tr></thead>
+          <tbody>
+            <tr><td><code>model</code></td><td>какая модель</td><td><code>model = Course</code></td></tr>
+            <tr><td><code>fields</code></td><td>какие поля включить</td><td><code>fields = ["id", "title"]</code></td></tr>
+            <tr><td><code>fields = "__all__"</code></td><td>все поля модели</td><td>быстро, но для закрытого API лучше список</td></tr>
+            <tr><td><code>read_only_fields</code></td><td>поля только на чтение</td><td><code>["created_at"]</code></td></tr>
+            <tr><td><code>extra_kwargs</code></td><td>тонкая настройка поля</td><td><code>{"title": {"required": False}}</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">materials/serializers.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class CourseSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Course
+        fields = ["id", "title", "description", "created_at"]
+        read_only_fields = ["created_at"]</code></pre>
+      </div>
+    </section>
+
+    <section class="section" id="computed">
+      <h2 class="h2"><span class="badge">➗</span>Вычисляемое поле</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Шаг</th><th>Код</th></tr></thead>
+          <tbody>
+            <tr><td>1. Объявить поле</td><td><code>lessons_count = serializers.SerializerMethodField()</code></td></tr>
+            <tr><td>2. Добавить в <code>fields</code></td><td><code>"lessons_count"</code></td></tr>
+            <tr><td>3. Написать метод</td><td><code>def get_lessons_count(self, obj): return obj.lessons.count()</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">materials/serializers.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class CourseSerializer(serializers.ModelSerializer):
+    lessons_count = serializers.SerializerMethodField()
+
+    class Meta:
+        model = Course
+        fields = ["id", "title", "description", "created_at", "lessons_count"]
+
+    def get_lessons_count(self, obj):
+        return obj.lessons.count()</code></pre>
+      </div>
+      <div class="warn">
+        <div class="callout__title">⚠️ Цена запроса</div>
+        <p>Каждый вызов <code class="inl">obj.lessons.count()</code> — запрос к базе. На списке из ста курсов это сто запросов. Для урока нормально, в большом проекте так не делают.</p>
+      </div>
+    </section>
+
+    <section class="section" id="nested">
+      <h2 class="h2"><span class="badge">🥘</span>Вложенность</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Конструкция</th><th>Что значит</th></tr></thead>
+          <tbody>
+            <tr><td><code>lessons = LessonSerializer(many=True, read_only=True)</code></td><td>список уроков внутри курса, только чтение</td></tr>
+            <tr><td><code>user = UserSerializer(read_only=True)</code></td><td>один вложенный объект, только чтение</td></tr>
+            <tr><td><code>LessonSerializer(many=False)</code></td><td>один урок (по умолчанию)</td></tr>
+            <tr><td><code>SchoolSerializer(..., read_only=True)</code></td><td>глубже одного уровня — можно, но ответ тяжелее</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">materials/serializers.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class CourseSerializer(serializers.ModelSerializer):
+    lessons_count = serializers.SerializerMethodField()
+    lessons = LessonSerializer(many=True, read_only=True)
+
+    class Meta:
+        model = Course
+        fields = ["id", "title", "description", "created_at", "lessons_count", "lessons"]
+
+    def get_lessons_count(self, obj):
+        return obj.lessons.count()</code></pre>
+      </div>
+    </section>
+
+    <section class="section" id="nested-create">
+      <h2 class="h2"><span class="badge">🍱</span>Вложенное создание</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Шаг</th><th>Что делаем</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>Отдельный сериализатор для вложений без поля-ссылки на родителя: <code>LessonCreateSerializer</code> без <code>course</code></td></tr>
+            <tr><td>2</td><td>В родителе: <code>lessons = LessonCreateSerializer(many=True)</code> (без <code>read_only</code>)</td></tr>
+            <tr><td>3</td><td>Переопределить <code>create()</code>: вынуть <code>validated_data.pop("lessons")</code>, создать родителя, циклом — детей</td></tr>
+            <tr><td>4</td><td>Вернуть родителя</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">materials/serializers.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class CourseWithLessonsSerializer(serializers.ModelSerializer):
+    lessons = LessonCreateSerializer(many=True)
+
+    class Meta:
+        model = Course
+        fields = ["id", "title", "description", "lessons"]
+
+    def create(self, validated_data):
+        lessons_data = validated_data.pop("lessons")
+        course = Course.objects.create(**validated_data)
+        for lesson_data in lessons_data:
+            Lesson.objects.create(course=course, **lesson_data)
+        return course</code></pre>
+      </div>
+      <div class="warn">
+        <div class="callout__title">⚠️ Без create()</div>
+        <p>DRF вернёт <code>AssertionError: The `.create()` method does not support writable nested fields by default.</code> — это напоминание, что вложенность на запись нужно описать руками.</p>
+      </div>
+    </section>
+
+    <section class="section" id="filters">
+      <h2 class="h2"><span class="badge">🔎</span>Поиск и сортировка</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Фильтр</th><th>Атрибуты контроллера</th><th>Запрос</th></tr></thead>
+          <tbody>
+            <tr><td><code>SearchFilter</code></td><td><code>search_fields = ["title", "description"]</code></td><td><code>/api/courses/?search=django</code></td></tr>
+            <tr><td><code>OrderingFilter</code></td><td><code>ordering_fields = ["title", "created_at"]</code></td><td><code>/api/courses/?ordering=-title</code></td></tr>
+            <tr><td>оба</td><td><code>filter_backends = [SearchFilter, OrderingFilter]</code></td><td>минус — по убыванию</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">from rest_framework import filters
+
+
+class CourseViewSet(viewsets.ModelViewSet):
+    queryset = Course.objects.all()
+    serializer_class = CourseSerializer
+    filter_backends = [filters.SearchFilter, filters.OrderingFilter]
+    search_fields = ["title", "description"]
+    ordering_fields = ["title", "created_at"]</code></pre>
+      </div>
+    </section>
+
+    <section class="section" id="django-filter">
+      <h2 class="h2"><span class="badge">🎯</span>django-filter</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Где</th><th>Что написать</th></tr></thead>
+          <tbody>
+            <tr><td>Установка</td><td><code>poetry add django-filter</code></td></tr>
+            <tr><td><code>INSTALLED_APPS</code></td><td><code>"django_filters"</code></td></tr>
+            <tr><td>Глобально в <code>settings.py</code></td><td><code>REST_FRAMEWORK = {"DEFAULT_FILTER_BACKENDS": ("django_filters.rest_framework.DjangoFilterBackend",)}</code></td></tr>
+            <tr><td>В контроллере</td><td><code>filter_backends = [DjangoFilterBackend]</code>, <code>filterset_fields = ["course"]</code></td></tr>
+            <tr><td>Запрос</td><td><code>/api/lessons/?course=1</code></td></tr>
+            <tr><td>Плохое значение</td><td><code>400</code>: <code>{"course":["Select a valid choice. That choice is not one of the available choices."]}</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">from django_filters.rest_framework import DjangoFilterBackend
+
+
+class LessonListCreateAPIView(generics.ListCreateAPIView):
+    queryset = Lesson.objects.all()
+    serializer_class = LessonSerializer
+    filter_backends = [DjangoFilterBackend]
+    filterset_fields = ["course"]</code></pre>
+      </div>
+      <div class="tip">
+        <div class="callout__title">💡 Список бэкендов</div>
+        <p>Если в контроллере оставить только <code class="inl">DjangoFilterBackend</code>, параметры <code class="inl">?ordering=</code> перестанут работать. Нужны и сортировка, и фильтр — перечисли оба: <code class="inl">[DjangoFilterBackend, OrderingFilter]</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🩹</span>Частые ошибки</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Симптом</th><th>Причина</th><th>Лечение</th></tr></thead>
+          <tbody>
+            <tr><td><code>AssertionError: ... writable nested fields</code></td><td>вложенность на запись без своего <code>create()</code></td><td>переопределить <code>create()</code> или поставить <code>read_only=True</code></td></tr>
+            <tr><td>Поля нет в ответе</td><td>забыл добавить в <code>fields</code></td><td>дописать имя поля в список</td></tr>
+            <tr><td><code>NameError: name 'LessonSerializer' is not defined</code></td><td>вложенный сериализатор объявлен ниже</td><td>объявить дочерний класс до родительского</td></tr>
+            <tr><td><code>?search=</code> не фильтрует</td><td>нет <code>filter_backends</code> или <code>search_fields</code></td><td>добавить оба атрибута</td></tr>
+            <tr><td><code>?course=abc</code> → 400</td><td>неверный тип значения</td><td>передать <code>id</code> числом</td></tr>
+            <tr><td><code>?ordering=</code> не работает</td><td>в контроллере только <code>DjangoFilterBackend</code></td><td>добавить <code>OrderingFilter</code> в список</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="files">
+      <h2 class="h2"><span class="badge">🗂️</span>Что в каком файле</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Файл</th><th>Что правим</th></tr></thead>
+          <tbody>
+            <tr><td><code>materials/models.py</code></td><td>не меняем в уроке (в домашке — новое приложение)</td></tr>
+            <tr><td><code>materials/serializers.py</code></td><td>ручной Serializer, ModelSerializer, MethodField, вложенность, вложенное создание</td></tr>
+            <tr><td><code>materials/views.py</code></td><td><code>filter_backends</code>, <code>search_fields</code>, <code>ordering_fields</code>, <code>filterset_fields</code></td></tr>
+            <tr><td><code>school_api/settings.py</code></td><td><code>django_filters</code>, <code>REST_FRAMEWORK</code></td></tr>
+            <tr><td><code>materials/urls.py</code></td><td>без изменений — маршруты остаются прежними</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Какое поле добавит в ответ количество уроков курса, которого нет в модели?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А"><code>IntegerField</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б"><code>SerializerMethodField</code></button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="В"><code>PrimaryKeyRelatedField</code></button>
+        </div>
+        <p class="quiz__why" hidden><code class="inl">SerializerMethodField</code> вызывает метод <code class="inl">get_&lt;поле&gt;</code> и подставляет его результат в ответ.</p>
+      </div>
+
+      <div class="quiz" data-answer="a">
+        <p class="quiz__q">Что случится, если записать <code>lessons = LessonSerializer(many=True)</code> и не переопределить <code>create()</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">DRF поднимет <code>AssertionError</code> про writable nested fields</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Уроки создадутся сами</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="В">Курс создастся без уроков</button>
+        </div>
+        <p class="quiz__why" hidden>Непосредственно запись вложенных объектов DRF не поддерживает: нужен явный <code class="inl">create()</code> (или <code class="inl">read_only=True</code>).</p>
+      </div>
+    </section>
+
+    <section class="section" id="checklist">
+      <h2 class="h2"><span class="badge">☑️</span>Чек-лист «сериализатор готов»</h2>
+      <div class="checklist">
+        <label class="check"><input type="checkbox" data-check="ser-01"> Ручной <code>LessonSerializer</code> описывает поля и умеет <code>create</code>/<code>update</code></label>
+        <label class="check"><input type="checkbox" data-check="ser-02"> <code>ModelSerializer</code> с <code>model</code> и явным списком <code>fields</code></label>
+        <label class="check"><input type="checkbox" data-check="ser-03"> <code>lessons_count</code> считается методом <code>get_lessons_count</code></label>
+        <label class="check"><input type="checkbox" data-check="ser-04"> Вложенные уроки отдаются с <code>many=True, read_only=True</code></label>
+        <label class="check"><input type="checkbox" data-check="ser-05"> <code>CourseWithLessonsSerializer.create()</code> создаёт курс и уроки</label>
+        <label class="check"><input type="checkbox" data-check="ser-06"> <code>?search=</code> и <code>?ordering=</code> работают на списке курсов</label>
+        <label class="check"><input type="checkbox" data-check="ser-07"> <code>django-filter</code> включён, <code>?course=1</code> фильтрует уроки</label>
+        <label class="check"><input type="checkbox" data-check="ser-08"> Плохое значение фильтра возвращает <code>400</code>, а не <code>500</code></label>
+      </div>
+    </section>
+
+    <section class="section" id="words">
+      <h2 class="h2"><span class="badge">📖</span>Словарь</h2>
+
+      <div class="term">
+        <div class="term__word">Сериализатор</div>
+        <p>Класс DRF, который переводит объекты моделей в JSON и обратно.</p>
+        <p class="term__example">Сериализатор — переводчик между кухней и залом.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">Сериализация</div>
+        <p>Преобразование структур данных Python в формат для передачи по сети.</p>
+        <p class="term__example">Модель <code class="inl">Course</code> → JSON для ответа API.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">Десериализация</div>
+        <p>Обратное преобразование: JSON из запроса → объект Python по описанию сериализатора.</p>
+        <p class="term__example">Клиент прислал JSON — сериализатор сделал из него урок.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">Serializer</div>
+        <p>Базовый класс сериализатора: поля и методы создания описываются вручную.</p>
+        <p class="term__example">Нужен, когда формат отличается от модели.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">ModelSerializer</div>
+        <p>Сериализатор, который строит поля по модели и сам пишет <code>create</code>/<code>update</code>.</p>
+        <p class="term__example">Четыре строки — и полный CRUD-сериализатор готов.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">Meta</div>
+        <p>Внутренний класс сериализатора с настройками: модель, поля, read-only, extra_kwargs.</p>
+        <p class="term__example"><code class="inl">model = Course</code>, <code class="inl">fields = [...]</code>.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">fields</div>
+        <p>Список полей, которые сериализатор отдаёт и принимает. <code class="inl">"__all__"</code> — все поля модели.</p>
+        <p class="term__example">Поле не добавили в <code class="inl">fields</code> — его нет в ответе.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">read_only</div>
+        <p>Атрибут поля: только в ответ, клиент его не присылает и не меняет.</p>
+        <p class="term__example"><code class="inl">id = serializers.IntegerField(read_only=True)</code>.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">SerializerMethodField</div>
+        <p>Поле, значение которого вычисляет метод <code class="inl">get_&lt;имя_поля&gt;</code>.</p>
+        <p class="term__example">Количество уроков, сумма, статус — всё, чего нет в модели.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">Вычисляемые данные</div>
+        <p>Значения, которые генерируются динамически при сериализации, а не хранятся в базе.</p>
+        <p class="term__example"><code class="inl">lessons_count</code> у курса.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">Вложенность</div>
+        <p>Приём: в поле сериализатора кладут результат работы другого сериализатора.</p>
+        <p class="term__example">Курс отдаёт внутри себя список уроков.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">many</div>
+        <p>Атрибут вложенного сериализатора: <code class="inl">many=True</code> — в ответе список объектов.</p>
+        <p class="term__example"><code class="inl">LessonSerializer(many=True, read_only=True)</code>.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">Вложенное создание</div>
+        <p>Создание родителя и связанных объектов одним запросом через свой <code class="inl">create()</code>.</p>
+        <p class="term__example">Курс и два урока одним JSON.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">is_valid()</div>
+        <p>Метод сериализатора: проверяет данные из запроса и заполняет <code class="inl">validated_data</code>.</p>
+        <p class="term__example">Сначала проверка, потом <code class="inl">save()</code>.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">validated_data</div>
+        <p>Словарь проверенных данных, из которого <code class="inl">create()</code>/<code class="inl">update()</code> создают объект.</p>
+        <p class="term__example">Ключи — имена полей, значения — уже приведённые типы.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">SearchFilter</div>
+        <p>Встроенный фильтр DRF: ищет подстроку по полям из <code class="inl">search_fields</code>.</p>
+        <p class="term__example"><code class="inl">/api/courses/?search=django</code>.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">OrderingFilter</div>
+        <p>Встроенный фильтр DRF: сортирует по полям из <code class="inl">ordering_fields</code>.</p>
+        <p class="term__example"><code class="inl">?ordering=-title</code> — по убыванию названия.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">filter_backends</div>
+        <p>Атрибут контроллера: список фильтров, которые применяются к выборке.</p>
+        <p class="term__example"><code class="inl">[SearchFilter, OrderingFilter]</code>.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">filterset_fields</div>
+        <p>Атрибут контроллера django-filter: по каким полям можно фильтровать запрос.</p>
+        <p class="term__example"><code class="inl">filterset_fields = ["course"]</code>.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">django-filter</div>
+        <p>Пакет, который добавляет фильтрацию по полям модели: <code class="inl">?course=1</code>, <code class="inl">?payment_method=cash</code>.</p>
+        <p class="term__example">Ставится через <code class="inl">poetry add django-filter</code>.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">DjangoFilterBackend</div>
+        <p>Класс-бэкенд django-filter, который подключают в <code class="inl">filter_backends</code> или в настройках по умолчанию.</p>
+        <p class="term__example">Без него <code class="inl">filterset_fields</code> ни на что не влияет.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">Query-параметр</div>
+        <p>Часть адреса после <code class="inl">?</code> с парами «ключ=значение».</p>
+        <p class="term__example"><code class="inl">?search=python&ordering=title</code>.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">Эндпоинт</div>
+        <p>Адрес API, который принимает запросы и возвращает данные.</p>
+        <p class="term__example"><code class="inl">/api/lessons/</code> — эндпоинт уроков.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">JSON</div>
+        <p>Текстовый формат обмена данными: объекты, списки, строки, числа.</p>
+        <p class="term__example"><code class="inl">{"lessons_count": 3}</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="print">
+      <h2 class="h2"><span class="badge">🖨</span>Печать</h2>
+      <p>Нажми кнопку — откроется окно печати. Выбери «Сохранить как PDF», и шпаргалка будет с собой. Меню, переходы и кнопки при печати исчезают: остаются текст, таблицы и код.</p>
+      <p><button class="copy" type="button" data-print>🖨 Распечатать</button></p>
+    </section>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 22 · «Блюда с начинкой»</span>
+      <span><a href="index.html">Обложка</a> · <a href="01-serializer.html">К первому уроку</a> · <a href="08-homework.html">Домашка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

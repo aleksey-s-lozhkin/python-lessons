@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>08 · Домашка по шагам — Урок 24 «Контроль качества»</title>
+<meta name="description" content="Домашка урока 24: валидатор ссылки, модель Subscription и подписка, пагинация курсов и уроков, тесты API, отчёт покрытия, ветка homework и PR. Критерии приёмки и тест-кейсы.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="homework">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">24</span>
+      <span class="brand__title">Контроль качества<small>Урок 24 · проверки, страницы, тесты</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 8 · Домашнее задание</div>
+      <h1>Домашка по <span class="accent">шагам</span></h1>
+      <p class="hero__lead">Смена заканчивается сдачей: повар убирает кухню, проверяет заготовки и оставляет записи для следующего. Пора сдавать и наш API. В этой остановке — четыре задания, тест-кейсы, чек-лист приёмки и ветка <code>homework</code>.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~2 часа</span>
+        <span class="chip">🐍 Python 3.12+</span>
+        <span class="chip">🧰 PyCharm</span>
+        <span class="chip">📦 Ветка homework</span>
+      </div>
+    </div>
+    <figure class="hero__art">
+      <img src="assets/img/homework-quality.webp" alt="Повар закрывает смену: чистая кухня, подписанные контейнеры с заготовками и записка для следующей смены" width="1200" height="800">
+      <figcaption>Сдача смены — это не «готово», а «проверено и записано».</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Домашка похожа на сдачу смены. Сделать работу — половина дела. Вторая половина — проверить себя по списку и оставить понятный след: ветку, тесты, отчёт.</p>
+        <p>Здесь нет готовых решений: только задания, критерии приёмки и подсказки. Этот же набор проверок использует тот, кто будет смотреть работу.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Критерии приёмки</div>
+      <p>Список того, что должно быть в работе, чтобы её приняли.</p>
+      <p class="term__example">Например: «без токена API отвечает 401».</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Ветка homework</div>
+      <p>Отдельная ветка для домашки. Создаётся от <code class="inl">develop</code>, в неё уходят все изменения.</p>
+      <p class="term__example">Основные ветки остаются нетронутыми.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Тест-кейс домашки</div>
+      <p>Сценарий с данными и ожидаемым статусом, который нужно проверить.</p>
+      <p class="term__example">«Аноним на <code>/api/lessons/</code> получает 401».</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Отчёт покрытия</div>
+      <p>Файл с результатом <code class="inl">coverage report</code>, приложенный к работе.</p>
+      <p class="term__example">Показывает, что тесты действительно проверяют код.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Описание PR</div>
+      <p>Короткий рассказ о том, что сделано и как это проверить.</p>
+      <p class="term__example">Ссылка на ветку <code class="inl">homework</code> и вывод тестов.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Коммит</div>
+      <p>Сохранённое изменение в git с сообщением. Делай коммит после каждого задания.</p>
+      <p class="term__example">История из четырёх коммитов читается лучше, чем один коммит «всё».</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Готовое решение</div>
+      <p>Код, который можно скопировать и сдать. В домашке его нет — есть критерии и подсказки.</p>
+      <p class="term__example">Цель — научиться, а не сдать любой ценой.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Самопроверка</div>
+      <p>Проход по тест-кейсам и чек-листу перед сдачей.</p>
+      <p class="term__example">Занимает десять минут и экономит круг правок.</p>
+    </div>
+
+    <section class="section" id="goal">
+      <h2 class="h2"><span class="badge">🎯</span>Что нужно сделать</h2>
+      <p>Четыре задания и одно дополнительное. Каждое продолжает то, что мы делали на остановках, поэтому страшного ничего нет.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Задание</th><th>Что делаем</th><th>Где проверка</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>валидатор ссылки на youtube</td><td>ответ 400 на чужую ссылку</td></tr>
+            <tr><td>2</td><td>подписка на курс</td><td>POST подписывает и отписывает</td></tr>
+            <tr><td>3</td><td>пагинация курсов и уроков</td><td>JSON с <code>count</code> и <code>results</code></td></tr>
+            <tr><td>4</td><td>тесты API и подписки</td><td><code>manage.py test</code> и отчёт покрытия</td></tr>
+            <tr><td>*</td><td>тесты на все эндпоинты</td><td>полное покрытие сценариев</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="plan">
+      <h2 class="h2"><span class="badge">🗺️</span>Порядок работы</h2>
+      <p>Разбей работу на четыре подхода по 20–30 минут. Так проще возвращаться к задаче, если что-то отвлекло.</p>
+      <ol>
+        <li>Создать ветку <code class="inl">homework</code> и убедиться, что проект запускается.</li>
+        <li>Сделать валидатор ссылки и подключить его; проверить ответ 400.</li>
+        <li>Добавить пагинаторы и подключить их; проверить JSON списков.</li>
+        <li>Добавить модель подписки и API; проверить подписку и отписку.</li>
+        <li>Написать тесты, прогнать покрытие, оформить README и PR.</li>
+      </ol>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Коммит после шага</div>
+        <p>После каждого пункта делай коммит. Если что-то пойдёт не так, будет понятно, на каком шаге сломалось, и спокойно откатиться.</p>
+      </div>
+    </section>
+
+    <section class="section" id="task1">
+      <h2 class="h2"><span class="badge">1️⃣</span>Валидатор ссылки</h2>
+      <p>В <code class="inl">materials/validators.py</code> опиши проверку, что ссылка в поле урока ведёт только на <code class="inl">youtube.com</code>. Форма — функция или класс, на твой выбор.</p>
+      <p>Подключи проверку к полю <code class="inl">video_url</code>. Текст ошибки должен быть понятен человеку: не «invalid», а объяснение, что ссылка должна вести на youtube.</p>
+
+      <p>Проверь два случая: пустая ссылка проходит (видео необязательно), ссылка на сторонний сайт — нет. Если пустая ссылка падает с ошибкой, проверка слишком строгая.</p>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Подсказка</div>
+        <p>Сравнивай хост через <code class="inl">urlparse</code>, а не всю строку: ссылка может содержать параметры. Пустое значение можно пропустить — видео у урока необязательно.</p>
+      </div>
+    </section>
+
+    <section class="section" id="task2">
+      <h2 class="h2"><span class="badge">2️⃣</span>Подписка на курс</h2>
+      <p>Добавь модель <code class="inl">Subscription</code>: внешние ключи на пользователя и курс, уникальность пары. Затем — <code class="inl">APIView</code> с методом <code class="inl">post</code>: если подписка есть, удалить её, если нет — создать.</p>
+      <p>Курс ищи через <code class="inl">get_object_or_404</code>. Маршрут придумай по смыслу: он должен читаться как действие над курсом.</p>
+
+      <p>В сериализаторе курса добавь признак подписки текущего пользователя: например, через <code class="inl">SerializerMethodField</code>. Так клиент сразу видит, подписан он или нет.</p>
+
+      <p>Обрати внимание на права: подписываться может только авторизованный пользователь, и подписка всегда его собственная. Нельзя подписать кого-то другого.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Две проверки подписки</div>
+        <p>Первая — уникальность пары в модели. Вторая — поведение API: повторный POST не должен создавать дубль, он удаляет подписку.</p>
+      </div>
+    </section>
+
+    <section class="section" id="task3">
+      <h2 class="h2"><span class="badge">3️⃣</span>Пагинация</h2>
+      <p>В <code class="inl">materials/paginators.py</code> опиши пагинатор на основе <code class="inl">PageNumberPagination</code>: размер страницы, параметр размера и максимум. Подключи его к контроллерам курсов и уроков.</p>
+      <p>Проверь три запроса: первая страница, вторая и страница за пределами списка. Второй должен работать, третий — давать 404.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Подсказка про размер</div>
+        <p>Выбери небольшой размер, например два для курсов и три для уроков, — так пагинацию видно даже на маленькой базе.</p>
+      </div>
+    </section>
+
+    <section class="section" id="task4">
+      <h2 class="h2"><span class="badge">4️⃣</span>Тесты</h2>
+      <p>В <code class="inl">materials/tests.py</code> напиши тесты для CRUD уроков и для подписки. В <code class="inl">setUp</code> готовь пользователя, курс и урок.</p>
+      <p>Обязательные сценарии: аноним получает 401, чужой пользователь — 403, владелец — 200. Отдельно проверь ошибки валидации: 400 и ключ поля.</p>
+      <p>В конце сохрани отчёт покрытия — текстовый файл или HTML — и приложи его к работе.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">терминал</span><span class="codecard__badge">Bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">coverage run --source='materials' manage.py test
+coverage report</code></pre>
+      </div>
+
+      <p>Не забудь тест на пагинацию: в ответе списка есть <code class="inl">count</code> и <code class="inl">results</code>, а у последней страницы <code class="inl">next</code> равен <code class="inl">null</code>.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Что проверяют в тестах подписки</div>
+        <p>Подписка создаётся, повторный POST её удаляет, а в сериализаторе курса признак подписки меняется с <code class="inl">false</code> на <code class="inl">true</code> и обратно.</p>
+      </div>
+    </section>
+
+    <section class="section" id="bonus">
+      <h2 class="h2"><span class="badge">⭐</span>Дополнительное задание</h2>
+      <p>Если основная часть готова и тесты зелёные, можно закрыть все эндпоинты тестами: курсы, уроки, подписку, токены. Это тот случай, когда количество проверок напрямую повышает уверенность в API.</p>
+      <p>Ориентир — покрытие выше 90% и список тестов, который читается как оглавление возможностей проекта.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Как понять, что хватит</div>
+        <p>Дополнительное задание не влияет на приёмку основной части, но показывает уровень. Делай его только после того, как основное сдано.</p>
+        <p>Когда на каждый важный сценарий из тест-кейсов есть тест, дополнительные проверки дают всё меньше пользы. Остановись и сдавай.</p>
+      </div>
+    </section>
+
+    <section class="section" id="cases">
+      <h2 class="h2"><span class="badge">🧾</span>Тест-кейсы для самопроверки</h2>
+      <p>Пройди таблицу до сдачи. Если какой-то статус не совпал — есть что чинить.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Запрос</th><th>Кто</th><th>Ожидание</th></tr></thead>
+          <tbody>
+            <tr><td><code>GET /api/lessons/</code></td><td>аноним</td><td>401</td></tr>
+            <tr><td><code>GET /api/lessons/</code></td><td>авторизованный</td><td>200, пагинация</td></tr>
+            <tr><td><code>POST /api/lessons/</code> с чужой ссылкой</td><td>авторизованный</td><td>400, ключ <code>video_url</code></td></tr>
+            <tr><td><code>GET /api/lessons/{чужой}/</code></td><td>другой пользователь</td><td>403</td></tr>
+            <tr><td><code>POST</code> подписки</td><td>авторизованный</td><td>201 или 200, подписка создана</td></tr>
+            <tr><td><code>POST</code> подписки повторно</td><td>тот же пользователь</td><td>подписка удалена</td></tr>
+            <tr><td><code>GET /api/courses/?page=99</code></td><td>авторизованный</td><td>404 <code>Invalid page.</code></td></tr>
+            <tr><td><code>DELETE /api/lessons/{свой}/</code></td><td>владелец</td><td>204</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Таблица покрывает основные сценарии, но не все. Если в проекте появился новый эндпоинт, добавь для него хотя бы один кейс на успех и один на отказ.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Не подгоняй код под статусы</div>
+        <p>Таблица — ориентир, а не догма. Если в твоём проекте подписка возвращает 200 вместо 201, это нормально, если поведение осмысленно и описано. Главное — предсказуемость.</p>
+      </div>
+    </section>
+
+    <section class="section" id="why-not">
+      <h2 class="h2"><span class="badge">🚫</span>Почему могут не принять</h2>
+      <p>Три причины, по которым работу возвращают чаще всего. Все они про проверяемость, а не про сложность кода.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ Нет тестов</div>
+          <div class="error-card__row"><b>Что видят:</b> код работает, но <code class="inl">tests.py</code> пустой или содержит один тест.</div>
+          <div class="error-card__row"><b>Что делать:</b> минимум тесты доступа, валидации и подписки; приложить отчёт покрытия.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Пагинация только на словах</div>
+          <div class="error-card__row"><b>Что видят:</b> класс есть, но к контроллерам не подключён; список отдаёт массив.</div>
+          <div class="error-card__row"><b>Что делать:</b> проверить <code class="inl">pagination_class</code> и ответ с <code>count</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Ветка не та</div>
+          <div class="error-card__row"><b>Что видят:</b> изменения в <code class="inl">main</code> или в чужой ветке, PR не создан.</div>
+          <div class="error-card__row"><b>Что делать:</b> ветка <code class="inl">homework</code> от <code class="inl">develop</code>, PR в <code class="inl">develop</code>, ссылка в описании.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="git">
+      <h2 class="h2"><span class="badge">🌿</span>Ветка и сдача</h2>
+      <p>Домашку делаем в отдельной ветке. Сначала убедись, что находишься на <code class="inl">develop</code> и он обновлён, потом создай ветку.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">терминал</span><span class="codecard__badge">Bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">git switch develop
+git pull
+git switch -c homework</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Реальный вывод</div>
+        <pre><code>$ git switch -c homework
+Switched to a new branch 'homework'
+
+$ git status
+On branch homework
+nothing to commit, working tree clean</code></pre>
+      </div>
+
+      <p>Дальше — работа: коммиты по шагам, чтобы история читалась. Когда всё готово, отправь ветку на сервер.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">терминал</span><span class="codecard__badge">Bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">git add .
+git commit -m "Домашка: валидаторы, пагинация и тесты"
+git push -u origin homework</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Реальный вывод пуша</div>
+        <pre><code>$ git push -u origin homework
+To github.com:student/school-api.git
+ * [new branch]      homework -> homework
+branch 'homework' set up to track 'origin/homework'.
+
+$ git branch -a
+  develop
+  feature/validators
+* homework
+  remotes/origin/develop
+  remotes/origin/homework
+  remotes/origin/main</code></pre>
+      </div>
+
+      <p>Строка <code class="inl">To …</code> — адрес твоего удалённого репозитория, он будет свой. Если ветку уже отправляли раньше, вместо <code class="inl">* [new branch]</code> будет строка обновления — это нормально.</p>
+      <p>После пуша создай pull request из <code class="inl">homework</code> в <code class="inl">develop</code>. В описании — что сделано, как проверить и вывод тестов.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s19-git-branch.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s19-git-branch.webp" alt="PyCharm: диалог New Branch, в поле Name введено feature/validators, создание от ветки develop" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Диалог создания ветки в PyCharm; на кадре пример с <code>feature/validators</code> из остановки 0. Для домашки переключись на <code>develop</code>, введи имя <code>homework</code> и нажми <i>Create</i>.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="checklist">
+      <h2 class="h2"><span class="badge">📋</span>Чек-лист приёмки</h2>
+      <p>Двенадцать пунктов. Отмечай только те, что действительно проверены — по каждому написано, где смотреть.</p>
+
+      <div class="checklist">
+        <label class="check"><input type="checkbox" data-check="hw-01"><span><b>Ветка <code class="inl">homework</code> и PR в <code class="inl">develop</code>.</b> Где смотреть: ветка создана от <code class="inl">develop</code>, база PR — <code class="inl">develop</code>.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-02"><span><b>Валидатор ссылки в отдельном файле.</b> Где смотреть: <code class="inl">materials/validators.py</code>, функция или класс, понятный текст ошибки.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-03"><span><b>Валидатор подключён к <code class="inl">video_url</code>.</b> Где смотреть: <code class="inl">serializers.py</code>, <code class="inl">validators=[...]</code> или <code class="inl">Meta.validators</code>; ответ 400 на <code>example.com</code>.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-04"><span><b>Модель <code class="inl">Subscription</code> и миграция.</b> Где смотреть: два внешних ключа, уникальность пары, миграция применена.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-05"><span><b>Подписка и отписка через API.</b> Где смотреть: обработчик привязан к маршруту (адрес есть в <code class="inl">urls.py</code> и отвечает, а не 404), POST создаёт подписку, повторный POST её удаляет, текст ответа понятен.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-06"><span><b>Признак подписки в сериализаторе курса.</b> Где смотреть: поле в ответе курса меняется после подписки.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-07"><span><b>Пагинатор с тремя настройками.</b> Где смотреть: <code class="inl">paginators.py</code>, <code class="inl">page_size</code>, <code class="inl">page_size_query_param</code>, <code class="inl">max_page_size</code>.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-08"><span><b>Пагинация подключена к курсам и урокам.</b> Где смотреть: <code class="inl">pagination_class</code> в обоих контроллерах, в ответе <code class="inl">count</code> и <code class="inl">results</code>.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-09"><span><b>Тесты доступа для всех групп.</b> Где смотреть: аноним — 401, чужой — 403, владелец — 200, модератор — 200 на чтение и 403 на запрещённое действие.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-10"><span><b>Тесты CRUD, валидации и подписки.</b> Где смотреть: создание и получение урока, PATCH/PUT-обновление, DELETE, 400 с ключом поля, создание и удаление подписки.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-11"><span><b>Тесты зелёные и покрытие не ниже 80%.</b> Где смотреть: <code class="inl">manage.py test</code> без ошибок, <code class="inl">coverage report</code> и приложенный отчёт.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-12"><span><b>README и описание PR.</b> Где смотреть: команды запуска, список эндпоинтов, что сделано и как проверить.</span></label>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s20-pull-request.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s20-pull-request.webp" alt="Страница pull request на GitHub: ветка homework вливается в develop, описание с проверками и списком изменений" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> Pull request из <code>homework</code> в <code>develop</code> с описанием проверок.</figcaption>
+      </figure>
+
+      <figure class="art">
+        <img src="assets/maps/homework-pipeline.svg" alt="Схема пути домашки: ветка homework, код, тесты, отчёт покрытия, коммит, пуш, pull request в develop" width="1040" height="340" loading="lazy">
+        <figcaption>Путь домашки: от ветки до pull request.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три вопроса перед началом работы. Они помогут спланировать время и не переделывать.</p>
+      <p>Сначала ответь себе, потом сверься с подсказкой.</p>
+      <p>Эти вопросы не про код, а про планирование: порядок, поведение подписки и доказательства.</p>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · план</div>
+        <h3>С чего начать</h3>
+        <p>В каком порядке делать четыре задания, чтобы каждое следующее опиралось на предыдущее?</p>
+        <details class="answer">
+          <summary>Показать ответ</summary>
+          <p>Сначала валидатор: он маленький и сразу виден в ответах 400. Потом пагинация: она меняет формат списков, и дальше тесты пишутся уже под новый формат. После — подписка: новая модель и API. В конце тесты: они проверяют всё, что сделано.</p>
+          <p>Если начать с тестов, придётся переписывать их после каждой новой функции.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · подписка</div>
+        <h3>Повторный POST</h3>
+        <p>Пользователь подписался на курс и отправил POST ещё раз. Что должен сделать API и почему?</p>
+        <details class="answer">
+          <summary>Показать ответ</summary>
+          <p>Удалить существующую подписку. Так работает переключатель: один адрес — два состояния.</p>
+          <p>Это удобно для клиента: не нужно придумывать отдельные маршруты для подписки и отписки. Главное — понятный текст ответа и корректный статус.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · проверка</div>
+        <h3>Доказательства</h3>
+        <p>Что приложить к работе, чтобы тот, кто смотрит, увидел результат тестов?</p>
+        <details class="answer">
+          <summary>Показать ответ</summary>
+          <p>Вывод <code class="inl">python manage.py test</code> и отчёт <code class="inl">coverage report</code> — файлом или скриншотом в описании PR. Можно добавить <code class="inl">coverage html</code> и приложить папку с отчётом.</p>
+          <p>Плюс ссылка на PR и список проверенных сценариев в описании.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <p>Два вопроса: про ветки и про повторную подписку.</p>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">От какой ветки создаётся <code>homework</code> и куда идёт pull request?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">От <code>main</code> в <code>main</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">От <code>develop</code> в <code>develop</code></button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">От <code>homework</code> в <code>main</code></button>
+        </div>
+        <p class="quiz__why" hidden>Домашка делается в ветке <code>homework</code>, созданной от <code>develop</code>, и вливается обратно в <code>develop</code>.</p>
+      </div>
+
+      <div class="quiz" data-answer="v">
+        <p class="quiz__q">Что означает повторный POST на адрес подписки?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Ошибку 400</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Создание второй такой же подписки</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Удаление существующей подписки</button>
+        </div>
+        <p class="quiz__why" hidden>Адрес работает как переключатель: первый POST подписывает, повторный — отписывает. Уникальность пары в модели не даёт создать дубль.</p>
+      </div>
+    </section>
+
+    <div class="note">
+      <div class="callout__title">💡 Как сдавать</div>
+      <p>Проверь чек-лист, прогони тесты, приложи отчёт покрытия и создай PR в <code class="inl">develop</code>. В описании — три блока: что сделано, как проверить, что уже проверено.</p>
+    </div>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li>Домашка делается в ветке <code class="inl">homework</code>, созданной от <code class="inl">develop</code>.</li>
+        <li>Валидатор ссылки живёт в <code class="inl">validators.py</code> и подключается к полю.</li>
+        <li>Подписка — модель с уникальной парой «пользователь + курс» и APIView-переключатель.</li>
+        <li>Пагинатор настраивается тремя параметрами и подключается к контроллерам.</li>
+        <li>Тесты проверяют доступ, валидацию, подписку и пагинацию.</li>
+        <li>К работе прикладывают вывод тестов и отчёт покрытия.</li>
+        <li>Перед сдачей проходят по чек-листу из двенадцати пунктов.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 24 · «Контроль качества»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

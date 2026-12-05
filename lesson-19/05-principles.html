@@ -1,0 +1,617 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>05 · Три кита ООП — Урок 19</title>
+<meta name="description" content="Инкапсуляция, наследование и полиморфизм на примерах Python: как собрать данные и методы в один объект, как Developer наследует Employee и что меняет переопределение work. Урок 19 — схемы, код и запуск в PyCharm.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="principles">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">19</span>
+      <span class="brand__title">Объекты и их чертежи<small>Урок 19 · ООП</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 5 · Принципы ООП</div>
+      <h1>Три кита <span class="accent">ООП</span></h1>
+      <p class="hero__lead">Класс умеет хранить данные и выполнять методы. Дальше — три механизма, которые превращают отдельные классы в систему: спрятать устройство внутри, взять готовое у родителя и работать с разными объектами одинаково.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~30 минут</span>
+        <span class="chip">🐍 Python 3.12</span>
+        <span class="chip">🧰 PyCharm</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/inheritance-family.webp" alt="Семейка фигур: большая фигура-родитель и несколько фигур-наследников рядом с ней" width="1200" height="800">
+      <figcaption>Наследник похож на родителя, но умеет и своё — как взрослые и дети в одной семье.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Представь обычный пульт от телевизора. Снаружи на нём несколько кнопок: громче, тише, канал. Что происходит внутри, ты не знаешь и знать не обязан — там плата, микросхемы, провода. Нажал кнопку — получил результат.</p>
+        <p>А ещё представь семью, где сын пошёл в отцовскую мастерскую. Он взял отцовские инструменты, научился работать руками, а потом добавил своё умение — например, чинить телефоны. Инструменты общие, а работа у каждого своя.</p>
+        <p><b>Три кита ООП</b> — это три способа так устроить классы. Пульт — инкапсуляция, мастерская — наследование, а одинаковая кнопка «сделай» на разных устройствах — полиморфизм.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Инкапсуляция</div>
+      <p>Механизм, который объединяет данные и методы, работающие с этими данными, в единый объект и скрывает детали реализации от пользователя.</p>
+      <p class="term__example">Снаружи у объекта есть публичные методы. Как они устроены внутри и какие атрибуты трогают — дело самого объекта.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Публичный интерфейс</div>
+      <p>Набор методов, к которым внешний код имеет право обращаться. Это «кнопки» объекта: через них с ним и работают.</p>
+      <p class="term__example">Если у сотрудника есть метод <code class="inl">introduce()</code>, снаружи зовут его, а не пересобирают печать имени вручную.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Наследование</div>
+      <p>Механизм ООП, который позволяет описать новый класс на основе уже существующего: свойства и функциональность родителя заимствуются.</p>
+      <p class="term__example">Это принцип повторного использования кода: один объект приобретает свойства другого.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Родительский класс</div>
+      <p>Класс, у которого берут готовые атрибуты и методы. Его ещё называют базовым или суперклассом.</p>
+      <p class="term__example">В нашем примере родитель — <code class="inl">Employee</code>: у него есть имя, фамилия и методы работы.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Дочерний класс</div>
+      <p>Класс, созданный на основе родительского. Он получает всё, что было у родителя, и может добавить своё.</p>
+      <p class="term__example">Записывается так: <code class="inl">class Developer(Employee):</code> — в скобках имя родителя.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Переопределение метода</div>
+      <p>Ситуация, когда дочерний класс объявляет метод с тем же именем, что у родителя, и заменяет его поведение своим.</p>
+      <p class="term__example">У <code class="inl">Employee</code> метод <code class="inl">work</code> печатает одно, у <code class="inl">Developer</code> — другое, но имя то же.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Полиморфизм</div>
+      <p>Возможность обрабатывать объекты разных классов одним и тем же вызовом: методы называются одинаково, а работают по-разному.</p>
+      <p class="term__example">Разные классы в Python могут иметь методы с одинаковым именем — и цикл с ними справится, не зная, кто именно перед ним.</p>
+    </div>
+
+    <section class="section" id="three">
+      <h2 class="h2"><span class="badge">🐋</span>Три механизма на одной схеме</h2>
+      <p>Каждый принцип решает свою задачу. Держи их рядом — так проще запомнить, зачем нужен каждый.</p>
+
+      <figure class="art">
+        <img src="assets/maps/principles.svg" alt="Схема: три колонки — инкапсуляция, наследование и полиморфизм, у каждой своя задача и пример из кода" width="1040" height="420" loading="lazy">
+        <figcaption><b>Рис. 1.</b> Три кита ООП: инкапсуляция собирает данные и методы вместе, наследование передаёт их дальше, полиморфизм позволяет звать их одинаково.</figcaption>
+      </figure>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Принцип</th><th>Что даёт</th><th>Ключевая мысль</th></tr></thead>
+          <tbody>
+            <tr><td><b>Инкапсуляция</b></td><td>объект хранит данные и методы вместе</td><td>снаружи — кнопки, внутри — устройство</td></tr>
+            <tr><td><b>Наследование</b></td><td>новый класс берёт готовое у старого</td><td>не копируй код — расширяй класс</td></tr>
+            <tr><td><b>Полиморфизм</b></td><td>один вызов — разное поведение</td><td>одинаковое имя метода у разных классов</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Порядок знакомства</div>
+        <p>Принципы лучше разбирать по одному: сначала инкапсуляция, потом наследование, потом полиморфизм. Каждый следующий опирается на предыдущий, и вместе они собирают полноценную модель предметной области.</p>
+      </div>
+    </section>
+
+    <section class="section" id="encapsulation">
+      <h2 class="h2"><span class="badge">📦</span>Инкапсуляция: всё внутри одного объекта</h2>
+      <p>Вспомни, с чего мы начинали тему. Данные сотрудника лежали в отдельных переменных, а функции принимали их аргументами. Стоило завести второго сотрудника — и переменных стало вдвое больше, а функции пришлось вызывать аккуратнее.</p>
+      <p>Инкапсуляция объединяет данные и методы, которые с ними работают, в единый объект. Снаружи остаётся только публичный интерфейс: методы, через которые с объектом можно работать.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class Employee:
+    """Сотрудник: данные и методы собраны в одном объекте."""
+
+    name: str
+    surname: str
+
+    def introduce(self):
+        print(f'Меня зовут {self.name} {self.surname}')
+
+
+emp = Employee()
+emp.name = 'Ivan'
+emp.surname = 'Ivanov'
+
+emp.introduce()</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Меня зовут Ivan Ivanov</code></pre>
+      </div>
+
+      <p>Снаружи видно только <code class="inl">emp.introduce()</code>. Как именно метод достаёт имя и фамилию, где собирается строка и в каком порядке идут слова — это внутреннее дело объекта. Если завтра формат изменится, поправим метод в одном месте, а вызовы останутся прежними.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Снаружи объекта</th><th>Внутри объекта</th></tr></thead>
+          <tbody>
+            <tr><td>вызов <code>introduce()</code></td><td>атрибуты <code>name</code> и <code>surname</code></td></tr>
+            <tr><td>понятное имя метода</td><td>формат строки и <code>print</code></td></tr>
+            <tr><td>одна «кнопка» на одно действие</td><td>порядок работы с данными</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Зачем это в работе</div>
+        <p>Когда детали спрятаны, большой проект проще менять. Ты договорился с командой, что у объекта есть метод <code class="inl">introduce()</code>, — и можешь переписать его устройство, не трогая чужой код, который этот метод вызывает.</p>
+      </div>
+
+      <h3 class="h3">Данные и методы — одна команда</h3>
+      <p>Обрати внимание: метод не принимает имя и фамилию аргументами. Он берёт их из <code class="inl">self</code> — то есть у того объекта, к которому его применили. Именно это и связывает данные и методы в единое целое.</p>
+      <p>У второго сотрудника будет свой набор данных, но тот же самый метод. Один код — сколько угодно объектов:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">emp_2 = Employee()
+emp_2.name = 'Anna'
+emp_2.surname = 'Smirnova'
+
+emp.introduce()
+emp_2.introduce()</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Меня зовут Ivan Ivanov
+Меня зовут Anna Smirnova</code></pre>
+      </div>
+
+      <p>Метод один, а результат разный: <code class="inl">self</code> каждый раз указывает на свой объект. В этом и смысл инкапсуляции — данные живут рядом с действиями, которые над ними выполняются.</p>
+    </section>
+
+    <section class="section" id="inheritance">
+      <h2 class="h2"><span class="badge">🧬</span>Наследование: Employee → Developer</h2>
+      <p>Представь, что в компании есть сотрудники — у всех есть имя и фамилия, все ходят на работу и в отпуск. А ещё есть разработчики: они тоже сотрудники, но умеют писать код и читать документацию.</p>
+      <p>Писать класс разработчика с нуля — значит повторять имя, фамилию и отпуск. Наследование позволяет взять готовое и добавить только новое. Запись короткая: в скобках после имени класса указывают родителя.</p>
+
+      <div class="output">
+        <div class="output__label">Синтаксис наследования</div>
+        <pre><code>class &lt;ДочернийКласс&gt;(&lt;РодительскийКласс&gt;):
+    ...</code></pre>
+      </div>
+
+      <p>Так выглядит пара классов. <code class="inl">Employee</code> — родитель с общими свойствами и методами, <code class="inl">Developer</code> — наследник, который добавляет своё и переопределяет <code class="inl">work</code>:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class Employee:
+    """Класс сотрудника: общие свойства и методы."""
+
+    name: str
+    surname: str
+
+    def work(self):
+        print('Do some work')
+
+    def go_to_vacation(self):
+        print('Go to vacation')
+
+
+class Developer(Employee):
+    """Дочерний класс: берёт имя и фамилию, переопределяет work."""
+
+    language: str
+    level: str
+
+    def work(self):
+        print('Write code')
+
+    def read_documentation(self):
+        print('Read documentation')
+
+
+dev = Developer()
+dev.name = 'Ivan'
+dev.surname = 'Ivanov'
+dev.language = 'Python'
+dev.level = 'junior'
+
+print(dev.name, dev.surname)
+dev.work()
+dev.go_to_vacation()
+dev.read_documentation()</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Ivan Ivanov
+Write code
+Go to vacation
+Read documentation</code></pre>
+      </div>
+
+      <p>Разберём, что произошло. У <code class="inl">Developer</code> нет собственного метода <code class="inl">go_to_vacation</code> — но вызов сработал: метод достался от <code class="inl">Employee</code>. Так же наследуются объявления полей <code class="inl">name</code> и <code class="inl">surname</code>: повторять их в наследнике не нужно, а значения задаются при создании объекта. А вот <code class="inl">work</code> напечатал <code class="inl">Write code</code>, а не <code class="inl">Do some work</code>: наследник переопределил метод.</p>
+
+      <figure class="art">
+        <img src="assets/maps/inheritance.svg" alt="Схема: класс Employee с атрибутами name и surname и методами work и go_to_vacation, стрелка к классу Developer с добавленными language, level и read_documentation" width="1040" height="400" loading="lazy">
+        <figcaption><b>Рис. 2.</b> Что происходит при наследовании <code>Employee</code> → <code>Developer</code>: часть достаётся в готовом виде, часть добавляется, а <code>work</code> переопределяется.</figcaption>
+      </figure>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что</th><th>Откуда</th><th>У Developer</th></tr></thead>
+          <tbody>
+            <tr><td>объявления полей <code>name</code>, <code>surname</code></td><td>объявлены в <code>Employee</code></td><td>наследуются, значения задаются при создании</td></tr>
+            <tr><td><code>go_to_vacation()</code></td><td>наследуется от <code>Employee</code></td><td>есть без изменений</td></tr>
+            <tr><td><code>work()</code></td><td>у <code>Employee</code> печатает <code>Do some work</code></td><td>переопределён: <code>Write code</code></td></tr>
+            <tr><td><code>language</code>, <code>level</code></td><td>добавлены в наследнике</td><td>есть только у разработчика</td></tr>
+            <tr><td><code>read_documentation()</code></td><td>добавлен в наследнике</td><td>есть только у разработчика</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Смотри, что мы сэкономили: имя, фамилию и отпуск не пришлось писать второй раз. Это и есть переиспользование кода — главная причина, по которой наследование появилось.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Не всё надо наследовать</div>
+        <p>Наследование подходит, когда наследник действительно «является» родителем: разработчик — сотрудник, менеджер — сотрудник. Если связь натянута, лучше держать классы отдельно — иначе получится странная иерархия, которую потом трудно менять.</p>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s13-principles.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s13-principles.webp" alt="PyCharm: main.py с классом Developer(Employee) и двумя классами для полиморфизма" width="1350" height="1191" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 3.</b> Тот же код в PyCharm: наследник <code>Developer(Employee)</code> и ниже — два класса для полиморфизма.</figcaption>
+      </figure>
+
+      <div class="note">
+        <div class="callout__title">💡 Как читать запись</div>
+        <p>Когда видишь <code class="inl">class Developer(Employee):</code>, читай так: «Developer — это Employee, у которого есть ещё своё». Всё, что не переопределено, Python ищет у родителя: сначала в своём классе, потом у предка.</p>
+      </div>
+    </section>
+
+    <section class="section" id="polymorphism">
+      <h2 class="h2"><span class="badge">🎭</span>Полиморфизм: одинаковый вызов, разная работа</h2>
+      <p>В компании работают Java-разработчик и Python-разработчик. Это разные классы, у них разные языки и разные задачи. Но оба они умеют представляться и писать код.</p>
+      <p>Если у обоих классы есть методы с одинаковыми именами, с этими объектами можно работать единым образом: положить в один цикл и вызвать одно и то же. Это и есть полиморфизм.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class JavaDeveloper:
+    """Класс для представления Java-разработчиков."""
+
+    def __init__(self, name):
+        """Метод, который инициализирует экземпляры класса."""
+        self.name = name
+
+    def info(self):
+        """Метод для печати информации о Java-разработчике."""
+        print(f'I am {self.name} - Java developer.')
+
+    def code(self):
+        """Метод для программирования на языке Java."""
+        print("class HelloWorld { public static void main(String[] args)...")
+
+
+class PythonDeveloper:
+    """Класс для представления Python-разработчиков."""
+
+    def __init__(self, name):
+        """Метод, который инициализирует экземпляры класса."""
+        self.name = name
+
+    def info(self):
+        """Метод для печати информации о Python-разработчике."""
+        print(f'I am {self.name} - Python developer.')
+
+    def code(self):
+        """Метод для программирования на языке Python."""
+        print("print('Hello, World!')")
+
+
+# Создаем экземпляры разных классов
+dev1 = JavaDeveloper('Ivan')
+dev2 = PythonDeveloper('Petr')
+
+# Но работаем с ними единым образом
+for developer in (dev1, dev2):
+    developer.info()   # Вызов метода info()
+    developer.code()   # Вызов метода code()
+    print()</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>I am Ivan - Java developer.
+class HelloWorld { public static void main(String[] args)...
+
+I am Petr - Python developer.
+print('Hello, World!')</code></pre>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s14-run-principles.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s14-run-principles.webp" alt="PyCharm: окно Run с выводом полиморфного цикла — две разные пары строк для Java и Python" loading="lazy" width="1350" height="1094">
+        </a>
+        <figcaption><b>Рис. 4.</b> Окно Run: один и тот же цикл, одинаковые вызовы — а вывод у двух объектов разный.</figcaption>
+      </figure>
+
+      <p>Цикл один и тот же, вызовы один и те же — <code class="inl">developer.info()</code> и <code class="inl">developer.code()</code>. А результат разный, потому что Python смотрит не на переменную, а на объект: у <code class="inl">dev1</code> работает реализация из <code class="inl">JavaDeveloper</code>, у <code class="inl">dev2</code> — из <code class="inl">PythonDeveloper</code>.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Вызов</th><th>JavaDeveloper</th><th>PythonDeveloper</th></tr></thead>
+          <tbody>
+            <tr><td><code>info()</code></td><td>I am Ivan - Java developer.</td><td>I am Petr - Python developer.</td></tr>
+            <tr><td><code>code()</code></td><td>класс на Java</td><td>строка <code>print('Hello, World!')</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Одинаковые названия методов, одинаковый вызов — разный функционал и разный вывод. Циклу не важно, кто именно перед ним: он просто просит каждый объект представиться и написать код.</p>
+
+      <figure class="art">
+        <img src="assets/img/polymorphism-stage.webp" alt="Сцена: два персонажа выполняют одно и то же действие по-разному" width="1200" height="800" loading="lazy">
+        <figcaption><b>Рис. 5.</b> Одна и та же команда «сделай» — а на сцене каждый персонаж выполняет её по-своему.</figcaption>
+      </figure>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Зачем это в работе</div>
+        <p>Полиморфизм позволяет писать общий код один раз. Добавится завтра третий разработчик — достаточно, чтобы у него были методы <code class="inl">info</code> и <code class="inl">code</code>, и цикл подхватит его без единой правки.</p>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Имена методов — это договор</div>
+        <p>Полиморфизм работает, только пока имена совпадают. Если в одном классе метод называется <code class="inl">info</code>, а в другом <code class="inl">show_info</code>, общий цикл упадёт с <code class="inl">AttributeError</code>. Одинаковое имя — это и есть договор между классами.</p>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три задачи: по одной на каждый принцип. Сначала пробуй сам, потом открывай ответ.</p>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · инкапсуляция</div>
+        <h3>Спрячь данные за методом</h3>
+        <p>Есть класс <code class="inl">Employee</code> с атрибутами <code class="inl">name</code> и <code class="inl">surname</code>. Добавь публичный метод <code class="inl">introduce()</code>, который печатает имя и фамилию одной строкой. Снаружи работай только через этот метод.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">class Employee:
+    name: str
+    surname: str</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">class Employee:
+    """Сотрудник: данные и методы в одном объекте."""
+
+    name: str
+    surname: str
+
+    def introduce(self):
+        print(f'Меня зовут {self.name} {self.surname}')
+
+
+emp = Employee()
+emp.name = 'Ivan'
+emp.surname = 'Ivanov'
+
+emp.introduce()</code></pre>
+          </div>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>Меня зовут Ivan Ivanov</code></pre>
+          </div>
+          <p>Данные и метод теперь живут вместе, а снаружи виден только вызов. Если понадобится другой формат приветствия, правишь метод — внешний код менять не нужно. Это и есть инкапсуляция.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · наследование</div>
+        <h3>Руководитель — тоже сотрудник</h3>
+        <p>Создай класс <code class="inl">Manager</code> на основе <code class="inl">Employee</code>. Добавь атрибут <code class="inl">team_size</code> и метод <code class="inl">hold_meeting()</code>, а метод <code class="inl">work</code> переопредели так, чтобы он печатал <code class="inl">'Hold a meeting'</code>. Проверь, что <code class="inl">go_to_vacation</code> у наследника работает без переписывания.</p>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">class Employee:
+    """Сотрудник с общими свойствами и методами."""
+
+    name: str
+    surname: str
+
+    def work(self):
+        print('Do some work')
+
+    def go_to_vacation(self):
+        print('Go to vacation')
+
+
+class Manager(Employee):
+    """Руководитель: наследует имя и отпуск, переопределяет работу."""
+
+    team_size: int
+
+    def work(self):
+        print('Hold a meeting')
+
+    def hold_meeting(self):
+        print(f'Meeting for {self.team_size} people')
+
+
+manager = Manager()
+manager.name = 'Anna'
+manager.surname = 'Smirnova'
+manager.team_size = 5
+
+print(manager.name, manager.surname)
+manager.work()
+manager.go_to_vacation()
+manager.hold_meeting()</code></pre>
+          </div>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>Anna Smirnova
+Hold a meeting
+Go to vacation
+Meeting for 5 people</code></pre>
+          </div>
+          <p><code class="inl">go_to_vacation</code> в <code class="inl">Manager</code> не объявлен, но работает: метод пришёл от <code class="inl">Employee</code>. А <code class="inl">work</code> печатает своё — наследник переопределил его. Свойства родителя заимствованы, новое добавлено.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · полиморфизм</div>
+        <h3>Один цикл для двух классов</h3>
+        <p>Создай классы <code class="inl">FrontendDeveloper</code> и <code class="inl">BackendDeveloper</code>. У обоих должны быть методы <code class="inl">info()</code> и <code class="inl">code()</code> с одинаковыми именами, но разным выводом. Пройди по объектам одним циклом и вызови оба метода.</p>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">class FrontendDeveloper:
+    """Фронтенд-разработчик."""
+
+    def __init__(self, name):
+        self.name = name
+
+    def info(self):
+        print(f'I am {self.name} - frontend developer.')
+
+    def code(self):
+        print('Write HTML, CSS and JavaScript')
+
+
+class BackendDeveloper:
+    """Бэкенд-разработчик."""
+
+    def __init__(self, name):
+        self.name = name
+
+    def info(self):
+        print(f'I am {self.name} - backend developer.')
+
+    def code(self):
+        print('Write Python and SQL')
+
+
+for developer in (FrontendDeveloper('Ivan'), BackendDeveloper('Petr')):
+    developer.info()
+    developer.code()</code></pre>
+          </div>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>I am Ivan - frontend developer.
+Write HTML, CSS and JavaScript
+I am Petr - backend developer.
+Write Python and SQL</code></pre>
+          </div>
+          <p>Цикл не знает, объект какого класса перед ним, — он просто зовёт <code class="inl">info</code> и <code class="inl">code</code>. Это работает, потому что имена методов совпадают. Добавь третьего разработчика с теми же методами — и он попадёт в цикл без правок.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Что ломается</h2>
+      <p>Ошибки здесь однотипные: классу не досталось то, что он ждал. Читай сообщение — в нём обычно прямо написано, что искать.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ Забыл указать родителя</div>
+          <div class="error-card__row"><b>Причина:</b> написано <code class="inl">class Developer:</code> без скобок. Python считает класс самостоятельным и ничего не наследует — унаследованных методов просто нет.</div>
+          <div class="error-card__row"><b>Лечение:</b> допиши родителя в скобках: <code class="inl">class Developer(Employee):</code>. Полное сообщение выглядит так: <code class="inl">AttributeError: 'Developer' object has no attribute 'go_to_vacation'</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Переопределил и удивляешься выводу</div>
+          <div class="error-card__row"><b>Причина:</b> в наследнике объявлен метод <code class="inl">work</code>, и он заменяет родительский. Вызов <code class="inl">dev.work()</code> печатает <code class="inl">Write code</code>, а не <code class="inl">Do some work</code>.</div>
+          <div class="error-card__row"><b>Лечение:</b> так и задумано — переопределение и есть замена поведения. Если нужно поведение родителя, не переопределяй метод или дай наследнику другое имя.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ У классов разные имена методов</div>
+          <div class="error-card__row"><b>Причина:</b> в одном классе метод называется <code class="inl">info</code>, в другом — <code class="inl">show_info</code>. Общий цикл зовёт <code class="inl">info()</code> и падает на втором объекте: <code class="inl">AttributeError: 'PythonDeveloper' object has no attribute 'info'</code>.</div>
+          <div class="error-card__row"><b>Лечение:</b> договорись об именах: у всех классов в общем сценарии методы должны называться одинаково. Полиморфизм держится именно на совпадении имён.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Ждёшь данные там, где нет объекта</div>
+          <div class="error-card__row"><b>Причина:</b> атрибуты вроде <code class="inl">language</code> добавлены в наследника, а обращаешься к ним через объект родителя <code class="inl">Employee</code>. У родителя такого атрибута нет.</div>
+          <div class="error-card__row"><b>Лечение:</b> обращайся к наследнику через объект наследника. Атрибуты дочернего класса видны только его объектам.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Что означает <code>class Developer(Employee):</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Developer создаёт объекты Employee</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Developer наследует атрибуты и методы Employee</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Developer заменяет класс Employee в программе</button>
+        </div>
+        <p class="quiz__why" hidden>В скобках после имени класса указывают родителя. Наследник получает всё, что было у родителя, и может добавить своё или переопределить метод.</p>
+      </div>
+
+      <div class="quiz" data-answer="v">
+        <p class="quiz__q">Почему цикл <code>for developer in (dev1, dev2):</code> работает с объектами двух разных классов?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Потому что оба объекта созданы от одного родителя</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Потому что у объектов одинаковые данные</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Потому что у классов одинаковые имена методов — это полиморфизм</button>
+        </div>
+        <p class="quiz__why" hidden>Разные классы в Python могут иметь методы с одинаковым именем. Один вызов — разная реализация и разный вывод. Родство классов для этого не обязательно.</p>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li><b>Инкапсуляция</b> объединяет данные и методы в один объект и скрывает детали за публичным интерфейсом.</li>
+        <li>Снаружи работают через методы объекта, а не пересобирают его данные вручную.</li>
+        <li><b>Наследование</b> — <code>class Developer(Employee):</code>: наследник получает объявления полей и методы родителя.</li>
+        <li>У <code>Developer</code> наследуются объявления полей <code>name</code>, <code>surname</code> и метод <code>go_to_vacation</code>, добавляются <code>language</code>, <code>level</code>, <code>read_documentation</code>.</li>
+        <li><b>Переопределение</b> — свой метод с тем же именем: <code>work</code> печатает <code>Write code</code> вместо <code>Do some work</code>.</li>
+        <li><b>Полиморфизм</b> — одинаковые имена методов у разных классов; общий цикл зовёт их одной командой.</li>
+        <li>Наследование — для связи «является»: разработчик — сотрудник. Иначе классы лучше держать отдельно.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 19 · «Объекты и их чертежи»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

@@ -1,0 +1,454 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01 · Фейс-контроль — Урок 23</title>
+<meta name="description" content="Аутентификация и авторизация в DRF: зачем API пропуска, JWT из трёх частей header.payload.signature, access и refresh, Bearer, сессии против токенов, настройка simplejwt в settings.py и маршруты token/refresh. Урок 23 — Пропуска и охрана.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="auth">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">23</span>
+      <span class="brand__title">Пропуска и охрана<small>Урок 23 · JWT и права доступа</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 1 · Аутентификация и авторизация</div>
+      <h1>Кто ты и <span class="accent">что тебе можно</span></h1>
+      <p class="hero__lead">После урока 22 наше API открыто: кто знает адрес, тот и читает курсы. Пора поставить на вход охрану. Сначала разберёмся, как API понимает, кто пришёл, и как выдаёт браслет-пропуск — JWT.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~40 минут</span>
+        <span class="chip">🐍 Python 3.12+</span>
+        <span class="chip">🧰 PyCharm</span>
+        <span class="chip">🔐 Simple JWT</span>
+      </div>
+    </div>
+    <figure class="hero__art">
+      <img src="assets/img/jwt-pass.webp" alt="Стойка охраны в ресторане: браслет-пропуск на входе и журнал гостей" width="1200" height="800">
+      <figcaption>JWT — браслет-пропуск: его выдают один раз, а дальше гость показывает его на каждой двери.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Представь ресторан. На входе охранник спрашивает имя и смотрит в список — это <b>аутентификация</b>: он выясняет, кто ты. А потом решает, пускать ли тебя в зал или только на кухню, — это <b>авторизация</b>: что именно тебе можно.</p>
+        <p>Пропуском служит браслет. На нём написано, что ты гость, и стоит печать ресторана. Подделать печать трудно, поэтому охраннику не нужно звонить администратору на каждый вход — достаточно взглянуть на браслет.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Аутентификация</div>
+      <p>Проверка «кто ты». Клиент показывает логин и пароль или токен, а сервер убеждается, что это действительно он.</p>
+      <p class="term__example">Без аутентификации API не знает, чей запрос пришёл, и не может решить, что показывать.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Авторизация</div>
+      <p>Проверка «что тебе можно». Сервер смотрит на пользователя и решает, открыть дверь или отказать.</p>
+      <p class="term__example">Гость и администратор могут быть аутентифицированы одинаково, но права у них разные.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">JWT</div>
+      <p>Строка из трёх частей через точку: <code class="inl">header.payload.signature</code>. Внутри — данные о пользователе и подпись сервера.</p>
+      <p class="term__example">Токен самодостаточен: серверу не нужно хранить сессию в базе, чтобы понять, кто пришёл.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Access-токен</div>
+      <p>Короткий пропуск на вечер. Его ставят в каждый запрос, и он живёт недолго — в нашем проекте 15 минут.</p>
+      <p class="term__example">Если access украдут, злоумышленник успеет немного: срок короткий.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Refresh-токен</div>
+      <p>Долгий пропуск для продления. По нему можно получить новый access, не вводя пароль заново.</p>
+      <p class="term__example">В нашем проекте refresh живёт один день. В заголовок его не ставят — только обменивают на новый access.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Bearer</div>
+      <p>Способ передачи токена «на предъявителя»: кто предъявил — тот и авторизован. Токен идёт в заголовке запроса.</p>
+      <p class="term__example"><code class="inl">Authorization: Bearer &lt;access&gt;</code> — так DRF понимает, что это пропуск.</p>
+    </div>
+
+    <section class="section" id="who">
+      <h2 class="h2"><span class="badge">🪪</span>Два разных вопроса</h2>
+      <p>В разговоре про безопасность часто смешивают два вопроса: «кто ты» и «что тебе можно». Это разные проверки, и в DRF за них отвечают разные механизмы.</p>
+      <p>Аутентификация отвечает на первый вопрос. Её результат — объект пользователя в <code class="inl">request.user</code>. Авторизация отвечает на второй и работает уже с этим пользователем.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Вопрос</th><th>Как называется</th><th>Что проверяет</th></tr></thead>
+          <tbody>
+            <tr><td>Кто ты?</td><td>аутентификация</td><td>логин и пароль или токен</td></tr>
+            <tr><td>Что тебе можно?</td><td>авторизация</td><td>права пользователя на действие</td></tr>
+            <tr><td>Куда пускать без входа?</td><td>права контроллера</td><td>можно ли войти в этот эндпоинт</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Порядок такой: сначала клиент проходит аутентификацию и получает пропуск, затем предъявляет его на каждой двери. Если пропуска нет — дверь закрыта. Если пропуск есть, но прав не хватает — тоже закрыта, только по другой причине.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Зачем токен в API</div>
+        <p>API общается с клиентом по HTTP и не хранит состояние между запросами. Поэтому ему нужен документ, который клиент приносит с собой, — токен. Сервер проверяет подпись и понимает, кто перед ним.</p>
+      </div>
+
+      <p>Дальше в уроке эти два вопроса разъедутся по разным остановкам: сначала получим пропуск, потом научимся закрывать им двери.</p>
+    </section>
+
+    <section class="section" id="jwt">
+      <h2 class="h2"><span class="badge">🎫</span>Браслет из трёх частей</h2>
+      <p>JWT состоит из трёх частей, разделённых точками. Первые две — закодированный JSON, третья — подпись сервера. Давай посмотрим на настоящий токен из нашего проекта.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">терминал</span><span class="codecard__badge">HTTP</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">curl -X POST http://127.0.0.1:8000/api/token/ -H "Content-Type: application/json" -d '{"username": "author", "password": "author-pass-123"}'</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что вернёт сервер</div>
+        <pre><code>{"refresh":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoicmVmcmVzaCIsImV4cCI6MTc5NjUzOTk0MywiaWF0IjoxNzk2NDUzNTQzLCJqdGkiOiIzZjcxZWNiMTg3YzI0OWY4ODEwZWRkNzk0ODU3OGZjMSIsInVzZXJfaWQiOiIxIn0.pKBmvOVs4jwt1N0E8g_3g0EKt_9eSTB4vKbJMpf4zso","access":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzk2NDU0NDQzLCJpYXQiOjE3OTY0NTM1NDMsImp0aSI6ImQ5OTdkYzZiZWY4NDRkYTk4ODFhMzUwZDA0MDQyMGFmIiwidXNlcl9pZCI6IjEifQ.nF5tkgcsCgSRMh_wtkEtnjMHU1kR4wxGDIbk9nF2C2M"}</code></pre>
+      </div>
+
+      <p>Выглядит как три длинные «колбаски». Это не случайный набор символов: каждая часть что-то хранит. Заголовок говорит, каким алгоритмом подписано; payload — что внутри; подпись подтверждает, что токен выдал сервер.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Часть</th><th>Что внутри</th><th>Можно ли прочитать</th></tr></thead>
+          <tbody>
+            <tr><td><code>header</code></td><td>алгоритм подписи и тип токена</td><td>да, это json в base64url</td></tr>
+            <tr><td><code>payload</code></td><td>данные пользователя, сроки, тип токена</td><td>да, любой раскодирует</td></tr>
+            <tr><td><code>signature</code></td><td>подпись сервера</td><td>нет, без секрета её не собрать</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <figure class="art">
+        <img src="assets/maps/jwt-parts.svg" alt="Схема JWT: header, payload и signature через точку; первые две части читаются, подпись проверяется секретом" width="1040" height="380" loading="lazy">
+        <figcaption>Три части JWT: <code>header</code> и <code>payload</code> читаются, <code>signature</code> подтверждает подпись сервера.</figcaption>
+      </figure>
+
+      <p>Payload — самое интересное. Его можно достать прямо в shell, не разбирая строку вручную: у simplejwt есть класс <code class="inl">AccessToken</code>, который проверяет подпись и показывает содержимое.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">python manage.py shell</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">from rest_framework_simplejwt.tokens import AccessToken
+
+token = AccessToken("$ACCESS")
+print(token.payload)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в shell</div>
+        <pre><code>{'token_type': 'access', 'exp': 1796454443, 'iat': 1796453543, 'jti': 'd997dc6bef844da9881a350d040420af', 'user_id': '1'}</code></pre>
+      </div>
+
+      <p>В payload пять полей. <code class="inl">token_type</code> говорит, что это access; <code class="inl">exp</code> — когда токен истечёт; <code class="inl">iat</code> — когда выдан; <code class="inl">jti</code> — уникальный номер; <code class="inl">user_id</code> — кому выдан.</p>
+      <p>В примере <code class="inl">$ACCESS</code> — заполнитель: подставь в кавычки настоящую строку access целиком, иначе <code class="inl">AccessToken</code> пожалуется на неверный формат.</p>
+      <p>Обрати внимание: заголовка с логином здесь нет. В токене лежит только номер пользователя — по нему сервер найдёт остальное в базе.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Payload не шифрован</div>
+        <p>Первые две части — это base64url, а не шифр. Любой, у кого есть токен, прочитает payload без пароля. Поэтому пароли, номера карт и прочие секреты в payload не кладут. Подпись защищает от подделки, но не скрывает содержимое.</p>
+      </div>
+    </section>
+
+    <section class="section" id="settings">
+      <h2 class="h2"><span class="badge">⚙️</span>Включаем пропуска в проекте</h2>
+      <p>Чтобы DRF начал понимать JWT, в проекте нужны три вещи: приложение в <code class="inl">INSTALLED_APPS</code>, класс аутентификации в настройках DRF и маршруты для выдачи токена. В демо-проекте эти блоки уже есть. В своём проекте добавь их сейчас: без них <code class="inl">POST /api/token/</code> вернёт 404, и дальше ничего не заработает.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">school_api/settings.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">from datetime import timedelta
+
+INSTALLED_APPS = [
+    # ...
+    "rest_framework",
+    "django_filters",
+    "rest_framework_simplejwt",
+    "materials",
+]
+
+REST_FRAMEWORK = {
+    "DEFAULT_AUTHENTICATION_CLASSES": (
+        "rest_framework_simplejwt.authentication.JWTAuthentication",
+    ),
+    "DEFAULT_FILTER_BACKENDS": ("django_filters.rest_framework.DjangoFilterBackend",),
+}
+
+SIMPLE_JWT = {
+    "ACCESS_TOKEN_LIFETIME": timedelta(minutes=15),
+    "REFRESH_TOKEN_LIFETIME": timedelta(days=1),
+}</code></pre>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s03-settings-jwt.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s03-settings-jwt.webp" alt="PyCharm: settings.py проекта school-api с rest_framework_simplejwt в INSTALLED_APPS, JWTAuthentication в REST_FRAMEWORK и блоком SIMPLE_JWT" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> <code>settings.py</code>: приложение simplejwt, класс аутентификации и время жизни токенов.</figcaption>
+      </figure>
+
+      <p>Строка <code class="inl">rest_framework_simplejwt</code> в <code class="inl">INSTALLED_APPS</code> подключает библиотеку. Блок <code class="inl">DEFAULT_AUTHENTICATION_CLASSES</code> говорит DRF: «читай токен из заголовка Authorization». Без него заголовок с Bearer останется обычным текстом.</p>
+      <p><code class="inl">SIMPLE_JWT</code> задаёт срок жизни. Пятнадцать минут на access — компромисс: короткий срок безопаснее, но чаще приходится обновлять. Сутки на refresh — чтобы за рабочий день не вводить пароль повторно.</p>
+
+      <p>Осталось открыть двери, через которые клиент получает и обновляет пропуск. Для этого в <code class="inl">urls.py</code> добавляют два готовых представления из simplejwt.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">school_api/urls.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">from django.contrib import admin
+from django.urls import include, path
+from rest_framework_simplejwt.views import TokenObtainPairView, TokenRefreshView
+
+urlpatterns = [
+    path("admin/", admin.site.urls),
+    path("api/", include("materials.urls")),
+    path("api/token/", TokenObtainPairView.as_view(), name="token_obtain_pair"),
+    path("api/token/refresh/", TokenRefreshView.as_view(), name="token_refresh"),
+]</code></pre>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s04-urls-token.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s04-urls-token.webp" alt="PyCharm: school_api/urls.py с маршрутами api/token/ и api/token/refresh/, TokenObtainPairView и TokenRefreshView" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> Маршруты <code>api/token/</code> и <code>api/token/refresh/</code> — две двери, где выдают и продлевают пропуск.</figcaption>
+      </figure>
+
+      <p>Первые два маршрута — наши привычные адреса API. Два последних — новые: по ним клиент меняет логин и пароль на токен, а refresh — на новый access. Эти представления уже написаны в simplejwt, писать их не нужно.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Приложение users — позже</div>
+        <p>Приложение <code class="inl">users</code> и маршрут регистрации в карточки выше не включены: их создадим в домашке. В демо-проекте они уже есть, и на скриншотах выше видны — на выдачу токена это не влияет.</p>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Кто создаёт токен</div>
+        <p><code class="inl">TokenObtainPairView</code> принимает <code class="inl">username</code> и <code class="inl">password</code>, проверяет их и возвращает пару токенов. <code class="inl">TokenRefreshView</code> принимает refresh и возвращает новый access.</p>
+      </div>
+    </section>
+
+    <section class="section" id="access-refresh">
+      <h2 class="h2"><span class="badge">⏳</span>Короткий пропуск и продление</h2>
+      <p>Зачем два токена, если можно один? Потому что у короткого и долгого пропуска разные задачи.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th></th><th>Access</th><th>Refresh</th></tr></thead>
+          <tbody>
+            <tr><td>Срок жизни</td><td>15 минут</td><td>1 день</td></tr>
+            <tr><td>Куда ставят</td><td>в заголовок Authorization</td><td>только в запрос на обновление</td></tr>
+            <tr><td>Что даёт</td><td>доступ к API</td><td>новый access</td></tr>
+            <tr><td>Если украли</td><td>риск на 15 минут</td><td>риск на сутки</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Access постоянно мелькает в запросах, поэтому его срок делают коротким. Refresh лежит у клиента и используется редко — его срок длиннее, но и охраняют его тщательнее.</p>
+      <p>Когда access истёк, клиенту не нужно просить пароль снова. Он отправляет refresh на <code class="inl">api/token/refresh/</code> и получает свежий access.</p>
+
+      <p>Запрос на обновление — это обычный POST на <code class="inl">api/token/refresh/</code> с refresh в теле. В ответ придёт свежий access, а refresh останется прежним, пока не истечёт его сутки.</p>
+      <p>Подробный разбор запроса и ответа будет на следующей остановке, когда будем получать пропуск в терминале.</p>
+      <p>Refresh стоит беречь: если он утечёт, злоумышленник сможет продлевать доступ целые сутки. Поэтому его хранят в защищённом месте, а на сервере при необходимости отзывают.</p>
+      <p>Коротко: access — в каждом запросе, refresh — в одном запросе раз в пятнадцать минут. Всё остальное время refresh лежит без дела.</p>
+      <p>Именно поэтому в заголовке всегда access: его короткий срок ограничивает ущерб, если токен всё-таки попадёт не в те руки.</p>
+      <p>Дальше соберём это в одном месте — в настройках проекта, где время жизни задаётся двумя строками.</p>
+
+      <p>Сервер вернул новый access. Длина 231 символ — это нормально: JWT всегда длинный, потому что в нём лежит подписанный JSON. Ещё раз refresh присылать не нужно: он остаётся прежним, пока не истечёт.</p>
+    </section>
+
+    <section class="section" id="sessions">
+      <h2 class="h2"><span class="badge">🍪</span>Сессии и токены</h2>
+      <p>До сих пор мы не задумывались, как браузер помнит вход. Обычный сайт на Django использует сессии: сервер заводит запись, а браузеру отдаёт cookie с номером сессии. В API удобнее токены.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th></th><th>Сессия</th><th>JWT</th></tr></thead>
+          <tbody>
+            <tr><td>Где хранится состояние</td><td>на сервере, в базе или кэше</td><td>в самом токене</td></tr>
+            <tr><td>Что присылает клиент</td><td>cookie с номером сессии</td><td>заголовок Authorization</td></tr>
+            <tr><td>Можно ли отозвать</td><td>да, удалить запись</td><td>сложнее, срок короткий</td></tr>
+            <tr><td>Кому удобнее</td><td>браузерным сайтам</td><td>мобильным и внешним клиентам</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Cookie браузер прикрепляет к запросам сам, а мобильное приложение или Postman — не умеет. Заголовок <code class="inl">Authorization</code> умеют все, поэтому в API выбрали токены.</p>
+      <p>И ещё одно: токен можно проверить, не заглядывая в базу. Сервер смотрит на подпись и срок — этого достаточно, чтобы понять, кто пришёл. Именно поэтому JWT называют самодостаточным.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">заголовок запроса</span><span class="codecard__badge">HTTP</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-http">GET /api/courses/
+Authorization: Bearer &lt;access&gt;</code></pre>
+      </div>
+
+      <p>Слово <code class="inl">Bearer</code> обязательно: оно говорит, что дальше идёт токен «на предъявителя». Без него DRF не поймёт заголовок и посчитает запрос анонимным.</p>
+      <p>Клиент хранит access у себя и добавляет заголовок к каждому запросу. Сервер каждый раз проверяет подпись и срок — и решает, пускать ли.</p>
+    </section>
+
+    <section class="section" id="no-pass">
+      <h2 class="h2"><span class="badge">🚫</span>Без пропуска не пустят</h2>
+      <p>Если прийти к закрытому эндпоинту без токена, сервер ответит статусом 401 и коротким сообщением. Вот как это выглядит в нашем проекте.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">терминал</span><span class="codecard__badge">HTTP</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">curl http://127.0.0.1:8000/api/courses/</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что вернёт сервер</div>
+        <pre><code>{"detail":"Authentication credentials were not provided."}
+HTTP 401</code></pre>
+      </div>
+
+      <p>Текст переводится так: «учётные данные для аутентификации не переданы». Сервер не знает, кто пришёл, и не пускает. Статус 401 — это ответ на вопрос «нет пропуска», о нём подробнее на остановке 3.</p>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три задачи по первой остановке. Сначала реши сам, потом открывай ответ.</p>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · разбери браслет</div>
+        <h3>Что внутри access</h3>
+        <p>Вот настоящий access из проекта. Не разбирая строку на части, достань его payload и назови, сколько минут осталось жить токену, если сейчас <code class="inl">iat</code> равен <code class="inl">1796453543</code>.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">python manage.py shell</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">from rest_framework_simplejwt.tokens import AccessToken
+
+token = AccessToken("$ACCESS")
+print(token.payload)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="output">
+            <div class="output__label">Что увидишь в shell</div>
+            <pre><code>{'token_type': 'access', 'exp': 1796454443, 'iat': 1796453543, 'jti': 'd997dc6bef844da9881a350d040420af', 'user_id': '1'}</code></pre>
+          </div>
+          <p><code class="inl">exp</code> минус <code class="inl">iat</code> даёт 900 секунд, то есть 15 минут. Ровно столько живёт access по настройке <code class="inl">ACCESS_TOKEN_LIFETIME</code>. Поле <code class="inl">user_id</code> равно <code class="inl">"1"</code> — токен выдан первому пользователю.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · просроченный пропуск</div>
+        <h3>Что делать через 16 минут</h3>
+        <p>Гость получил access в 12:00 и пришёл в 12:16. Что ответит сервер на обычный запрос и что нужно сделать клиенту, чтобы продолжить работу?</p>
+        <details class="answer">
+          <summary>Показать ответ</summary>
+          <p>Access истёк, поэтому сервер ответит <b>401</b> — учётные данные не приняты. Клиент не заставляет гостя вводить пароль заново: он отправляет refresh на <code class="inl">api/token/refresh/</code>, получает новый access и повторяет запрос.</p>
+          <p>Refresh при этом не меняется. Если истёк и он, тогда нужен повторный вход с логином и паролем.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · что не кладут в payload</div>
+        <h3>Можно ли спрятать в токене секрет</h3>
+        <p>Разработчик предложил положить в payload токена пароль пользователя, чтобы сервер не искал его в базе. Почему так делать нельзя?</p>
+        <details class="answer">
+          <summary>Показать ответ</summary>
+          <p>Payload — это base64url, а не шифрование. Любой, кто получит токен, раскодирует его за секунду и прочитает пароль. Подпись подтверждает авторство, но ничего не скрывает.</p>
+          <p>В payload кладут только несекретные данные: номер пользователя, тип токена, сроки. Всё, что должно остаться тайной, хранят на сервере.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Что путают в самом начале</h2>
+      <p>Четыре ошибки, которые встречаются, когда с JWT только знакомятся.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ Токен в теле запроса</div>
+          <div class="error-card__row"><b>Причина:</b> токен положили в JSON или в query-параметр. DRF ищет его в заголовке <code class="inl">Authorization</code> и не находит.</div>
+          <div class="error-card__row"><b>Лечение:</b> передавай <code class="inl">Authorization: Bearer &lt;access&gt;</code> — и так в каждом запросе к закрытому эндпоинту.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ В заголовок попал refresh</div>
+          <div class="error-card__row"><b>Причина:</b> перепутали токены и поставили в Authorization refresh. Он живёт дольше, но для доступа не предназначен.</div>
+          <div class="error-card__row"><b>Лечение:</b> в заголовок — только access. Refresh отправляй на <code class="inl">api/token/refresh/</code> и только там.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Секреты в payload</div>
+          <div class="error-card__row"><b>Причина:</b> в токен положили пароль или другую тайну. Payload читается кем угодно, кто держит токен.</div>
+          <div class="error-card__row"><b>Лечение:</b> храни в payload только номер пользователя и служебные поля. Секреты остаются на сервере.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Ждут 403 без токена</div>
+          <div class="error-card__row"><b>Причина:</b> считают, что все отказы — это 403. Но 403 означает «пропуск есть, прав нет».</div>
+          <div class="error-card__row"><b>Лечение:</b> без пропуска — 401, с пропуском, но без прав — 403. Разберём на остановке 3.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Чем аутентификация отличается от авторизации?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Аутентификация решает, что тебе можно, а авторизация — кто ты</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Аутентификация выясняет, кто ты, а авторизация — что тебе можно</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Это одно и то же, только слова разные</button>
+        </div>
+        <p class="quiz__why" hidden>Сначала сервер выясняет, кто пришёл (аутентификация), и получает пользователя. Потом решает, что этому пользователю разрешено (авторизация). Второе без первого невозможно.</p>
+      </div>
+
+      <div class="quiz" data-answer="v">
+        <p class="quiz__q">Зачем нужен refresh-токен?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Чтобы заменить логин и пароль при регистрации</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Чтобы ходить с ним в каждый запрос вместо access</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Чтобы получить новый access, когда старый истёк</button>
+        </div>
+        <p class="quiz__why" hidden>Refresh живёт дольше и нужен ровно для одного: обменять его на новый access. В заголовок Authorization его не ставят — там всегда access.</p>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li>Аутентификация — «кто ты», авторизация — «что тебе можно». В DRF это два разных механизма.</li>
+        <li>JWT состоит из трёх частей: <code class="inl">header.payload.signature</code>; payload читается всеми, signature — только сервером.</li>
+        <li>В payload лежат тип токена, сроки и номер пользователя; секретам там не место.</li>
+        <li>Access живёт 15 минут и идёт в заголовке; refresh живёт сутки и обменивается на новый access.</li>
+        <li>Заголовок всегда <code class="inl">Authorization: Bearer &lt;access&gt;</code>; без токена — 401.</li>
+        <li>Токены удобнее сессий там, где клиент не браузер: Postman, мобильное приложение, другой сервис.</li>
+        <li><code class="inl">TokenObtainPairView</code> и <code class="inl">TokenRefreshView</code> — готовые представления для выдачи и продления пропуска.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 23 · «Пропуска и охрана»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

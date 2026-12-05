@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>04 · Практика документации — Урок 25</title>
+<meta name="description" content="Практика с drf-spectacular: кастомизация описаний, read_only и примеры, предупреждения генератора, таблица ошибок документации и проверка схемы. Урок 25.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="docs-practice">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">25</span>
+      <span class="brand__title">Документация под ключ<small>Урок 25 · документирование и безопасность API</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+  <div class="narrow">
+    <div class="crumbs"><a href="index.html">← Обложка урока</a><span class="crumbs__sep">·</span><span>Остановка 4</span></div>
+
+    <header class="hero">
+      <div>
+        <div class="hero__eyebrow">Остановка 4 · Практика документации</div>
+        <h1>Доводим<span class="accent"> до блеска</span></h1>
+        <p class="hero__lead">Схема уже собирается, теги стоят, параметры описаны. Но документация ещё не готова: где-то генератор ругается, где-то поле показано не тем типом, а где-то читатель не понимает, что вписать в запрос. Сегодня доводим схему до состояния «не стыдно отдать фронтенду».</p>
+        <div class="meta">
+          <span class="chip">⏱ ~45 минут</span>
+          <span class="chip">🐍 Python 3.12+</span>
+          <span class="chip">🧾 drf-spectacular</span>
+          <span class="chip">🧪 Проверки</span>
+        </div>
+      </div>
+      <figure class="hero__art">
+        <img src="assets/img/docs-polish.webp" alt="Столик с готовым меню: аккуратно расставленные карточки блюд, рядом лупа и карандаш для правок" width="1200" height="800">
+        <figcaption>Хорошая документация — как вычитанное меню: без опечаток, с понятными подписями.</figcaption>
+      </figure>
+    </header>
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Меню можно напечатать и сразу отдать гостям — но тогда в нём будут опечатки, странные цены и блюда, которых нет. Хороший ресторан вычитывает меню перед печатью. С документацией так же: сгенерировать мало, надо пройтись по ней глазами и починить мелочи.</p>
+        <p>Хорошая новость: чинить нужно не всё. Генератор уже сделал 80% работы. Осталось разобрать предупреждения, добавить примеры и проверить, что схема совпадает с реальными ответами.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Пример запроса</div>
+      <p>Готовый JSON, который показывается в Swagger UI рядом с полями. Помогает понять формат без чтения схемы.</p>
+      <p class="term__example">Лучше один реальный пример, чем три абстрактных описания.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">read_only</div>
+      <p>Поле только для чтения: сервер его отдаёт, клиент не присылает.</p>
+      <p class="term__example">Если поле доступно на запись, клиент сможет подменить владельца или дату.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Предупреждение генератора</div>
+      <p>Сообщение drf-spectacular о том, что часть схемы он не смог вывести и поставил тип по умолчанию.</p>
+      <p class="term__example">Схема при этом собирается, поэтому предупреждения можно пропустить.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">runserver</div>
+      <p>Сервер разработки, на котором открывается Swagger UI и отдаётся схема.</p>
+      <p class="term__example">После правки кода сервер перезапускается сам, но файл <code class="inl">schema.yml</code> — нет.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">schema.yml</div>
+      <p>Файл со снимком схемы. Удобно сравнивать версии и отдавать фронтенду.</p>
+      <p class="term__example">Файл нужно перегенерировать после изменений, иначе он устареет.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Совпадение с API</div>
+      <p>Проверка: то, что написано в схеме, реально возвращает сервер.</p>
+      <p class="term__example">Схема с неверным кодом ответа хуже, чем отсутствие описания.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Вычитка</div>
+      <p>Проход по документации глазами: заголовки, опечатки, лишние поля, непонятные названия.</p>
+      <p class="term__example">Пять минут вычитки экономят десятки вопросов.</p>
+    </div>
+
+    <section class="section" id="why-polish">
+      <h2 class="h2"><span class="badge">🧹</span>Что чинить в первую очередь</h2>
+      <p>Автоматическая схема почти всегда содержит три вида проблем. Первый — предупреждения генератора: он не понял тип и поставил строку. Второй — поля, которые на самом деле только для чтения, но выглядят как редактируемые. Третий — отсутствие примеров: формат понятен по схеме, но не очевиден.</p>
+
+      <figure class="art">
+        <img src="assets/maps/docs-customize.svg" alt="Схема: автоматическая схема, предупреждения генератора, ручные правки и итоговая вычитанная документация" width="1040" height="380" loading="lazy">
+        <figcaption>Доводка документации: автоматика → предупреждения → ручные правки → вычитка.</figcaption>
+      </figure>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Проблема</th><th>Как выглядит</th><th>Как чинить</th></tr></thead>
+          <tbody>
+            <tr><td>Неизвестный тип</td><td>warning от генератора, тип <code>string</code></td><td>добавить type hint или <code>extend_schema_field</code></td></tr>
+            <tr><td>Поле на запись</td><td>клиент может прислать лишнее</td><td><code>read_only=True</code> в сериализаторе</td></tr>
+            <tr><td>Нет примеров</td><td>непонятно, что вписать</td><td><code>OpenApiExample</code> в <code>extend_schema</code></td></tr>
+            <tr><td>Ошибка в описании</td><td>текст расходится с кодом</td><td>перечитать и поправить рядом с кодом</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="warnings">
+      <h2 class="h2"><span class="badge">⚠️</span>Предупреждения генератора</h2>
+      <p>Если убрать у метода аннотацию возвращаемого типа, генератор не поймёт, что вернётся число, и подставит строку. Вот как выглядит такое предупреждение в консоли: сначала строка с файлом, контроллером и функцией, потом итоговая статистика.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">python manage.py spectacular --file schema.yml</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что покажет команда</div>
+        <pre><code>materials/serializers.py:24: Warning [CourseViewSet > CourseSerializer]: unable to resolve type hint for function "get_lessons_count". Consider using a type hint or @extend_schema_field. Defaulting to string.
+
+Schema generation summary:
+Warnings: 2 (1 unique)
+Errors:   0 (0 unique)</code></pre>
+      </div>
+
+      <p>В статистике <code class="inl">Warnings: 2 (1 unique)</code>: предупреждений два, но проблема одна — генератор встретил ту же функцию в двух местах. Чинится одной правкой: добавить аннотацию возвращаемого типа у метода.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">materials/serializers.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class CourseSerializer(serializers.ModelSerializer):
+    lessons_count = serializers.SerializerMethodField(help_text="Сколько уроков в курсе")
+
+    def get_lessons_count(self, obj) -> int:
+        return obj.lessons.count()</code></pre>
+      </div>
+
+      <p>После правки генератор молчит: <code class="inl">Errors: 0</code>, <code class="inl">Warnings: 0</code>. Если команда не вывела ни строки суммарной статистики — это и есть хороший знак: проблем нет.</p>
+
+      <div class="tip">
+        <div class="callout__title">💡 Читай предупреждения до конца</div>
+        <p>В выводе указаны файл и строка. Это быстрее, чем искать поле по всему проекту, а ещё там написано, какой тип подставлен по умолчанию — часто именно его и надо заменить.</p>
+      </div>
+    </section>
+
+    <section class="section" id="examples">
+      <h2 class="h2"><span class="badge">🧪</span>Примеры и read_only</h2>
+      <p>Схема отвечает на вопрос «какого типа поле». Но читателю нужен ответ на вопрос «что сюда вписать». Для этого в <code class="inl">extend_schema</code> добавляют примеры.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">импорт</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">from drf_spectacular.utils import OpenApiExample, extend_schema</code></pre>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">@extend_schema(
+    summary="Создать урок",
+    description="Урок привязывается к курсу, владелец берётся из токена.",
+    examples=[
+        OpenApiExample(
+            "Новый урок",
+            value={
+                "course": 1,
+                "title": "Словари",
+                "description": "Ключи и значения",
+                "video_url": "https://example.com/video/dicts",
+            },
+        )
+    ],
+    tags=["Уроки"],
+)</code></pre>
+      </div>
+
+      <p>Пример не влияет на работу API, но сильно помогает человеку. В Swagger UI рядом с телом запроса появится кнопка с готовым JSON — можно нажать и отправить.</p>
+
+      <p>Второй важный штрих — <code class="inl">read_only</code>. У нас <code class="inl">id</code> и <code class="inl">created_at</code> проставляются сервером. Если не пометить их только для чтения, в Swagger UI появится поле, которое клиент может заполнить, а сервер молча проигнорирует.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Поле</th><th>Что должно быть</th><th>Почему</th></tr></thead>
+          <tbody>
+            <tr><td><code>id</code></td><td><code>read_only=True</code></td><td>номер выдаёт база</td></tr>
+            <tr><td><code>created_at</code></td><td><code>read_only=True</code></td><td>дату ставит <code>auto_now_add</code></td></tr>
+            <tr><td><code>owner</code></td><td>не в сериализаторе на запись</td><td>владелец берётся из токена</td></tr>
+            <tr><td><code>lessons_count</code></td><td><code>read_only</code> по смыслу</td><td>это вычисляемое поле</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="check-schema">
+      <h2 class="h2"><span class="badge">📏</span>Сверяем схему с API</h2>
+      <p>Документация врёт чаще всего не в тексте, а в деталях: код ответа, обязательное поле, формат. Сверять нужно не «на глаз», а сравнением реального ответа и описания.</p>
+
+      <p>Сначала перегенерируй файл и посмотри на его размер. В нашем проекте получается 688 строк.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">python manage.py spectacular --file schema.yml
+(Get-Content schema.yml).Count</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Ответ терминала</div>
+        <pre><code>688</code></pre>
+      </div>
+
+      <p>Начало файла подтверждает, что шапка проекта на месте: название, версия и описание попали в блок <code class="inl">info</code>.</p>
+
+      <div class="output">
+        <div class="output__label">Первые строки schema.yml</div>
+        <pre><code>openapi: 3.0.3
+info:
+  title: School API
+  version: 1.0.0
+  description: 'Учебный API школы: курсы, уроки, пользователи.'
+paths:
+  /api/courses/:
+    get:
+      operationId: courses_list
+      description: Модератор видит все курсы, остальные — только свои.
+      summary: Список курсов
+      parameters:</code></pre>
+      </div>
+
+      <figure class="shot">
+        <a href="assets/shots/s09-spectacular-command.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s09-spectacular-command.webp" alt="Терминал: команда python manage.py spectacular --file schema.yml выполняется без предупреждений" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Генерация схемы в файл: команда молчит — значит, предупреждений нет.</figcaption>
+      </figure>
+
+      <p>Теперь открой <code class="inl">schema.yml</code> и проверь ключевые места: коды ответов, обязательные поля, описания. Если поле в реальном ответе есть, а в схеме нет — это ошибка документации.</p>
+
+      <figure class="shot">
+        <a href="assets/shots/s10-schema-view.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s10-schema-view.webp" alt="PyCharm: открытый файл schema.yml с блоками info, paths и компонентами Lesson и Course" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> <code>schema.yml</code> в PyCharm: схему удобно искать по файлу и сравнивать с кодом.</figcaption>
+      </figure>
+
+      <div class="note">
+        <div class="callout__title">💡 Проверяй то, что видит читатель</div>
+        <p>Читатель видит Swagger UI, а не YAML. Пройди по операциям в браузере: понятны ли названия, есть ли примеры, не выглядит ли поле обязательным, когда оно необязательное.</p>
+      </div>
+    </section>
+
+    <section class="section" id="review">
+      <h2 class="h2"><span class="badge">🔍</span>Вычитка перед сдачей</h2>
+      <div class="checklist">
+        <label class="check"><input type="checkbox"> У каждой операции есть summary и тег</label>
+        <label class="check"><input type="checkbox"> У всех полей есть help_text, если смысл не очевиден из имени</label>
+        <label class="check"><input type="checkbox"> Вычисляемые и служебные поля помечены read_only</label>
+        <label class="check"><input type="checkbox"> Параметры фильтров описаны через OpenApiParameter</label>
+        <label class="check"><input type="checkbox"> Предупреждений генератора нет</label>
+        <label class="check"><input type="checkbox"> Коды ответов в схеме совпадают с реальными</label>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Схема не проверяет бизнес-логику</div>
+        <p>Она не скажет, что модератор не должен создавать курс. Это остаётся в коде прав и в тексте описания. Документация объясняет правило, но не заменяет его.</p>
+      </div>
+    </section>
+
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что смотреть в ответе</th><th>Норма</th><th>Признак проблемы</th></tr></thead>
+          <tbody>
+            <tr><td>Код ответа</td><td>совпадает с описанным</td><td><code>500</code> на нормальных данных</td></tr>
+            <tr><td>Набор полей</td><td>тот же, что в схеме</td><td>лишнее или недостающее поле</td></tr>
+            <tr><td>Типы значений</td><td>числа — числа, строки — строки</td><td>число приходит строкой</td></tr>
+          </tbody>
+        </table>
+      </div>
+    <section class="section" id="recap">
+      <h2 class="h2"><span class="badge">📌</span>Коротко о главном</h2>
+      <p>Доводка схемы — это не косметика, а часть контракта. Сначала типы и теги, потом параметры и примеры, в конце вычитка глазами.</p>
+      <p>Предупреждение генератора означает, что тип подставлен наугад. Разберись и убери его до сдачи.</p>
+      <p><code class="inl">read_only</code> защищает служебные поля от записи и убирает ложные поля из формы в Swagger UI.</p>
+      <p>Сверяй схему с реальными ответами: код ответа и набор полей должны совпадать.</p>
+      <p>Примеры ускоряют подключение: один понятный JSON лучше трёх абзацев описания.</p>
+    </section>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    <section class="section" id="try">
+      <h2 class="h2"><span class="badge">🛠️</span>Пробуем сами</h2>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · тип поля</div>
+        <h3>Убери предупреждение</h3>
+        <p>Убери аннотацию <code class="inl">-&gt; int</code> у <code class="inl">get_lessons_count</code>, перегенерируй схему и посмотри на предупреждение. Верни аннотацию и проверь, что оно исчезло.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">materials/serializers.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">def get_lessons_count(self, obj) -> int:
+    return obj.lessons.count()</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>Без аннотации генератор не знает тип и пишет warning, подставляя <code class="inl">string</code>. С аннотацией в схеме появляется <code class="inl">integer</code>.</p>
+          <p>Если аннотацию поставить нельзя (метод возвращает сложный объект), используют <code class="inl">@extend_schema_field</code> с явным типом.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · пример</div>
+        <h3>Добавь пример создания курса</h3>
+        <p>Добавь к операции <code class="inl">create</code> у <code class="inl">CourseViewSet</code> пример запроса с названием и описанием. Проверь, что в Swagger UI он появился.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">examples=[
+    OpenApiExample(
+        "Новый курс",
+        value={"title": "FastAPI с нуля", "description": "Второй курс школы"},
+    )
+],</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>Пример кладут внутрь <code class="inl">extend_schema</code> для действия <code class="inl">create</code>. В Swagger UI появится кнопка с готовым JSON.</p>
+          <p>Не делай пример гигантским: пяти-шести полей достаточно, чтобы показать формат.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · сверка</div>
+        <h3>Найди расхождение</h3>
+        <p>Открой реальный ответ <code class="inl">GET /api/lessons/</code> и сравни поля со схемой <code class="inl">Lesson</code>. Есть ли поле, которого нет в схеме? А поле из схемы, которого нет в ответе?</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">curl</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-bash">curl http://127.0.0.1:8000/api/lessons/ -H "Authorization: Bearer $ACCESS"</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>Обычно расхождений нет: схема строится из того же сериализатора, что отдаёт ответ. Но если поле добавили через <code class="inl">SerializerMethodField</code> и забыли тип, в схеме оно будет строкой.</p>
+          <p>Расхождение — повод поправить сериализатор, а не подогнать схему руками.</p>
+        </details>
+      </div>
+    </section>
+
+
+    <section class="section" id="order">
+      <h2 class="h2"><span class="badge">🪜</span>Порядок доводки</h2>
+      <p>Если чинить всё сразу, можно запутаться. Держи порядок: от структуры к деталям. Так каждая следующая проверка опирается на предыдущую.</p>
+
+      <div class="steps">
+        <div class="step"><div class="step__title">1. Сгенерировать</div><p><code class="inl">manage.py spectacular --file schema.yml</code> и прочитать вывод: есть ли предупреждения.</p></div>
+        <div class="step"><div class="step__title">2. Починить типы</div><p>Добавить аннотации или <code class="inl">extend_schema_field</code>, чтобы генератор перестал угадывать.</p></div>
+        <div class="step"><div class="step__title">3. Расставить теги</div><p>Проверить, что у каждой операции есть группа и summary: без них Swagger UI выглядит свалкой.</p></div>
+        <div class="step"><div class="step__title">4. Описать параметры</div><p>Фильтры, поиск и сортировка — через <code class="inl">OpenApiParameter</code>, с типом и описанием.</p></div>
+        <div class="step"><div class="step__title">5. Добавить примеры</div><p>Один-два примера на создание и правку: этого достаточно, чтобы формат стал понятен.</p></div>
+      </div>
+
+      <p>После каждого шага открывай <code class="inl">/api/docs/</code> и смотри глазами. Схема меняется мгновенно, перезапускать сервер не нужно — только перегенерировать файл, если он хранится в проекте.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что проверить</th><th>Где смотреть</th><th>Хороший признак</th></tr></thead>
+          <tbody>
+            <tr><td>Предупреждения</td><td>вывод <code>manage.py spectacular</code></td><td>команда молчит</td></tr>
+            <tr><td>Группы операций</td><td>Swagger UI, левая колонка</td><td>только осмысленные теги</td></tr>
+            <tr><td>Описания полей</td><td>схема компонента</td><td>у каждого поля есть <code>description</code></td></tr>
+            <tr><td>Фильтры</td><td>операция списка</td><td>параметры с типом и описанием</td></tr>
+            <tr><td>Примеры</td><td>тело запроса</td><td>кнопка с готовым JSON</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Порядок неслучаен: сначала структура (типы и теги), потом детали (параметры и примеры). Если начать с примеров, а потом поменять модель, примеры придётся переписывать.</p>
+      <div class="note">
+        <div class="callout__title">💡 Не полируй пустоту</div>
+        <p>Если операция возвращает ошибку <code class="inl">404</code> на любой запрос, красивое описание не поможет. Сначала убедись, что эндпоинт работает, потом доводи документацию.</p>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚧</span>Ошибки в документации</h2>
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">Документация обещает поле, которого нет</div>
+          <p>Поле удалили из сериализатора, а описание осталось. Схема перегенерируется и врёт вместе с кодом.</p>
+          <p><b>Как поймать:</b> сравнить реальный ответ и компонент схемы.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">Код ответа не тот</div>
+          <p>В коде <code class="inl">403</code>, а в описании <code class="inl">400</code>. Читатель будет обрабатывать не ту ошибку.</p>
+          <p><b>Как поймать:</b> прогнать сценарии из урока 23 и сверить статусы.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">Поле помечено обязательным зря</div>
+          <p><code class="inl">required</code> остался от старой версии сериализатора. Клиент шлёт лишнее или боится не отправить нужное.</p>
+          <p><b>Как поймать:</b> проверить создание объекта с минимальным набором полей.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="b">
+        <div class="quiz__q">Что делать с предупреждением генератора?</div>
+        <div class="quiz__opts">
+          <div class="quiz__opt" data-opt="a">Игнорировать: схема всё равно собирается</div>
+          <div class="quiz__opt" data-opt="b">Разобраться и убрать: добавить тип или extend_schema_field</div>
+          <div class="quiz__opt" data-opt="c">Удалить поле из сериализатора</div>
+        </div>
+        <div class="quiz__why" hidden>Предупреждение означает, что тип подставлен наугад. Документация с угаданным типом может врать.</div>
+      </div>
+
+      <div class="quiz" data-answer="c">
+        <div class="quiz__q">Зачем полю <code class="inl">id</code> ставить <code class="inl">read_only</code>?</div>
+        <div class="quiz__opts">
+          <div class="quiz__opt" data-opt="a">Чтобы оно не попадало в ответ</div>
+          <div class="quiz__opt" data-opt="b">Чтобы база сама его удаляла</div>
+          <div class="quiz__opt" data-opt="c">Чтобы клиент не пытался задать его в запросе</div>
+        </div>
+        <div class="quiz__why" hidden><code>read_only</code> запрещает запись, но оставляет поле в ответе. Номер выдаёт база, клиенту его задавать не нужно.</div>
+      </div>
+    </section>
+
+    <section class="section" id="summary">
+      <div class="summary">
+        <div class="summary__title">Итоги остановки</div>
+        <ul>
+          <li>Предупреждения генератора — это места, где тип подставлен наугад. Их надо разбирать.</li>
+          <li>Примеры в <code class="inl">extend_schema</code> показывают формат запроса и ускоряют подключение.</li>
+          <li><code class="inl">read_only</code> убирает служебные поля из запроса, но оставляет их в ответе.</li>
+          <li>Схему сверяют с реальными ответами, а не только с кодом.</li>
+          <li><code class="inl">schema.yml</code> — снимок: после правок его перегенерируют.</li>
+          <li>Вычитка перед сдачей — часть работы, а не «если останется время».</li>
+        </ul>
+      </div>
+    </section>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 25 · «Документация под ключ»</span>
+      <span><a href="03-drf-docs.html">Назад: ручное описание</a> · <a href="05-cors.html">Дальше: CORS</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>05 · Это мой столик — Урок 23</title>
+<meta name="description" content="Права на объект в DRF: поле owner в моделях Course и Lesson, миграция, perform_create с owner=self.request.user, свой IsOwner с has_object_permission, 200 на свой объект и 403 на чужой. Урок 23 — JWT и права доступа.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="owner">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">23</span>
+      <span class="brand__title">Пропуска и охрана<small>Урок 23 · JWT и права</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 5 · Владелец</div>
+      <h1>Это мой столик: <span class="accent">права на объект</span></h1>
+      <p class="hero__lead">Пропуск в зал есть у всех, кто вошёл. Но править чужой заказ нельзя. Пока у объекта нет хозяина, охрана не отличит твой столик от моего. Добавим владельца в модель и научим права проверять конкретный объект.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~30 минут</span>
+        <span class="chip">🐍 Python 3.12+</span>
+        <span class="chip">🧰 DRF 3.18</span>
+        <span class="chip">🍽️ владелец</span>
+      </div>
+    </div>
+    <figure class="hero__art">
+      <img src="assets/img/owner-table.webp" alt="Круглый столик под лампой, на нём ключ и пустая рамка для таблички с именем" width="1200" height="800">
+      <figcaption>У каждого столика есть хозяин. Ключ от него — только у него.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Охранник на двери проверяет пропуск: вошёл — проходи. Но внутри зала у каждого столика свой хозяин, и переставлять чужую посуду нельзя. На двери этого не видно: там не знают, за какой столик ты сядешь.</p>
+        <p><b>has_permission</b> — проверка на двери, <b>has_object_permission</b> — проверка у столика. Вторая получает конкретный объект и сравнивает его владельца с тем, кто пришёл.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Владелец (owner)</div>
+      <p>Поле модели, в котором хранится ссылка на пользователя: чей это объект. У курса и урока появляется свой владелец.</p>
+      <p class="term__example">Если <code class="inl">course.owner</code> — автор, то править курс может он, а не любой вошедший.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">settings.AUTH_USER_MODEL</div>
+      <p>Ссылка на модель пользователя из настроек проекта. Так внешний ключ не привязывается к конкретному классу <code class="inl">User</code> жёстко.</p>
+      <p class="term__example"><code class="inl">ForeignKey(settings.AUTH_USER_MODEL, ...)</code> — правильный способ связать модель с пользователем.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Миграция</div>
+      <p>Файл с описанием изменения структуры базы. После правки модели её создают командой <code class="inl">makemigrations</code>, а применяют — <code class="inl">migrate</code>.</p>
+      <p class="term__example">Новое поле <code class="inl">owner</code> появится в таблице только после миграции.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">perform_create()</div>
+      <p>Метод ViewSet, который вызывается при создании объекта. В нём можно подставить данные, которых нет в запросе клиента.</p>
+      <p class="term__example"><code class="inl">serializer.save(owner=self.request.user)</code> — новый объект сразу получает владельца.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">has_object_permission</div>
+      <p>Метод проверки прав на конкретный объект. Получает <code class="inl">request</code>, <code class="inl">view</code> и сам <code class="inl">obj</code>.</p>
+      <p class="term__example">Возвращает <code class="inl">True</code>, только если <code class="inl">obj.owner</code> — это текущий пользователь.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Object Permission</div>
+      <p>Права, описанные относительно модели и доступа к её объектам. Проверяются, когда DRF уже нашёл объект в базе.</p>
+      <p class="term__example">Именно так работает <code class="inl">IsOwner</code>: сначала объект, потом сравнение владельцев.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">403 на объект</div>
+      <p>Чужой объект нельзя менять: сервер отвечает <code class="inl">403 Forbidden</code>. Пропуск у тебя есть, но этот столик не твой.</p>
+      <p class="term__example">Свой объект — <code class="inl">200</code>, чужой — <code class="inl">403</code>.</p>
+    </div>
+
+    <section class="section" id="why">
+      <h2 class="h2"><span class="badge">🤔</span>Почему пропуска мало</h2>
+      <p><code class="inl">IsAuthenticated</code> отвечает на вопрос «вошёл ли». Для списка и для создания этого хватает, но для правки — нет. Если любой вошедший может изменить любой курс, то один студент поправит чужой текст, и никто этого не заметит.</p>
+      <p>Проверка на двери не знает, какой объект откроют. Она видит только пользователя и представление. Поэтому нужна вторая проверка — уже после того, как объект найден в базе.</p>
+      <p>Для неё объекту нужен хозяин. Пока у модели нет поля <code class="inl">owner</code>, сравнивать нечего.</p>
+
+      <p>И ещё: без владельца нельзя ответить на вопрос «а чьи это курсы». Привязка к пользователю нужна и правам, и будущим экранам вроде «мои курсы».</p>
+    </section>
+
+    <section class="section" id="models">
+      <h2 class="h2"><span class="badge">🧱</span>Поле owner в моделях</h2>
+      <p>Добавляем внешний ключ на пользователя в обе модели — <code class="inl">Course</code> и <code class="inl">Lesson</code>. Ссылку берём через <code class="inl">settings.AUTH_USER_MODEL</code>: так модель не зависит от того, какая модель пользователя выбрана в проекте.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">materials/models.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python"># Course
+owner = models.ForeignKey(
+    settings.AUTH_USER_MODEL,
+    on_delete=models.CASCADE,
+    related_name="courses",
+    null=True,
+    blank=True,
+    verbose_name="владелец",
+)
+
+# Lesson
+owner = models.ForeignKey(
+    settings.AUTH_USER_MODEL,
+    on_delete=models.CASCADE,
+    related_name="lessons",
+    null=True,
+    blank=True,
+    verbose_name="владелец",
+)</code></pre>
+      </div>
+
+      <p>Разберём параметры. <code class="inl">on_delete=models.CASCADE</code> — вместе с пользователем удаляются и его объекты. <code class="inl">related_name</code> даёт удобные обращения вроде <code class="inl">user.courses.all()</code>. А <code class="inl">null=True</code> и <code class="inl">blank=True</code> нужны для старых записей: они появились до владельцев, и колонка у них будет пустой.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Параметр</th><th>Зачем</th></tr></thead>
+          <tbody>
+            <tr><td><code>on_delete=CASCADE</code></td><td>вместе с пользователем исчезают и его объекты</td></tr>
+            <tr><td><code>related_name="courses"</code></td><td>обращение <code>user.courses.all()</code> без лишних запросов</td></tr>
+            <tr><td><code>null=True</code></td><td>старые строки могут остаться без владельца</td></tr>
+            <tr><td><code>blank=True</code></td><td>поле необязательно в формах и админке</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">python manage.py makemigrations
+python manage.py migrate</code></pre>
+      </div>
+
+      <p>После миграции в таблице появится новая колонка. Старые строки останутся с пустым владельцем — это нормальный промежуточный этап, а не ошибка.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Что делать со старыми строками</div>
+        <p>Пустой <code class="inl">owner</code> — временное состояние. Владельца можно назначить вручную в админке или отдельной командой. Пока он пуст, чужой объект не сможет править никто.</p>
+      </div>
+
+      <figure class="shot figure">
+        <a href="assets/shots/s13-models-owner.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s13-models-owner.webp" alt="PyCharm: модели Course и Lesson с полем owner = ForeignKey на settings.AUTH_USER_MODEL" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Поле <code>owner</code> в <code>Course</code> и <code>Lesson</code>: внешний ключ на пользователя. Внизу полного кадра — применённая миграция <code>0002_course_owner_lesson_owner</code>.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="perform-create">
+      <h2 class="h2"><span class="badge">✍️</span>Кто записывает владельца</h2>
+      <p>Клиент не должен присылать <code class="inl">owner</code> в JSON: иначе любой сможет создать курс от чужого имени. Владельца ставит сервер — в момент создания, из текущего пользователя.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">    def perform_create(self, serializer):
+        serializer.save(owner=self.request.user)</code></pre>
+      </div>
+
+      <p>Метод <code class="inl">perform_create</code> вызывается после проверки данных. Если сохранить объект с <code class="inl">owner=self.request.user</code>, поле заполнится автоматически. Тот же метод добавляют и в контроллер уроков — урок тоже должен знать своего автора.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Почему не в сериализаторе</div>
+        <p>Поле <code class="inl">owner</code> не перечисляют во входных полях сериализатора. Если оно доступно на запись, клиент сможет его подменить. А <code class="inl">perform_create</code> — серверный шаг, который клиенту не подконтролен.</p>
+      </div>
+    </section>
+
+    <section class="section" id="isowner">
+      <h2 class="h2"><span class="badge">🔑</span>Класс IsOwner</h2>
+      <p>Теперь сравнение. Свой класс наследуют от <code class="inl">BasePermission</code>, но переопределяют уже <code class="inl">has_object_permission</code>: у него есть объект.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">materials/permissions.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class IsOwner(permissions.BasePermission):
+    def has_object_permission(self, request, view, obj):
+        return obj.owner == request.user</code></pre>
+      </div>
+
+      <p>Одна строка — одно сравнение: владелец объекта и текущий пользователь. Если это разные люди, метод вернёт <code class="inl">False</code>, и DRF ответит <code class="inl">403</code>.</p>
+      <p>Чтобы проверка вообще случилась, класс добавляют в <code class="inl">permission_classes</code> контроллера, который работает с одним объектом. В демо-проекте это <code class="inl">LessonDetailAPIView</code>: <code class="inl">permission_classes = [permissions.IsAuthenticated, IsOwner]</code>.</p>
+
+      <figure class="shot figure">
+        <a href="assets/shots/s14-owner-permission.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s14-owner-permission.webp" alt="PyCharm: класс IsOwner с has_object_permission и perform_create с передачей owner в serializer.save" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> <code>IsOwner.has_object_permission</code> и <code>perform_create</code>: проверка владельца и запись владельца.</figcaption>
+      </figure>
+
+      <h3>Дверь и столик</h3>
+      <p>Два метода проверяют разное. Первый — до объекта, второй — после того, как объект найден.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th></th><th><code>has_permission</code></th><th><code>has_object_permission</code></th></tr></thead>
+          <tbody>
+            <tr><td>Когда</td><td>до выполнения действия</td><td>когда объект уже получен</td></tr>
+            <tr><td>Что получает</td><td><code>request</code> и <code>view</code></td><td><code>request</code>, <code>view</code> и <code>obj</code></td></tr>
+            <tr><td>Что может</td><td>пустить или нет в контроллер</td><td>разрешить действие с объектом</td></tr>
+            <tr><td>Что видит</td><td>только пользователя</td><td>пользователя и объект</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <figure class="art">
+        <img src="assets/maps/owner-object-flow.svg" alt="Схема: запрос проходит аутентификацию, проверку контроллера, поиск объекта и проверку has_object_permission" width="1040" height="380" loading="lazy">
+        <figcaption>Путь запроса: дверь контроллера → поиск объекта → проверка у столика.</figcaption>
+      </figure>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Список проверка не сужает</div>
+        <p><code class="inl">has_object_permission</code> срабатывает только на одном объекте: <code>retrieve</code>, <code>update</code>, <code>destroy</code>. На <code>list</code> её нет — список придётся сужать отдельно, через <code class="inl">get_queryset</code>. Это следующая остановка.</p>
+      </div>
+    </section>
+
+    <section class="section" id="check">
+      <h2 class="h2"><span class="badge">🧪</span>Проверяем: своё и чужое</h2>
+      <p>Войдём автором и попробуем поправить два урока. Первый принадлежит автору, второй — другому пользователю. Сравниваем только ответы: запросы одинаковые, различается лишь <code class="inl">id</code>.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">curl</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">$ curl -X PATCH http://127.0.0.1:8000/api/lessons/1/ -H "Authorization: Bearer $ACCESS" -H "Content-Type: application/json" -d '{"description": "Переменные и типы: правка владельца"}'</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Ответ сервера</div>
+        <pre><code>{"id":1,"course":1,"title":"Введение в Python","description":"Переменные и типы: правка владельца","video_url":""}</code></pre>
+      </div>
+
+      <p>Свой урок — <code class="inl">200</code>, описание изменилось. Теперь тот же запрос к чужому уроку:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">curl</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">$ curl -X PATCH http://127.0.0.1:8000/api/lessons/4/ -H "Authorization: Bearer $ACCESS" -H "Content-Type: application/json" -d '{"description": "Чужая правка"}'</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Ответ сервера</div>
+        <pre><code>{"detail":"You do not have permission to perform this action."}
+HTTP 403</code></pre>
+      </div>
+
+      <p>Сервер нашёл урок, но владелец другой — значит, <code class="inl">403</code>. Без токена было бы ещё раньше: <code class="inl">401</code> на двери, до всяких владельцев.</p>
+
+      <p>Свой объект проходит обе проверки — и дверь, и столик. Поэтому ответ <code class="inl">200</code>, а не <code class="inl">403</code>.</p>
+
+      <div class="output">
+        <div class="output__label">Без токена</div>
+        <pre><code>{"detail":"Authentication credentials were not provided."}
+HTTP 401</code></pre>
+      </div>
+
+      <figure class="shot figure">
+        <a href="assets/shots/s15-curl-owner-own-200.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s15-curl-owner-own-200.webp" alt="Терминал: PATCH своего объекта с токеном владельца, в ответе обновлённый JSON" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 3.</b> Владелец правит свой объект: сервер вернул обновлённый JSON. Статус 200 виден, если добавить к <code>curl</code> флаг <code>-i</code>.</figcaption>
+      </figure>
+
+      <figure class="shot figure">
+        <a href="assets/shots/s16-curl-owner-foreign-403.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s16-curl-owner-foreign-403.webp" alt="Терминал: PATCH чужого объекта тем же токеном, ответ 403 и текст отказа" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 4.</b> Тот же пользователь правит чужой объект: <code>403</code> и текст отказа.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три задачи на владельца. Сначала попробуй сам, потом открывай ответ.</p>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · поле owner</div>
+        <h3>Добавь владельца в модели</h3>
+        <p>В <code class="inl">Course</code> и <code class="inl">Lesson</code> добавь поле <code class="inl">owner</code>: внешний ключ на пользователя, с удалением каскадом, обратными именами <code class="inl">courses</code> и <code class="inl">lessons</code> и разрешённым пустым значением.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">materials/models.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">class Course(models.Model):
+    title = models.CharField(max_length=100, verbose_name="название")
+    # ...
+</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">materials/models.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python"># Course
+owner = models.ForeignKey(
+    settings.AUTH_USER_MODEL,
+    on_delete=models.CASCADE,
+    related_name="courses",
+    null=True,
+    blank=True,
+    verbose_name="владелец",
+)
+
+# Lesson
+owner = models.ForeignKey(
+    settings.AUTH_USER_MODEL,
+    on_delete=models.CASCADE,
+    related_name="lessons",
+    null=True,
+    blank=True,
+    verbose_name="владелец",
+)</code></pre>
+          </div>
+          <p>Не забудь про миграцию: <code class="inl">makemigrations</code>, затем <code class="inl">migrate</code>. Без неё колонки в базе не будет.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · владелец при создании</div>
+        <h3>Запиши владельца автоматически</h3>
+        <p>В контроллере курсов добавь <code class="inl">perform_create</code>, чтобы новый объект получал текущего пользователя. Объясни, почему <code class="inl">owner</code> не берут из JSON.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">class CourseViewSet(viewsets.ModelViewSet):
+    queryset = Course.objects.all()
+    serializer_class = CourseSerializer</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">    def perform_create(self, serializer):
+        serializer.save(owner=self.request.user)</code></pre>
+          </div>
+          <p>Из JSON владельца брать нельзя: клиент подставит чужой <code class="inl">id</code> и создаст объект от чужого имени. <code class="inl">request.user</code> сервер знает сам — его не подделать.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · класс IsOwner</div>
+        <h3>Разреши правку только владельцу</h3>
+        <p>Напиши класс <code class="inl">IsOwner</code>, который проверяет владельца конкретного объекта. Подключи его к контроллеру одного урока вместе с <code class="inl">IsAuthenticated</code>.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">class LessonDetailAPIView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = Lesson.objects.all()
+    serializer_class = LessonSerializer
+    permission_classes = [permissions.IsAuthenticated]</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">materials/permissions.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">class IsOwner(permissions.BasePermission):
+    def has_object_permission(self, request, view, obj):
+        return obj.owner == request.user</code></pre>
+          </div>
+          <p>Подключение в контроллере:</p>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">class LessonDetailAPIView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = Lesson.objects.all()
+    serializer_class = LessonSerializer
+    permission_classes = [permissions.IsAuthenticated, IsOwner]</code></pre>
+          </div>
+          <p><code class="inl">IsAuthenticated</code> проверяет вход, <code class="inl">IsOwner</code> — владельца. Вместе они дают: чужой объект не изменить.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Что ломается с владельцем</h2>
+      <p>Три ошибки, которые встречаются чаще всего.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ Владелец пустой — править не может никто</div>
+          <div class="error-card__row"><b>Причина:</b> объект создан без <code class="inl">perform_create</code>, и <code class="inl">owner</code> остался <code class="inl">None</code>. Сравнение пустого владельца с пользователем всегда ложно.</div>
+          <div class="error-card__row"><b>Лечение:</b> заполняй владельца при создании: <code class="inl">serializer.save(owner=self.request.user)</code>. Старым объектам владельца назначают отдельной командой или в админке.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Владельца проверяют в has_permission</div>
+          <div class="error-card__row"><b>Причина:</b> в <code class="inl">has_permission</code> нет объекта — сравнивать нечего. Проверка либо падает, либо пропускает всех.</div>
+          <div class="error-card__row"><b>Лечение:</b> владельца проверяй в <code class="inl">has_object_permission</code>: он получает <code class="inl">obj</code> и вызывается после поиска объекта.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Миграцию забыли применить</div>
+          <div class="error-card__row"><b>Причина:</b> модель поправили, файл миграции создали, а <code class="inl">migrate</code> не запускали. База не знает про колонку <code class="inl">owner</code>.</div>
+          <div class="error-card__row"><b>Лечение:</b> выполни <code class="inl">python manage.py migrate</code> и проверь, что миграция применилась без ошибок.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="a">
+        <p class="quiz__q">Когда DRF вызывает <code>has_object_permission</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Когда объект уже найден: при чтении, правке или удалении одного объекта</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">До входа в контроллер, вместо <code>has_permission</code></button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">При каждом запросе списка, для каждой строки</button>
+        </div>
+        <p class="quiz__why" hidden>Метод получает конкретный <code>obj</code>, поэтому вызывается после его поиска — на <code>retrieve</code>, <code>update</code> и <code>destroy</code>. На список он не действует.</p>
+      </div>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Зачем полю <code>owner</code> поставили <code>null=True</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Чтобы владельца мог указывать клиент в JSON</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Чтобы старые записи без владельца не мешали миграции</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Чтобы владелец мог быть только один</button>
+        </div>
+        <p class="quiz__why" hidden>В базе уже есть курсы и уроки, созданные до появления поля. <code>null=True</code> позволяет добавить колонку, не заполняя её у старых строк.</p>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li><b>Владелец</b> — поле <code class="inl">owner = ForeignKey(settings.AUTH_USER_MODEL, ...)</code> в <code class="inl">Course</code> и <code class="inl">Lesson</code>.</li>
+        <li><code class="inl">null=True</code> и <code class="inl">blank=True</code> нужны ради старых записей; после правки модели — миграция.</li>
+        <li><b>perform_create</b> ставит владельца из запроса: <code class="inl">serializer.save(owner=self.request.user)</code>.</li>
+        <li><b>IsOwner</b> — класс с <code class="inl">has_object_permission</code>: сравнивает владельца объекта с текущим пользователем.</li>
+        <li><code class="inl">has_permission</code> — проверка на двери, <code class="inl">has_object_permission</code> — проверка у столика.</li>
+        <li>Свой объект — <code class="inl">200</code>, чужой — <code class="inl">403</code>; без токена — <code class="inl">401</code>.</li>
+        <li>Проверка объекта не сужает список — для этого нужен <code class="inl">get_queryset</code>.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 23 · «Пропуска и охрана»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

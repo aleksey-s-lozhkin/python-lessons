@@ -1,0 +1,147 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Урок 26. Фоновая кухня — Celery: отложенные и периодические задачи</title>
+<meta name="description" content="Учимся не заставлять пользователя ждать: Celery, брокер Redis, worker, отложенные задачи @shared_task, delay и AsyncResult, retry, периодические задачи celery beat и мониторинг. 8 остановок, проект school-api, домашка по шагам.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="home" data-nopager="1">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">26</span>
+      <span class="brand__title">Фоновая кухня<small>Урок 26 · Celery и фоновые задачи</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="cover-hero">
+    <div class="cover-hero__grid">
+      <div>
+        <div class="hero__eyebrow">Урок 26 · 8 остановок</div>
+        <h1>Фоновая<span class="line2">кухня</span></h1>
+        <p class="cover-hero__lead">Наше API уже умеет принимать заказы: курсы, уроки, пользователи, права. Но пока запрос делается синхронно, гость стоит у стойки и ждёт, пока приготовят отчёт или уйдёт письмо. Сегодня откроем <b>фоновую кухню</b>: заказ принимает официант, а готовит <b>worker</b>, пока зал обслуживают дальше.</p>
+        <div class="meta meta--top">
+          <span class="chip">⏱ ~3 часа</span>
+          <span class="chip">🪟 Windows</span>
+          <span class="chip">🧰 PyCharm</span>
+          <span class="chip">🐍 Python 3.12</span>
+        </div>
+        <a class="continue-card" id="continue" hidden href="01-why.html"></a>
+      </div>
+      <div class="cover-hero__art">
+        <img src="assets/img/hero-celery.webp" alt="Бумажный ресторан: официант принимает заказ у стойки, за перегородкой повар готовит на кухне, к полке тянется пневмопочта с заказами" width="1536" height="864">
+        <img class="cover-hero__mascot" src="assets/img/mascot-medyanka.webp" alt="Медянка — медная змейка" width="900" height="900" loading="lazy">
+        <div class="cover-hero__badge">С тобой будет Медянка<span>медная змейка и главный объяснятор</span></div>
+      </div>
+    </div>
+  </header>
+
+  <div class="narrow">
+
+    <section class="section" id="why">
+      <div class="kicker">Почему это важно</div>
+      <h2 class="h2"><span class="badge">🍽️</span>Гость не должен ждать кухню</h2>
+      <p>Представь ресторан, где официант принимает заказ и сам идёт готовить. Зал набивается, новые гости стоят у входа, а официант режет салат. Ровно так ведёт себя синхронный контроллер: пока он шлёт письмо или собирает отчёт, следующий запрос ждёт.</p>
+      <p>Хороший ресторан устроен иначе. Официант записывает заказ, отправляет его на кухню и идёт к следующему столику. <b>Celery</b> — это и есть кухня: отдельный процесс забирает задачу из очереди и делает работу, пока приложение отвечает пользователю.</p>
+
+      <div class="principles principles--2x2">
+        <div class="principle">
+          <div class="principle__icon">🧾</div>
+          <h3>Заказ</h3>
+          <p>Контроллер не делает долгую работу, а ставит задачу в очередь и сразу отвечает клиенту.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">📮</div>
+          <h3>Брокер</h3>
+          <p>Redis хранит очередь сообщений: что нужно сделать и с какими аргументами.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">👨‍🍳</div>
+          <h3>Worker</h3>
+          <p>Отдельный процесс берёт задачу из очереди и выполняет её — сколько угодно раз и параллельно.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🔔</div>
+          <h3>Beat</h3>
+          <p>Планировщик, который сам ставит задачи по расписанию: каждый день, каждый час, каждую минуту.</p>
+        </div>
+      </div>
+
+      <p>Главная мысль урока: <b>ответ пользователю</b> и <b>выполнение долгой работы</b> — это две разные вещи. Celery позволяет их развести. Всё остальное — детали настройки.</p>
+    </section>
+
+    <section class="section" id="map">
+      <div class="kicker">Маршрут</div>
+      <h2 class="h2"><span class="badge">🗺️</span>Восемь остановок</h2>
+      <p>Каждая остановка — про один понятный шаг: от «зачем очередь» до «как проверить, что задача выполнилась». Идти лучше по порядку: настройка нужна задачам, задачи — расписанию.</p>
+
+      <figure class="art">
+        <img src="assets/maps/map-lesson.svg" alt="Маршрут урока: восемь остановок от очереди и брокера до домашки с рассылкой писем и периодической задачей" width="1040" height="320" loading="lazy">
+        <figcaption>Маршрут урока: от «зачем очередь» до домашки с рассылкой и расписанием.</figcaption>
+      </figure>
+
+      <div class="stops-grid" id="stops"></div>
+
+      <div class="note">
+        <div class="callout__title">🧭 Как читать</div>
+        <p>Остановки 1–2 — про архитектуру и настройку: брокер, worker, <code class="inl">celery.py</code> и настройки Django. 3–4 — про задачи: как объявить, как вызвать и что делать, если задача сорвалась. 5 — про расписание, 6 — про то, как понять, что происходит на кухне. Седьмая — когда Celery не нужна, восьмая — домашка. Вся теория на одном листе — в <a href="09-cheatsheet.html">шпаргалке</a>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="how">
+      <div class="kicker">Правила игры</div>
+      <h2 class="h2"><span class="badge">🎮</span>Три правила, чтобы не запутаться</h2>
+      <div class="principles">
+        <div class="principle">
+          <div class="principle__icon">🧑‍🍳</div>
+          <h3>Кухня — отдельный процесс</h3>
+          <p>Worker — это не «ещё один поток» внутри Django. Его запускают отдельной командой, и без него задачи копятся в очереди, но не выполняются.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">📬</div>
+          <h3>Брокер должен быть доступен</h3>
+          <p>Если Redis не запущен, worker не стартует и печатает ошибку подключения. Это самая частая причина «задачи не выполняются».</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🔕</div>
+          <h3>Не фони всё подряд</h3>
+          <p>Быстрые операции выгоднее делать сразу. В очередь отправляем то, что долго, тяжело или может подождать.</p>
+        </div>
+      </div>
+
+      <div class="meta meta--top">
+        <span class="chip">🗂 11 страниц</span>
+        <span class="chip">🧪 реальные логи worker</span>
+        <span class="chip">🏁 12 пунктов домашки</span>
+      </div>
+
+      <p>Начнём с подготовки: заведём ветку, поставим Celery и Redis и посмотрим, как выглядит проект, где у приложения появляется фоновая кухня.</p>
+      <p><a class="btn" href="00-start.html">Начать урок →</a></p>
+    </section>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 26 · «Фоновая кухня»</span>
+      <span><a href="../index.html">Серия</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

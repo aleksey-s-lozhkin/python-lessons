@@ -1,0 +1,246 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>00 · Новая смена — Урок 26</title>
+<meta name="description" content="Подготовка к уроку 26: ветка feature/celery от develop, установка celery и redis, файлы celery.py, __init__.py и tasks.py, запуск Redis и первого worker. Проект school-api, реальные команды и вывод терминала.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="start">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">26</span>
+      <span class="brand__title">Фоновая кухня<small>Урок 26 · Celery и фоновые задачи</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 0 · Подготовка</div>
+      <h1>Новая смена: <span class="accent">открываем кухню</span></h1>
+      <p class="hero__lead">Перед сменой надо подготовить рабочее место: завести ветку, поставить Celery и клиент Redis, разложить три новых файла по местам и убедиться, что брокер и worker вообще запускаются. Кода на этой странице немного — зато потом не будет «а почему не работает».</p>
+      <div class="meta">
+        <span class="chip">⏱ ~20 минут</span>
+        <span class="chip">🌿 feature/celery</span>
+        <span class="chip">⚙️ celery + redis</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/celery-config.webp" alt="Бумажный ресторан: повар открывает смену, рядом полка с заказами и большой список рецептов" width="1200" height="800">
+      <figcaption>Перед сменой проверяют продукты, плиту и список блюд.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>В ресторане сначала готовят рабочее место: повар проверяет, что плита включается, пневмопочта работает и рецепты лежат на полке. У нас сегодня то же самое, только вместо плиты — Redis, а вместо рецептов — задачи.</p>
+        <p>Если пропустить этот шаг, на первой же задаче выяснится, что worker не запускается. Лучше убедиться заранее.</p>
+      </div>
+    </div>
+
+    <section class="section" id="branch">
+      <h2 class="h2"><span class="badge">1</span>Шаг 1. Ветка feature/celery</h2>
+      <p>Работаем по GitFlow: сначала свежий <code class="inl">develop</code>, от него — ветка урока. В <code class="inl">main</code> и <code class="inl">develop</code> напрямую ничего не коммитим, чтобы не смешивать домашки и уроки.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">git switch develop
+git pull
+git switch -c feature/celery</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что покажет Git</div>
+        <pre><code>Switched to a new branch 'feature/celery'
+## feature/celery</code></pre>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">💡 Проверь дерево</div>
+        <p><code class="inl">git status</code> перед началом должен быть чистым: незакоммиченные правки урока 25 смешаются с новыми файлами, и в PR будет трудно понять, что относится к Celery.</p>
+      </div>
+    </section>
+
+    <section class="section" id="install">
+      <h2 class="h2"><span class="badge">2</span>Шаг 2. Ставим Celery и Redis</h2>
+      <p>Нужны два пакета Python: <code class="inl">celery</code> — сама система задач и <code class="inl">redis</code> — клиент, через который Celery разговаривает с брокером. В проекте на Poetry команда была бы <code class="inl">poetry add celery redis</code>; здесь ставим через <code class="inl">pip</code>, как в конспекте.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">pip install celery redis</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в терминале (последняя строка)</div>
+        <pre><code>Successfully installed amqp-5.4.2 billiard-4.3.2 celery-5.7.0 click-8.5.1 click-didyoumean-0.3.1 click-plugins-1.1.1.2 click-repl-0.4.1 kombu-5.7.0 prompt_toolkit-3.0.53 python-dateutil-2.9.0.post0 redis-8.2.0 six-1.17.0 typing-extensions-4.16.0 tzlocal-5.4.5 vine-5.1.0 wcwidth-0.9.6</code></pre>
+      </div>
+
+      <p>Redis — это отдельная программа, а не пакет Python. На macOS её ставят через <code class="inl">brew install redis</code>, на Linux — через пакетный менеджер, на Windows — через WSL или учебную сборку. После запуска проверяем, что брокер отвечает:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">redis-cli ping</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что покажет redis-cli</div>
+        <pre><code>PONG</code></pre>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s01-install-celery.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s01-install-celery.webp" alt="Терминал PyCharm: команда pip install celery redis и строка Successfully installed с пакетами celery-5.7.0 и redis-8.2.0" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Установка: <code>pip install celery redis</code> подтянул Celery, kombu, redis и зависимости.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="files">
+      <h2 class="h2"><span class="badge">3</span>Шаг 3. Три файла для кухни</h2>
+      <p>Celery в Django живёт в трёх местах. Пока создай три пустых файла — настройки разберём на остановке 2.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Файл</th><th>Зачем он нужен</th></tr></thead>
+          <tbody>
+            <tr><td><code>school_api/celery.py</code></td><td>создаёт приложение Celery и читает настройки из Django</td></tr>
+            <tr><td><code>school_api/__init__.py</code></td><td>подключает это приложение к проекту, чтобы Django его видел</td></tr>
+            <tr><td><code>materials/tasks.py</code></td><td>здесь будут описаны задачи-рецепты для приложения <code>materials</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Проще всего создать их через <b>New → Python File</b> в нужной папке. Содержимое пока не пишем: сначала посмотрим, что будет в каждом файле, а потом скопируем целиком.</p>
+
+      <figure class="art">
+        <img src="assets/maps/project-structure.svg" alt="Схема проекта school-api: пакет school_api с celery.py и __init__.py, приложение materials с файлом tasks.py и остальными модулями" width="1040" height="340" loading="lazy">
+        <figcaption>Новые файлы: <code>celery.py</code> и <code>__init__.py</code> в пакете проекта, <code>tasks.py</code> в приложении.</figcaption>
+      </figure>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s02-project-tree.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s02-project-tree.webp" alt="PyCharm: дерево проекта school-api, в пакете school_api виден celery.py, в приложении materials — tasks.py" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> Дерево проекта: <code>celery.py</code> рядом с <code>settings.py</code>, <code>tasks.py</code> внутри <code>materials</code>.</figcaption>
+      </figure>
+
+      <div class="note">
+        <div class="callout__title">📁 Папка для задач</div>
+        <p>Файл <code class="inl">tasks.py</code> не нужно регистрировать в <code class="inl">INSTALLED_APPS</code> отдельно. Celery найдёт его сам: <code class="inl">autodiscover_tasks()</code> ищет <code class="inl">tasks.py</code> в каждом приложении Django.</p>
+      </div>
+    </section>
+
+    <section class="section" id="worker">
+      <h2 class="h2"><span class="badge">4</span>Шаг 4. Первый запуск worker</h2>
+      <p>Пока настроек нет, worker не запустится — и это нормально. Но команду запомни сразу: она понадобится в каждой следующей смене.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">celery -A school_api worker -l info -P solo</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Как выглядит старт worker (демо на этой машине)</div>
+        <pre><code> -------------- celery@Mac-mini-Aleksej.local v5.7.0 (collider)
+--- ***** ----- 
+-- ******* ---- macOS-27.2.1-arm64-arm-64bit 2026-12-05 10:57:25
+- *** --- * --- 
+- ** ---------- [config]
+- ** ---------- .> app:         school_api:0x106ff6000
+- ** ---------- .> transport:   redis://:**@127.0.0.1:6379/0
+- ** ---------- .> results:     redis://127.0.0.1:6379/1
+- *** --- * --- .> concurrency: 1 (solo)
+-- ******* ---- .> task events: OFF (enable -E to monitor tasks in this worker)
+--- ***** ----- 
+ -------------- [queues]
+                .> celery           exchange=celery(direct) key=celery
+
+[tasks]
+  . materials.tasks.add_numbers
+  . materials.tasks.build_course_report
+  . materials.tasks.build_daily_digest
+  . materials.tasks.send_course_update_email
+
+[2026-12-05 10:57:25,859: INFO/MainProcess] Connected to redis://:**@127.0.0.1:6379/0
+[2026-12-05 10:57:25,860: INFO/MainProcess] mingle: searching for neighbors
+[2026-12-05 10:57:26,864: INFO/MainProcess] mingle: all alone
+[2026-12-05 10:57:26,871: INFO/MainProcess] celery@Mac-mini-Aleksej.local ready.</code></pre>
+      </div>
+
+      <p>Разберём три строчки, которые важны:</p>
+      <ul>
+        <li><code class="inl">.&gt; transport</code> — адрес брокера. Если здесь не тот Redis, задачи уйдут не туда.</li>
+        <li><code class="inl">.&gt; results</code> — где хранить результаты задач.</li>
+        <li><code class="inl">[tasks]</code> — список задач, которые worker нашёл сам. Если твоей задачи тут нет, значит, файл <code class="inl">tasks.py</code> не подхватился.</li>
+      </ul>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Windows: пул процессов</div>
+        <p>На Windows Celery иногда не стартует с пулом по умолчанию. Тогда добавь <code class="inl">-P eventlet</code> (понадобится <code class="inl">pip install eventlet</code>). В демо на этой машине работает <code class="inl">-P solo</code>: один процесс, удобно для уроков.</p>
+      </div>
+
+      <p>Команду <code class="inl">celery -A school_api worker</code> не надо запускать рядом с <code class="inl">runserver</code> в одном терминале: это два отдельных процесса, каждому нужен свой терминал или вкладка.</p>
+    </section>
+
+    <section class="section" id="ready">
+      <h2 class="h2"><span class="badge">5</span>Готов к уроку, если…</h2>
+      <div class="principles principles--2x2">
+        <div class="principle">
+          <div class="principle__icon">✅</div>
+          <h3>API отвечает</h3>
+          <p><code class="inl">/api/courses/</code> отдаёт JSON: Django и база на месте.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🌿</div>
+          <h3>Ветка на месте</h3>
+          <p><code class="inl">git branch</code> показывает звёздочку у <code class="inl">feature/celery</code>.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">📦</div>
+          <h3>Пакеты видны</h3>
+          <p><code class="inl">pip show celery</code> печатает версию 5.7.0, <code class="inl">redis</code> — 8.2.0.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">📮</div>
+          <h3>Брокер отвечает</h3>
+          <p><code class="inl">redis-cli ping</code> печатает <code class="inl">PONG</code>. Без этого worker не подключится.</p>
+        </div>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">🧭 Что дальше</div>
+        <p>Первая остановка — зачем вообще очередь: как синхронный обработчик заставляет пользователя ждать и какие роли играют брокер, worker и result backend. Настройки и код начнутся со второй.</p>
+      </div>
+      <p class="small">Выводы сняты на Python 3.12.9, celery 5.7.0, redis 8.2.0; на Python 3.13 работает так же.</p>
+    </section>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 26 · «Фоновая кухня»</span>
+      <span><a href="index.html">Обложка</a> · <a href="01-why.html">Дальше: официант и кухня</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

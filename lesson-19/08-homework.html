@@ -1,0 +1,655 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>08 · Домашка по шагам — Урок 19</title>
+<meta name="description" content="Урок 19, домашка по шагам: ядро интернет-магазина shop-core, ветка homework по GitFlow, классы Product и Category, атрибуты класса category_count и product_count, тесты, покрытие, flake8, чек-лист из 12 пунктов и pull request в develop.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="homework">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">19</span>
+      <span class="brand__title">Объекты и их чертежи<small>Урок 19 · ООП</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 8 · Домашка</div>
+      <h1>Домашка: ядро <span class="accent">интернет-магазина</span></h1>
+      <p class="hero__lead">Три задания, которые превращают пустую папку в сданную работу: ветка по GitFlow, классы <code class="inl">Product</code> и <code class="inl">Category</code>, счётчики, тесты и pull request. Готового кода нет — есть требования, шаги и тест-кейсы.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~60–90 минут</span>
+        <span class="chip">🐍 Python 3.12+</span>
+        <span class="chip">🧰 PyCharm и Git</span>
+        <span class="chip">🏁 12 критериев</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/homework-shop.webp" alt="Витрина маленького магазина: полки с товарами, ценники и корзина" width="1200" height="800">
+      <figcaption>Ядро магазина — полки с товарами и категориями. Интерфейс прикрутим потом.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Представь, что ты собираешь витрину магазина. Сначала ставишь полки — это категории. Потом раскладываешь на них товары. И заводишь журнал: сколько получилось полок и сколько всего товаров на них.</p>
+        <p>Домашка — про такой склад. Товары и категории — объекты, журнал — счётчики, а тесты — твоя проверка, что после каждой перестановки цифры сходятся.</p>
+      </div>
+    </div>
+
+    <div class="note">
+      <div class="callout__title">✍️ Почему без готового кода</div>
+      <p>Списать чужой код легко, а объяснить каждую строку — нет. Ниже — требования, шаги, тест-кейсы и подсказки. Классы и тесты пишешь ты сам, страница помогает не заблудиться и не забыть критерии.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Сущность</div>
+      <p>Объект предметной области, у которого есть свои данные и поведение. В домашке сущностей две: товар и категория.</p>
+      <p class="term__example">У сущности сразу описаны поля. Если у категории есть список товаров — это <code class="inl">list</code> с объектами <code class="inl">Product</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Ядро проекта</div>
+      <p>Логика магазина без интерфейса: классы, данные, расчёты. К ядру потом можно прикрутить сайт, телеграм-бота или что угодно.</p>
+      <p class="term__example">Проект называется <code class="inl">shop-core</code>: <code class="inl">core</code> — ядро. Интерфейс и платежи в домашке не делаем.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Счётчик класса</div>
+      <p>Атрибут на уровне класса, который хранит общее число: сколько создано категорий и сколько товаров в них.</p>
+      <p class="term__example"><code class="inl">category_count</code> и <code class="inl">product_count</code> — оба атрибуты класса, а не объектные поля.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">GitFlow</div>
+      <p>Схема веток: <code class="inl">main</code> — стабильная версия, <code class="inl">develop</code> — общая разработка, отдельные ветки — под задачи.</p>
+      <p class="term__example">Домашку делаешь в ветке <code class="inl">homework</code> от <code class="inl">develop</code>, а PR открываешь обратно в <code class="inl">develop</code>.</p>
+    </div>
+
+    <section class="section" id="what">
+      <h2 class="h2"><span class="badge">🎯</span>Что нужно сдать</h2>
+      <p>Большая часть реальной разработки строит сервисы и работу с данными на ООП. Тема домашки — электронная торговля: готовим ядро для интернет-магазина. Систему платежей не делаем, интерфейс — тоже.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Часть</th><th>Что внутри</th><th>Как проверяется</th></tr></thead>
+          <tbody>
+            <tr><td><code>main.py</code></td><td>классы <code>Product</code> и <code>Category</code></td><td>объекты создаются, поля сохраняются</td></tr>
+            <tr><td>атрибуты класса</td><td><code>category_count</code>, <code>product_count</code></td><td>растут автоматически при создании объекта</td></tr>
+            <tr><td><code>tests/</code></td><td>тесты инициализации и счётчиков</td><td><code>pytest</code> зелёный, покрытие больше 75%</td></tr>
+            <tr><td>репозиторий</td><td>ветка, README, отчёт о покрытии</td><td>PR в <code>develop</code>, flake8 не больше 5 замечаний</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <figure class="art">
+        <img src="assets/maps/homework-pipeline.svg" alt="Схема домашки: ветка homework, код в main.py, тесты, линтеры и pull request в develop" width="1040" height="340" loading="lazy">
+        <figcaption>Весь путь домашки: ветка → код → тесты → линтеры → pull request.</figcaption>
+      </figure>
+
+      <p>Сдаёшь ссылкой на pull request. Весь код в <code class="inl">main.py</code> должен запускаться без ошибок. Начать по GitFlow, структуру проекта и окружение поднять через <code class="inl">poetry</code>, использовать линтеры и форматеры.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Зачем ядро отдельно</div>
+        <p>Ядро ничего не знает про сайт и кнопки: оно умеет хранить товары и считать категории. Поэтому один и тот же <code class="inl">shop-core</code> потом подключается и к веб-витрине, и к телеграм-боту. Сначала — данные и логика, интерфейс подождёт.</p>
+      </div>
+    </section>
+
+    <section class="section" id="route">
+      <h2 class="h2"><span class="badge">🧭</span>Порядок работы</h2>
+      <p>Домашку удобно делать сверху вниз. Каждый шаг — законченный кусок, который можно проверить до перехода к следующему.</p>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step__title">Ветка <code>homework</code></div>
+          <p>От <code class="inl">develop</code>, до первой строки кода. Так основная ветка останется целой, даже если эксперимент не получится.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Два класса с полями</div>
+          <p><code class="inl">Product</code> и <code class="inl">Category</code>: docstring, атрибуты с типами, список товаров у категории.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Конструкторы и счётчики</div>
+          <p><code class="inl">__init__</code> сохраняет данные объекта, а два атрибута класса считают категории и товары.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Тесты</div>
+          <p>Инициализация <code class="inl">Product</code>, инициализация <code class="inl">Category</code>, оба счётчика. Плюс покрытие и flake8.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">README и pull request</div>
+          <p>Пара строк о функционале, проверки запущены, ветка запушена. Осталось открыть PR в <code class="inl">develop</code>.</p>
+        </div>
+      </div>
+
+      <p>На весь маршрут уйдёт примерно час-полтора. Если застрял на шаге дольше двадцати минут — вернись к критериям и проверь, что именно требуется: часто лишняя сложность взялась из воздуха.</p>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Коммить по шагам</div>
+        <p>После каждого шага — маленький коммит с понятным сообщением. Так в PR видна история работы, а если что-то сломается, легко вернуться к рабочему состоянию.</p>
+      </div>
+    </section>
+
+    <section class="section" id="criteria">
+      <h2 class="h2"><span class="badge">✅</span>Критерии приёмки</h2>
+      <p>Это то, по чему смотрят работу. Читай целиком, а не по диагонали: каждая строка — отдельное требование.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Группа</th><th>Что должно быть</th></tr></thead>
+          <tbody>
+            <tr><td><b>Общие</b></td><td>flake8 — не больше 5 ошибок по PEP 8; в README добавлено хотя бы упоминание о реализованном функционале</td></tr>
+            <tr><td><b>Классы</b></td><td>созданы <code class="inl">Product</code> и <code class="inl">Category</code>; для <code class="inl">Product</code> описаны необходимые атрибуты; для <code class="inl">Category</code> определены необходимые атрибуты</td></tr>
+            <tr><td><b>Атрибуты класса</b></td><td>у <code class="inl">Category</code> два атрибута класса: количество категорий (<code class="inl">category_count</code>) и количество товаров (<code class="inl">product_count</code>); заполняются автоматически при инициализации нового объекта</td></tr>
+            <tr><td><b>Тестирование</b></td><td>тесты корректности инициализации <code class="inl">Category</code>; тесты корректности инициализации <code class="inl">Product</code>; тесты подсчёта количества продуктов; тесты подсчёта количества категорий; в репозитории есть отчёт о покрытии тестами; покрытие функционального кода больше 75%</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Типы заданы заранее</div>
+        <p>У сущностей сразу определены поля. Цена может быть с копейками — значит, <code class="inl">float</code>. Количество — в штуках, значит, <code class="inl">int</code>. В списке товаров категории — объекты класса <code class="inl">Product</code>, а не строки и не словари.</p>
+      </div>
+    </section>
+
+    <section class="section" id="gitflow">
+      <h2 class="h2"><span class="badge">🌿</span>Ветка homework по GitFlow</h2>
+      <p>Работать в <code class="inl">develop</code> нельзя: это общая ветка. Создай свою — как отдельный черновик, который потом покажешь в PR.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">git switch develop
+git pull
+git switch -c homework
+git branch</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Already up to date.
+Switched to a new branch 'homework'
+  develop
+* homework
+  main</code></pre>
+      </div>
+
+      <p>Звёздочка в <code class="inl">git branch</code> — «ты сейчас здесь». Если ветки <code class="inl">develop</code> ещё нет, создай её от <code class="inl">main</code> и запушь: <code class="inl">git switch -c develop</code>, затем <code class="inl">git push -u origin develop</code>.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s19-git-branch.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s19-git-branch.webp" alt="PyCharm: диалог New Branch, имя homework, создание от ветки develop" width="729" height="483" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Создаём ветку <code class="inl">homework</code> от <code class="inl">develop</code>: диалог New Branch перед нажатием Create.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="structure">
+      <h2 class="h2"><span class="badge">🗂</span>Структура проекта shop-core</h2>
+      <p>Проект уже создан на остановке 0. Сейчас важно, где что лежит: код — в <code class="inl">main.py</code>, тесты — в <code class="inl">tests/</code>.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">shop-core</span><span class="codecard__badge">text</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-text">shop-core/
+├── main.py
+├── tests/
+│   └── test_main.py
+├── README.md
+└── pyproject.toml</code></pre>
+      </div>
+
+      <p>В <code class="inl">main.py</code> живут оба класса и демонстрационный запуск: создай пару объектов и напечатай их поля — так видно, что код работает. Файл с тестами называется <code class="inl">test_*.py</code>, иначе pytest его не найдёт. README дополняешь парой строк о том, что реализовано.</p>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Запускай из корня проекта</div>
+        <p>Команды <code class="inl">poetry run pytest</code>, <code class="inl">poetry run flake8</code> и <code class="inl">python main.py</code> выполняй из папки <code class="inl">shop-core</code>. Из другого места pytest может не найти тесты, а импорт модуля — упасть.</p>
+      </div>
+    </section>
+
+    <section class="section" id="quality">
+      <h2 class="h2"><span class="badge">🧹</span>Линтеры, покрытие и мелочи</h2>
+      <p>Критерии про flake8 и покрытие — не формальность. Это способ показать, что код не только работает, но и выглядит как код, который не стыдно показать.</p>
+
+      <ul>
+        <li><b>flake8</b> ищет отступления от PEP 8: длинные строки, лишние импорты, пробелы в конце строк. Разрешено не больше 5 замечаний. Читай вывод как <code class="inl">файл:строка:код</code> и правь по одному.</li>
+        <li><b>black</b> и <b>isort</b> сами приводят код в порядок: первый — отступы и кавычки, второй — порядок импортов. Запусти их перед сдачей, чтобы не спорить с линтером вручную.</li>
+        <li><b>Отчёт о покрытии</b> — это вывод команды <code class="inl">pytest --cov</code>, сохранённый в репозиторий. Таблица с колонкой <code class="inl">Cover</code> и строкой <code class="inl">TOTAL</code> — и есть отчёт.</li>
+        <li><b>README</b> — две-три строки о том, что реализовано: классы, счётчики, тесты. Не надо пересказывать весь код.</li>
+        <li><b>Запуск <code class="inl">main.py</code></b> — обязателен. Если демонстрационная часть падает, работа не готова, даже когда тесты зелёные.</li>
+      </ul>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Что не нужно делать</div>
+        <p>В домашке нет платежей, корзины, сайта и телеграм-бота. Только ядро: два класса, счётчики и тесты. Чем меньше лишнего, тем проще пройти по критериям.</p>
+      </div>
+    </section>
+
+    <section class="section" id="task1">
+      <h2 class="h2"><span class="badge">1</span>Задание 1. Классы Product и Category</h2>
+      <p>Создай два класса. Пока без конструктора — только имена, docstring и поля с типами.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Класс</th><th>Поля и типы</th><th>Смысл</th></tr></thead>
+          <tbody>
+            <tr><td><code>Product</code></td><td><code class="inl">name: str</code>, <code class="inl">description: str</code>, <code class="inl">price: float</code>, <code class="inl">quantity: int</code></td><td>название, описание, цена, количество в наличии</td></tr>
+            <tr><td><code>Category</code></td><td><code class="inl">name: str</code>, <code class="inl">description: str</code>, <code class="inl">products: list</code></td><td>название, описание, список товаров категории</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p><b>Шаги:</b></p>
+      <ol>
+        <li>Открой <code class="inl">main.py</code> и добавь <code class="inl">class Product</code> с docstring.</li>
+        <li>Перечисли поля <code class="inl">Product</code> с подсказками типов — до конструктора.</li>
+        <li>Ниже добавь <code class="inl">class Category</code>: имя, описание и список товаров.</li>
+        <li>Проверь имена: <code class="inl">Product</code> и <code class="inl">Category</code> — в единственном числе и с заглавной буквы.</li>
+      </ol>
+
+      <p><b>Что проверить:</b> в списке товаров лежат объекты <code class="inl">Product</code>; цена — число с копейками; количество — целое.</p>
+
+      <details class="answer">
+        <summary>Подсказка</summary>
+        <p>Начни с каркаса: docstring, затем строки-аннотации. Значения появятся в следующем задании — здесь достаточно объявить, какие поля будут у объектов.</p>
+        <p>Список товаров — обычное поле объекта: у каждой категории он свой. Не делай его общим атрибутом класса, иначе товары всех категорий смешаются в одном списке.</p>
+      </details>
+    </section>
+
+    <section class="section" id="task2">
+      <h2 class="h2"><span class="badge">2</span>Задание 2. Инициализация и счётчики</h2>
+      <p>Теперь каждый параметр должен передаваться при создании объекта и сохраняться в атрибутах. Для этого в оба класса добавляется конструктор <code class="inl">__init__</code>.</p>
+
+      <p><b>Шаги для Product:</b></p>
+      <ol>
+        <li>Добавь <code class="inl">__init__</code> с <code class="inl">self</code> и четырьмя параметрами: имя, описание, цена, количество.</li>
+        <li>Сохрани каждый параметр в атрибут объекта через <code class="inl">self</code>.</li>
+        <li>Создай один товар в демонстрационной части и напечатай его поля.</li>
+      </ol>
+
+      <p><b>Шаги для Category:</b></p>
+      <ol>
+        <li>Добавь <code class="inl">__init__</code> с <code class="inl">self</code>, именем, описанием и списком товаров.</li>
+        <li>Сохрани переданные данные в атрибуты объекта.</li>
+        <li>Заведи на уровне класса два счётчика: <code class="inl">category_count = 0</code> и <code class="inl">product_count = 0</code>.</li>
+        <li>В <code class="inl">__init__</code> увеличивай <code class="inl">Category.category_count</code> на 1, а <code class="inl">Category.product_count</code> — на длину списка товаров.</li>
+      </ol>
+
+      <p><b>Как это должно работать:</b> создал две категории — первая с двумя товарами, вторая с одним, — и <code class="inl">Category.category_count</code> равно 2, а <code class="inl">Category.product_count</code> равно 3. Считать «на складе» не нужно: бери длину списка товаров.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Значение</th><th>Где живёт</th><th>Почему</th></tr></thead>
+          <tbody>
+            <tr><td>имя товара, цена, количество</td><td>у объекта, через <code class="inl">self</code></td><td>у каждого товара свои</td></tr>
+            <tr><td>имя и описание категории</td><td>у объекта, через <code class="inl">self</code></td><td>каждая категория называется по-своему</td></tr>
+            <tr><td>список товаров</td><td>у объекта, через <code class="inl">self</code></td><td>у каждой категории свой набор товаров</td></tr>
+            <tr><td><code>category_count</code></td><td>у класса</td><td>общее число категорий</td></tr>
+            <tr><td><code>product_count</code></td><td>у класса</td><td>общее число товаров во всех категориях</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Счётчики начинаются с нуля</div>
+        <p>Оба атрибута класса объявляются сразу со значением <code class="inl">0</code>. Дальше их меняет только конструктор — вручную после создания объекта ничего прибавлять не нужно.</p>
+      </div>
+
+      <details class="answer">
+        <summary>Подсказка</summary>
+        <p>Определи по заданию, что принимает <code class="inl">__init__</code>: какие данные уникальны для объекта, а какие общие. Уникальные сохраняются через <code class="inl">self</code>, общие меняются от имени класса.</p>
+        <p>Для авто-заполнения счётчиков увеличь атрибут класса: <code class="inl">Category.атрибут += значение</code>. Если написать <code class="inl">self.атрибут += значение</code>, у каждого объекта заведётся свой счётчик, а общий останется нулём.</p>
+        <p>Длину списка даёт встроенная функция <code class="inl">len</code>. Её результат и есть прибавка к количеству товаров.</p>
+      </details>
+    </section>
+
+    <section class="section" id="task3">
+      <h2 class="h2"><span class="badge">3</span>Задание 3. Тесты</h2>
+      <p>Напиши тесты на оба класса и на счётчики. Названия тестов начинаются с <code class="inl">test_</code>, внутри — <code class="inl">assert</code>.</p>
+
+      <p>У теста всегда три шага, и они одинаковые для любого класса.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Шаг</th><th>Что делаешь</th><th>Пример для <code>Product</code></th></tr></thead>
+          <tbody>
+            <tr><td><b>Подготовил</b></td><td>создаёшь объект с известными данными</td><td>товар с названием, ценой и количеством</td></tr>
+            <tr><td><b>Вызвал</b></td><td>вызываешь метод или читаешь поле</td><td>обращаешься к <code class="inl">product.price</code></td></tr>
+            <tr><td><b>Проверил</b></td><td>сравниваешь результат с ожидаемым</td><td><code class="inl">assert</code> на каждое поле: цена совпала с переданной</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Группа</th><th>Тест-кейсы (словами)</th></tr></thead>
+          <tbody>
+            <tr><td><b>Product</b></td><td>создать товар с конкретными значениями и проверить каждое поле: имя, описание, цена, количество; проверить, что цена — число, а количество — целое</td></tr>
+            <tr><td><b>Category</b></td><td>создать категорию с готовым списком товаров и проверить имя, описание и что в списке ровно столько объектов, сколько передали</td></tr>
+            <tr><td><b>Счётчик товаров</b></td><td>запомнить <code>product_count</code>, создать категорию с двумя товарами, проверить, что счётчик вырос на 2; повторить с пустой категорией — прибавки нет</td></tr>
+            <tr><td><b>Счётчик категорий</b></td><td>запомнить <code>category_count</code>, создать новую категорию, проверить, что счётчик вырос на 1</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Вот как выглядит тест на уже знакомом классе <code class="inl">Employee</code>. На нём видно устройство проверки — а тесты для <code class="inl">Product</code> и <code class="inl">Category</code> ты пишешь сам по своим требованиям.</p>
+
+      <div class="note">
+        <div class="callout__title">✍️ Это тренировочный файл</div>
+        <p>Сниппет с <code class="inl">Employee</code> — не часть сдачи: в <code class="inl">shop-core/main.py</code> живут <code class="inl">Product</code> и <code class="inl">Category</code>. Можешь повторить проверку в отдельном файле, чтобы потренироваться, а в репозиторий сдавать только тесты своих классов.</p>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">tests/test_employee.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">from main import Employee
+
+
+def test_init():
+    """Проверяет, что переданные данные сохраняются в объекте."""
+    emp = Employee('Ivan', 'Ivanov', 50000)
+    assert emp.first == 'Ivan'
+    assert emp.pay == 50000
+
+
+def test_apply_raise():
+    """Проверяет, что метод повышает зарплату на raise_amount."""
+    emp = Employee('Ivan', 'Ivanov', 50000)
+    emp.apply_raise()
+    assert emp.pay == 52000</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>..                                                                       [100%]
+2 passed in 0.00s</code></pre>
+      </div>
+
+      <p>Запускай из корня проекта: <code class="inl">poetry run pytest</code>. Покрытие — командой <code class="inl">poetry run pytest --cov=. --cov-report=term-missing</code>. Пример отчёта на маленьком классе:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">терминал</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">poetry run pytest --cov=. --cov-report=term-missing</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Name                     Stmts   Miss  Cover   Missing
+-----------------------------------------------------
+main.py                      8      0   100%
+tests/test_employee.py       9      0   100%
+-----------------------------------------------------
+TOTAL                       17      0   100%
+
+2 passed in 0.01s</code></pre>
+      </div>
+
+      <p>У тебя будут другие цифры — ориентир один: строка <code class="inl">TOTAL</code>, колонка <code class="inl">Cover</code>. Если она ниже 75%, смотри колонку <code class="inl">Miss</code> и дописывай тесты на непокрытые строки.</p>
+
+      <details class="answer">
+        <summary>Подсказка</summary>
+        <p>Подготовь объекты в фикстуре — функции с декоратором <code class="inl">@pytest.fixture</code> — и передавай её в тест по имени. Один тест проверяет один сценарий.</p>
+        <p>Счётчики — общие для класса, поэтому тест, который их проверяет, зависит от остальных. Сравнивай не с нулём, а с предыдущим значением: запомнил число, создал объект, проверил разницу.</p>
+        <p>Проверь каждый параметр отдельным <code class="inl">assert</code>. Если тест упал, в отчёте видно, какое именно поле не совпало.</p>
+      </details>
+    </section>
+
+    <section class="section" id="extra">
+      <h2 class="h2"><span class="badge">⭐</span>Необязательно: загрузка из JSON (*)</h2>
+      <p>Дополнительное задание — со звёздочкой. Его можно не делать: на сдачу основных заданий оно не влияет.</p>
+      <p>Сделай так, чтобы данные о категориях и товарах подгружались из файла <code class="inl">products.json</code>. Опиши специальную функцию: она читает файл и создаёт по данным объекты классов.</p>
+      <ol>
+        <li>Положи <code class="inl">products.json</code> в корень проекта: список категорий, у каждой — имя, описание и список товаров.</li>
+        <li>Напиши функцию, которая открывает файл и превращает словари в объекты <code class="inl">Product</code> и <code class="inl">Category</code>.</li>
+        <li>Вызови её в <code class="inl">main.py</code> и напечатай, что получилось.</li>
+      </ol>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Уровень файла</th><th>Что хранит</th><th>Тип</th></tr></thead>
+          <tbody>
+            <tr><td>верхний список</td><td>все категории магазина</td><td><code class="inl">list</code></td></tr>
+            <tr><td>одна категория</td><td>имя, описание, товары</td><td>словарь</td></tr>
+            <tr><td>один товар</td><td>название, описание, цена, количество</td><td>словарь</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Файл читай в кодировке UTF-8, иначе русские названия превратятся в набор символов. Проверь, что после загрузки счётчики совпадают с числом категорий и товаров в файле.</p>
+      <details class="answer">
+        <summary>Подсказка</summary>
+        <p>Стандартная библиотека <code class="inl">json</code>: <code class="inl">json.load</code> читает из открытого файла, <code class="inl">json.loads</code> разбирает строку. Тебе нужен первый.</p>
+        <p>Внутри функции пройди по словарям и на каждый создавай объект — так же, как делал бы это руками. Счётчики при этом заполнятся сами, потому что работают в конструкторе.</p>
+      </details>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три разминки перед кодом. Они проверяют понимание, а не умение писать заготовки: ответы — словами.</p>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · Разложи по полкам</div>
+        <h3>Атрибут объекта или атрибут класса?</h3>
+        <p>Раздели на две группы: <code class="inl">name</code>, <code class="inl">description</code>, <code class="inl">price</code>, <code class="inl">quantity</code>, <code class="inl">products</code>, <code class="inl">category_count</code>, <code class="inl">product_count</code>.</p>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p><b>Атрибуты объекта</b> (свои у каждого): <code class="inl">name</code>, <code class="inl">description</code>, <code class="inl">price</code>, <code class="inl">quantity</code>, <code class="inl">products</code>.</p>
+          <p><b>Атрибуты класса</b> (общие): <code class="inl">category_count</code>, <code class="inl">product_count</code>.</p>
+          <p>Проверка простая: если значение может отличаться у двух объектов — это поле объекта. Если оно одно на всех — атрибут класса.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · Сформулируй тест-кейсы</div>
+        <h3>Три проверки для Product, две для Category</h3>
+        <p>Запиши тест-кейсы словами: что создаёшь, что проверяешь, какой результат считаешь правильным. Кода пока не нужно.</p>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <ul>
+            <li><b>Product.</b> Создать товар с известными значениями и проверить, что каждое поле совпадает с переданным.</li>
+            <li><b>Product.</b> Проверить типы: цена — <code class="inl">float</code>, количество — <code class="inl">int</code>.</li>
+            <li><b>Product.</b> Создать два товара с разными данными и убедиться, что данные не перепутались между объектами.</li>
+            <li><b>Category.</b> Создать категорию с двумя товарами и проверить имя, описание и длину списка товаров.</li>
+            <li><b>Category.</b> Создать пустую категорию и проверить, что список товаров пуст.</li>
+          </ul>
+          <p>Правильный тест-кейс можно записать без кода и без знания решения — в этом и смысл.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · Проверь счётчик на бумаге</div>
+        <h3>Две категории, потом третья</h3>
+        <p>Создали категорию с двумя товарами и категорию с тремя. Затем ещё одну, пустую. Что покажут <code class="inl">category_count</code> и <code class="inl">product_count</code>?</p>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p><code class="inl">category_count</code> — <b>3</b>: три вызова конструктора прибавили по единице.</p>
+          <p><code class="inl">product_count</code> — <b>5</b>: 2 + 3 + 0. Пустая категория добавляет ноль, но категорий становится больше.</p>
+          <p>Отсюда и правило: количество товаров бери из длины списка, а не из поля <code class="inl">quantity</code> — это разные вещи. «Сколько на складе» и «сколько товарных позиций в категории» считать не нужно.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="checklist">
+      <h2 class="h2"><span class="badge">☑️</span>Чек-лист: двенадцать пунктов</h2>
+      <p>Отмечай по мере готовности. Галочки сохраняются в браузере — можно закрыть страницу и вернуться.</p>
+
+      <div class="note">
+        <div class="callout__title">🧮 Двенадцать пунктов — двенадцать требований</div>
+        <p>Список повторяет критерии приёмки: если все галочки стоят, работу можно отправлять. Последний пункт объединяет три вещи — flake8, README и запуск <code class="inl">main.py</code>; проверь каждую отдельно.</p>
+      </div>
+
+      <div class="checklist">
+        <label class="check"><input type="checkbox" data-check="hw-01"><span><b>Есть ветка <code>homework</code> и PR в <code>develop</code>.</b> Где смотреть: вкладка Pull requests, у PR база — <code>develop</code>, а не <code>main</code>.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-02"><span><b>Класс <code>Product</code> создан, атрибуты описаны.</b> Где смотреть: <code>name</code>, <code>description</code>, <code>price</code>, <code>quantity</code> с типами <code>str</code>, <code>str</code>, <code>float</code>, <code>int</code>.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-03"><span><b>У <code>Category</code> есть <code>products: list</code>.</b> Где смотреть: в списке лежат объекты <code>Product</code>, а не строки и не словари.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-04"><span><b>У <code>Product</code> есть <code>__init__</code>.</b> Где смотреть: <code>self</code> первым параметром, все четыре поля сохраняются через <code>self</code>.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-05"><span><b>У <code>Category</code> есть <code>__init__</code>.</b> Где смотреть: имя, описание и список товаров сохраняются в атрибуты объекта.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-06"><span><b><code>category_count</code> — атрибут класса и растёт автоматически.</b> Где смотреть: объявлен вне <code>__init__</code>, увеличивается при создании новой категории.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-07"><span><b><code>product_count</code> — атрибут класса, прибавляется через <code>+=</code>.</b> Где смотреть: прибавка равна длине списка товаров; после создания двух категорий счётчик равен сумме товаров.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-08"><span><b>Есть тесты инициализации <code>Product</code>.</b> Где смотреть: <code>tests/</code>, имена <code>test_</code>, проверено каждое поле.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-09"><span><b>Есть тесты инициализации <code>Category</code>.</b> Где смотреть: проверены имя, описание и состав списка товаров.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-10"><span><b>Есть тесты обоих счётчиков.</b> Где смотреть: один тест проверяет прибавку товаров, второй — прибавку категорий.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-11"><span><b>Покрытие больше 75%.</b> Где смотреть: последняя строка таблицы <code>poetry run pytest --cov=. --cov-report=term-missing</code>, колонка <code>Cover</code> у <code>TOTAL</code>; отчёт лежит в репозитории.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-12"><span><b>flake8 не больше 5 замечаний, README дополнен, <code>python main.py</code> запускается без ошибок.</b> Где смотреть: <code>poetry run flake8 --count main.py tests</code>; в README есть строка о реализованном функционале.</span></label>
+      </div>
+    </section>
+
+    <section class="section" id="reject">
+      <h2 class="h2"><span class="badge">🚫</span>Почему работу могут не принять</h2>
+      <p>Четыре причины, которые встречаются чаще всего. Проверь каждую до отправки ссылки.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ Классы без конструктора</div>
+          <div class="error-card__row"><b>Причина:</b> написаны только поля-аннотации, а <code class="inl">__init__</code> нет. Объект создаётся с аргументами и падает с <code class="inl">TypeError</code>.</div>
+          <div class="error-card__row"><b>Лечение:</b> добавь конструктор в оба класса и сохрани каждый параметр через <code class="inl">self</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ В <code>products</code> не объекты</div>
+          <div class="error-card__row"><b>Причина:</b> в список положили строки или словари. <code class="inl">len</code> работает, но тесты и дальнейшая работа с товарами ломаются.</div>
+          <div class="error-card__row"><b>Лечение:</b> создавай <code class="inl">Product(...)</code> и складывай в список объекты. Проверь тестом, что элемент списка — товар с нужными полями.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Счётчик обнуляется или молчит</div>
+          <div class="error-card__row"><b>Причина:</b> написано <code class="inl">self.product_count += ...</code>. Значение уходит в личный атрибут объекта, а <code class="inl">Category.product_count</code> остаётся нулём.</div>
+          <div class="error-card__row"><b>Лечение:</b> увеличивай от класса: <code class="inl">Category.product_count += len(products)</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ PR не в <code>develop</code></div>
+          <div class="error-card__row"><b>Причина:</b> при создании PR база осталась <code class="inl">main</code>, либо ветка <code class="inl">homework</code> не запушена в репозиторий.</div>
+          <div class="error-card__row"><b>Лечение:</b> в PR нажми Edit рядом с base и выбери <code class="inl">develop</code>. Перед этим — <code class="inl">git push -u origin homework</code>.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="faq">
+      <h2 class="h2"><span class="badge">❓</span>Коротко о частых вопросах</h2>
+      <p>Три вопроса, которые возникают почти у всех. Если твой случай не из них — сверься с критериями приёмки.</p>
+
+      <details class="answer">
+        <summary>Можно ли объявить счётчики атрибутами объекта?</summary>
+        <p>Технически можно, но смысла нет. Тогда у каждого объекта будет свой счётчик, а общий останется нулём. Критерий требует атрибут класса, который заполняется автоматически при инициализации — значит, объявление вне <code class="inl">__init__</code> и прибавка от имени класса.</p>
+      </details>
+
+      <details class="answer">
+        <summary>Сколько тестов нужно?</summary>
+        <p>Столько, чтобы покрыть все четыре группы из задания. Обычно хватает пяти-семи тестов: два-три на <code class="inl">Product</code>, один-два на <code class="inl">Category</code>, по одному на каждый счётчик. Главное — покрытие больше 75% и осмысленные проверки, а не количество.</p>
+      </details>
+
+      <details class="answer">
+        <summary>Как убедиться, что в списке товаров лежат именно объекты Product?</summary>
+        <p>Создай товар, положи его в список категории и проверь тестом, что у элемента списка есть нужные поля с ожидаемыми значениями. Если бы там была строка, обращение к полю упало бы с <code class="inl">AttributeError</code> — этот признак и подскажет, что список собран неправильно.</p>
+      </details>
+    </section>
+
+    <section class="section" id="pr">
+      <h2 class="h2"><span class="badge">🚀</span>Как сдать pull request</h2>
+      <p>Вся работа лежит в ветке <code class="inl">homework</code>. Осталось отправить её в репозиторий и открыть PR.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">git status
+git add main.py tests README.md
+git commit -m "Add Product and Category classes with tests"
+git push -u origin homework</code></pre>
+      </div>
+
+      <p>Перед отправкой прогони проверки и запиши результаты:</p>
+      <ul>
+        <li><code class="inl">python main.py</code> — запускается без ошибок;</li>
+        <li><code class="inl">poetry run pytest</code> — все тесты зелёные;</li>
+        <li><code class="inl">poetry run pytest --cov=. --cov-report=term-missing</code> — покрытие больше 75%, отчёт сохранён;</li>
+        <li><code class="inl">poetry run flake8 --count main.py tests</code> — не больше 5 замечаний.</li>
+      </ul>
+
+      <p>Дальше на GitHub: кнопка Compare &amp; pull request, база <code class="inl">develop</code>, сравнение с <code class="inl">homework</code>. В описании коротко напиши, что сделано, и приложи результаты проверок. Ссылку на PR отправляй как сдачу.</p>
+
+      <p>В описании PR достаточно пяти строк:</p>
+      <ul>
+        <li>что реализовано — классы, конструкторы, счётчики;</li>
+        <li>какие тесты написаны и сколько их;</li>
+        <li>покрытие в процентах;</li>
+        <li>число замечаний flake8;</li>
+        <li>что <code class="inl">main.py</code> запускается без ошибок.</li>
+      </ul>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Проверь базу PR</div>
+        <p>Самая обидная ошибка — работа готова, а PR открыт в <code class="inl">main</code>. Нажми Edit рядом с base и убедись, что там <code class="inl">develop</code>. Заодно проверь, что в PR не попали лишние файлы: <code class="inl">git status</code> перед коммитом показывает правду.</p>
+      </div>
+
+
+      <figure class="shot wide">
+        <a href="assets/shots/s20-pull-request.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s20-pull-request.webp" alt="GitHub: страница Compare changes — база develop, сравнение с веткой homework" width="1500" height="1182" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> Compare changes: база <code class="inl">develop</code>, сравнение с <code class="inl">homework</code>. Дальше — кнопка <b>Create pull request</b>.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Где объявить <code>product_count</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">В <code>__init__</code> через <code>self</code>, у каждого объекта свой</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">На уровне класса, рядом с <code>category_count</code></button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">В отдельном файле конфигурации</button>
+        </div>
+        <p class="quiz__why" hidden>Оба счётчика — общая информация для всех объектов, значит, это атрибуты класса. Через <code>self</code> значение размножится по объектам.</p>
+      </div>
+
+      <div class="quiz" data-answer="a">
+        <p class="quiz__q">Что должно лежать в <code>Category.products</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Список объектов <code>Product</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Строки с названиями товаров</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Число товаров в категории</button>
+        </div>
+        <p class="quiz__why" hidden>У категории список товаров, а товар — это объект класса <code>Product</code>. Число товаров даёт длина этого списка, отдельное поле для неё не нужно.</p>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Что ты теперь умеешь</div>
+      <ul>
+        <li>Готовить домашку по GitFlow: ветка <code class="inl">homework</code> от <code class="inl">develop</code>, PR обратно в <code class="inl">develop</code>.</li>
+        <li>Проектировать две сущности сразу: товар и категорию с полями и типами.</li>
+        <li>Добавлять <code class="inl">__init__</code>, который сохраняет параметры в атрибуты объекта.</li>
+        <li>Считать общее через атрибуты класса: <code class="inl">category_count</code> и <code class="inl">product_count</code>.</li>
+        <li>Писать тесты на инициализацию и счётчики, а не только на «создалось без ошибки».</li>
+        <li>Читать отчёт о покрытии и добивать его до 75% и выше.</li>
+        <li>Проверять себя по чек-листу до отправки ссылки на PR.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 19 · «Объекты и их чертежи»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

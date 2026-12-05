@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Урок 22. Блюда с начинкой — сериализаторы, вложенность и фильтрация</title>
+<meta name="description" content="Продолжаем Django REST Framework: ручной Serializer, ModelSerializer, SerializerMethodField, вложенные сериализаторы, вложенное создание и фильтрация через SearchFilter, OrderingFilter и django-filter. 8 остановок, проект school-api, домашка по шагам.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="home" data-nopager="1">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">22</span>
+      <span class="brand__title">Блюда с начинкой<small>Урок 22 · Сериализаторы и фильтры</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="cover-hero">
+    <div class="cover-hero__grid">
+      <div>
+        <div class="hero__eyebrow">Урок 22 · 8 остановок</div>
+        <h1>Блюда<span class="line2">с начинкой</span></h1>
+        <p class="cover-hero__lead">В прошлом уроке сериализатор был простым официантом: взял курс — отдал JSON. Сегодня он научится готовить <b>блюдо с начинкой</b>: считать уроки, вкладывать их внутрь курса, принимать заказ сразу с гарниром и искать нужное по меню. Всё на том же проекте <b>school-api</b>.</p>
+        <div class="meta meta--top">
+          <span class="chip">⏱ ~2,5 часа</span>
+          <span class="chip">🪟 Windows</span>
+          <span class="chip">🧰 PyCharm</span>
+          <span class="chip">🐍 Python 3.12</span>
+        </div>
+        <a class="continue-card" id="continue" hidden href="01-serializer.html"></a>
+      </div>
+      <div class="cover-hero__art">
+        <img src="assets/img/hero-serializer.webp" alt="Бумажный ресторан: тарелка с несколькими слоями-начинками, рядом раскрытое меню" width="1536" height="864">
+        <img class="cover-hero__mascot" src="assets/img/mascot-medyanka.webp" alt="Медянка — медная змейка" width="900" height="900" loading="lazy">
+        <div class="cover-hero__badge">С тобой будет Медянка<span>медная змейка и главный объяснятор</span></div>
+      </div>
+    </div>
+  </header>
+
+  <div class="narrow">
+
+    <section class="section" id="why">
+      <div class="kicker">Почему это важно</div>
+      <h2 class="h2"><span class="badge">🥘</span>Одних полей модели мало</h2>
+      <p>В уроке 21 мы отдавали наружу ровно то, что лежит в модели: <code class="inl">id</code>, <code class="inl">title</code>, <code class="inl">description</code>. Но клиенту часто нужно больше: сколько уроков в курсе, какие именно уроки, сколько заплатил студент, только опубликованные материалы. Из модели этого не достать — это <b>начинка</b>, которую готовит сериализатор.</p>
+      <p>Сегодня разберём четыре приёма, без которых настоящий API не живёт: ручной бланк, вычисляемое поле, вложенные объекты и фильтрация списков. Всё — на реальных запросах к <code class="inl">school-api</code>.</p>
+
+      <div class="principles principles--2x2">
+        <div class="principle">
+          <div class="principle__icon">📋</div>
+          <h3>Бланк вручную</h3>
+          <p><code class="inl">serializers.Serializer</code>: сам описываешь поля и методы <code class="inl">create</code>/<code class="inl">update</code>. Полный контроль, но работы больше.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🧾</div>
+          <h3>Бланк из карточки</h3>
+          <p><code class="inl">ModelSerializer</code> строит поля по модели. Меньше кода — меньше шансов ошибиться.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">➗</div>
+          <h3>Вычисляемые поля</h3>
+          <p><code class="inl">SerializerMethodField</code> добавляет в ответ то, чего в модели нет: количество уроков, сумму, статус.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🔎</div>
+          <h3>Поиск и фильтры</h3>
+          <p><code class="inl">SearchFilter</code>, <code class="inl">OrderingFilter</code> и <code class="inl">django-filter</code> отдают клиенту только нужные записи.</p>
+        </div>
+      </div>
+
+      <p>Начинка — это не про «сложно», а про «удобно клиенту». Один запрос к курсу должен сразу вернуть всё, что нужно экрану, а не заставлять фронтенд делать пять запросов.</p>
+    </section>
+
+    <section class="section" id="map">
+      <div class="kicker">Маршрут</div>
+      <h2 class="h2"><span class="badge">🗺️</span>Восемь остановок</h2>
+      <p>Урок разбит на маленькие остановки. Каждая — про одну понятную вещь, с примерами, картинками и практикой. Можно идти по порядку, а можно возвращаться к отдельной теме.</p>
+
+      <figure class="art">
+        <img src="assets/maps/map-lesson.svg" alt="Маршрут урока: восемь остановок от ручного Serializer до домашки с платежами" width="1040" height="290" loading="lazy">
+        <figcaption>Маршрут урока: от бланка вручную до домашнего задания с платежами.</figcaption>
+      </figure>
+
+      <div class="stops-grid" id="stops"></div>
+
+      <div class="note">
+        <div class="callout__title">🧭 Как читать</div>
+        <p>Сначала пройди остановки 1–7, а потом берись за домашку. Восьмая остановка — пошаговый разбор задания: критерии, тест-кейсы, подсказки и чек-лист. Ошибки и вопросы — в конце каждой страницы, а вся теория на одном листе — в <a href="09-cheatsheet.html">шпаргалке</a>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="how">
+      <div class="kicker">Правила игры</div>
+      <h2 class="h2"><span class="badge">🎮</span>Три правила, чтобы всё получилось</h2>
+      <div class="principles">
+        <div class="principle">
+          <div class="principle__icon">⌨️</div>
+          <h3>Смотри на JSON</h3>
+          <p>Каждый новый сериализатор проверяй в консоли и в браузере: <code class="inl">/api/courses/</code> видно сразу, что попало в ответ, а что потерялось.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🩹</div>
+          <h3>Ошибка — подсказка</h3>
+          <p><code class="inl">AssertionError: The `.create()` method does not support writable nested fields</code> — не поломка, а точное сообщение: не хватает своего <code class="inl">create()</code>.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🎯</div>
+          <h3>Сделай практику</h3>
+          <p>После каждой темы — маленькие задачи с ответами. Вложенность и фильтры — ровно та тема, где без практики всё рассыпается.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="need">
+      <div class="kicker">Подготовка</div>
+      <h2 class="h2"><span class="badge">🎒</span>Что понадобится</h2>
+      <div class="need">
+        <span class="need__item">🧰 PyCharm Community</span>
+        <span class="need__item">🐍 Python 3.12+</span>
+        <span class="need__item">📦 Poetry</span>
+        <span class="need__item">🌿 Git и GitHub</span>
+        <span class="need__item">🧪 Postman</span>
+        <span class="need__item">📁 проект school-api из урока 21</span>
+      </div>
+      <p>Проект <code class="inl">school-api</code> у нас уже есть — с моделями <code class="inl">Course</code> и <code class="inl">Lesson</code>, работающим CRUD и веткой <code class="inl">develop</code>. Если двадцатый первый урок ещё не пройден, начни с него: там создаётся проект и настраивается DRF. Все выводы сняты на Python 3.12.9, Django 6.1.4, DRF 3.18.3 и django-filter 26.2; на Python 3.13 проект работает так же.</p>
+    </section>
+
+    <section class="section" id="homework">
+      <div class="kicker">Финиш</div>
+      <h2 class="h2"><span class="badge">🏁</span>А в конце — домашка</h2>
+      <p>Восьмая остановка — разбор домашнего задания по критериям. Добавишь курсу поле с количеством уроков, создашь приложение платежей с фикстурой, выведешь уроки вложенным сериализатором и настроишь фильтрацию платежей по курсу, уроку, способу оплаты и дате.</p>
+      <div class="tip">
+        <div class="callout__title">💡 Так проще</div>
+        <p>Не пытайся сделать всю домашку за один вечер «как получится». Иди по шагам из восьмой остановки: после каждого шага запускай сервер и дёргай эндпоинт. Так ошибку видно сразу, а не через сто строк.</p>
+      </div>
+
+      <a class="big-cta" href="00-start.html">
+        <span>
+          <span class="big-cta__title">Поехали — остановка 0</span>
+          <span class="big-cta__sub">Новая смена: ветка и django-filter</span>
+        </span>
+        <span class="big-cta__arrow" aria-hidden="true">→</span>
+      </a>
+    </section>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 22 · «Блюда с начинкой»</span>
+      <span><a href="01-serializer.html">Начать с Serializer</a> · <a href="09-cheatsheet.html">Шпаргалка</a> · <a href="08-homework.html">Домашка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

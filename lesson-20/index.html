@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Урок 20. Обёртки и замки — декораторы, методы, режимы доступа</title>
+<meta name="description" content="Понятный урок про декораторы в Python: обёртки функций, @classmethod и @staticmethod, режимы доступа public/protected/private, @property, геттеры, сеттеры и делитеры. 8 остановок, проект shop-core, домашка по шагам.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="home" data-nopager="1">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">20</span>
+      <span class="brand__title">Обёртки и замки<small>Урок 20 · декораторы и доступ</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="cover-hero">
+    <div class="cover-hero__grid">
+      <div>
+        <div class="hero__eyebrow">Урок 20 · 8 остановок</div>
+        <h1>Обёртки<span class="line2">и замки</span></h1>
+        <p class="cover-hero__lead">Классы ты уже умеешь писать. Теперь научимся их дорабатывать, не переписывая: оборачивать функции декораторами, добавлять методы класса, закрывать данные на замок и открывать к ним аккуратный доступ через геттеры и сеттеры. В конце — домашка про защищённый магазин.</p>
+        <div class="meta meta--top">
+          <span class="chip">⏱ ~2,5 часа</span>
+          <span class="chip">🪟 Windows</span>
+          <span class="chip">🧰 PyCharm</span>
+          <span class="chip">🐍 Python 3.12</span>
+        </div>
+        <a class="continue-card" id="continue" hidden href="01-decorators.html"></a>
+      </div>
+      <div class="cover-hero__art">
+        <img src="assets/img/hero-decor.webp" alt="Бумажный мир: подарок, укутанный обёрточной бумагой с лентой, и рядом сундук с навесным замком" width="1536" height="864">
+        <img class="cover-hero__mascot" src="assets/img/mascot-medyanka.webp" alt="Медянка — медная змейка" width="900" height="900" loading="lazy">
+        <div class="cover-hero__badge">С тобой будет Медянка<span>медная змейка и главный объяснятор</span></div>
+      </div>
+    </div>
+  </header>
+
+  <div class="narrow">
+
+    <section class="section" id="why">
+      <div class="kicker">Почему это важно</div>
+      <h2 class="h2"><span class="badge">🎁</span>Код уже работает — а менять его страшно</h2>
+      <p>Класс <code class="inl">Employee</code> из прошлого урока работает: сотрудники создаются, зарплата растёт, тесты зелёные. Но как только проект живой, появляются новые желания: печатать результат вызова функции, не трогая её саму; создавать объект из строки; запретить менять цену на отрицательную.</p>
+      <p>Можно каждый раз переписывать класс заново. А можно пользоваться инструментами, которые Python придумал именно для этого: <b>декораторами</b> и <b>режимами доступа</b>.</p>
+
+      <div class="principles principles--2x2">
+        <div class="principle">
+          <div class="principle__icon">🎁</div>
+          <h3>Обернуть</h3>
+          <p>Декоратор добавляет функции поведение, не меняя её код: логирование, печать, проверки.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🏛️</div>
+          <h3>Отнести к классу</h3>
+          <p><code class="inl">@classmethod</code> и <code class="inl">@staticmethod</code> — методы, которым нужен класс, а не объект.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🔒</div>
+          <h3>Закрыть</h3>
+          <p>Приватные атрибуты не дают случайно сломать данные извне класса.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🪟</div>
+          <h3>Открыть аккуратно</h3>
+          <p><code class="inl">@property</code>, геттеры и сеттеры пускают к закрытым данным по правилам.</p>
+        </div>
+      </div>
+
+      <p>Всё это — про <b>инкапсуляцию</b>: класс сам решает, что показывать наружу, а что беречь внутри. И про <b>функции высшего порядка</b>: функции, которые принимают другие функции.</p>
+    </section>
+
+    <section class="section" id="map">
+      <div class="kicker">Маршрут</div>
+      <h2 class="h2"><span class="badge">🗺️</span>Восемь остановок</h2>
+      <p>Урок разбит на маленькие остановки. Каждая — про одну понятную вещь, с примерами, картинками и практикой. Можно идти по порядку, а можно возвращаться к отдельной теме.</p>
+
+      <figure class="art">
+        <img src="assets/maps/map-lesson.svg" alt="Маршрут урока: восемь остановок от декораторов до домашки про защищённый магазин" width="1040" height="290" loading="lazy">
+        <figcaption>Маршрут урока: от «что такое декоратор» до сданного pull request.</figcaption>
+      </figure>
+
+      <div class="stops-grid" id="stops"></div>
+
+      <div class="note">
+        <div class="callout__title">🧭 Как читать</div>
+        <p>Сначала пройди остановки 1–7, а потом берись за домашку. Восьмая остановка — пошаговый разбор задания: критерии, тест-кейсы, подсказки и чек-лист. Ошибки и вопросы — в конце каждой страницы, а вся теория на одном листе — в <a href="09-cheatsheet.html">шпаргалке</a>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="how">
+      <div class="kicker">Правила игры</div>
+      <h2 class="h2"><span class="badge">🎮</span>Три правила, чтобы всё получилось</h2>
+      <div class="principles">
+        <div class="principle">
+          <div class="principle__icon">⌨️</div>
+          <h3>Запускай код</h3>
+          <p>Декоратор легко «понять» глазами и не понять руками. Набери <code class="inl">printing</code> сам, оберни две разные функции и посмотри на вывод.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🩹</div>
+          <h3>Ошибки — это норма</h3>
+          <p><code class="inl">AttributeError</code> про приватный атрибут — не поломка, а сигнал: данные закрыты. Читаем последнюю строку и разбираемся.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🎯</div>
+          <h3>Сделай практику</h3>
+          <p>После каждой темы — маленькие задачи с ответами. Декораторы и доступ — ровно та тема, где без практики всё рассыпается.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="need">
+      <div class="kicker">Подготовка</div>
+      <h2 class="h2"><span class="badge">🎒</span>Что понадобится</h2>
+      <div class="need">
+        <span class="need__item">🧰 PyCharm Community</span>
+        <span class="need__item">🐍 Python 3.12+</span>
+        <span class="need__item">📦 Poetry</span>
+        <span class="need__item">🧪 pytest</span>
+        <span class="need__item">📁 проект shop-core</span>
+        <span class="need__item">📁 аккаунт на GitHub</span>
+      </div>
+      <p>Проект <code class="inl">shop-core</code> и ветки GitFlow уже есть с прошлого урока — заново ничего создавать не нужно. Если урок 19 пропущен, сначала пройди его: здесь мы продолжаем тот же код.</p>
+    </section>
+
+    <section class="section" id="homework">
+      <div class="kicker">Финиш</div>
+      <h2 class="h2"><span class="badge">🏁</span>А в конце — домашка</h2>
+      <p>Восьмая остановка — разбор домашнего задания по критериям. Ты закроешь список товаров категории на замок, откроешь к нему аккуратный доступ через <code class="inl">@property</code>, добавишь класс-метод для создания товара из словаря и поставишь на цену проверку. Всё — в том же проекте <code class="inl">shop-core</code>, новой веткой.</p>
+      <div class="tip">
+        <div class="callout__title">💡 Так проще</div>
+        <p>Не пытайся сделать всю домашку за один вечер «как получится». Иди по шагам из восьмой остановки: после каждого шага запускай код и тесты. Так ошибку видно сразу, а не через сто строк.</p>
+      </div>
+
+      <a class="big-cta" href="00-start.html">
+        <span>
+          <span class="big-cta__title">Поехали — остановка 0</span>
+          <span class="big-cta__sub">Новая ветка в shop-core и проверка тестов</span>
+        </span>
+        <span class="big-cta__arrow" aria-hidden="true">→</span>
+      </a>
+    </section>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 20 · «Обёртки и замки»</span>
+      <span><a href="01-decorators.html">Начать с декораторов</a> · <a href="09-cheatsheet.html">Шпаргалка</a> · <a href="08-homework.html">Домашка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

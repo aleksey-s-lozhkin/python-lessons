@@ -1,0 +1,500 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>03 · Срезы: подстрока из середины строки — Урок 8</title>
+<meta name="description" content="Срезы строк в Python: как взять подстроку от start до stop, почему правая граница не входит в результат, как работают text[:5], text[-7:] и text[:-7], что делает шаг в [1::2], [::2] и почему [::-1] переворачивает строку.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="slices">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">8</span>
+      <span class="brand__title">Строки: кавычки, индексы и методы<small>Урок 8 · строки</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 3 · срезы строк</div>
+      <h1>Срезы: <span class="accent">подстрока из середины строки</span></h1>
+      <p class="hero__lead">Индекс достаёт один символ. А если нужен кусок строки — слово, окончание, первые пять букв? Для этого есть срез: две метки в квадратных скобках и двоеточие между ними. Правило одно, но от него зависит всё.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~25 минут</span>
+        <span class="chip">✂️ срез строки</span>
+        <span class="chip">🐍 Python 3.12+</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/slice-ribbon.webp" alt="Бумажная лента с абстрактными карточками разрезана ножницами на неровные кусочки" width="1200" height="800" loading="lazy">
+      <figcaption>Лента разрезана на куски. Срез берёт кусок от одной метки до другой — и правая метка в кусок не попадает.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Представь бумажную ленту с буквами. Ты ставишь палец на метку A и ведёшь вдоль ленты до метки B. Ножницы режут ровно по этим меткам — и в руке остаётся кусок ленты с буквами между ними.</p>
+        <p>Хитрость одна: метка B — это первая буква, которая в кусок уже не попадает. Кусок начинается на A и заканчивается прямо перед B. Такой уговор у срезов в Python, и его нужно запомнить один раз.</p>
+        <p><b>Главная мысль:</b> срез берёт символ с <code class="inl">start</code> и не берёт с <code class="inl">stop</code>. Двоеточие читается как «от одной метки до другой», но не как «включая правую метку».</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Срез</div>
+      <p>Часть строки, полученная по правилу <code class="inl">[start:stop]</code>. Срез — это новая строка, а исходная строка остаётся прежней: срез её не меняет и не портит.</p>
+      <p class="term__example">Пример: <code class="inl">text[0:6]</code> — взять символы с индекса 0 до индекса 6, не включая его.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">start</div>
+      <p>Индекс, <b>с которого</b> начинается срез. Символ под этим индексом входит в результат. Если <code class="inl">start</code> не указан, срез начинается с самого начала строки.</p>
+      <p class="term__example">Пример: в <code class="inl">text[0:6]</code> число 0 — это <code class="inl">start</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">stop</div>
+      <p>Индекс, <b>на котором</b> срез заканчивается. Символ под этим индексом в результат <b>не входит</b>. Если <code class="inl">stop</code> не указан, срез идёт до самого конца строки.</p>
+      <p class="term__example">Пример: в <code class="inl">text[0:6]</code> число 6 — это <code class="inl">stop</code>, шестой символ не берётся.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Шаг</div>
+      <p>Третье число после второго двоеточия: <code class="inl">[start:stop:step]</code>. По умолчанию шаг равен 1 — берётся каждый символ. Шаг 2 берёт каждый второй, а шаг −1 идёт назад.</p>
+      <p class="term__example">Пример: <code class="inl">text[1::2]</code> — начать с индекса 1 и брать каждый второй символ до конца.</p>
+    </div>
+
+    <section class="section" id="syntax">
+      <h2 class="h2"><span class="badge">✂️</span>Синтаксис: text[start:stop]</h2>
+      <p>Срез записывают в квадратных скобках, как индекс, только внутри две части, разделённые двоеточием. Слева — <code class="inl">start</code>, справа — <code class="inl">stop</code>. Обе части могут быть пустыми: тогда Python берёт начало или конец строки по умолчанию.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Символ</th><th>Входит в срез?</th><th>Что это значит</th></tr></thead>
+          <tbody>
+            <tr><td><code>start</code></td><td>да</td><td>первый символ результата; если индекса нет — начинаем с 0</td></tr>
+            <tr><td><code>stop</code></td><td>нет</td><td>срез останавливается прямо перед этим символом; если индекса нет — идём до конца</td></tr>
+            <tr><td><code>step</code></td><td>задаёт порядок</td><td>1 — каждый символ, 2 — каждый второй, −1 — назад</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Проверим на строке <code class="inl">"Python is awesome"</code>. Её символы с индексами: <code class="inl">P</code> — 0, <code class="inl">y</code> — 1, <code class="inl">t</code> — 2, <code class="inl">h</code> — 3, <code class="inl">o</code> — 4, <code class="inl">n</code> — 5, пробел — 6, <code class="inl">i</code> — 7, <code class="inl">s</code> — 8, пробел — 9, <code class="inl">a</code> — 10, <code class="inl">w</code> — 11, <code class="inl">e</code> — 12, <code class="inl">s</code> — 13, <code class="inl">o</code> — 14, <code class="inl">m</code> — 15, <code class="inl">e</code> — 16.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Запись</th><th>С какого символа</th><th>До какого, не включая</th><th>Результат</th></tr></thead>
+          <tbody>
+            <tr><td><code>text[0:6]</code></td><td>0 — <code>P</code></td><td>6 — пробел</td><td><code>Python</code></td></tr>
+            <tr><td><code>text[7:9]</code></td><td>7 — <code>i</code></td><td>9 — пробел</td><td><code>is</code></td></tr>
+            <tr><td><code>text[10:]</code></td><td>10 — <code>a</code></td><td>конца строки нет</td><td><code>awesome</code></td></tr>
+            <tr><td><code>text[:5]</code></td><td>начало строки</td><td>5 — <code>n</code></td><td><code>Pytho</code></td></tr>
+            <tr><td><code>text[-7:]</code></td><td>−7 — <code>a</code></td><td>конец строки</td><td><code>awesome</code></td></tr>
+            <tr><td><code>text[:-7]</code></td><td>начало строки</td><td>−7 — <code>a</code></td><td><code>Python is</code> и пробел на конце</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Посмотри на последнюю строку таблицы внимательно. Срез <code class="inl">text[:-7]</code> заканчивается перед символом с индексом −7, а это буква <code class="inl">a</code> из слова <code class="inl">awesome</code>. Значит, в результат попадает всё, что стоит до неё, — вместе с пробелом на позиции 6. Такой срез вернёт десять символов: <code class="inl">Python is</code> и пробел после <code class="inl">is</code>.</p>
+
+      <p>Почему правая граница не входит? Так удобно считать: если шаг равен 1, длина среза всегда равна разнице между <code class="inl">stop</code> и <code class="inl">start</code>. Срез <code class="inl">text[0:6]</code> даёт 6 символов, <code class="inl">text[7:9]</code> — 2 символа, <code class="inl">text[10:]</code> — 7 символов. Если бы правая граница входила, из каждого числа пришлось бы вычитать единицу, и путаницы было бы больше. Договор «stop не входит» действует во всех срезах Python — и у строк, и у списков.</p>
+
+      <figure class="art art--map">
+        <img src="assets/maps/slice-map.svg" alt="Схема среза строки: start входит в результат, stop не входит, примеры срезов и переворот строки" width="1040" height="460" loading="lazy">
+        <figcaption>Схема: срез начинается на <code>start</code> и останавливается перед <code>stop</code>. Третье число задаёт шаг.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="read">
+      <h2 class="h2"><span class="badge">🔎</span>Как читать срез вслух</h2>
+      <p>Пока срез непривычен, его полезно проговаривать словами — так же, как ты проговариваешь вслух адрес или дорогу. В скобках всегда три места, и каждое отвечает на свой вопрос.</p>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step__title">Шаг 1 · где начинаем</div>
+          <p>Первое число — <code class="inl">start</code>. Это индекс первой буквы куска. Если числа нет, начинаем с самого начала строки, то есть с нуля.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Шаг 2 · где останавливаемся</div>
+          <p>Второе число — <code class="inl">stop</code>. Это индекс буквы, <b>перед</b> которой заканчивается кусок. Если числа нет, идём до конца строки.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Шаг 3 · через сколько шагаем</div>
+          <p>Третье число — <code class="inl">step</code>. Если его нет, шагаем через один символ. Если стоит 2 — через два, если −1 — назад.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Шаг 4 · собери строку</div>
+          <p>Python берёт все символы от <code class="inl">start</code> до <code class="inl">stop</code> с нужным шагом и склеивает их в новую строку. Исходная строка при этом остаётся нетронутой.</p>
+        </div>
+      </div>
+
+      <p>Одну и ту же часть строки можно записать несколькими способами. Пропущенная граница означает значение по умолчанию, а явно указанный шаг 1 ничего не добавляет. Вот несколько равноценных записей для начала строки <code class="inl">"Python is awesome"</code>:</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Запись</th><th>Что означает</th><th>Одинаковый результат</th></tr></thead>
+          <tbody>
+            <tr><td><code>text[:6]</code></td><td>с начала, до индекса 6</td><td rowspan="3"><code>Python</code></td></tr>
+            <tr><td><code>text[0:6]</code></td><td>с нуля, до индекса 6</td></tr>
+            <tr><td><code>text[0:6:1]</code></td><td>с нуля, до индекса 6, каждый символ</td></tr>
+            <tr><td><code>text[10:]</code></td><td>с индекса 10 до конца</td><td rowspan="2"><code>awesome</code></td></tr>
+            <tr><td><code>text[10:100]</code></td><td>с индекса 10, <code>stop</code> за пределами строки</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Последняя строка таблицы показывает важную особенность: если <code class="inl">stop</code> больше длины строки, срез не падает. Python просто останавливается на последнем символе, потому что дальше символов нет. То же и с отрицательным <code class="inl">start</code>, который ушёл левее начала: лишняя часть отбрасывается.</p>
+
+      <div class="tip">
+        <div class="callout__title">🧰 В PyCharm</div>
+        <p>Попробуй менять срез по одному числу за раз и запускать файл. Сначала <code class="inl">text[0:6]</code>, потом <code class="inl">text[1:6]</code>, потом <code class="inl">text[0:5]</code> — и смотри, как меняется результат. Так быстрее всего почувствовать, какое число за что отвечает.</p>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Длина среза</div>
+        <p>Полезная проверка: длина среза равна <code class="inl">stop − start</code>, если шаг равен 1. Для <code class="inl">text[7:9]</code> это <code class="inl">9 − 7 = 2</code> символа, и в результате действительно <code class="inl">is</code>. Если символов получилось больше или меньше, значит, где-то перепутана граница.</p>
+      </div>
+    </section>
+
+    <section class="section" id="examples">
+      <h2 class="h2"><span class="badge">🐍</span>Шесть срезов одной строки</h2>
+      <p>Соберём примеры из конспекта в один файл и посмотрим, что напечатает каждая строка. Одна и та же строка режется по-разному — и каждый раз получается новый кусок.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_slices.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">text = "Python is awesome"
+
+substring = text[0:6]
+print(substring)
+
+substring = text[7:9]
+print(substring)
+
+substring = text[10:]
+print(substring)
+
+substring = text[:5]
+print(substring)
+
+substring = text[-7:]
+print(substring)
+
+substring = text[:-7]
+print(substring)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Python
+is
+awesome
+Pytho
+awesome
+Python is </code></pre>
+      </div>
+
+      <p>Разберём по строкам. <code class="inl">text[0:6]</code> начинает с нуля и останавливается перед индексом 6 — получается <code class="inl">Python</code>. Срез <code class="inl">text[7:9]</code> начинается на букве <code class="inl">i</code> и не берёт символ с индексом 9, поэтому в результате ровно <code class="inl">is</code>, без пробела после слова.</p>
+      <p>Срез <code class="inl">text[10:]</code> с пустым <code class="inl">stop</code> идёт до конца строки и возвращает <code class="inl">awesome</code>. Срез <code class="inl">text[:5]</code> с пустым <code class="inl">start</code> берёт первые пять символов: <code class="inl">Pytho</code>. Обрати внимание: буква <code class="inl">n</code> стоит под индексом 5 и в результат не попала — она и есть <code class="inl">stop</code>.</p>
+      <p>С отрицательными индексами всё так же, только отсчёт идёт с конца: −1 — последний символ, −7 — седьмой с конца. Поэтому <code class="inl">text[-7:]</code> даёт <code class="inl">awesome</code>, а <code class="inl">text[:-7]</code> — начало строки до этой буквы. Оба среза используют одну и ту же строку, но режут её с разных сторон.</p>
+
+      <p>Полезно заметить: срезы с отрицательными границами — это те же срезы с положительными, только границы считаются от конца. Если длина строки 17, то индекс −7 совпадает с индексом 10: семь символов с конца — это то же место, что десять с начала. Python сам пересчитывает отрицательный индекс, поэтому оба варианта дают одинаковый результат.</p>
+
+      <p>Каждый срез в этом примере — самостоятельная новая строка. Программа последовательно перезаписывает переменную <code class="inl">substring</code>: старое значение забывается, новое печатается. Так удобно смотреть много примеров подряд, но в настоящей программе лучше давать кускам осмысленные имена — <code class="inl">first_word</code>, <code class="inl">tail</code>, <code class="inl">ending</code>.</p>
+
+      <div class="tip">
+        <div class="callout__title">🧰 В PyCharm</div>
+        <p>Проверь себя на маленьком эксперименте: напиши <code class="inl">print(text[:5])</code>, затем <code class="inl">print(text[5:])</code> и запусти файл. Первый срез напечатает начало строки, второй — всё остальное. Вместе они покрывают строку целиком, потому что <code class="inl">stop</code> первого равен <code class="inl">start</code> второго.</p>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s05-run-slices.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s05-run-slices.webp" alt="PyCharm: панель Run с выводом demo_slices.py — слова Python, is, awesome, их фрагменты, перевёрнутая строка и цифры" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Панель Run: каждая строка вывода — результат отдельного среза. Шестая строка заканчивается пробелом, потому что он попал в срез.</figcaption>
+      </figure>
+
+      <div class="note">
+        <div class="callout__title">💡 Срез не меняет строку</div>
+        <p>Строки в Python неизменяемые: срез всегда создаёт новую строку, а исходная остаётся такой же. Если написать <code class="inl">part = text[0:6]</code>, то <code class="inl">text</code> по-прежнему <code class="inl">"Python is awesome"</code>, а <code class="inl">part</code> — новая строка <code class="inl">"Python"</code>. Поэтому срез можно вызывать сколько угодно раз и не бояться испортить данные.</p>
+      </div>
+    </section>
+
+    <section class="section" id="step">
+      <h2 class="h2"><span class="badge">⏩</span>Шаг: каждый второй символ и переворот</h2>
+      <p>У среза есть третья часть — шаг. Он говорит, через сколько символов прыгать. Записывается после второго двоеточия: <code class="inl">[start:stop:step]</code>. Если шаг не указан, он равен 1. Шаг 2 берёт каждый второй символ, шаг −1 идёт справа налево.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_slices.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">text = "Python is awesome"
+reversed_text = text[::-1]
+print(reversed_text)
+
+text = "1234567890"
+even_digits = text[1::2]
+print(even_digits)
+
+odd_digits = text[::2]
+print(odd_digits)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>emosewa si nohtyP
+24680
+13579</code></pre>
+      </div>
+
+      <p>Начнём с последних двух срезов. Строка <code class="inl">"1234567890"</code> состоит из цифр с индексами от 0 до 9. Срез <code class="inl">text[1::2]</code> начинается с индекса 1 — это цифра 2 — и берёт каждый второй символ: 2, 4, 6, 8, 0. Получается <code class="inl">24680</code>. Срез <code class="inl">text[::2]</code> начинается с нуля: 1, 3, 5, 7, 9, то есть <code class="inl">13579</code>.</p>
+      <p>Теперь переворот. Запись <code class="inl">text[::-1]</code> читается так: «начало и конец не указаны, шаг равен −1». Шаг −1 означает «иди назад», поэтому Python берёт символы с конца к началу и собирает из них новую строку. Для <code class="inl">"Python is awesome"</code> получается <code class="inl">emosewa si nohtyP</code>.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Запись</th><th>Как читается</th><th>Результат</th></tr></thead>
+          <tbody>
+            <tr><td><code>text[1::2]</code></td><td>с индекса 1, каждый второй, до конца</td><td><code>24680</code></td></tr>
+            <tr><td><code>text[::2]</code></td><td>с начала, каждый второй, до конца</td><td><code>13579</code></td></tr>
+            <tr><td><code>text[::-1]</code></td><td>с начала до конца, но назад</td><td><code>emosewa si nohtyP</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Порядок трёх чисел в скобках всегда один и тот же: <b>начало, конец, шаг</b>. Даже если начало и конец не нужны, двоеточия остаются на своих местах: <code class="inl">[::-1]</code> — это два двоеточия, а между ними пусто. Пропустить второе двоеточие нельзя: <code class="inl">[:2]</code> означает совсем другое — «первые два символа».</p>
+
+      <p>Есть простой способ проверить себя на шаге: посчитай, на сколько сдвигается индекс. В <code class="inl">text[1::2]</code> берутся индексы 1, 3, 5, 7, 9 — каждый следующий больше предыдущего на 2. В <code class="inl">text[::-1]</code> индексы идут 16, 15, 14 и так до нуля — шаг −1, движение назад. Если записать числа подряд на бумаге, станет видно, почему получился именно такой результат.</p>
+
+      <p>И ещё одна частая привычка: переворот строки не нужно писать циклом. Один срез <code class="inl">[::-1]</code> делает то же самое быстрее и короче. Циклы пригодятся, когда с каждым символом надо что-то сделать, а для чистого переворота хватает трёх знаков в скобках.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Пустой срез — это не ошибка</div>
+        <p>Если <code class="inl">start</code> окажется больше <code class="inl">stop</code>, например в <code class="inl">text[6:0]</code>, срез вернёт пустую строку <code class="inl">""</code> — и никакой ошибки не будет. Срез вообще не падает из-за границ: если <code class="inl">stop</code> больше длины строки, он просто останавливается на конце. Это отличие от индекса, где выход за границу даёт <code class="inl">IndexError</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="trainer">
+      <h2 class="h2"><span class="badge">🧰</span>Срезы в тренажёре english-trainer</h2>
+      <p>В проекте <code class="inl">english-trainer</code> срезы пригодятся на каждом шагу. Карточка слова может показать подсказку — только первые буквы, чтобы ученик догадался сам. Проверка пароля в домашке выводит последние три символа. А ещё срезом удобно отрезать окончание, чтобы искать основу слова.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Задача в тренажёре</th><th>Что нужно взять</th><th>Запись</th></tr></thead>
+          <tbody>
+            <tr><td>Подсказка к слову</td><td>первые три буквы</td><td><code>word[:3]</code></td></tr>
+            <tr><td>Хвост пароля в отчёте</td><td>последние три символа</td><td><code>password[-3:]</code></td></tr>
+            <tr><td>Слово без первой буквы</td><td>всё, кроме индекса 0</td><td><code>word[1:]</code></td></tr>
+            <tr><td>Слово без последней буквы</td><td>всё, кроме последнего символа</td><td><code>word[:-1]</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Все четыре записи — это один и тот же приём. <code class="inl">word[:3]</code> означает «с начала до индекса 3», <code class="inl">word[-3:]</code> — «с третьего символа с конца до конца», <code class="inl">word[1:]</code> — «со второго символа до конца». В каждой строке таблицы меняются только две метки, а правило остаётся прежним.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_slices.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">word = "elephant"
+first_letters = word[:3]
+last_letters = word[-3:]
+without_first = word[1:]
+without_last = word[:-1]</code></pre>
+      </div>
+
+      <p>Такой код ничего не печатает: он только раскладывает куски строки по переменным. Это нормальный рабочий приём — сначала получить части, потом решить, что с ними делать. Например, подсказку показать ученику, а хвост пароля добавить в отчёт.</p>
+
+      <p>Срезы любят комбинировать с условиями. Скажем, если подсказка из трёх букв совпала с началом ответа — ученик близок. Если не совпала — стоит показать слово ещё раз. Сами условия мы уже умеем писать на прошлых уроках, а срез лишь поставляет им данные.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Срез не проверяет, хватит ли символов</div>
+        <p>Срез молча вернёт столько символов, сколько есть. Если в слове две буквы, то <code class="inl">word[:3]</code> даст обе, а не ошибку, и не добавит пробелов. Поэтому срез удобно использовать для подсказок, но нельзя использовать как проверку длины: для длины есть <code class="inl">len()</code>, и о нём — следующая остановка.</p>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Три ошибки, которые встречаются сразу</h2>
+      <p>Срезы прощают выход за границы, но не прощают путаницу в метках. Вот три ловушки, на которых спотыкаются почти все.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ Забыл двоеточие</div>
+          <div class="error-card__row"><b>Когда:</b> вместо <code class="inl">text[0:6]</code> написано <code class="inl">text[0 6]</code> — две метки без двоеточия.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> программа не запустится: Python не понимает такую запись и сообщает об ошибке синтаксиса ещё до выполнения. Внутри квадратных скобок должно стоять двоеточие, а не пробел или запятая.</div>
+          <div class="error-card__row"><b>Как починить:</b> поставить двоеточие между началом и концом: <code class="inl">text[0:6]</code>. Если нужен шаг — второе двоеточие: <code class="inl">text[0:6:2]</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Перепутал start и stop</div>
+          <div class="error-card__row"><b>Когда:</b> хотел взять слово <code class="inl">Python</code>, но написал границы наоборот: <code class="inl">text[6:0]</code>.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> срез молча вернёт пустую строку <code class="inl">""</code>. Ошибки нет, просто <code class="inl">print</code> напечатает пустую строку — и легко решить, что «срез не работает».</div>
+          <div class="error-card__row"><b>Как починить:</b> следить, чтобы <code class="inl">start</code> был меньше <code class="inl">stop</code>: <code class="inl">text[0:6]</code>. И помнить, что <code class="inl">start</code> — левая метка, она всегда идёт первой.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Ждал, что stop включится</div>
+          <div class="error-card__row"><b>Когда:</b> хотел получить <code class="inl">Python</code> и написал <code class="inl">text[0:7]</code>, надеясь, что седьмой символ тоже возьмётся.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> в результат попадёт пробел, потому что индекс 6 — это пробел. Срез <code class="inl">[0:7]</code> вернёт <code class="inl">"Python "</code> с пробелом на конце, а не <code class="inl">"Python"</code>.</div>
+          <div class="error-card__row"><b>Как починить:</b> помнить правило «<code class="inl">stop</code> не входит» и вычитать один: нужен символ с индексом 6 — пиши <code class="inl">text[0:6]</code>.</div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что не так</th><th>Как выглядит в коде</th><th>Симптом</th><th>Лечение</th></tr></thead>
+          <tbody>
+            <tr><td>Нет двоеточия</td><td><code>text[0 6]</code></td><td>ошибка синтаксиса до запуска</td><td>поставить <code>:</code> между границами</td></tr>
+            <tr><td>Границы наоборот</td><td><code>text[6:0]</code></td><td>пустая строка</td><td><code>text[0:6]</code></td></tr>
+            <tr><td>Правая граница «включается»</td><td><code>text[0:7]</code></td><td>лишний символ в конце</td><td>уменьшить <code>stop</code> на единицу</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Общее правило: <b>stop — это граница-стоп, а не последний символ результата</b>. Проверить себя просто: посчитай символы в получившемся срезе. Если их столько же, сколько разница между <code class="inl">stop</code> и <code class="inl">start</code>, — всё верно.</p>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три маленькие задачи на срезы. Сначала реши сам, потом открывай ответ.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Как проверять себя</div>
+        <p>Перед запуском посчитай индексы на бумаге: выпиши строку по буквам и под каждой поставь номер с нуля. Тогда видно, где именно стоит <code class="inl">start</code>, а где <code class="inl">stop</code>. Если в консоли пусто — скорее всего, границы стоят наоборот.</p>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · предскажи вывод</div>
+        <h3>Что напечатает этот срез?</h3>
+        <p>Сначала предскажи ответ в уме, потом запусти файл и сверься.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task1.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">text = "Python is awesome"
+print(text[0:6])</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>Python</code></pre>
+          </div>
+          <p>Срез начинается с индекса 0 — буква <code class="inl">P</code> — и останавливается перед индексом 6. Символ с индексом 6 — это пробел, он в результат не входит. Остаются шесть букв <code class="inl">Python</code>.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · почини срез</div>
+        <h3>Почему консоль пустая?</h3>
+        <p>Ученик хотел получить слово <code class="inl">Python</code>, но в консоли появилась пустая строка. Найди ошибку и исправь её.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task2.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">text = "Python is awesome"
+print(text[6:0])</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <p>Границы перепутаны местами: <code class="inl">start</code> равен 6, а <code class="inl">stop</code> равен 0. Срез идёт слева направо, поэтому с 6-го индекса до 0-го он не находит ни одного символа и возвращает пустую строку <code class="inl">""</code>. Это не ошибка Python — просто пустой кусок ленты.</p>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">task2.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">text = "Python is awesome"
+print(text[0:6])</code></pre>
+          </div>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>Python</code></pre>
+          </div>
+          <p>Теперь <code class="inl">start</code> меньше <code class="inl">stop</code>: срез начинается с нуля и останавливается перед пробелом. Слово <code class="inl">Python</code> на месте.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · собери срез</div>
+        <h3>Достань чётные цифры</h3>
+        <p>Из строки <code class="inl">"1234567890"</code> нужно получить <code class="inl">24680</code>. Какой срез написать?</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task3.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">text = "1234567890"
+print(text[?])</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <p>Цифра 2 стоит под индексом 1, значит, <code class="inl">start</code> равен 1. Нужен каждый второй символ, значит, шаг равен 2. <code class="inl">stop</code> можно не указывать: срез пойдёт до конца строки.</p>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">task3.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">text = "1234567890"
+print(text[1::2])</code></pre>
+          </div>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>24680</code></pre>
+          </div>
+          <p>Срез берёт 2, 4, 6, 8, 0 — каждый второй символ, начиная с индекса 1. Если бы <code class="inl">start</code> был равен 0, получились бы нечётные цифры <code class="inl">13579</code>.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+      <p>Два коротких вопроса на срезы. Выбирай вариант и читай объяснение — оно важнее правильного ответа.</p>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Что вернёт <code>"Python is awesome"[7:9]</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Строку <code>"is "</code> с пробелом на конце</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Строку <code>"is"</code> без пробела</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Строку <code>"i"</code> — только первый символ среза</button>
+        </div>
+        <p class="quiz__why" hidden>Индексы: <code>P</code> — 0, <code>y</code> — 1, <code>t</code> — 2, <code>h</code> — 3, <code>o</code> — 4, <code>n</code> — 5, пробел — 6, <code>i</code> — 7, <code>s</code> — 8, пробел — 9. Срез <code>[7:9]</code> берёт символы 7 и 8, а символ 9 (пробел) не входит, потому что это <code>stop</code>.</p>
+      </div>
+
+      <div class="quiz" data-answer="v">
+        <p class="quiz__q">Что сделает срез <code>text[::-1]</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Вернёт первые два символа строки</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Вернёт исходную строку без изменений</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Перевернёт строку: символы пойдут с конца к началу</button>
+        </div>
+        <p class="quiz__why" hidden>В срезе <code>[start:stop:step]</code> начало и конец не указаны, а шаг равен −1. Отрицательный шаг означает движение назад, поэтому Python берёт последний символ, затем предпоследний и так до начала. Для <code>"Python is awesome"</code> получится <code>emosewa si nohtyP</code>.</p>
+      </div>
+    </section>
+
+    <div class="note">
+      <div class="callout__title">💡 Что дальше</div>
+      <p>Срез отвечает на вопрос «какой кусок строки взять». Но часто нужно ответить на другой вопрос — «сколько в строке символов». Для этого есть <code class="inl">len()</code>. Переходи к остановке <a href="04-len.html">«len(): длина строки и пустая строка»</a>, а повторить индексы можно на странице <a href="02-index.html">«Индекс символа: достаём букву из строки»</a>.</p>
+    </div>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li>Срез <code>[start:stop]</code> — это часть строки: символ с <code>start</code> входит, с <code>stop</code> — нет.</li>
+        <li>Пустой <code>start</code> — срез с начала строки; пустой <code>stop</code> — до конца.</li>
+        <li>Отрицательные индексы считают с конца: −1 — последний символ, −7 — седьмой с конца.</li>
+        <li>Третье число — шаг: <code>[1::2]</code> берёт каждый второй с индекса 1, <code>[::2]</code> — каждый второй с нуля.</li>
+        <li>Шаг −1 идёт назад, поэтому <code>[::-1]</code> переворачивает строку.</li>
+        <li>Если <code>start</code> больше <code>stop</code> или границы выходят за строку, срез вернёт пустую строку — без ошибки.</li>
+        <li>Срез создаёт новую строку, исходная строка не меняется.</li>
+        <li>Длину строки считает <code>len()</code> — это тема следующей остановки.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 8 · «Строки: кавычки, индексы и методы»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

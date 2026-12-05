@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Урок 23. Пропуска и охрана — JWT-авторизация и права доступа в DRF</title>
+<meta name="description" content="Учимся закрывать Django REST Framework: JWT-авторизация через djangorestframework-simplejwt, permission_classes, свои права доступа, группа модераторов, владелец объекта и проверка API по ролям. 8 остановок, проект school-api, домашка по шагам.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="home" data-nopager="1">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">23</span>
+      <span class="brand__title">Пропуска и охрана<small>Урок 23 · JWT и права доступа</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="cover-hero">
+    <div class="cover-hero__grid">
+      <div>
+        <div class="hero__eyebrow">Урок 23 · 8 остановок</div>
+        <h1>Пропуска<span class="line2">и охрана</span></h1>
+        <p class="cover-hero__lead">После урока 22 наше API умеет отдавать курсы и уроки в удобном виде. Только вот беда: оно открыто всем. Любой, кто знает адрес, может прочитать чужой курс, а то и удалить его. Сегодня ставим на вход <b>охрану</b>: браслеты-пропуска JWT, правила для контроллеров и проверку «а это вообще твой столик?».</p>
+        <div class="meta meta--top">
+          <span class="chip">⏱ ~3 часа</span>
+          <span class="chip">🪟 Windows</span>
+          <span class="chip">🧰 PyCharm</span>
+          <span class="chip">🐍 Python 3.12</span>
+        </div>
+        <a class="continue-card" id="continue" hidden href="01-auth.html"></a>
+      </div>
+      <div class="cover-hero__art">
+        <img src="assets/img/hero-security.webp" alt="Бумажный ресторан: стойка охраны с браслетами-пропусками, за верёвочкой — зал, на стене список правил" width="1536" height="864">
+        <img class="cover-hero__mascot" src="assets/img/mascot-medyanka.webp" alt="Медянка — медная змейка" width="900" height="900" loading="lazy">
+        <div class="cover-hero__badge">С тобой будет Медянка<span>медная змейка и главный объяснятор</span></div>
+      </div>
+    </div>
+  </header>
+
+  <div class="narrow">
+
+    <section class="section" id="why">
+      <div class="kicker">Почему это важно</div>
+      <h2 class="h2"><span class="badge">🛡️</span>Открытый API — это открытая касса</h2>
+      <p>Представь ресторан, где нет ни охраны, ни администратора: любой прохожий заходит на кухню, забирает чужой заказ и уходит. Пока API было учебным, это казалось мелочью. Но в нём лежат курсы разных авторов, а скоро появятся платежи — и «открыто всем» становится дырой.</p>
+      <p>Сегодня разберём четыре вещи, которые превращают открытое API в нормальный сервис: <b>кто ты</b> (аутентификация по JWT), <b>что тебе можно в целом</b> (права на контроллер), <b>что можно именно с этим объектом</b> (права на объект) и <b>как это проверить</b> по ролям.</p>
+
+      <div class="principles principles--2x2">
+        <div class="principle">
+          <div class="principle__icon">🔑</div>
+          <h3>Пропуск</h3>
+          <p><code class="inl">djangorestframework-simplejwt</code> выдаёт <code class="inl">access</code> и <code class="inl">refresh</code>. Без токена — 401.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🚪</div>
+          <h3>Права на дверь</h3>
+          <p><code class="inl">permission_classes</code> и встроенные классы: <code class="inl">IsAuthenticated</code>, <code class="inl">IsAdminUser</code>, <code class="inl">IsAuthenticatedOrReadOnly</code>.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🍽️</div>
+          <h3>Права на столик</h3>
+          <p><code class="inl">has_object_permission</code> и поле <code class="inl">owner</code>: чужой курс читать можно не всем, править — только владельцу.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🧪</div>
+          <h3>Проверка по ролям</h3>
+          <p>Postman и таблица статусов: аноним, владелец, модератор. 401, 403, 200 — у каждого своя причина.</p>
+        </div>
+      </div>
+
+      <p>Главная мысль урока: права — это не одна волшебная строчка. Это несколько слоёв, каждый со своей работой. И слой «кто ты» не заменяет слой «твой ли это объект».</p>
+    </section>
+
+    <section class="section" id="map">
+      <div class="kicker">Маршрут</div>
+      <h2 class="h2"><span class="badge">🗺️</span>Восемь остановок</h2>
+      <p>Каждая остановка — про одну понятную вещь, с реальными запросами и практикой. Идти можно по порядку: так новый слой опирается на предыдущий.</p>
+
+      <figure class="art">
+        <img src="assets/maps/map-lesson.svg" alt="Маршрут урока: восемь остановок от фейс-контроля до домашки с модераторами и владельцами" width="1040" height="290" loading="lazy">
+        <figcaption>Маршрут урока: от «кто ты» до проверки API по ролям и домашнего задания.</figcaption>
+      </figure>
+
+      <div class="stops-grid" id="stops"></div>
+
+      <div class="note">
+        <div class="callout__title">🧭 Как читать</div>
+        <p>Остановки 1–2 — про аутентификацию: как получить пропуск и как его предъявлять. 3–4 — про права на контроллер: кого пускать в зал и кто такой модератор. 5–6 — про объекты: чей это курс и что видно в списке. Седьмая — проверка по ролям, восьмая — домашка. Вся теория на одном листе — в <a href="09-cheatsheet.html">шпаргалке</a>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="how">
+      <div class="kicker">Правила игры</div>
+      <h2 class="h2"><span class="badge">🎮</span>Три правила, чтобы не запутаться</h2>
+      <div class="principles">
+        <div class="principle">
+          <div class="principle__icon">🔐</div>
+          <h3>Один пропуск — один заголовок</h3>
+          <p>Любой защищённый запрос несёт <code class="inl">Authorization: Bearer &lt;access&gt;</code>. Забыл заголовок — получил 401, и это нормально.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🚦</div>
+          <h3>401 и 403 — разные</h3>
+          <p>401 — «не знаю, кто ты». 403 — «знаю, но сюда нельзя». Их несложно перепутать, поэтому будем смотреть на конкретный ответ API.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🧪</div>
+          <h3>Проверяй тремя ролями</h3>
+          <p>Аноним, обычный пользователь, модератор. Один и тот же запрос под тремя токенами — самый быстрый способ найти дыру.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="need">
+      <div class="kicker">Подготовка</div>
+      <h2 class="h2"><span class="badge">🎒</span>Что понадобится</h2>
+      <div class="need">
+        <span class="need__item">🧰 PyCharm Community</span>
+        <span class="need__item">🐍 Python 3.12+</span>
+        <span class="need__item">📦 Poetry</span>
+        <span class="need__item">🌿 Git и GitHub</span>
+        <span class="need__item">🧪 Postman</span>
+        <span class="need__item">📁 проект school-api из урока 22</span>
+      </div>
+      <p>Проект <code class="inl">school-api</code> уже умеет отдавать курсы с уроками и фильтровать их. Сегодня добавим пакет <code class="inl">djangorestframework-simplejwt</code>, пользователей и группу «Модераторы». Все выводы сняты на Python 3.12.9, Django 6.1.4, DRF 3.18.3 и djangorestframework-simplejwt 5.5.1; на Python 3.13 проект работает так же.</p>
+    </section>
+
+    <section class="section" id="homework">
+      <div class="kicker">Финиш</div>
+      <h2 class="h2"><span class="badge">🏁</span>А в конце — домашка</h2>
+      <p>Восьмая остановка — разбор задания по критериям. Подключишь JWT и приложение пользователей, заведёшь группу модераторов с фикстурой, добавишь владельца курсам и урокам и настроишь права так, чтобы чужое нельзя было ни увидеть, ни изменить. Плюс проверка сценариев по ролям.</p>
+      <div class="tip">
+        <div class="callout__title">💡 Так проще</div>
+        <p>Не пытайся закрыть всё API одной настройкой и потом искать, почему сломался вход. Иди слоями: сначала пропуск, потом дверь, потом столик. После каждого слоя — запрос в терминале или Postman.</p>
+      </div>
+
+      <a class="big-cta" href="00-start.html">
+        <span>
+          <span class="big-cta__title">Поехали — остановка 0</span>
+          <span class="big-cta__sub">Новая смена: ветка и simplejwt</span>
+        </span>
+        <span class="big-cta__arrow" aria-hidden="true">→</span>
+      </a>
+    </section>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 23 · «Пропуска и охрана»</span>
+      <span><a href="01-auth.html">Начать с JWT</a> · <a href="09-cheatsheet.html">Шпаргалка</a> · <a href="08-homework.html">Домашка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

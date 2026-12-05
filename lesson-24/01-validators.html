@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01 · Проверка заказа — Урок 24 «Контроль качества»</title>
+<meta name="description" content="Валидация данных в DRF: is_valid(), serializers.ValidationError, validate_<field> и validate(), ответ 400 и JSON ошибок. Урок 24 — валидаторы, пагинация и тесты.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="validators">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">24</span>
+      <span class="brand__title">Контроль качества<small>Урок 24 · проверки, страницы, тесты</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 1 · Валидация данных</div>
+      <h1>Проверка <span class="accent">заказа</span></h1>
+      <p class="hero__lead">Гость может ошибиться: перепутать название, прислать ссылку не туда, заказать блюдо, которого нет. Хороший ресторан не несёт такой заказ на кухню — официант проверяет его сразу. Сегодня научим сериализатор проверять данные и отвечать понятной ошибкой 400.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~45 минут</span>
+        <span class="chip">🐍 Python 3.12+</span>
+        <span class="chip">🧰 PyCharm</span>
+        <span class="chip">✅ DRF</span>
+      </div>
+    </div>
+    <figure class="hero__art">
+      <img src="assets/img/hero-validators.webp" alt="Официант проверяет бланк заказа с галочками: название блюда, порция и ссылка на видео" width="1200" height="800">
+      <figcaption>Валидатор — официант, который сверяет заказ с правилами до кухни.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Официант не несёт на кухню заказ, где написано «что-нибудь вкусное»: сначала он уточнит название, проверит, есть ли оно в меню, и только потом отнесёт бланк повару.</p>
+        <p>В DRF роль официанта играет <b>валидатор</b>. Он смотрит на данные из запроса ещё до сохранения и либо пропускает их, либо возвращает клиенту ошибку 400 с объяснением. Код сохранения при этом даже не запускается.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Валидация</div>
+      <p>Проверка данных на соответствие правилам до сохранения. В DRF её выполняет сериализатор при вызове <code class="inl">is_valid()</code>.</p>
+      <p class="term__example">Заказ без названия, ссылка на чужой сайт, дубль урока — всё это ловит валидация.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">serializers.ValidationError</div>
+      <p>Исключение, которым валидатор сообщает: данные не подходят. DRF превращает его в ответ 400 и список ошибок.</p>
+      <p class="term__example"><code class="inl">raise serializers.ValidationError("Ссылка должна вести на youtube.com")</code></p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">is_valid()</div>
+      <p>Метод сериализатора, который запускает все проверки. Возвращает <code class="inl">True</code> или <code class="inl">False</code>.</p>
+      <p class="term__example">После <code class="inl">False</code> ошибки лежат в <code class="inl">serializer.errors</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">validate_&lt;field&gt;</div>
+      <p>Метод сериализатора для проверки одного поля. Имя складывается из <code class="inl">validate_</code> и названия поля.</p>
+      <p class="term__example"><code class="inl">def validate_video_url(self, value): ...</code> — проверка ссылки.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">validate()</div>
+      <p>Метод для проверки сразу нескольких полей. Получает словарь <code class="inl">attrs</code> с уже проверенными значениями.</p>
+      <p class="term__example">Пригодится, когда правило зависит от пары «курс + название».</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Ответ 400 Bad Request</div>
+      <p>Статус, которым API говорит: «запрос понял, но данные неверные». В теле — словарь с ошибками по полям.</p>
+      <p class="term__example">В отличие от 401 и 403, здесь дело не в пропуске, а в самом заказе.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Встроенные валидаторы</div>
+      <p>Проверки, которые уже есть у полей сериализатора: обязательность, максимальная длина, формат URL.</p>
+      <p class="term__example">Работают без нашего кода; свои правила добавляют через <code class="inl">validators</code> или методы.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">non_field_errors</div>
+      <p>Ключ в ответе 400 для ошибок, которые не относятся к одному полю.</p>
+      <p class="term__example">Так выглядит ошибка из <code class="inl">validate()</code>, когда правило про несколько полей.</p>
+    </div>
+
+    <section class="section" id="why">
+      <h2 class="h2"><span class="badge">✅</span>Где живёт проверка</h2>
+      <p>Часть проверок DRF делает сам, без нашего кода. <code class="inl">CharField</code> следит за максимальной длиной, <code class="inl">URLField</code> — за форматом ссылки, обязательные поля нельзя пропустить. Это <b>встроенные</b> валидаторы полей.</p>
+      <p>Встроенные проверки экономят время: не нужно писать код на каждую мелочь. Но они не знают правил бизнеса.</p>
+      <p>Но у бизнеса есть свои правила. Например, ссылка на видео должна вести только на youtube.com, а название урока — состоять из букв, цифр, точки, тире и пробела. Такие правила описывают в сериализаторе.</p>
+
+      <figure class="art">
+        <img src="assets/maps/validation-flow.svg" alt="Схема валидации: запрос с данными приходит в сериализатор, is_valid запускает проверки, при ошибке возвращается 400 с JSON ошибок, при успехе данные сохраняются" width="1040" height="380" loading="lazy">
+        <figcaption>Путь данных: сначала проверка, потом сохранение. Плохой заказ до базы не доходит.</figcaption>
+      </figure>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Проверка</th><th>Что делает</th><th>Пример</th></tr></thead>
+          <tbody>
+            <tr><td><code>required</code></td><td>поле нельзя пропустить</td><td>у урока обязательно <code>title</code></td></tr>
+            <tr><td><code>max_length</code></td><td>ограничивает длину текста</td><td>название до 100 символов</td></tr>
+            <tr><td><code>URLField</code></td><td>проверяет формат ссылки</td><td><code>video_url</code> должен быть URL</td></tr>
+            <tr><td><code>validators=[...]</code></td><td>список своих проверок</td><td>ссылка только на youtube</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Эти проверки не нужно писать руками: они уже есть у полей сериализатора. Тебе остаётся добавить то, чего DRF не знает, — правила твоего проекта.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Зачем проверять на сервере</div>
+        <p>Проверки в браузере или приложении можно обойти: клиент бывает не только «наш». Поэтому правило живёт на сервере, а фронтенд получает готовый ответ 400 и показывает его пользователю.</p>
+      </div>
+    </section>
+
+    <section class="section" id="field">
+      <h2 class="h2"><span class="badge">🔗</span>Проверка одного поля</h2>
+      <p>Начнём со ссылки. В <code class="inl">LessonSerializer</code> добавим метод <code class="inl">validate_video_url</code>: DRF сам вызовет его для поля <code class="inl">video_url</code>.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">materials/serializers.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">from urllib.parse import urlparse
+
+from rest_framework import serializers
+
+from materials.models import Course, Lesson
+
+
+class LessonSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Lesson
+        fields = ["id", "course", "title", "description", "video_url"]
+
+    def validate_video_url(self, value):
+        if not value:
+            return value
+        host = urlparse(value).netloc.lower()
+        if host not in ("youtube.com", "www.youtube.com", "m.youtube.com"):
+            raise serializers.ValidationError(
+                "Ссылка должна вести на youtube.com"
+            )
+        return value</code></pre>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s03-serializer-validate.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s03-serializer-validate.webp" alt="PyCharm: materials/serializers.py с полем video_url и валидатором, UniqueTogetherValidator в Meta и вызовом TitleValidator в validate()" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Так <code>serializers.py</code> будет выглядеть к концу остановки 2: поле с валидатором, <code>UniqueTogetherValidator</code> и вызов <code>TitleValidator</code> в <code>validate()</code>.</figcaption>
+      </figure>
+
+      <p>Три правила метода: принимает значение поля, возвращает его обратно, а при нарушении поднимает <code class="inl">serializers.ValidationError</code> с текстом для человека. Если забыть вернуть значение, поле станет пустым — это частая ошибка.</p>
+      <p>Пустой <code class="inl">video_url</code> пропускаем: видео у урока может не быть. Поэтому в начале стоит <code class="inl">if not value: return value</code>. Проверяем только заполненную ссылку.</p>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Хост, а не строка</div>
+        <p>Сравнивать ссылку целиком ненадёжно: <code class="inl">youtube.com.evil.example</code> содержит нужный текст, но ведёт не туда. Поэтому в примере разбираем адрес через <code class="inl">urlparse</code> и сравниваем только хост.</p>
+      </div>
+
+      <p>Проверим метод на практике. Отправим урок без ссылки вовсе — проверка не должна ругаться. А потом с плохим названием — должна.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">терминал</span><span class="codecard__badge">HTTP</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">curl -X POST http://127.0.0.1:8000/api/lessons/ -H "Authorization: Bearer $ACCESS" -H "Content-Type: application/json" -d '{"course": 1, "title": "Урок #1"}'</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Ответ сервера</div>
+        <pre><code>{"title":["Название может содержать только буквы, цифры, точку, тире и пробел"]}
+HTTP 400</code></pre>
+      </div>
+
+      <p>Сервер не создал урок и вернул 400. В теле — имя поля и список сообщений. Клиент может показать текст рядом с полем формы, а не общим «что-то пошло не так».</p>
+    </section>
+
+    <section class="section" id="object">
+      <h2 class="h2"><span class="badge">🧩</span>Проверка нескольких полей</h2>
+      <p>Ссылка — правило одного поля. А правило «в одном курсе не может быть двух уроков с одинаковым названием» смотрит сразу на два поля. Для этого есть метод <code class="inl">validate()</code>.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">materials/serializers.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">    def validate(self, attrs):
+        course = attrs.get("course") or getattr(self.instance, "course", None)
+        title = attrs.get("title") or getattr(self.instance, "title", "")
+        if course and title and course.lessons.filter(title=title).exists():
+            raise serializers.ValidationError(
+                "Урок с таким названием уже есть в этом курсе"
+            )
+        return attrs</code></pre>
+      </div>
+
+      <p>Метод получает <code class="inl">attrs</code> — словарь уже проверенных полей. Здесь можно сравнить их между собой, сходить в базу и проверить что угодно. Ошибку без привязки к полю DRF положит в <code class="inl">non_field_errors</code>.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">терминал</span><span class="codecard__badge">HTTP</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">curl -X POST http://127.0.0.1:8000/api/lessons/ -H "Authorization: Bearer $ACCESS" -H "Content-Type: application/json" -d '{"course": 1, "title": "Введение в Python"}'</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Ответ сервера</div>
+        <pre><code>{"non_field_errors":["Урок с таким названием уже есть в этом курсе"]}
+HTTP 400</code></pre>
+      </div>
+
+      <p>Такой валидатор делает запрос в базу на каждое сохранение. Для учебного проекта это нормально. В больших системах такие правила выносят в ограничения базы данных — но принцип остаётся: сервер не доверяет клиенту.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Парные поля — в validate()</div>
+        <p>Если перенести проверку пары в <code class="inl">validate_title</code>, правила про курс у метода не будет: он видит только название. Такая проверка запретит одинаковые названия во всех курсах сразу — это уже другая логика.</p>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">🧰 А что при обновлении?</div>
+        <p>В <code class="inl">PATCH</code> приходят не все поля. Поэтому в примере стоит <code class="inl">attrs.get(...) or getattr(self.instance, ...)</code>: если поля нет в запросе, берём текущее значение из объекта.</p>
+      </div>
+    </section>
+
+    <section class="section" id="check">
+      <h2 class="h2"><span class="badge">🔬</span>Проверка без запроса</h2>
+      <p>Валидацию удобно гонять прямо в shell: не нужен ни сервер, ни curl. Создаём сериализатор с данными, вызываем <code class="inl">is_valid()</code> и смотрим <code class="inl">errors</code>.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">python manage.py shell</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">from materials.serializers import LessonSerializer
+s = LessonSerializer(data={"course": 1, "title": "Урок #1"})
+s.is_valid()
+dict(s.errors)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что вернёт shell</div>
+        <pre><code>False
+{'title': [ErrorDetail(string='Название может содержать только буквы, цифры, точку, тире и пробел', code='invalid')]}</code></pre>
+      </div>
+
+      <p><code class="inl">ErrorDetail</code> — обычная строка с дополнительным кодом ошибки. В JSON она превращается в текст, который видит клиент.</p>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Короткая форма</div>
+        <p>В контроллере можно писать <code class="inl">serializer.is_valid(raise_exception=True)</code> — тогда DRF сам поднимет ошибку и вернёт 400, без ветки <code class="inl">if</code>. Проверки при этом те же самые.</p>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Что проверять в shell</div>
+        <p>Сначала <code class="inl">is_valid()</code>, потом <code class="inl">errors</code>. Если <code class="inl">errors</code> пустой, данные прошли проверки; если нет — видно, какое поле и почему не понравилось.</p>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ shell и база</div>
+        <p>В shell <code class="inl">is_valid()</code> обращается к настоящей базе: правило уникальности ищет уроки в ней. Если случайно запустишь <code class="inl">save()</code> — данные изменятся по-настоящему, как и с обычным API.</p>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s04-curl-400.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s04-curl-400.webp" alt="Терминал: curl POST на api/lessons с невалидным названием, ответ 400 и JSON с ошибкой title" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> Невалидный заказ: 400 и сообщение об ошибке вместо создания урока.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="view">
+      <h2 class="h2"><span class="badge">🛠️</span>Кто вызывает проверки</h2>
+      <p>Сам сериализатор проверки не запускает: это делает контроллер. В дженериках DRF <code class="inl">is_valid()</code> вызывается внутри <code class="inl">create()</code> и <code class="inl">update()</code>, поэтому отдельный код писать не нужно.</p>
+      <p>В <code class="inl">APIView</code> проверку вызывают руками. Схема одна и та же: создать сериализатор с <code class="inl">data=request.data</code>, вызвать <code class="inl">is_valid()</code>, при ошибке вернуть 400, при успехе — <code class="inl">save()</code>.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">схема в APIView</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">serializer = LessonSerializer(data=request.data)
+if serializer.is_valid():
+    serializer.save()
+    return Response(serializer.data, status=status.HTTP_201_CREATED)
+return Response(serializer.errors, status=status.HTTP_400_BAD_REQUEST)</code></pre>
+      </div>
+
+      <p>Такой код полезно написать один раз, чтобы увидеть всю цепочку: данные пришли, проверки прошли, объект сохранился, ответ ушёл. В дженериках эти строки уже спрятаны внутри.</p>
+      <p>Переменная <code class="inl">status</code> — из модуля <code class="inl">rest_framework</code>. Читать <code class="inl">status.HTTP_400_BAD_REQUEST</code> приятнее, чем число 400: сразу понятно, что это за код.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Проверка и контроллер</div>
+        <p>Валидатор описывает правило один раз, а работает и на создании, и на обновлении. Поэтому правила выносят в сериализатор, а не размазывают по контроллерам.</p>
+      <p>Если проверка нужна только на создании, её можно оставить в <code class="inl">create()</code> сериализатора. Но в нашем проекте правила одинаковые для обоих действий.</p>
+      </div>
+    </section>
+
+    <div class="note">
+      <div class="callout__title">💡 Итог первой остановки</div>
+      <p>Мы научили сериализатор отказывать плохим данным: проверили одно поле, проверили пару полей, увидели ответ 400 и разобрали его JSON. Пока правила живут прямо в сериализаторе — на следующей остановке вынесем их в отдельные валидаторы.</p>
+    </div>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три задачи по первой остановке. Сначала реши сам, потом открывай ответ.</p>
+      <p>Проверяя себя, проговаривай ответ так, будто его слушает коллега: «это проверка поля, поэтому метод называется так-то». Формулировка помогает запомнить правила DRF.</p>
+      <p>Задачи ниже — не про синтаксис, а про выбор места: что проверяет поле, что — пара полей, а что вообще не дело сериализатора.</p>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · проверь поле</div>
+        <h3>Ссылка только на youtube</h3>
+        <p>Напиши метод, который не пропустит ссылку на сторонний сайт. Проверь через shell: <code class="inl">video_url="https://example.com/video"</code>.</p>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">materials/serializers.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">from urllib.parse import urlparse
+
+    def validate_video_url(self, value):
+        if not value:
+            return value
+        host = urlparse(value).netloc.lower()
+        if host not in ("youtube.com", "www.youtube.com", "m.youtube.com"):
+            raise serializers.ValidationError(
+                "Ссылка должна вести на youtube.com"
+            )
+        return value</code></pre>
+          </div>
+          <p>Главное — вернуть <code class="inl">value</code> в конце, а сравнивать хост, а не строку. Проверь контрпримером <code class="inl">https://example.com/?youtube.com</code>: подстрока в адресе есть, но хост чужой — валидатор должен отклонить. В shell получишь <code class="inl">False</code> и словарь с ключом <code class="inl">video_url</code>.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · ответ 400</div>
+        <h3>Что увидит клиент</h3>
+        <p>Сериализатор вернул ошибку. Какой статус получит клиент и где в теле ответа будет лежать текст ошибки?</p>
+        <details class="answer">
+          <summary>Показать ответ</summary>
+          <p>Статус <b>400 Bad Request</b>. Текст лежит в JSON по имени поля: например, <code class="inl">{"video_url": ["Ссылка должна вести на youtube.com"]}</code>. Если ошибка не привязана к полю, ключ будет <code class="inl">non_field_errors</code>.</p>
+          <p>Код 400 выбрасывает DRF, когда <code class="inl">is_valid()</code> вернул <code class="inl">False</code> в контроллере создания или обновления.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · пара полей</div>
+        <h3>Запрети дубль урока</h3>
+        <p>Где описать правило «два урока с одинаковым названием в одном курсе нельзя»: в валидаторе поля или в <code class="inl">validate()</code>? Почему?</p>
+        <details class="answer">
+          <summary>Показать ответ</summary>
+          <p>В <code class="inl">validate()</code>: правило зависит от двух полей — курса и названия. Валидатор поля видит только своё значение и не знает, к какому курсу относится урок.</p>
+          <p>Проверка идёт запросом <code class="inl">course.lessons.filter(title=title).exists()</code>, а результат — <code class="inl">non_field_errors</code> с текстом «Урок с таким названием уже есть в этом курсе».</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Что ломается</h2>
+      <p>Ошибки здесь делятся на две группы: одни не дают проверке сработать, другие превращают плохие данные в 500. Разберём самые частые.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ Забыли вернуть значение</div>
+          <div class="error-card__row"><b>Причина:</b> в методе проверки нет <code class="inl">return value</code>. DRF считает, что поле стало пустым.</div>
+          <div class="error-card__row"><b>Лечение:</b> возвращай значение в конце метода и после каждой удачной проверки.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Родительское имя метода</div>
+          <div class="error-card__row"><b>Причина:</b> метод назвали <code class="inl">validate_video</code> или <code class="inl">validate_url</code>, а поле зовётся <code class="inl">video_url</code>. DRF его не вызывает.</div>
+          <div class="error-card__row"><b>Лечение:</b> имя строго <code class="inl">validate_</code> + имя поля из <code class="inl">fields</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Ошибка вместо 400 — 500</div>
+          <div class="error-card__row"><b>Причина:</b> вместо <code class="inl">serializers.ValidationError</code> подняли обычный <code class="inl">Exception</code> или <code class="inl">ValueError</code>.</div>
+          <div class="error-card__row"><b>Лечение:</b> для невалидных данных — только <code class="inl">serializers.ValidationError</code>, тогда ответ будет 400.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Проверка в модели, а не в сериализаторе</div>
+          <div class="error-card__row"><b>Причина:</b> правило написали в <code class="inl">save()</code> модели или во вьюхе. DRF про него не знает и отвечает 500 вместо 400.</div>
+          <div class="error-card__row"><b>Лечение:</b> правила входных данных — в сериализаторе, проверки целостности — в моделях и базе.</div>
+        </div>
+      </div>
+    </section>
+
+    <div class="tip">
+      <div class="callout__title">🧰 Валидатор и тесты</div>
+      <p>Каждое правило сводится к тесту: отправь данные, которые должны быть отклонены, и проверь 400. На остановке 5 мы так и сделаем — тесты для валидации получаются короткими и полезными.</p>
+    </div>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Какой статус вернёт API, если <code>is_valid()</code> дал <code>False</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">200 OK</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">400 Bad Request</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">500 Internal Server Error</button>
+        </div>
+        <p class="quiz__why" hidden>Невалидные данные — это ошибка клиента, а не сервера. DRF возвращает 400 и словарь ошибок по полям.</p>
+      </div>
+
+      <p>Перед квизами короткая памятка: если правило касается одного значения — метод поля; если нескольких — <code class="inl">validate()</code>; если данные неверны — <code class="inl">ValidationError</code> и 400.</p>
+
+      <div class="quiz" data-answer="v">
+        <p class="quiz__q">Чем <code>validate()</code> отличается от <code>validate_&lt;field&gt;</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Ничем, это одно и то же</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б"><code>validate()</code> проверяет только одно поле</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В"><code>validate()</code> получает все поля и проверяет их вместе</button>
+        </div>
+        <p class="quiz__why" hidden><code>validate()</code> получает словарь <code>attrs</code> с уже проверенными полями, поэтому может сравнивать их между собой и обращаться к базе.</p>
+      </div>
+    </section>
+
+    <div class="tip">
+      <div class="callout__title">🧰 Запомни порядок</div>
+      <p>Данные пришли → сериализатор вызвал <code class="inl">is_valid()</code> → проверки полей → <code class="inl">validate()</code> → либо сохранение, либо 400. Этот порядок одинаков для любого контроллера.</p>
+    </div>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li>Валидация проверяет данные до сохранения; плохой заказ до базы не доходит.</li>
+        <li><code class="inl">is_valid()</code> запускает проверки, ошибки складываются в <code class="inl">serializer.errors</code>.</li>
+        <li>Валидатор сообщает об ошибке через <code class="inl">serializers.ValidationError</code>, и API отвечает 400.</li>
+        <li><code class="inl">validate_&lt;field&gt;</code> проверяет одно поле и обязан вернуть значение.</li>
+        <li><code class="inl">validate()</code> проверяет несколько полей сразу и видит словарь <code class="inl">attrs</code>.</li>
+        <li>Ошибка без поля попадает в <code class="inl">non_field_errors</code>.</li>
+        <li>Встроенные проверки полей (длина, формат, обязательность) работают без нашего кода.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 24 · «Контроль качества»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

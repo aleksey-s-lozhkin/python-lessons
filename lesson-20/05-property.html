@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>05 · Декоратор property — Урок 20</title>
+<meta name="description" content="Декоратор @property в Python: геттеры и сеттеры обычными методами, проблема устаревшего email, свойство email и fullname, обращение к методу как к атрибуту без скобок. Урок 20 — ООП.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="property">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">20</span>
+      <span class="brand__title">Обёртки и замки<small>Урок 20 · декораторы и доступ</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 5 · Декоратор property</div>
+      <h1>Метод, который <span class="accent">прикидывается атрибутом</span></h1>
+      <p class="hero__lead">Почта должна обновляться сама, когда меняется имя. Но писать везде скобки неудобно, и старый код ломается. <code class="inl">@property</code> решает это: снаружи к нему обращаются как к обычному полю, а внутри работает метод.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~25 минут</span>
+        <span class="chip">🐍 Python 3.12</span>
+        <span class="chip">🧰 PyCharm</span>
+      </div>
+    </div>
+    <figure class="hero__art">
+      <img src="assets/img/property-window.webp" alt="Витрина магазина: за стеклом видна меняющаяся сцена, а снаружи — обычное окно" width="1200" height="800">
+      <figcaption>Снаружи — обычное окно, а за стеклом сцена собирается заново при каждом взгляде.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Представь витрину магазина. Снаружи это обычное стекло: подошёл и смотришь — цена, товар, надпись. Ты не видишь, как продавец за стеклом каждый день переставляет сцену.</p>
+        <p><b>Property</b> — такая витрина. Ты обращаешься к <code class="inl">emp.email</code> как к обычному полю, без скобок, а за «стеклом» Python каждый раз вызывает метод и собирает свежее значение.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Геттер</div>
+      <p>Метод, который получает значение атрибута. По-английски <i>get</i> — «получить».</p>
+      <p class="term__example">Обычный геттер вызывают со скобками: <code class="inl">emp.get_email()</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Сеттер</div>
+      <p>Метод, который меняет значение атрибута. По-английски <i>set</i> — «установить».</p>
+      <p class="term__example">Обычный сеттер принимает новое значение: <code class="inl">emp.set_email('jon@snow.com')</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Декоратор property</div>
+      <p>Декоратор, который позволяет обращаться к методу класса как к атрибуту — без круглых скобок.</p>
+      <p class="term__example">Пишется строкой <code class="inl">@property</code> над методом. Снаружи <code class="inl">emp.email</code> уже не требует <code class="inl">()</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Свойство</div>
+      <p>Имя, которое ведёт себя как атрибут, но на самом деле связано с методом. При чтении вызывается геттер.</p>
+      <p class="term__example">У свойства <code class="inl">fullname</code> нет отдельного поля: значение собирается из <code class="inl">first</code> и <code class="inl">last</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Вычисляемое значение</div>
+      <p>Значение, которое не хранится в объекте, а считается в момент обращения к нему.</p>
+      <p class="term__example">Почта <code class="inl">Tim.Snow@email.com</code> каждый раз собирается из текущих имени и фамилии.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Устаревшее значение</div>
+      <p>Данные, которые сохранили один раз и забыли обновить после изменения других полей.</p>
+      <p class="term__example">Меняешь <code class="inl">first</code> на <code class="inl">Tim</code>, а <code class="inl">email</code> по-прежнему показывает <code class="inl">Jon.Snow@email.com</code>.</p>
+    </div>
+
+    <section class="section" id="getset">
+      <h2 class="h2"><span class="badge">🔁</span>Геттер и сеттер обычными методами</h2>
+      <p>До всяких декораторов значение можно получать и менять методами. Тогда почта хранится в защищённом атрибуте <code class="inl">_email</code>, а доступ к ней идёт через две функции.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class Employee:
+
+    def __init__(self, first, last):
+        self.first = first
+        self.last = last
+        self._email = f'{first}.{last}@email.com'
+
+    def get_email(self):
+        return self._email
+
+    def set_email(self, email):
+        self._email = email
+
+
+emp = Employee('Jon', 'Snow')
+
+print(emp.get_email())
+emp.set_email('jon@snow.com')
+print(emp.get_email())</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Jon.Snow@email.com
+jon@snow.com</code></pre>
+      </div>
+
+      <p>Работает. Но у такого подхода две проблемы. Первая — громоздко: везде, где нужна почта, приходится дописывать <code class="inl">get_email()</code> и помнить про скобки.</p>
+      <p>Вторая — ломка кода. Пока почта была полем, код писал <code class="inl">emp.email</code>. Стала методом — и все такие места надо править на <code class="inl">emp.get_email()</code>. А если метод стал свойством, старый код снова работает.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Обращение</th><th>Обычный метод</th><th>Свойство</th></tr></thead>
+          <tbody>
+            <tr><td>Прочитать почту</td><td><code>emp.get_email()</code></td><td><code>emp.email</code></td></tr>
+            <tr><td>Вызывать в f-строке</td><td><code>f'{emp.get_email()}'</code></td><td><code>f'{emp.email}'</code></td></tr>
+            <tr><td>Заметно, что это метод</td><td>да</td><td>нет, выглядит как поле</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="stale">
+      <h2 class="h2"><span class="badge">⏳</span>Проблема: почта устаревает</h2>
+      <p>Есть и другая беда — если почту посчитать один раз в <code class="inl">__init__</code> и сохранить. При смене имени фамилия обновилась, а почта — нет.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class Employee:
+
+    def __init__(self, first, last):
+        self.first = first
+        self.last = last
+        self.email = first + '.' + last + '@email.com'
+
+    def fullname(self):
+        return f'{self.first} {self.last}'
+
+
+emp_1 = Employee('Jon', 'Snow')
+
+emp_1.first = 'Tim'
+
+print(emp_1.first)
+print(emp_1.email)
+print(emp_1.fullname())</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Tim
+Jon.Snow@email.com
+Tim Snow</code></pre>
+      </div>
+
+      <p>Имя стало <code class="inl">Tim</code>, <code class="inl">fullname()</code> собрался заново — <code class="inl">Tim Snow</code>. А почта осталась старой: <code class="inl">Jon.Snow@email.com</code>. Она была посчитана один раз при создании объекта и с тех пор не менялась.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Сохранённое значение не обновляется само</div>
+        <p>Строка <code class="inl">self.email = first + '.' + last + '@email.com'</code> создала поле один раз. Пока не присвоишь его заново вручную, там будет старое значение. Для вычисляемых данных хранить копию — частая причина рассинхрона.</p>
+      </div>
+    </section>
+
+    <section class="section" id="prop">
+      <h2 class="h2"><span class="badge">🪟</span>@property: значение как атрибут</h2>
+      <p>Решение — не хранить почту, а вычислять её при каждом обращении. Для этого метод помечают декоратором <code class="inl">@property</code>.</p>
+
+      <figure class="art">
+        <img src="assets/maps/property-flow.svg" alt="Схема: обращение к атрибуту email ведёт к геттеру, геттер возвращает вычисленное значение" width="1040" height="360" loading="lazy">
+        <figcaption><b>Рис. 1.</b> Читаешь <code>emp.email</code> — Python вызывает геттер и отдаёт свежее значение.</figcaption>
+      </figure>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class Employee:
+
+    def __init__(self, first, last):
+        self.first = first
+        self.last = last
+
+    @property
+    def email(self):
+        return f'{self.first}.{self.last}@email.com'
+
+    @property
+    def fullname(self):
+        return f'{self.first} {self.last}'
+
+
+emp_1 = Employee('Jon', 'Snow')
+
+emp_1.first = 'Tim'
+
+print(emp_1.email)
+print(emp_1.fullname)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Tim.Snow@email.com
+Tim Snow</code></pre>
+      </div>
+
+      <p>Теперь ошибки нет: почта и полное имя каждый раз собираются из текущих <code class="inl">first</code> и <code class="inl">last</code>. И обрати внимание на вызовы — <b>без круглых скобок</b>: <code class="inl">emp_1.email</code> и <code class="inl">emp_1.fullname</code>.</p>
+      <p>Именно в этом смысл <code class="inl">@property</code>: снаружи имя выглядит и используется как атрибут, хотя за ним стоит метод.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s14-property-code.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s14-property-code.webp" alt="Редактор PyCharm: класс Employee с декораторами @property над email и fullname" width="1350" height="501" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> Декоратор <code>@property</code> стоит строкой выше метода: так <code>email</code> и <code>fullname</code> становятся свойствами.</figcaption>
+      </figure>
+
+      <div class="note">
+        <div class="callout__title">💡 Скобки теперь не нужны — и недопустимы</div>
+        <p>Если написать <code class="inl">emp_1.email()</code>, Python попробует вызвать уже готовую строку и получит <code class="inl">TypeError: 'str' object is not callable</code>. Свойство читают как поле: без скобок.</p>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s15-run-property.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s15-run-property.webp" alt="Окно Run в PyCharm: после смены имени выводится Tim.Snow@email.com" width="1350" height="876" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 3.</b> Запуск: сменили <code>first</code> на <code>Tim</code> — и свойство <code>email</code> сразу вернуло новую почту.</figcaption>
+      </figure>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Когда брать @property</div>
+        <p>Когда значение зависит от других полей и должно быть всегда свежим. Или когда хочется сохранить старый код: снаружи осталось <code class="inl">emp.email</code>, а внутри уже вычисление.</p>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три задачи: методы доступа, ловушка с устаревшим значением и первый <code class="inl">@property</code>. Сначала попробуй сам, потом открывай ответ.</p>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · геттер и сеттер</div>
+        <h3>Доступ к почте через методы</h3>
+        <p>Почта лежит в <code class="inl">_email</code>. Допиши методы <code class="inl">get_email</code> и <code class="inl">set_email</code>, прочитай почту, поменяй её и прочитай снова.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">class Employee:
+    def __init__(self, first, last):
+        self.first = first
+        self.last = last
+        self._email = f'{first}.{last}@email.com'
+
+    # добавь get_email и set_email
+
+
+emp = Employee('Jon', 'Snow')
+print(emp.get_email())
+emp.set_email('jon@snow.com')
+print(emp.get_email())</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">class Employee:
+    def __init__(self, first, last):
+        self.first = first
+        self.last = last
+        self._email = f'{first}.{last}@email.com'
+
+    def get_email(self):
+        return self._email
+
+    def set_email(self, email):
+        self._email = email
+
+
+emp = Employee('Jon', 'Snow')
+print(emp.get_email())
+emp.set_email('jon@snow.com')
+print(emp.get_email())</code></pre>
+          </div>
+          <p>В консоли будет:</p>
+          <div class="output">
+            <div class="output__label">Проверь себя</div>
+            <pre><code>Jon.Snow@email.com
+jon@snow.com</code></pre>
+          </div>
+          <p>Геттер возвращает значение, сеттер записывает новое. Работает, но каждый вызов требует скобок — это и есть повод перейти к <code class="inl">@property</code>.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · найди ошибку</div>
+        <h3>Почему почта не поменялась?</h3>
+        <p>Имя поменяли на <code class="inl">Tim</code>, а почта в консоли осталась от <code class="inl">Jon</code>. Объясни, почему, и скажи, что изменить в коде.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">class Employee:
+    def __init__(self, first, last):
+        self.first = first
+        self.last = last
+        self.email = first + '.' + last + '@email.com'
+
+
+emp = Employee('Jon', 'Snow')
+emp.first = 'Tim'
+print(emp.email)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать ответ</summary>
+          <p>Почта посчитана один раз в <code class="inl">__init__</code> и сохранена в поле. Присваивание <code class="inl">emp.first = 'Tim'</code> меняет только имя, а сохранённая строка остаётся прежней.</p>
+          <div class="output">
+            <div class="output__label">Что выводит код</div>
+            <pre><code>Jon.Snow@email.com</code></pre>
+          </div>
+          <p>Чтобы почта всегда была свежей, не храни её, а вычисляй в свойстве: убери строку с <code class="inl">self.email</code> из <code class="inl">__init__</code> и объяви метод <code class="inl">email</code> с декоратором <code class="inl">@property</code>.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · первое свойство</div>
+        <h3>Сделай fullname свойством</h3>
+        <p>Метод <code class="inl">fullname</code> возвращает имя и фамилию. Сделай его свойством и выведи значение без скобок.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">class Employee:
+    def __init__(self, first, last):
+        self.first = first
+        self.last = last
+
+    def fullname(self):
+        return f'{self.first} {self.last}'
+
+
+emp = Employee('Jon', 'Snow')
+print(emp.fullname)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">class Employee:
+    def __init__(self, first, last):
+        self.first = first
+        self.last = last
+
+    @property
+    def fullname(self):
+        return f'{self.first} {self.last}'
+
+
+emp = Employee('Jon', 'Snow')
+print(emp.fullname)</code></pre>
+          </div>
+          <p>В консоли будет:</p>
+          <div class="output">
+            <div class="output__label">Проверь себя</div>
+            <pre><code>Jon Snow</code></pre>
+          </div>
+          <p>Одна строка <code class="inl">@property</code> — и метод читается как атрибут. Без декоратора <code class="inl">print(emp.fullname)</code> вывел бы служебную запись о методе, а не имя.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Что ломается со свойствами</h2>
+      <p>Свойство выглядит как поле, но ведёт себя как метод. Отсюда три типичные промаха.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ TypeError: 'str' object is not callable</div>
+          <div class="error-card__row"><b>Причина:</b> написал <code class="inl">emp.email()</code>, а <code class="inl">email</code> — уже свойство. Скобки пытаются вызвать строку.</div>
+          <div class="error-card__row"><b>Лечение:</b> убирай скобки: <code class="inl">emp.email</code>. Свойство читают как обычный атрибут.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ RecursionError: maximum recursion depth exceeded</div>
+          <div class="error-card__row"><b>Причина:</b> внутри геттера написано <code class="inl">return self.fullname</code> — то есть геттер обращается сам к себе. Каждое обращение запускает следующее.</div>
+          <div class="error-card__row"><b>Лечение:</b> возвращай не имя свойства, а данные: <code class="inl">return f'{self.first} {self.last}'</code>. Геттер должен собрать значение из других полей.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Забыл @property — в консоли служебная строка</div>
+          <div class="error-card__row"><b>Причина:</b> метод остался обычным, а его вызывают без скобок: <code class="inl">print(emp.fullname)</code>. Python показывает запись о методе вместо значения.</div>
+          <div class="error-card__row"><b>Лечение:</b> добавь <code class="inl">@property</code> над методом — или вызывай метод со скобками, если свойство не нужно.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Зачем нужен декоратор <code>@property</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Чтобы метод вызывался быстрее обычного</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Чтобы обращаться к методу как к атрибуту, без скобок</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Чтобы метод стал доступен только внутри класса</button>
+        </div>
+        <p class="quiz__why" hidden><code>@property</code> превращает метод в свойство: снаружи <code>emp.email</code> выглядит как поле, а внутри вызывается геттер. Режим доступа он не меняет.</p>
+      </div>
+
+      <div class="quiz" data-answer="v">
+        <p class="quiz__q">Почему почта осталась <code>Jon.Snow@email.com</code> после <code>emp_1.first = 'Tim'</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Потому что присваивание имени запрещено</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Потому что почта хранится в приватном атрибуте</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Потому что почта была посчитана один раз и сохранена в поле</button>
+        </div>
+        <p class="quiz__why" hidden>Значение посчитали в <code>__init__</code> и сохранили. Оно не связано с полями и само не обновляется. Свойство <code>@property</code> вычисляет почту заново при каждом чтении.</p>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li><b>Геттер</b> получает значение, <b>сеттер</b> меняет его; до декораторов это обычные методы со скобками.</li>
+        <li>Сохранённое в <code class="inl">__init__</code> значение не обновляется: после смены <code class="inl">first</code> почта остаётся старой.</li>
+        <li><code class="inl">@property</code> позволяет обращаться к методу как к атрибуту — без круглых скобок.</li>
+        <li>Свойство вычисляет значение при каждом чтении, поэтому данные всегда свежие.</li>
+        <li>Свойство читают без скобок: <code class="inl">emp.email</code>, а не <code class="inl">emp.email()</code>.</li>
+        <li>Старый код, который обращался к полю <code class="inl">email</code>, продолжает работать после перехода на свойство.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 20 · «Обёртки и замки»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

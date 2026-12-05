@@ -1,0 +1,502 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>05 · Перебор строки: for по буквам и по индексам — Урок 8</title>
+<meta name="description" content="Перебор строки в Python: цикл for по символам, перебор по индексам через range(len()), f-строка с номером символа, обратный порядок через срез [::-1], разница между двумя способами и типичные ошибки со строковыми индексами.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="iterate">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">8</span>
+      <span class="brand__title">Строки: кавычки, индексы и методы<small>Урок 8 · строки</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 5 · перебор строки</div>
+      <h1>Перебор строки: <span class="accent">for по буквам и по индексам</span></h1>
+      <p class="hero__lead">Индекс достаёт из строки один символ. Но что, если нужно пройти по всем символам подряд — пересчитать цифры, собрать слово наоборот, проверить каждую букву? Для этого у нас уже есть цикл <code class="inl">for</code> из урока 6. На этой остановке научимся отдавать ему строку.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~20 минут</span>
+        <span class="chip">🔁 буква за буквой</span>
+        <span class="chip">🐍 Python 3.12+</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/loop-letters.webp" alt="Карточки-буквы едут по круговому конвейеру со стрелкой" width="1200" height="800" loading="lazy">
+      <figcaption>Конвейер подаёт карточку за карточкой: цикл забирает символ, что-то с ним делает — и просит следующий.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Возьми бусы и перебирай их пальцами: одна бусина, вторая, третья. Ты не спрашиваешь «а какая по счёту эта бусина?» — ты просто берёшь следующую, пока нитка не закончится. Так же цикл <code class="inl">for</code> перебирает строку: символ за символом, слева направо.</p>
+        <p>А теперь представь, что на каждой бусине висит номерок. Тогда можно перебирать не сами бусины, а номерки: взял номер, посмотрел на бусину — и пошёл дальше. Это второй способ, через индексы.</p>
+        <p><b>Главная мысль:</b> строка — это последовательность, а <code class="inl">for</code> умеет перебирать любую последовательность. Ему всё равно, что внутри — список из урока 4 или строка.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Итерация</div>
+      <p>Один круг цикла: взяли очередной символ, выполнили тело, перешли к следующему. Если в строке 5 символов, тело выполнится 5 раз — по одному на каждую итерацию.</p>
+      <p class="term__example">Пример: в <code class="inl">for char in "Python":</code> ровно шесть итераций — по числу букв.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Переменная цикла</div>
+      <p>Имя после <code class="inl">for</code> — оно получает очередной символ на каждой итерации. Внутри тела это обычная строковая переменная: её можно напечатать, сравнить, положить в список.</p>
+      <p class="term__example">Пример: в <code class="inl">for char in text:</code> имя <code class="inl">char</code> на первой итерации равно первому символу, на второй — второму.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Индекс в цикле</div>
+      <p>Число от <code class="inl">0</code> до <code class="inl">len(text) - 1</code>. Если перебирать строку по индексам, переменная цикла — число, а символ достаётся выражением <code class="inl">text[i]</code>.</p>
+      <p class="term__example">Пример: <code class="inl">for i in range(len(text)):</code> — <code class="inl">i</code> пробегает все номера символов.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Перевёрнутая строка</div>
+      <p>Строка, собранная срезом с шагом <code class="inl">-1</code>. Она выглядит как исходная, прочитанная справа налево. Это новая строка, исходная переменная не меняется.</p>
+      <p class="term__example">Пример: для <code class="inl">"Python"</code> перевёрнутая строка — <code class="inl">"nohtyP"</code>.</p>
+    </div>
+
+    <section class="section" id="symbols">
+      <h2 class="h2"><span class="badge">🔁</span>Способ первый: for по символам</h2>
+      <p>Самый простой перебор — отдать циклу саму строку. Python берёт первый символ, кладёт его в переменную цикла, выполняет тело. Потом берёт второй, третий — и так до конца строки. Когда символы закончились, цикл завершается сам, без всяких условий и счётчиков.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_for.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">text = "Hello, World!"
+for char in text:
+    print(char)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>H
+e
+l
+l
+o
+,
+ 
+W
+o
+r
+l
+d
+!</code></pre>
+      </div>
+
+      <p>В консоли 13 строк — по одной на каждый символ. Обрати внимание на строку между запятой и буквой <code class="inl">W</code>: она выглядит пустой, но на самом деле там пробел. Пробел — такой же символ строки, как и буква, поэтому цикл его честно достал и напечатал.</p>
+      <p>Запятая тоже отдельная итерация. Программа не понимает, что это знак препинания, и не склеивает её с соседями: для <code class="inl">for</code> строка — просто длинная цепочка символов, и каждый символ печатается отдельно. Восклицательный знак в конце — тринадцатая, последняя итерация.</p>
+      <p>Слово <code class="inl">char</code> — просто имя, которое мы выбрали. Цикл не обязан называть переменную именно так; важно, чтобы имя было понятным. Часто пишут <code class="inl">char</code>, <code class="inl">letter</code> или <code class="inl">symbol</code>.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Итерация</th><th>Что в <code>char</code></th><th>Что делает тело</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td><code>"H"</code></td><td>печатает <code>H</code></td></tr>
+            <tr><td>2</td><td><code>"e"</code></td><td>печатает <code>e</code></td></tr>
+            <tr><td>3</td><td><code>"l"</code></td><td>печатает <code>l</code></td></tr>
+            <tr><td>4</td><td><code>"l"</code></td><td>печатает <code>l</code>, снова</td></tr>
+            <tr><td>5</td><td><code>"o"</code></td><td>печатает <code>o</code></td></tr>
+            <tr><td>6</td><td><code>","</code></td><td>печатает запятую</td></tr>
+            <tr><td>7</td><td>пробел <code>" "</code></td><td>печатает пустую строку</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Таблица обрывается на седьмой итерации, но принцип понятен: дальше идут <code>W</code>, <code>o</code>, <code>r</code>, <code>l</code>, <code>d</code> и <code>!</code>. Всего 13 итераций — ровно столько, сколько символов в строке. Это число совпадает с <code class="inl">len(text)</code> с прошлой остановки.</p>
+
+      <div class="tip">
+        <div class="callout__title">🧰 В PyCharm</div>
+        <p>Поставь точку останова на строку <code class="inl">print(char)</code> и запусти отладчик. На каждом шаге смотри, чему равна переменная <code class="inl">char</code>: она будет меняться от <code>"H"</code> до <code>"!"</code>. Так цикл становится видимым — и сразу понятно, что тело выполняется много раз.</p>
+      </div>
+    </section>
+
+    <section class="section" id="indexes">
+      <h2 class="h2"><span class="badge">🔢</span>Способ второй: for по индексам</h2>
+      <p>Иногда нужен не только сам символ, но и его номер. Например, чтобы напечатать «Индекс 0: P», «Индекс 1: y» и так далее. Здесь помогает связка из двух знакомых вещей: <code class="inl">range()</code> из урока 6 даёт числа, а <code class="inl">len()</code> с прошлой остановки — сколько всего символов.</p>
+      <p><code class="inl">range(len(text))</code> читается так: «числа от нуля до длины строки минус один». Для слова <code class="inl">"Python"</code> это 0, 1, 2, 3, 4, 5 — ровно индексы шести символов. Внутри тела <code class="inl">i</code> — уже число, и <code class="inl">text[i]</code> достаёт символ по этому номеру.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_for.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">text = "Python"
+for i in range(len(text)):
+    print(f"Индекс {i}: {text[i]}")</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Индекс 0: P
+Индекс 1: y
+Индекс 2: t
+Индекс 3: h
+Индекс 4: o
+Индекс 5: n</code></pre>
+      </div>
+
+      <p>Здесь переменная цикла называется <code class="inl">i</code> и содержит число. f-строка подставляет в текст и номер, и символ: <code class="inl">{i}</code> — число, <code class="inl">{text[i]}</code> — буква по этому номеру. Никакого нового синтаксиса, всё это ты уже знаешь с уроков 2 и 4.</p>
+      <p>Проверим последнюю строку: <code class="inl">i</code> равно 5, а <code class="inl">text[5]</code> — это шестой символ слова <code class="inl">"Python"</code>, то есть <code class="inl">"n"</code>. Всё сходится: индексы начинаются с нуля, поэтому последний индекс на единицу меньше длины.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что в <code>i</code></th><th>Что достаёт <code>text[i]</code></th><th>Строка вывода</th></tr></thead>
+          <tbody>
+            <tr><td><code>0</code></td><td><code>"P"</code></td><td><code>Индекс 0: P</code></td></tr>
+            <tr><td><code>1</code></td><td><code>"y"</code></td><td><code>Индекс 1: y</code></td></tr>
+            <tr><td><code>2</code></td><td><code>"t"</code></td><td><code>Индекс 2: t</code></td></tr>
+            <tr><td><code>3</code></td><td><code>"h"</code></td><td><code>Индекс 3: h</code></td></tr>
+            <tr><td><code>4</code></td><td><code>"o"</code></td><td><code>Индекс 4: o</code></td></tr>
+            <tr><td><code>5</code></td><td><code>"n"</code></td><td><code>Индекс 5: n</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Схема сравнивает оба способа в одной картинке. Посмотри, где заканчивается стрелка: в первом случае цикл сразу получает символ, во втором — сначала номер, а символ достаётся отдельным действием.</p>
+
+      <figure class="art art--map">
+        <img src="assets/maps/for-map.svg" alt="Схема двух способов перебора: for по символам и for по индексам через range(len())" width="1040" height="440" loading="lazy">
+        <figcaption>Схема: слева цикл берёт готовые символы, справа — сначала числа, потом символ по числу.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="choose">
+      <h2 class="h2"><span class="badge">🧭</span>Каким способом перебирать</h2>
+      <p>Оба способа проходят по всей строке и в конце концов дают одни и те же символы. Разница в том, что попадает в переменную цикла: символ или его номер. Отсюда и правило выбора — оно очень короткое.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что нужно в теле</th><th>Подходящий цикл</th><th>Почему</th></tr></thead>
+          <tbody>
+            <tr><td>Только сам символ: напечатать, проверить, добавить в список</td><td><code>for char in text:</code></td><td>Короче и читается как «для каждого символа в строке»</td></tr>
+            <tr><td>Символ и его номер</td><td><code>for i in range(len(text)):</code></td><td>В теле есть <code>i</code>, а символ достаём как <code>text[i]</code></td></tr>
+            <tr><td>Только номер: например, пропустить каждый второй</td><td><code>for i in range(len(text)):</code></td><td>В первом способе номера в теле вообще нет</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Правило простое: <b>нужны только символы — перебирай строку напрямую; нужен номер — перебирай индексы</b>. Если сомневаешься, начинай с первого способа: он короче, и его труднее сломать. Перейти ко второму можно в любой момент, если вдруг понадобился счётчик.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Запись цикла</th><th>Как читается</th><th>Что в переменной</th></tr></thead>
+          <tbody>
+            <tr><td><code>for char in text:</code></td><td>для каждого символа в строке</td><td>символ: <code>"P"</code>, <code>"y"</code>, <code>"t"</code></td></tr>
+            <tr><td><code>for i in range(len(text)):</code></td><td>для каждого номера от 0 до длины минус один</td><td>число: <code>0</code>, <code>1</code>, <code>2</code></td></tr>
+            <tr><td><code>for char in text[::-1]:</code></td><td>для каждого символа в перевёрнутой строке</td><td>символ, но с конца</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Третья строка таблицы — не отдельный способ, а тот же первый цикл, только по другой строке. Полезно держать это в голове: <code class="inl">for</code> не знает, что строка перевёрнута, он просто идёт по последовательности слева направо.</p>
+      <p>В тренажёре оба способа пригодятся. Например, чтобы проверить пароль на буквы и цифры, достаточно символов — подойдёт первый цикл. А чтобы вывести «символ номер такой-то не буква», понадобится уже номер.</p>
+
+      <h3>Обратный порядок</h3>
+      <p>Иногда нужно пройти строку справа налево. Менять цикл не придётся: срез с шагом <code class="inl">-1</code> с остановки 3 создаёт перевёрнутую строку, а <code class="inl">for</code> спокойно перебирает её слева направо — то есть для нас справа налево.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_for.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">text = "Python"
+for char in text[::-1]:
+    print(char)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>n
+o
+h
+t
+y
+P</code></pre>
+      </div>
+
+      <p><code class="inl">text[::-1]</code> — это новая строка <code class="inl">"nohtyP"</code>. Цикл идёт по ней с начала, поэтому первым печатается <code class="inl">n</code>, последним — <code class="inl">P</code>. Исходная строка <code class="inl">text</code> при этом не изменилась: срез, как мы говорили, создаёт копию.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Не путай направление</div>
+        <p><code class="inl">for char in text[::-1]:</code> — это не «цикл наоборот», а обычный цикл по перевёрнутой строке. Читается так: «для каждого символа в перевёрнутой строке». Направление задаёт срез, а <code class="inl">for</code> всегда идёт от начала к концу.</p>
+      </div>
+    </section>
+
+    <section class="section" id="inside">
+      <h2 class="h2"><span class="badge">🔬</span>Что происходит внутри</h2>
+      <p>Полезно один раз проговорить, как Python выполняет такой цикл. Тогда ошибки перестают быть загадками: почти все они связаны с тем, что в переменной цикла лежит не то, что мы думаем.</p>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step__title">Шаг 1 · Python берёт первый символ</div>
+          <p>Строка — последовательность, поэтому Python знает её длину и умеет выдавать символы по очереди. Первый символ попадает в переменную цикла, например в <code class="inl">char</code>.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Шаг 2 · выполняется тело</div>
+          <p>Всё, что с отступом под <code class="inl">for</code>, выполняется с текущим значением переменной. Напечатать, сравнить, добавить в список — что угодно.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Шаг 3 · берётся следующий символ</div>
+          <p>Python возвращается к заголовку цикла и подставляет следующий символ. Счётчик ведёт сам Python — нам не нужно его увеличивать.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Шаг 4 · символы закончились</div>
+          <p>Когда символы кончились, цикл завершается и управление уходит на строку после него. Никакого условия проверять не нужно: длина строки известна заранее.</p>
+        </div>
+      </div>
+
+      <p>Сравни с <code class="inl">while</code> из урока 7: там мы сами следили за условием и сами меняли счётчик. Здесь об этом заботится <code class="inl">for</code>. Поэтому перебор строки почти никогда не зависает — если только внутри тела не спрятан другой бесконечный цикл.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Строка не меняется по месту</div>
+        <p>Строки неизменяемы: заменить один символ прямо в строке нельзя. Если нужно собрать новую строку — складывай её в отдельную переменную через <code class="inl">+=</code> и выводи после цикла. Исходная строка при этом останется прежней, как и после среза.</p>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s07-run-for.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s07-run-for.webp" alt="PyCharm: панель Run с выводом demo_for.py — буквы Hello, World! по одной, строки Индекс 0: P и обратный перебор" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Панель Run: три блока вывода одного демо-файла — по символам, по индексам и в обратном порядке.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="project">
+      <h2 class="h2"><span class="badge">🧰</span>Где это живёт в тренажёре</h2>
+      <p>В проекте <code class="inl">english-trainer</code> перебор строки встречается на каждом шагу: проверить пароль на цифры, посчитать буквы в ответе, собрать слово наоборот для подсказки. Везде один и тот же каркас: берём строку и идём по ней циклом.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Задача в тренажёре</th><th>Что перебираем</th><th>Что делаем в теле</th></tr></thead>
+          <tbody>
+            <tr><td>Проверить пароль на цифры</td><td>каждый символ пароля</td><td>считаем подходящие символы</td></tr>
+            <tr><td>Показать слово по буквам</td><td>каждый символ слова</td><td>печатаем символ с новой строки</td></tr>
+            <tr><td>Сделать подсказку-перевёртыш</td><td>перевёрнутая строка через срез</td><td>печатаем символы в обратном порядке</td></tr>
+            <tr><td>Отметить позицию ошибки</td><td>индексы строки</td><td>выводим номер и символ рядом</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Пока в тренажёре достаточно простого вывода. На следующей остановке к перебору добавится проверка «есть ли такая подстрока», а на остановке 7 — методы, которые умеют проверять символ за нас. Но тело цикла останется таким же: один символ, одно действие.</p>
+
+      <div class="tip">
+        <div class="callout__title">🧰 В PyCharm</div>
+        <p>Если в теле цикла планируется <code class="inl">if</code>, начни с малого: сначала напечатай символы, убедись, что итераций столько же, сколько символов, и только потом добавляй условие. Так ошибка в отступе не спрячется за логикой.</p>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Три ошибки перебора</h2>
+      <p>Перебор строки устроен просто, но и здесь есть свои грабли. Две из них дают настоящую ошибку, третья — тихо неверный результат.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ Перепутал символ и индекс</div>
+          <div class="error-card__row"><b>Когда:</b> написал <code class="inl">for i in text:</code> и внутри обращаешься к <code class="inl">text[i]</code>.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> в переменной <code class="inl">i</code> лежит символ, а не число. Python пытается взять символ по строковому индексу и падает: <code class="inl">TypeError: string indices must be integers, not 'str'</code>.</div>
+          <div class="error-card__row"><b>Как починить:</b> выбери один из способов. Либо <code class="inl">for char in text:</code> и работай с <code class="inl">char</code>, либо <code class="inl">for i in range(len(text)):</code> и работай с <code class="inl">text[i]</code>. Смешивать нельзя.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Забыл len() в range</div>
+          <div class="error-card__row"><b>Когда:</b> написал <code class="inl">for i in range(text):</code> — без <code class="inl">len()</code>.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> <code class="inl">range()</code> ждёт число, а получает строку и не может понять, до какого числа считать. Программа останавливается с <code class="inl">TypeError</code>.</div>
+          <div class="error-card__row"><b>Как починить:</b> добавь <code class="inl">len()</code>: <code class="inl">for i in range(len(text)):</code>. Сначала измеряем длину, потом строим диапазон.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Печать вынесли за цикл</div>
+          <div class="error-card__row"><b>Когда:</b> строку <code class="inl">print(char)</code> написали без отступа, на одном уровне с <code class="inl">for</code>.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> ошибки не будет, но напечатается только последний символ: тело цикла выполнится, а печать — уже после цикла, один раз. При этом имя <code class="inl">char</code> останется доступно.</div>
+          <div class="error-card__row"><b>Как починить:</b> добавь отступ у <code class="inl">print</code>, чтобы он оказался внутри тела. В PyCharm это <b>Tab</b> в начале строки; светлая полоска слева показывает границу тела.</div>
+        </div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что не так</th><th>Как выглядит в коде</th><th>Симптом</th><th>Лечение</th></tr></thead>
+          <tbody>
+            <tr><td>Символ вместо индекса</td><td><code>for i in text:</code> и <code>text[i]</code></td><td><code>TypeError</code> про строковые индексы</td><td>взять <code>range(len(text))</code></td></tr>
+            <tr><td>Нет <code>len()</code></td><td><code>for i in range(text):</code></td><td><code>TypeError</code> от <code>range</code></td><td>добавить <code>len(text)</code></td></tr>
+            <tr><td>Печать вне тела</td><td><code>for char in text:</code>, ниже <code>print(char)</code> без отступа</td><td>одна строка вместо многих</td><td>поставить отступ</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Общее правило такое: <b>посмотри, что лежит в переменной цикла</b>. Если это строка — работай со строкой. Если число — работай с индексом и доставай символ через <code class="inl">text[i]</code>. Почти все ошибки этой остановки — от путаницы между этими двумя ролями.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Проверка на бумаге</div>
+        <p>Прежде чем запускать цикл, напиши на бумаге две колонки: «что в переменной цикла» и «что я с ней делаю». Если в первой колонке символ, а во второй ты просишь <code class="inl">text[i]</code>, — ошибка уже видна, и запускать ничего не нужно.</p>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три задачи на перебор строки. Сначала реши сам, потом открывай ответ.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Как проверять себя</div>
+        <p>Запускай код в PyCharm и сверяй каждую строку вывода. Особенно следи за количеством строк: если символов 13, то и строк в консоли должно быть 13 — даже если одна из них выглядит пустой.</p>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · предскажи вывод</div>
+        <h3>Сколько строк напечатает цикл?</h3>
+        <p>Дан код. Не запуская, скажи, сколько строк появится в консоли и что будет в седьмой строке.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task1.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">text = "Hello, World!"
+for char in text:
+    print(char)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <p>Строк будет 13 — по числу символов. Седьмая строка окажется пустой, потому что седьмой символ — пробел.</p>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>H
+e
+l
+l
+o
+,
+ 
+W
+o
+r
+l
+d
+!</code></pre>
+          </div>
+          <p>Проверка: <code class="inl">len("Hello, World!")</code> равно 13, значит, и итераций 13. Пробел не исчезает и не склеивается с соседними символами: это такая же единица строки, как буква.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · найди ошибку</div>
+        <h3>Цикл упал с TypeError</h3>
+        <p>Ученик хотел напечатать каждый символ с его номером, но программа упала. Найди ошибку и исправь её.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task2.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">text = "Python"
+for i in text:
+    print(f"Индекс {i}: {text[i]}")</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <p>В цикле <code class="inl">for i in text:</code> переменная <code class="inl">i</code> получает символы <code>"P"</code>, <code>"y"</code> и так далее. А внутри тела мы просим <code class="inl">text[i]</code> — то есть пытаемся взять символ по строковому индексу. Отсюда ошибка <code class="inl">TypeError: string indices must be integers, not 'str'</code>.</p>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">task2.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">text = "Python"
+for i in range(len(text)):
+    print(f"Индекс {i}: {text[i]}")</code></pre>
+          </div>
+          <p>Теперь <code class="inl">i</code> — число от 0 до 5, а <code class="inl">text[i]</code> достаёт символ по этому номеру. Заодно исправление сохраняет смысл задачи: печатается и номер, и символ.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · собери обратный порядок</div>
+        <h3>Слово наоборот</h3>
+        <p>Напечатай символы слова <code class="inl">"Python"</code> в обратном порядке — от последнего к первому, каждый с новой строки. Используй цикл <code class="inl">for</code> и срез.</p>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">task3.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">text = "Python"
+for char in text[::-1]:
+    print(char)</code></pre>
+          </div>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>n
+o
+h
+t
+y
+P</code></pre>
+          </div>
+          <p>Срез <code class="inl">[::-1]</code> создаёт перевёрнутую строку <code class="inl">"nohtyP"</code>, а цикл перебирает её в обычном порядке. Исходная переменная <code class="inl">text</code> не меняется.</p>
+        </details>
+      </div>
+
+      <div class="checklist">
+        <label class="check"><input type="checkbox" data-check="for-01"><span><b>Выбираю способ под задачу.</b> Нужны символы — <code>for char in text:</code>, нужен номер — <code>for i in range(len(text)):</code>.</span></label>
+        <label class="check"><input type="checkbox" data-check="for-02"><span><b>Помню, что в переменной цикла.</b> В первом способе строка, во втором число; <code>text[i]</code> только для числа.</span></label>
+        <label class="check"><input type="checkbox" data-check="for-03"><span><b>Слежу за отступом.</b> Печать внутри тела с отступом, иначе выполнится один раз после цикла.</span></label>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+      <p>Два коротких вопроса на перебор строки. Выбирай вариант и читай объяснение — оно важнее правильного ответа.</p>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Что лежит в переменной <code>char</code> на второй итерации цикла <code>for char in "Python":</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Число <code>1</code> — номер символа</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Строка <code>"y"</code> — второй символ</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Строка <code>"P"</code> — первый символ</button>
+        </div>
+        <p class="quiz__why" hidden>Когда строку перебирают напрямую, в переменную цикла попадает сам символ. На первой итерации это <code>"P"</code>, на второй — <code>"y"</code>. Номера символов появляются только во втором способе, через <code>range(len(text))</code>.</p>
+      </div>
+
+      <div class="quiz" data-answer="v">
+        <p class="quiz__q">Что нужно написать, чтобы цикл прошёл по всем индексам строки <code>text</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А"><code>for i in text:</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б"><code>for i in range(text):</code></button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В"><code>for i in range(len(text)):</code></button>
+        </div>
+        <p class="quiz__why" hidden><code>range()</code> принимает число — сколько чисел выдать. Длину строки даёт <code>len(text)</code>, поэтому правильная запись — <code>range(len(text))</code>. Вариант с <code>range(text)</code> упадёт: строку нельзя превратить в диапазон.</p>
+      </div>
+    </section>
+
+    <div class="note">
+      <div class="callout__title">💡 Что дальше</div>
+      <p>Перебор строки отвечает на вопрос «что внутри каждого символа». А на следующей остановке научимся спрашивать по-другому: «есть ли в строке вот это слово?» — через операторы <code class="inl">in</code> и <code class="inl">not in</code>. Если хочется освежить длину строки, вернись на страницу <a href="04-len.html">«len(): длина строки и пустая строка»</a>, а следующая остановка — <a href="06-in.html">«in и not in: есть ли подстрока в строке»</a>.</p>
+    </div>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li>Строку можно перебирать напрямую: <code>for char in text:</code> — переменная цикла получает символ.</li>
+        <li>Перебор по индексам: <code>for i in range(len(text)):</code> — в переменной число, символ достаём как <code>text[i]</code>.</li>
+        <li>Число итераций равно <code>len(text)</code>; пробелы и знаки — тоже отдельные символы.</li>
+        <li>Нужны только символы — первый способ; нужен номер — второй.</li>
+        <li>Обратный порядок: <code>for char in text[::-1]:</code> — цикл идёт по перевёрнутой строке.</li>
+        <li>Смешать способы нельзя: <code>for i in text:</code> и <code>text[i]</code> дают <code>TypeError</code>.</li>
+        <li>Тело цикла задаётся отступом: без отступа строка выполнится один раз, после цикла.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 8 · «Строки: кавычки, индексы и методы»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

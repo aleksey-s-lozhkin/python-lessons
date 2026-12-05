@@ -1,0 +1,565 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Шпаргалка: строки под рукой — Урок 8</title>
+<meta name="description" content="Шпаргалка по уроку 8: кавычки и экранирование, индексы и отрицательные индексы, срезы и шаг, len(), перебор строки циклом for, операторы in и not in, методы index, find, isdigit, isalpha, isupper, islower, istitle, isspace, isprintable, точные тексты ошибок Python 3.12.9, мини-рецепты и словарь. Все выводы — из реального прогона.">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  /* Шпаргалка: длинные примеры кода переносятся, чтобы таблица влезала по ширине. */
+  body[data-page="cheatsheet"] td:first-child code { white-space: normal; }
+</style>
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="cheatsheet">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">8</span>
+      <span class="brand__title">Строки: кавычки, индексы и методы<small>Урок 8 · строки</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Все остановки · Всё вместе</div>
+      <h1>Шпаргалка: <span class="accent">строки</span> под рукой</h1>
+      <p class="hero__lead">Строка — это символы в ряд: у каждого свой номер, у всей строки — длина. Отрезать кусок — срез, пройтись по буквам — <code class="inl">for</code>, спросить «есть ли подстрока» — <code class="inl">in</code>, узнать состав — методы <code class="inl">is*</code>. Вся теория урока 8 собрана в таблицах: синтаксис, индексы, срезы, методы, точные тексты ошибок Python 3.12.9 и мини-рецепты. Все выводы — из настоящего прогона.</p>
+      <div class="meta">
+        <span class="chip">📌 19 таблиц</span>
+        <span class="chip">🖨 Можно печатать</span>
+        <span class="chip">🐍 Python 3.12+</span>
+        <span class="chip">⏱ ~15 минут</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/cheatsheet-strings.webp" alt="Аккуратная папка-шпаргалка с закладками и карточками-буквами на рабочем столе" width="1200" height="800" loading="lazy">
+      <figcaption>Шпаргалка — не для зубрёжки, а чтобы быстро найти нужную операцию со строкой.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="note">
+      <div class="callout__title">💡 Как пользоваться</div>
+      <p>Не читай шпаргалку подряд. Сначала попробуй вспомнить сам, потом найди нужную таблицу и сверься. Так запоминается лучше, чем при перечитывании. А ещё лучше — открой PyCharm и прогони пример из таблицы руками: индексы и срезы понимаются только на запущенном коде.</p>
+    </div>
+
+    <section class="section" id="map">
+      <h2 class="h2"><span class="badge">🗺️</span>Карта операций со строкой</h2>
+      <p>Одна схема вместо длинного вступления: что можно сделать со строкой и в каком порядке это разобрано в уроке. Дальше — те же операции, но подробно и с таблицами.</p>
+
+      <figure class="art art--map">
+        <img src="assets/maps/cheatsheet-map.svg" alt="Карта операций со строкой: кавычки, индекс, срез, len, перебор, in и методы" width="1040" height="420" loading="lazy">
+        <figcaption>Карта операций: от кавычек и индекса до срезов, длины, перебора, поиска подстроки и методов.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="quotes">
+      <h2 class="h2"><span class="badge">💬</span>Кавычки: три вида и экранирование</h2>
+      <p>Строка — это текст в кавычках. В Python кавычки взаимозаменяемы, если внутри нет такой же. Тройные нужны, когда строк несколько, а обратная косая черта помогает вставить кавычку внутрь.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Вид</th><th>Запись</th><th>Когда использовать</th></tr></thead>
+          <tbody>
+            <tr><td>Одинарные</td><td><code>'текст'</code></td><td>обычная строка; внутри не должно быть одинарной кавычки</td></tr>
+            <tr><td>Двойные</td><td><code>"текст"</code></td><td>то же самое; удобно, когда внутри есть одинарные кавычки</td></tr>
+            <tr><td>Тройные одинарные</td><td><code>'''текст'''</code></td><td>многострочная строка; переносы сохраняются как есть</td></tr>
+            <tr><td>Тройные двойные</td><td><code>"""текст"""</code></td><td>многострочная строка и <code>docstring</code> — описание модуля или функции</td></tr>
+            <tr><td>Экранирование</td><td><code>\"</code>, <code>\'</code>, <code>\\</code></td><td>вставить кавычку или саму косую черту внутрь строки</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Семь примеров из demo_quotes.py</div>
+        <pre><code>Это строка в одинарных кавычках.
+Это строка в двойных кавычках.
+Это многострочная
+строка, заключенная в тройные одинарные кавычки.
+Это пример документационной строки.
+Она может быть использована для описания функций или модулей.
+Он сказал: 'Привет, мир!'
+Введите в терминале "да" или "нет" 
+Введите в терминале 'да' или 'нет' </code></pre>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Запись в коде</th><th>Что попадёт в строку</th></tr></thead>
+          <tbody>
+            <tr><td><code>"Он сказал: 'Привет, мир!'"</code></td><td>Он сказал: 'Привет, мир!'</td></tr>
+            <tr><td><code>'Введите "да" или "нет"'</code></td><td>Введите "да" или "нет"</td></tr>
+            <tr><td><code>"Введите в терминале \"да\" или \"нет\" "</code></td><td>Введите в терминале "да" или "нет"</td></tr>
+            <tr><td><code>'Введите в терминале \'да\' или \'нет\' '</code></td><td>Введите в терминале 'да' или 'нет'</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Экранирование — только для служебных символов</div>
+        <p>Обратная косая черта не появляется в готовой строке: <code class="inl">\"</code> даёт обычную двойную кавычку. Внутри строки <code class="inl">\n</code> — это перенос строки, а <code class="inl">\\</code> — сама косая черта. Во всех остальных местах черта не нужна.</p>
+      </div>
+    </section>
+
+    <section class="section" id="index">
+      <h2 class="h2"><span class="badge">🔢</span>Индекс символа: с нуля и с конца</h2>
+      <p>Индекс — это номер символа в строке. Счёт начинается с нуля: первый символ — <code class="inl">text[0]</code>. Отрицательный индекс считает с конца: <code class="inl">text[-1]</code> — последний символ.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Символ</th><th>H</th><th>e</th><th>l</th><th>l</th><th>o</th></tr></thead>
+          <tbody>
+            <tr><td>Индекс с начала</td><td><code>0</code></td><td><code>1</code></td><td><code>2</code></td><td><code>3</code></td><td><code>4</code></td></tr>
+            <tr><td>Индекс с конца</td><td><code>-5</code></td><td><code>-4</code></td><td><code>-3</code></td><td><code>-2</code></td><td><code>-1</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Выражение</th><th>Результат</th><th>Что значит</th></tr></thead>
+          <tbody>
+            <tr><td><code>text[0]</code></td><td><code>H</code></td><td>первый символ</td></tr>
+            <tr><td><code>text[-1]</code></td><td><code>!</code></td><td>последний символ</td></tr>
+            <tr><td><code>text[7]</code></td><td><code>W</code></td><td>символ с номером 7; пробел и запятая тоже занимают индексы</td></tr>
+            <tr><td><code>text[20]</code></td><td><code>IndexError</code></td><td>такого индекса нет: строка короче</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Вывод demo_index.py</div>
+        <pre><code>H
+!
+W</code></pre>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Индекс за пределами строки</div>
+        <p>В строке <code class="inl">"Hello, World!"</code> тринадцать символов и индексы от 0 до 12. Попросишь 13 или 20 — Python ответит <code class="inl">IndexError: string index out of range</code>. Проверить допустимый номер помогает <code class="inl">len()</code>: последний индекс — это <code class="inl">len(text) - 1</code>, а ещё проще взять <code class="inl">text[-1]</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="slices">
+      <h2 class="h2"><span class="badge">✂️</span>Срезы: <code>[start:stop:step]</code></h2>
+      <p>Срез — это подстрока. Входят символы с <code class="inl">start</code> включительно и до <code class="inl">stop</code> не включая его. Если границу не указать, берётся начало или конец строки; шаг задаёт, через сколько символов идти.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Выражение</th><th>Результат</th><th>Что делает</th></tr></thead>
+          <tbody>
+            <tr><td><code>text[0:6]</code></td><td><code>Python</code></td><td>символы с 0 по 5: правая граница не входит</td></tr>
+            <tr><td><code>text[7:9]</code></td><td><code>is</code></td><td>кусок от 7 до 8</td></tr>
+            <tr><td><code>text[10:]</code></td><td><code>awesome</code></td><td>от 10 до конца строки</td></tr>
+            <tr><td><code>text[:5]</code></td><td><code>Pytho</code></td><td>от начала до 4</td></tr>
+            <tr><td><code>text[-7:]</code></td><td><code>awesome</code></td><td>последние семь символов</td></tr>
+            <tr><td><code>text[:-7]</code></td><td><code>Python is </code></td><td>всё, кроме последних семи символов</td></tr>
+            <tr><td><code>text[::-1]</code></td><td><code>emosewa si nohtyP</code></td><td>вся строка в обратном порядке</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Выражение</th><th>Результат</th><th>Как читать</th></tr></thead>
+          <tbody>
+            <tr><td><code>"1234567890"[1::2]</code></td><td><code>24680</code></td><td>с индекса 1 до конца, через один символ</td></tr>
+            <tr><td><code>"1234567890"[::2]</code></td><td><code>13579</code></td><td>с самого начала, через один символ</td></tr>
+            <tr><td><code>"1234567890"[::-1]</code></td><td><code>0987654321</code></td><td>отрицательный шаг — назад по строке</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Вывод demo_slices.py</div>
+        <pre><code>Python
+is
+awesome
+Pytho
+awesome
+Python is 
+emosewa si nohtyP
+24680
+13579</code></pre>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">🧠 Что входит в срез</div>
+        <p>Символ с индексом <code class="inl">start</code> входит, символ с индексом <code class="inl">stop</code> — нет. Поэтому <code class="inl">text[0:6]</code> — это шесть символов, а не семь. Если <code class="inl">start</code> больше <code class="inl">stop</code>, срез пустой: ошибки не будет. И срез возвращает новую строку: исходная не меняется.</p>
+      </div>
+    </section>
+
+    <section class="section" id="len">
+      <h2 class="h2"><span class="badge">📏</span><code>len()</code>: длина строки</h2>
+      <p><code class="inl">len()</code> считает все символы: буквы, пробелы, запятые и знаки. Пустая строка даёт ноль, а результат <code class="inl">len()</code> можно сразу сравнивать в условии.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Выражение</th><th>Результат</th><th>Что значит</th></tr></thead>
+          <tbody>
+            <tr><td><code>len("Python is awesome")</code></td><td><code>17</code></td><td>семнадцать символов, включая два пробела</td></tr>
+            <tr><td><code>len("Hello, World!")</code></td><td><code>13</code></td><td>пробел, запятая и восклицательный знак тоже считаются</td></tr>
+            <tr><td><code>len("")</code></td><td><code>0</code></td><td>пустая строка: символов нет</td></tr>
+            <tr><td><code>if len(text) &gt; 10:</code></td><td><code>True</code> / <code>False</code></td><td>длина как условие для проверки</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Вывод demo_len.py</div>
+        <pre><code>17
+Строка пуста.
+Длина строки превышает 10 символов.</code></pre>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">🧠 Зачем мерить длину</div>
+        <p>Длина — это количество допустимых индексов: от 0 до <code class="inl">len(text) - 1</code>. Поэтому <code class="inl">len()</code> часто стоит рядом с <code class="inl">range()</code> в переборе по номерам и с проверками вроде «пароль не короче восьми символов».</p>
+      </div>
+    </section>
+
+    <section class="section" id="for">
+      <h2 class="h2"><span class="badge">🔁</span>Перебор строки циклом</h2>
+      <p>Строка — коллекция символов, поэтому по ней можно идти циклом <code class="inl">for</code>. Два способа: сразу по символам или по номерам через <code class="inl">range(len(text))</code>.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Способ</th><th>Код</th><th>Что даёт</th></tr></thead>
+          <tbody>
+            <tr><td>По символам</td><td><code>for char in text:</code><br><code>&nbsp;&nbsp;&nbsp;&nbsp;print(char)</code></td><td>на каждой итерации — очередной символ строки</td></tr>
+            <tr><td>По индексам</td><td><code>for i in range(len(text)):</code><br><code>&nbsp;&nbsp;&nbsp;&nbsp;print(f"Индекс {i}: {text[i]}")</code></td><td>номер и символ: удобно, когда нужен индекс</td></tr>
+            <tr><td>В обратном порядке</td><td><code>for char in text[::-1]:</code><br><code>&nbsp;&nbsp;&nbsp;&nbsp;print(char)</code></td><td>символы с конца — переворот через срез</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Вывод demo_for.py</div>
+        <pre><code>H
+e
+l
+l
+o
+,
+ 
+W
+o
+r
+l
+d
+!
+---
+Индекс 0: P
+Индекс 1: y
+Индекс 2: t
+Индекс 3: h
+Индекс 4: o
+Индекс 5: n
+---
+n
+o
+h
+t
+y
+P</code></pre>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Не путай символ и индекс</div>
+        <p>Если цикл идёт по символам (<code class="inl">for i in text</code>), то <code class="inl">i</code> — это уже буква, а не номер. Взять <code class="inl">text[i]</code> внутри такого цикла нельзя — получишь <code class="inl">TypeError: string indices must be integers, not 'str'</code>. Нужен номер — перебирай <code class="inl">range(len(text))</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="in">
+      <h2 class="h2"><span class="badge">🔎</span><code>in</code> и <code>not in</code>: есть ли подстрока</h2>
+      <p><code class="inl">in</code> отвечает на вопрос «есть ли такая подстрока внутри строки» и возвращает <code class="inl">True</code> или <code class="inl">False</code>. <code class="inl">not in</code> — то же самое с обратным ответом.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Выражение</th><th>Результат</th><th>Почему</th></tr></thead>
+          <tbody>
+            <tr><td><code>"power" in text</code></td><td><code>True</code></td><td>в строке есть кусок «power»</td></tr>
+            <tr><td><code>"Java" in text</code></td><td><code>False</code></td><td>такого куска нет</td></tr>
+            <tr><td><code>"Java" not in text</code></td><td><code>True</code></td><td>отрицание: подстроки действительно нет</td></tr>
+            <tr><td><code>"programming" in text and "fun" in text</code></td><td><code>True</code></td><td>оба условия выполняются одновременно</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Вывод demo_in.py</div>
+        <pre><code>Подстрока 'power' найдена.
+Подстрока 'Java' не найдена.
+Программирование весело!
+Программирование весело и мощно!</code></pre>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Три ловушки in</div>
+        <p>Слева должна быть строка: <code class="inl">5 in text</code> даёт <code class="inl">TypeError: 'in &lt;string&gt;' requires string as left operand, not int</code>. Регистр важен: <code class="inl">"Python"</code> и <code class="inl">"python"</code> — разные подстроки. И <code class="inl">in</code> ищет кусок текста, а не слово: <code class="inl">"cat" in "education"</code> вернёт <code class="inl">True</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="methods">
+      <h2 class="h2"><span class="badge">🛠️</span>Методы строк: позиция и проверки</h2>
+      <p>Метод — это действие, которое строка умеет выполнять сама. Синтаксис один: <code class="inl">строка.метод(аргументы)</code>. Одни методы ищут позицию подстроки, другие проверяют, из чего строка состоит.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Метод</th><th>Что делает</th><th>Если не найдено</th></tr></thead>
+          <tbody>
+            <tr><td><code>text.index("power")</code></td><td>возвращает позицию подстроки</td><td>падает с <code>ValueError: substring not found</code></td></tr>
+            <tr><td><code>text.find("Java")</code></td><td>возвращает позицию подстроки</td><td>возвращает <code>-1</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="output">
+        <div class="output__label">index и find в demo_methods.py</div>
+        <pre><code>Подстрока 'power' найдена на позиции 12.
+Подстрока 'Java' не найдена.</code></pre>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Строка</th><th><code>.isdigit()</code></th><th>Почему</th></tr></thead>
+          <tbody>
+            <tr><td><code>"1"</code></td><td><code>True</code></td><td>один символ-цифра</td></tr>
+            <tr><td><code>"1024"</code></td><td><code>True</code></td><td>все символы — цифры</td></tr>
+            <tr><td><code>"10 24"</code></td><td><code>False</code></td><td>пробел — не цифра</td></tr>
+            <tr><td><code>"A"</code></td><td><code>False</code></td><td>буква — не цифра</td></tr>
+            <tr><td><code>"12345"</code></td><td><code>True</code></td><td>все символы — цифры</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Строка</th><th><code>.isalpha()</code></th><th>Почему</th></tr></thead>
+          <tbody>
+            <tr><td><code>"a"</code></td><td><code>True</code></td><td>одна буква</td></tr>
+            <tr><td><code>"кусь"</code></td><td><code>True</code></td><td>все символы — буквы, кириллица тоже подходит</td></tr>
+            <tr><td><code>"ай!"</code></td><td><code>False</code></td><td>восклицательный знак — не буква</td></tr>
+            <tr><td><code>"кис кис"</code></td><td><code>False</code></td><td>пробел — не буква</td></tr>
+            <tr><td><code>"#%&amp;@"</code></td><td><code>False</code></td><td>символы — не буквы</td></tr>
+            <tr><td><code>"Hello"</code></td><td><code>True</code></td><td>все символы — буквы</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Переменная</th><th>Значение</th><th>Проверка</th><th>Результат</th></tr></thead>
+          <tbody>
+            <tr><td><code>text1</code></td><td><code>"12345"</code></td><td><code>text1.isdigit()</code></td><td><code>True</code></td></tr>
+            <tr><td><code>text2</code></td><td><code>"Hello123"</code></td><td><code>text2.isdigit()</code></td><td><code>False</code></td></tr>
+            <tr><td><code>text3</code></td><td><code>"Python"</code></td><td><code>text3.isalpha()</code></td><td><code>True</code></td></tr>
+            <tr><td><code>text4</code></td><td><code>"42.0"</code></td><td><code>text4.isdigit()</code></td><td><code>False</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Метод</th><th>Что проверяет</th><th>Пример</th><th>Результат</th></tr></thead>
+          <tbody>
+            <tr><td><code>isupper()</code></td><td>все буквы заглавные</td><td><code>"PYTHON".isupper()</code></td><td><code>True</code></td></tr>
+            <tr><td><code>islower()</code></td><td>все буквы строчные</td><td><code>"python".islower()</code></td><td><code>True</code></td></tr>
+            <tr><td><code>istitle()</code></td><td>каждое слово с заглавной</td><td><code>"Python".istitle()</code></td><td><code>True</code></td></tr>
+            <tr><td><code>isspace()</code></td><td>только пробельные символы</td><td><code>"   ".isspace()</code></td><td><code>True</code></td></tr>
+            <tr><td><code>isprintable()</code></td><td>все символы можно напечатать</td><td><code>"Hello".isprintable()</code></td><td><code>True</code></td></tr>
+            <tr><td><code>isprintable()</code></td><td>перенос строки напечатать нельзя</td><td><code>"Hello\n".isprintable()</code></td><td><code>False</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">🧠 Метод и условие</div>
+        <p>Методы возвращают <code class="inl">True</code> или <code class="inl">False</code>, поэтому их удобно ставить прямо в <code class="inl">if</code>. В примере с конспекта строка <code class="inl">"-42"</code> сначала проходит через <code class="inl">lstrip("-")</code> — он убирает минус слева, — и только потом <code class="inl">isdigit()</code> отвечает, похожа ли запись на целое число.</p>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ index падает, а find — нет</div>
+        <p><code class="inl">index()</code> рассчитан на то, что подстрока точно есть. Ошибся — получишь <code class="inl">ValueError: substring not found</code>. Если подстрока может отсутствовать, бери <code class="inl">find()</code> и сравнивай результат с <code class="inl">-1</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">⚠️</span>Ошибки урока: точные тексты и лечение</h2>
+      <p>Это настоящие последние строки traceback из Python 3.12.9. Читай последнюю строку — там тип и суть ошибки; выше — файл и номер строки.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact table--errors">
+          <thead><tr><th>Ошибка</th><th>Почему и что делать</th></tr></thead>
+          <tbody>
+            <tr><td><code>SyntaxError: unterminated string literal (detected at line 1)</code></td><td>Не закрыта кавычка. Кавычки ходят парой: найди строку по номеру и закрой её.</td></tr>
+            <tr><td><code>SyntaxError: unterminated triple-quoted string literal (detected at line 2)</code></td><td>Не закрыта тройная кавычка. Закрывай ровно тремя кавычками того же вида.</td></tr>
+            <tr><td><code>NameError: name 'Привет' is not defined</code></td><td>Текст напечатан без кавычек: <code>print(Привет)</code>. Возьми текст в кавычки.</td></tr>
+            <tr><td><code>IndexError: string index out of range</code></td><td>Индекс больше длины строки или меньше <code>-len(text)</code>. Проверь номер через <code>len()</code> или возьми <code>text[-1]</code>.</td></tr>
+            <tr><td><code>TypeError: string indices must be integers, not 'str'</code></td><td>В квадратных скобках строка вместо числа — часто внутри <code>for i in text</code>, где <code>i</code> уже буква. Перебирай <code>range(len(text))</code>.</td></tr>
+            <tr><td><code>TypeError: len() takes exactly one argument (0 given)</code></td><td><code>len()</code> вызван без аргумента. Передай строку: <code>len(text)</code>.</td></tr>
+            <tr><td><code>TypeError: object of type 'int' has no len()</code></td><td><code>len()</code> применили к числу. У числа длины нет — сначала преврати его в строку или измеряй строку.</td></tr>
+            <tr><td><code>TypeError: 'in &lt;string&gt;' requires string as left operand, not int</code></td><td>Слева от <code>in</code> стоит число. Искать можно только строку: <code>"5" in text</code>.</td></tr>
+            <tr><td><code>ValueError: substring not found</code></td><td><code>index()</code> не нашёл подстроку. Проверь написание или используй <code>find()</code> с проверкой на <code>-1</code>.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table--compact table--errors">
+          <thead><tr><th>Симптом</th><th>Причина и что делать</th></tr></thead>
+          <tbody>
+            <tr><td>Вывелась не та буква</td><td>Забыл, что индекс начинается с 0. Первый символ — <code>text[0]</code>, а не <code>text[1]</code>.</td></tr>
+            <tr><td><code>len()</code> показывает больше символов, чем видно</td><td>Пробелы и знаки препинания тоже символы. Сверь строку посимвольно.</td></tr>
+            <tr><td>Срез короче или длиннее ожидаемого</td><td>Правая граница не входит в срез. Для шести символов пиши <code>[0:6]</code>.</td></tr>
+            <tr><td><code>isdigit()</code> вернул <code>False</code> на «числе»</td><td>Внутри есть пробел, точка или минус. Метод смотрит на каждый символ.</td></tr>
+            <tr><td>Подстрока «не находится», хотя она есть</td><td>Не совпал регистр. <code>in</code> различает заглавные и строчные буквы.</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="recipes">
+      <h2 class="h2"><span class="badge">🧪</span>Мини-рецепты</h2>
+      <p>Семь заготовок, из которых собирается почти любая работа со строкой. Меняй данные — структура остаётся.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Задача</th><th>Код</th><th>Чем помогает</th></tr></thead>
+          <tbody>
+            <tr><td>Первый символ</td><td><code>first = text[0]</code></td><td>индекс с нуля</td></tr>
+            <tr><td>Последний символ</td><td><code>last = text[-1]</code></td><td>отрицательный индекс</td></tr>
+            <tr><td>Кусок строки</td><td><code>part = text[0:6]</code></td><td>срез без правой границы</td></tr>
+            <tr><td>Перевернуть строку</td><td><code>back = text[::-1]</code></td><td>срез с шагом <code>-1</code></td></tr>
+            <tr><td>Длина строки</td><td><code>size = len(text)</code></td><td>число символов</td></tr>
+            <tr><td>Есть ли подстрока</td><td><code>if "power" in text:</code></td><td>ответ <code>True</code> / <code>False</code></td></tr>
+            <tr><td>Сколько цифр</td><td><code>digits = 0</code><br><code>for char in text:</code><br><code>&nbsp;&nbsp;&nbsp;&nbsp;if char.isdigit():</code><br><code>&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;&nbsp;digits += 1</code></td><td>перебор строки и <code>isdigit()</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">💡 Собирай из рецептов</div>
+        <p>Домашка с паролем — это «длина строки» плюс «есть ли пробел» плюс «сколько цифр» и «сколько букв», плюс проверка первого и последнего символа. Не пиши всё заново: возьми готовые строки и замени данные.</p>
+      </div>
+    </section>
+
+    <section class="section" id="terms">
+      <h2 class="h2"><span class="badge">📖</span>Словарь терминов</h2>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Слово</th><th>Значение</th></tr></thead>
+          <tbody>
+            <tr><td><b>Строка</b></td><td>Последовательность символов в кавычках; тип <code>str</code>.</td></tr>
+            <tr><td><b>Символ</b></td><td>Один элемент строки: буква, цифра, пробел, знак препинания.</td></tr>
+            <tr><td><b>Индекс</b></td><td>Номер символа в строке; начинается с нуля.</td></tr>
+            <tr><td><b>Отрицательный индекс</b></td><td>Номер с конца строки: <code>-1</code> — последний символ.</td></tr>
+            <tr><td><b>Срез</b></td><td>Подстрока, полученная по правилу <code>[start:stop:step]</code>.</td></tr>
+            <tr><td><b>Шаг</b></td><td>Третий параметр среза: через сколько символов идти; <code>-1</code> — назад.</td></tr>
+            <tr><td><b>Подстрока</b></td><td>Любой кусок строки, который ищут через <code>in</code> или <code>index</code>.</td></tr>
+            <tr><td><b>Экранирование</b></td><td>Обратная косая черта перед служебным символом: <code>\"</code>, <code>\\</code>.</td></tr>
+            <tr><td><b>docstring</b></td><td>Строка в тройных кавычках в начале модуля или функции — описание.</td></tr>
+            <tr><td><b>Метод</b></td><td>Действие строки, записывается через точку: <code>text.isdigit()</code>.</td></tr>
+            <tr><td><b>len()</b></td><td>Функция, возвращающая длину строки в символах.</td></tr>
+            <tr><td><b>traceback</b></td><td>Стек ошибки: последняя строка — суть, выше — место.</td></tr>
+            <tr><td><b>SyntaxError</b></td><td>Ошибка записи: код не соответствует правилам языка.</td></tr>
+            <tr><td><b>IndexError</b></td><td>Ошибка индекса: такого номера в строке нет.</td></tr>
+            <tr><td><b>TypeError</b></td><td>Ошибка типа: действие не подходит к типу значения.</td></tr>
+            <tr><td><b>ValueError</b></td><td>Ошибка значения: тип верный, а значение не подошло (например, подстрока не найдена).</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="next">
+      <h2 class="h2"><span class="badge">➡️</span>Что дальше</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Если нужно…</th><th>Открой</th><th>Что найдёшь</th></tr></thead>
+          <tbody>
+            <tr><td>Разобраться с кавычками</td><td><a href="01-quotes.html">01 · кавычки</a></td><td>три вида, docstring, экранирование</td></tr>
+            <tr><td>Взять символ по номеру</td><td><a href="02-index.html">02 · индекс</a></td><td>индексы с нуля, отрицательные, IndexError</td></tr>
+            <tr><td>Вырезать подстроку</td><td><a href="03-slices.html">03 · срезы</a></td><td>границы, шаг, переворот</td></tr>
+            <tr><td>Измерить длину</td><td><a href="04-len.html">04 · len()</a></td><td>длина, пустая строка, условие</td></tr>
+            <tr><td>Перебрать строку</td><td><a href="05-for.html">05 · перебор</a></td><td>по символам и по индексам</td></tr>
+            <tr><td>Проверить подстроку</td><td><a href="06-in.html">06 · in и not in</a></td><td>поиск, регистр, логика</td></tr>
+            <tr><td>Найти позицию и состав</td><td><a href="07-methods.html">07 · методы</a></td><td>index, find, isdigit, isalpha</td></tr>
+            <tr><td>Сделать домашку</td><td><a href="08-homework.html">08 · домашка</a></td><td>проверка пароля: критерии и шаги</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="check">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+      <p>Два вопроса без подсказок. Если оба ответа нашлись сразу — шпаргалка свою работу сделала.</p>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Строка <code>text = "Python"</code>. Что вернёт срез <code>text[1:4]</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А"><code>Pyt</code> — срез идёт с индекса 1 по 4, включая 4</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б"><code>yth</code> — символы с 1 по 3, правая граница не входит</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В"><code>ytho</code> — срез всегда длиннее на один символ</button>
+        </div>
+        <p class="quiz__why" hidden>Срез <code>[start:stop]</code> берёт символ с номером <code>start</code> и останавливается перед <code>stop</code>. В <code>"Python"</code> индекс 1 — это <code>y</code>, индекс 2 — <code>t</code>, индекс 3 — <code>h</code>, а <code>o</code> стоит под индексом 4 и уже не входит. Поэтому результат — <code>yth</code>.</p>
+      </div>
+
+      <div class="quiz" data-answer="v">
+        <p class="quiz__q">Что вернёт <code>"10 24".isdigit()</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А"><code>True</code> — цифр в строке большинство</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Зависит от версии Python: на 3.12 <code>True</code>, на 3.13 <code>False</code></button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В"><code>False</code> — внутри есть пробел, а он не цифра</button>
+        </div>
+        <p class="quiz__why" hidden><code>isdigit()</code> требует, чтобы <b>каждый</b> символ строки был цифрой. Пробел — не цифра, поэтому результат <code>False</code>, хотя цифры в строке есть. То же случится с минусом, точкой или буквой: метод смотрит на всю строку целиком.</p>
+      </div>
+    </section>
+
+    <section class="section" id="print">
+      <h2 class="h2"><span class="badge">🖨</span>Печать</h2>
+      <p>Нажми кнопку — откроется окно печати. В нём выбери «Сохранить как PDF», и у тебя будет шпаргалка с собой. Меню, переходы и кнопки при печати исчезают: остаётся только текст и таблицы.</p>
+      <p><button class="copy" type="button" data-print>🖨 Распечатать</button></p>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li>Строка — это символы в кавычках; кавычки бывают одинарные, двойные и тройные, а кавычка внутри экранируется обратной косой чертой.</li>
+        <li>Индексы начинаются с нуля, у последнего символа индекс <code>-1</code>; пробел и знак — тоже символ со своим номером.</li>
+        <li>Срез <code>[start:stop:step]</code> включает <code>start</code> и не включает <code>stop</code>; <code>[::-1]</code> переворачивает строку.</li>
+        <li><code>len()</code> считает все символы, включая пробелы; пустая строка имеет длину 0.</li>
+        <li>Перебор строки: <code>for char in text</code> — по символам, <code>for i in range(len(text))</code> — по номерам.</li>
+        <li><code>in</code> и <code>not in</code> отвечают «есть ли подстрока», учитывая регистр.</li>
+        <li><code>index()</code> даёт позицию и падает с <code>ValueError</code>, если не нашёл; <code>find()</code> в этом случае возвращает <code>-1</code>.</li>
+        <li><code>isdigit()</code> и <code>isalpha()</code> проверяют каждый символ строки: один неподходящий — и результат <code>False</code>.</li>
+        <li>Ошибку читай с конца: <code>SyntaxError</code> — запись, <code>NameError</code> — кавычки забыты, <code>IndexError</code> — номер вне строки, <code>TypeError</code> — не тот тип, <code>ValueError</code> — подстрока не найдена.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 8 · «Строки: кавычки, индексы и методы»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="08-homework.html">Домашка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

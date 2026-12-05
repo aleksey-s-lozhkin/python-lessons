@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>05 · Пропуск из соседнего зала — CORS — Урок 25</title>
+<meta name="description" content="CORS в Django REST Framework: Origin, preflight OPTIONS, django-cors-headers, CORS_ALLOWED_ORIGINS, CORS_ALLOW_ALL_ORIGINS и проверка заголовков Access-Control-*. Урок 25.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="cors">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">25</span>
+      <span class="brand__title">Документация под ключ<small>Урок 25 · документирование и безопасность API</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+  <div class="narrow">
+    <div class="crumbs"><a href="index.html">← Обложка урока</a><span class="crumbs__sep">·</span><span>Остановка 5</span></div>
+
+    <header class="hero">
+      <div>
+        <div class="hero__eyebrow">Остановка 5 · CORS</div>
+        <h1>Пропуск<span class="accent"> из соседнего зала</span></h1>
+        <p class="hero__lead">Фронтенд живёт на <code class="inl">localhost:5173</code>, API — на <code class="inl">127.0.0.1:8000</code>. Для браузера это разные миры, и он по умолчанию блокирует такие запросы. Сегодня разберёмся, что такое <b>Origin</b> и <b>preflight</b>, и настроим <b>django-cors-headers</b> так, чтобы разрешить только нужный адрес.</p>
+        <div class="meta">
+          <span class="chip">⏱ ~40 минут</span>
+          <span class="chip">🌐 Браузер</span>
+          <span class="chip">🧰 Django</span>
+          <span class="chip">🔀 CORS</span>
+        </div>
+      </div>
+      <figure class="hero__art">
+        <img src="assets/img/cors-bridge.webp" alt="Мост между двумя ресторанами: гость с пропуском переходит из соседнего зала в основной" width="1200" height="800">
+        <figcaption>CORS — мост между Origin’ами: браузер пропускает гостя только по договорённости.</figcaption>
+      </figure>
+    </header>
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>В ресторане действует правило: гостя из соседнего зала пускают только по предварительной договорённости. Браузер ведёт себя так же: странице с одного адреса он не даёт молча читать ответ с другого адреса. Это защита гостя, а не прихоть сервера.</p>
+        <p>Чтобы пустить соседа, ресторан выдаёт ему пропуск — заголовок <code class="inl">Access-Control-Allow-Origin</code>. Без этого заголовка браузер не покажет ответ, даже если сервер его отправил.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Origin</div>
+      <p>Адрес, с которого браузер отправил запрос: схема, домен и порт. Например, <code class="inl">http://localhost:5173</code>.</p>
+      <p class="term__example">Порт входит в Origin: <code class="inl">localhost:5173</code> и <code class="inl">localhost:8000</code> — разные Origin.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">CORS</div>
+      <p>Cross-Origin Resource Sharing — механизм браузера, который разрешает или запрещает межсайтовые запросы.</p>
+      <p class="term__example">Сервер сообщает заголовками, каким Origin можно читать ответ.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Preflight</div>
+      <p>Предварительный запрос <code class="inl">OPTIONS</code>: браузер спрашивает, можно ли отправить «сложный» запрос.</p>
+      <p class="term__example">Срабатывает для нестандартных заголовков и методов вроде <code class="inl">PATCH</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">django-cors-headers</div>
+      <p>Пакет, который добавляет CORS-заголовки к ответам Django и обрабатывает preflight.</p>
+      <p class="term__example">Без него браузер с другого порта получит блокировку, хотя curl ответ увидит.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">CORS_ALLOWED_ORIGINS</div>
+      <p>Список адресов, которым разрешено обращаться к API.</p>
+      <p class="term__example">Только конкретные адреса: <code class="inl">http://localhost:5173</code>, а не «все подряд».</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">CORS_ALLOW_ALL_ORIGINS</div>
+      <p>Флаг «разрешить всем». Удобно в песочнице, опасно в проекте.</p>
+      <p class="term__example">В учебном проекте держим <code class="inl">False</code>, а список адресов — явный.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Access-Control-Allow-Origin</div>
+      <p>Заголовок ответа с разрешённым Origin. Если его нет, браузер не отдаст ответ странице.</p>
+      <p class="term__example">При <code class="inl">Vary: origin</code> значение зависит от запроса.</p>
+    </div>
+
+    <section class="section" id="why">
+      <h2 class="h2"><span class="badge">🧱</span>Почему браузер блокирует</h2>
+      <p>Браузер исходит из простой идеи: страница с одного сайта не должна читать данные с другого без разрешения. Иначе открытая вкладка с чужого сайта могла бы отправить запрос к твоему банку и прочитать ответ.</p>
+      <p>CORS — это способ для сервера сказать: «этим адресам можно». Браузер смотрит на заголовок <code class="inl">Access-Control-Allow-Origin</code> в ответе и решает, показывать ли ответ коду страницы.</p>
+
+      <div class="principles principles--2x2">
+        <div class="principle">
+          <div class="principle__icon">🌐</div>
+          <h3>Origin — это тройка</h3>
+          <p>Схема + домен + порт. Меняется порт — меняется Origin, и это уже другой «зал».</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🔒</div>
+          <h3>Блокирует браузер</h3>
+          <p>Сервер ответил, но браузер не отдал ответ странице. curl такого не замечает.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🛫</div>
+          <h3>Сначала preflight</h3>
+          <p>Для сложных запросов браузер сначала спрашивает разрешение через <code class="inl">OPTIONS</code>.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">📋</div>
+          <h3>Список, не звёздочка</h3>
+          <p>Разрешаем конкретные адреса разработки, а не «все на свете».</p>
+        </div>
+      </div>
+
+      <figure class="art">
+        <img src="assets/maps/cors-flow.svg" alt="Схема CORS: браузер на localhost:5173 отправляет preflight OPTIONS, сервер отвечает Access-Control-Allow-Origin и только потом идёт основной запрос" width="1040" height="400" loading="lazy">
+        <figcaption>Путь CORS: preflight → разрешение → основной запрос и ответ.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="preflight">
+      <h2 class="h2"><span class="badge">🛫</span>Как проходит preflight</h2>
+      <p>Не каждый запрос вызывает предварительную проверку. Если запрос «простой» — обычный <code class="inl">GET</code> или <code class="inl">POST</code> с простыми заголовками — браузер сразу отправляет его. Для остальных сначала уходит <code class="inl">OPTIONS</code>.</p>
+
+      <div class="steps">
+        <div class="step"><div class="step__title">1. Браузер спрашивает</div><p><code class="inl">OPTIONS /api/courses/</code> с заголовками <code class="inl">Origin</code>, <code class="inl">Access-Control-Request-Method</code> и <code class="inl">Access-Control-Request-Headers</code>.</p></div>
+        <div class="step"><div class="step__title">2. Сервер отвечает</div><p><code class="inl">Access-Control-Allow-Origin</code>, <code class="inl">Access-Control-Allow-Methods</code>, <code class="inl">Access-Control-Allow-Headers</code>.</p></div>
+        <div class="step"><div class="step__title">3. Браузер решает</div><p>Если Origin в списке разрешённых — отправляет основной запрос. Если нет — код страницы получает ошибку CORS.</p></div>
+      </div>
+
+      <p>Именно поэтому «в Swagger UI запрос работает, а в браузере ошибка» — частая история. Swagger UI открыт с того же адреса, а фронтенд — с другого.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Заголовок</th><th>Кто отправляет</th><th>Что означает</th></tr></thead>
+          <tbody>
+            <tr><td><code>Origin</code></td><td>браузер</td><td>откуда пришёл запрос</td></tr>
+            <tr><td><code>Access-Control-Request-Method</code></td><td>браузер</td><td>какой метод хочет использовать</td></tr>
+            <tr><td><code>Access-Control-Allow-Origin</code></td><td>сервер</td><td>кому разрешено</td></tr>
+            <tr><td><code>Access-Control-Allow-Methods</code></td><td>сервер</td><td>какие методы разрешены</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <figure class="shot">
+        <a href="assets/shots/s17-network-cors.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s17-network-cors.webp" alt="Браузер: вкладка Network, preflight-запрос OPTIONS и заголовки Access-Control-Allow-Origin и Access-Control-Allow-Methods" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Вкладка Network: видно preflight и CORS-заголовки в ответе.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="settings">
+      <h2 class="h2"><span class="badge">⚙️</span>Настройка пакета</h2>
+      <p>Пакет уже стоит с остановки 0. Осталось добавить его в приложения, поставить middleware и перечислить разрешённые адреса.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">school_api/settings.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">INSTALLED_APPS = [
+    # ...
+    "corsheaders",
+    # ...
+]
+
+MIDDLEWARE = [
+    "corsheaders.middleware.CorsMiddleware",
+    "django.middleware.security.SecurityMiddleware",
+    # ...
+]
+
+CORS_ALLOWED_ORIGINS = [
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+]
+
+CORS_ALLOW_ALL_ORIGINS = False</code></pre>
+      </div>
+
+      <p><code class="inl">CorsMiddleware</code> ставят как можно выше, до <code class="inl">CommonMiddleware</code> и тем более до middleware, которое может отдать ответ раньше. Иначе preflight-запрос может уйти в обработчик, который про CORS ничего не знает.</p>
+
+      <figure class="shot">
+        <a href="assets/shots/s15-cors-settings.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s15-cors-settings.webp" alt="PyCharm: настройки CORS в settings.py — приложение corsheaders, middleware и список CORS_ALLOWED_ORIGINS" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> Настройки CORS: приложение <code>corsheaders</code>, middleware и список разрешённых Origin. Строка <code>CORS_ALLOW_ALL_ORIGINS = False</code> — ниже, в полном кадре.</figcaption>
+      </figure>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Не включай CORS_ALLOW_ALL_ORIGINS в чужих проектах</div>
+        <p>Разрешение всем подряд ломает саму идею CORS. В разработке ещё можно, но в коде, который уйдёт в репозиторий, должен остаться явный список адресов.</p>
+      </div>
+    </section>
+
+    <section class="section" id="check">
+      <h2 class="h2"><span class="badge">🧪</span>Проверяем заголовки</h2>
+      <p>Проверить CORS можно обычным curl — он показывает заголовки ответа. Начнём с preflight для разрешённого Origin.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">curl</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">curl -X OPTIONS http://127.0.0.1:8000/api/courses/ -H "Origin: http://localhost:5173" -H "Access-Control-Request-Method: POST" -H "Access-Control-Request-Headers: authorization,content-type" -D -</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Ответ сервера</div>
+        <pre><code>HTTP/1.1 200 OK
+Vary: origin
+access-control-allow-origin: http://localhost:5173
+access-control-allow-headers: accept, authorization, content-type, user-agent, x-csrftoken, x-requested-with
+access-control-allow-methods: DELETE, GET, OPTIONS, PATCH, POST, PUT
+access-control-max-age: 86400</code></pre>
+      </div>
+
+      <p>Заголовки на месте: браузер увидит разрешение и отправит основной запрос. Для обычного <code class="inl">GET</code> с разрешённого адреса тоже приходит <code class="inl">access-control-allow-origin</code>.</p>
+
+      <div class="output">
+        <div class="output__label">GET с разрешённого Origin</div>
+        <pre><code>HTTP/1.1 401 Unauthorized
+Vary: Accept, origin
+access-control-allow-origin: http://localhost:5173</code></pre>
+      </div>
+
+      <p>А теперь тот же запрос с чужого адреса. Ответ <code class="inl">401</code> — это ожидаемо, токена нет. Но главное: CORS-заголовка нет, браузер заблокирует ответ.</p>
+
+      <div class="output">
+        <div class="output__label">GET с чужого Origin</div>
+        <pre><code>HTTP/1.1 401 Unauthorized
+Content-Type: application/json
+WWW-Authenticate: Bearer realm="api"
+Vary: Accept, origin</code></pre>
+      </div>
+
+      <figure class="shot">
+        <a href="assets/shots/s16-cors-preflight.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s16-cors-preflight.webp" alt="Терминал: curl с методом OPTIONS и заголовком Origin, ответ с access-control-allow-origin, allow-methods и allow-headers" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 3.</b> Preflight в терминале: сервер отвечает разрешением только для нужного Origin.</figcaption>
+      </figure>
+
+      <div class="tip">
+        <div class="callout__title">💡 curl не заменяет браузер</div>
+        <p>curl покажет заголовки, но не применит политику безопасности. Настоящую ошибку CORS видно только в браузере, во вкладке Network.</p>
+      </div>
+    </section>
+
+
+    <section class="section" id="extra">
+      <h2 class="h2"><span class="badge">🧷</span>Тонкости, о которых забывают</h2>
+      <p>Настройка из трёх строк работает для типичного SPA. Но есть места, где CORS ведёт себя неожиданно — о них лучше знать до того, как фронтендер пришлёт скриншот с красной ошибкой.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Ситуация</th><th>Что происходит</th><th>Что делать</th></tr></thead>
+          <tbody>
+            <tr><td>Запрос с куками</td><td>нужен <code>CORS_ALLOW_CREDENTIALS</code> и точный Origin</td><td>не использовать <code>*</code> в списке</td></tr>
+            <tr><td>Нестандартный заголовок</td><td>preflight не пройдёт, если заголовка нет в allow-headers</td><td>добавить его вручную</td></tr>
+            <tr><td>Метод <code>PATCH</code> или <code>DELETE</code></td><td>всегда preflight</td><td>проверить allow-methods</td></tr>
+            <tr><td>Ошибка <code>500</code> на preflight</td><td>middleware стоит слишком низко</td><td>поднять <code>CorsMiddleware</code> выше</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Отдельно про токены: JWT передаётся в заголовке <code class="inl">Authorization</code>, а не в куке. Значит, для нашего API <code class="inl">CORS_ALLOW_CREDENTIALS</code> не нужен — браузеру нечего передавать автоматически. Заголовок <code class="inl">Authorization</code> при этом должен быть в списке разрешённых, и пакет добавляет его по умолчанию.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Ошибка CORS — не ошибка API</div>
+        <p>В консоли браузера пишут «blocked by CORS policy». Это не значит, что сервер упал: он мог ответить корректно. Смотри вкладку Network: код ответа и заголовки там есть, а страница их так и не получила.</p>
+      </div>
+
+    </section>
+
+
+      <div class="steps">
+        <div class="step"><div class="step__title">Проверь список</div><p>В <code class="inl">CORS_ALLOWED_ORIGINS</code> только адреса разработки и фронтенда.</p></div>
+        <div class="step"><div class="step__title">Проверь middleware</div><p><code class="inl">CorsMiddleware</code> стоит выше <code class="inl">CommonMiddleware</code>.</p></div>
+        <div class="step"><div class="step__title">Проверь заголовки</div><p><code class="inl">curl -X OPTIONS</code> с <code class="inl">Origin</code> возвращает <code class="inl">access-control-allow-origin</code>.</p></div>
+      </div>
+    <section class="section" id="recap">
+      <h2 class="h2"><span class="badge">📌</span>Коротко о главном</h2>
+      <p>CORS — это политика браузера, а не проверка на сервере. Сервер лишь сообщает заголовками, кому можно читать ответ.</p>
+      <p><code class="inl">Origin</code> — схема, домен и порт. Другой порт — другой Origin.</p>
+      <p>Preflight <code class="inl">OPTIONS</code> приходит до основного запроса и должен получить разрешение.</p>
+      <p>Нужны все три части: приложение <code class="inl">corsheaders</code>, middleware и явный список Origin.</p>
+      <p>Проверяй в браузере: curl показывает заголовки, но не применяет политику.</p>
+    </section>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    <section class="section" id="try">
+      <h2 class="h2"><span class="badge">🛠️</span>Пробуем сами</h2>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · новый Origin</div>
+        <h3>Добавь адрес фронтенда</h3>
+        <p>Фронтенд переехал на <code class="inl">http://localhost:3000</code>. Добавь этот адрес в <code class="inl">CORS_ALLOWED_ORIGINS</code> и проверь preflight с ним.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">school_api/settings.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">CORS_ALLOWED_ORIGINS = [
+    "http://localhost:3000",
+    "http://localhost:5173",
+    "http://127.0.0.1:5173",
+]</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>После правки сервер перезапускается сам. В ответе на <code class="inl">OPTIONS</code> с <code class="inl">Origin: http://localhost:3000</code> появится <code class="inl">access-control-allow-origin</code>.</p>
+          <p>Если заголовка нет, проверь middleware: он должен стоять выше остальных.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · чужой Origin</div>
+        <h3>Проверь отказ</h3>
+        <p>Отправь preflight с адресом, которого нет в списке. Какой код ответа и есть ли CORS-заголовки?</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">curl</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-bash">curl -X OPTIONS http://127.0.0.1:8000/api/courses/ -H "Origin: http://evil.example.com" -H "Access-Control-Request-Method: GET" -D -</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>Сервер может ответить <code class="inl">200 OK</code>, но без <code class="inl">access-control-allow-origin</code>. Для браузера это отказ: ответ не отдадут странице.</p>
+          <p>Именно поэтому проверять CORS только кодом ответа недостаточно — смотри заголовки.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · middleware</div>
+        <h3>Сломай и почини</h3>
+        <p>Убери <code class="inl">corsheaders.middleware.CorsMiddleware</code> из middleware, перезапусти сервер и проверь preflight. Верни строку на место и убедись, что заголовки появились снова.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">school_api/settings.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">MIDDLEWARE = [
+    "corsheaders.middleware.CorsMiddleware",
+    # ...
+]</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>Без middleware приложение <code class="inl">corsheaders</code> остаётся в настройках, но заголовки не добавляются: именно middleware обрабатывает ответы.</p>
+          <p>Вывод: одного пакета в <code class="inl">INSTALLED_APPS</code> недостаточно. Нужны и приложение, и middleware, и список Origin.</p>
+        </details>
+      </div>
+    </section>
+
+      <p>Проверяй CORS на реальном фронтенде, а не только в curl: браузер применяет политику иначе, чем терминал. Ошибка в консоли браузера — единственный надёжный признак того, что что-то не так.</p>
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚧</span>Частые ошибки</h2>
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">CORS-заголовков нет вообще</div>
+          <p>Для preflight нужен метод <code class="inl">OPTIONS</code> и заголовок <code class="inl">Origin</code>. Без него сервер не считает запрос кросс-доменным.</p>
+          <p><b>Как поймать:</b> проверить, что в curl указан <code class="inl">-H "Origin: …"</code>.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">Работает в Swagger UI, падает в браузере</div>
+          <p>Swagger UI открыт с того же адреса, что API. Фронтенд — с другого, и его Origin нет в списке.</p>
+          <p><b>Как поймать:</b> посмотреть вкладку Network и точный Origin запроса.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">Ошибка на preflight PATCH</div>
+          <p>Метод не входит в разрешённые. По умолчанию пакет разрешает стандартный набор, но кастомные методы надо добавлять явно.</p>
+          <p><b>Как поймать:</b> сравнить <code class="inl">Access-Control-Allow-Methods</code> с методом запроса.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="b">
+        <div class="quiz__q">Что такое Origin?</div>
+        <div class="quiz__opts">
+          <div class="quiz__opt" data-opt="a">IP-адрес сервера</div>
+          <div class="quiz__opt" data-opt="b">Схема, домен и порт страницы, с которой уходит запрос</div>
+          <div class="quiz__opt" data-opt="c">Имя пользователя в токене</div>
+        </div>
+        <div class="quiz__why" hidden>Origin — это тройка «схема + домен + порт». Порт входит в неё, поэтому localhost:5173 и localhost:8000 — разные Origin.</div>
+      </div>
+
+      <div class="quiz" data-answer="c">
+        <div class="quiz__q">Кто блокирует кросс-доменный ответ?</div>
+        <div class="quiz__opts">
+          <div class="quiz__opt" data-opt="a">Django</div>
+          <div class="quiz__opt" data-opt="b">django-cors-headers</div>
+          <div class="quiz__opt" data-opt="c">Браузер</div>
+        </div>
+        <div class="quiz__why" hidden>Сервер отправляет ответ и заголовки, а политику применяет браузер. curl покажет ответ даже без CORS-заголовков.</div>
+      </div>
+    </section>
+
+    <section class="section" id="summary">
+      <div class="summary">
+        <div class="summary__title">Итоги остановки</div>
+        <ul>
+          <li>CORS — механизм безопасности браузера, а не сервера.</li>
+          <li>Origin — схема, домен и порт; смена порта делает Origin другим.</li>
+          <li>Preflight <code class="inl">OPTIONS</code> спрашивает разрешение до основного запроса.</li>
+          <li><code class="inl">django-cors-headers</code> требует приложения, middleware и списка Origin.</li>
+          <li><code class="inl">CORS_ALLOWED_ORIGINS</code> — явный список; <code class="inl">CORS_ALLOW_ALL_ORIGINS</code> держим выключенным.</li>
+          <li>Без <code class="inl">Access-Control-Allow-Origin</code> браузер не отдаст ответ странице.</li>
+        </ul>
+      </div>
+    </section>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 25 · «Документация под ключ»</span>
+      <span><a href="04-docs-practice.html">Назад: практика</a> · <a href="06-integrations.html">Дальше: интеграции</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

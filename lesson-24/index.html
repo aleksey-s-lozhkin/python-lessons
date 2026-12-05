@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Урок 24. Контроль качества — валидаторы, пагинация и тесты в DRF</title>
+<meta name="description" content="Учимся проверять Django REST Framework: валидаторы полей и объектов, пагинация списков, тесты API на APITestCase, покрытие coverage и чек-лист качества. 8 остановок, проект school-api, домашка по шагам.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="home" data-nopager="1">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">24</span>
+      <span class="brand__title">Контроль качества<small>Урок 24 · проверки, страницы, тесты</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="cover-hero">
+    <div class="cover-hero__grid">
+      <div>
+        <div class="hero__eyebrow">Урок 24 · 8 остановок</div>
+        <h1>Контроль<span class="line2">качества</span></h1>
+        <p class="cover-hero__lead">API умеет отдавать курсы и уроки, пускать по пропускам и прятать чужое. Но кто проверяет, что данные верные, что список не приходит одним куском и что завтра всё не сломается? Сегодня ставим на кухню <b>службу контроля</b>: валидаторы, пагинацию и тесты.</p>
+        <div class="meta meta--top">
+          <span class="chip">⏱ ~3 часа</span>
+          <span class="chip">🪟 Windows</span>
+          <span class="chip">🧰 PyCharm</span>
+          <span class="chip">🐍 Python 3.12</span>
+        </div>
+        <a class="continue-card" id="continue" hidden href="01-validators.html"></a>
+      </div>
+      <div class="cover-hero__art">
+        <img src="assets/img/hero-quality.webp" alt="Бумажный ресторан: повар и официант проверяют заказы по чек-листу, на стене список правил и штамп качества" width="1536" height="864">
+        <img class="cover-hero__mascot" src="assets/img/mascot-medyanka.webp" alt="Медянка — медная змейка" width="900" height="900" loading="lazy">
+        <div class="cover-hero__badge">С тобой будет Медянка<span>медная змейка и главный объяснятор</span></div>
+      </div>
+    </div>
+  </header>
+
+  <div class="narrow">
+
+    <section class="section" id="why">
+      <div class="kicker">Почему это важно</div>
+      <h2 class="h2"><span class="badge">🔎</span>Хороший ресторан проверяет себя сам</h2>
+      <p>Представь, что на кухне никто не пробует блюда: гость получает пересоленное, и узнаёшь ты об этом из отзыва. Так и с API: пока данных мало, ошибки видно руками, а когда курсов и уроков сотни — без проверок не обойтись.</p>
+      <p>Сегодня три слоя контроля. <b>Валидаторы</b> не пускают плохие данные. <b>Пагинация</b> не даёт утонуть в списках. <b>Тесты</b> проверяют, что всё это работает — и продолжает работать завтра.</p>
+
+      <div class="principles principles--2x2">
+        <div class="principle">
+          <div class="principle__icon">✅</div>
+          <h3>Валидаторы</h3>
+          <p><code class="inl">validate_&lt;field&gt;</code>, <code class="inl">validate()</code>, <code class="inl">ValidationError</code>: плохой заказ до базы не доходит, клиент получает 400.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🛡️</div>
+          <h3>Свои проверки</h3>
+          <p>Функции и классы в <code class="inl">validators.py</code>, <code class="inl">validators=[...]</code>, <code class="inl">Meta.validators</code> и <code class="inl">UniqueTogetherValidator</code>.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">📄</div>
+          <h3>Пагинация</h3>
+          <p><code class="inl">PageNumberPagination</code>, <code class="inl">page_size</code>, <code class="inl">max_page_size</code>; ответ с <code class="inl">count</code>, <code class="inl">next</code>, <code class="inl">previous</code>, <code class="inl">results</code>.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🧪</div>
+          <h3>Тесты</h3>
+          <p><code class="inl">APITestCase</code>, <code class="inl">APIClient</code>, <code class="inl">force_authenticate</code>, <code class="inl">coverage</code>: проверки, которые повторяются за секунды.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="map">
+      <div class="kicker">Маршрут</div>
+      <h2 class="h2"><span class="badge">🗺️</span>Восемь остановок</h2>
+      <p>Каждая остановка — про одну понятную вещь, с реальными запросами и практикой. Идти можно по порядку: так новый слой опирается на предыдущий.</p>
+
+      <figure class="art">
+        <img src="assets/maps/map-lesson.svg" alt="Маршрут урока: восемь остановок от проверки заказа и службы контроля до меню по страницам, дегустации и домашки" width="1040" height="290" loading="lazy">
+        <figcaption>Маршрут урока: от валидаторов до домашнего задания.</figcaption>
+      </figure>
+
+      <div class="stops-grid" id="stops"></div>
+
+      <div class="note">
+        <div class="callout__title">🧭 Как читать</div>
+        <p>Остановки 1–2 — про валидацию: как сериализатор проверяет одно поле и пару полей, как вынести правила в отдельный файл. 3–4 — про пагинацию: страницы, настройки и альтернативные пагинаторы. 5–6 — про тесты: первые тесты, <code class="inl">setUp</code>, проверки прав и покрытие. Седьмая — финальный прогон и чек-лист качества, восьмая — домашка. Вся теория на одном листе — в <a href="09-cheatsheet.html">шпаргалке</a>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="how">
+      <div class="kicker">Как устроен урок</div>
+      <h2 class="h2"><span class="badge">🧭</span>Не бойся, это проверки</h2>
+      <p>Каждая остановка — короткая теория, реальные запросы и практика. Все выводы в карточках — настоящие: сняты в проекте <code class="inl">school-api</code> на этой машине. Поэтому в ответах видно настоящие сообщения DRF, а не выдуманные.</p>
+      <p>Код пишем на Python 3.12 в PyCharm на Windows 11. Команды — для PowerShell. Стек: Django, Django REST Framework и <code class="inl">coverage</code>; версии — те, что реально установлены в проекте.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что понадобится</th><th>Зачем</th></tr></thead>
+          <tbody>
+            <tr><td>Проект <code>school-api</code> из урока 23</td><td>курсы, уроки, права и пропуска уже готовы</td></tr>
+            <tr><td>PyCharm Community 2026.1</td><td>редактор и терминал</td></tr>
+            <tr><td>Терминал и curl или Postman</td><td>проверка ответов API</td></tr>
+            <tr><td>Ветка <code>feature/validators</code></td><td>работа не задевает <code>develop</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">💡 Как проходить</div>
+        <p>Читай и сразу повторяй в своём проекте. На каждой остановке сначала запусти код, потом прочитай объяснение: так ответ сервера запоминается лучше.</p>
+      </div>
+    </section>
+
+    <section class="section" id="homework">
+      <div class="kicker">Финиш</div>
+      <h2 class="h2"><span class="badge">🏁</span>А в конце — домашка</h2>
+      <p>Восьмая остановка — разбор задания по критериям. Ты добавишь свой валидатор, модель подписки на курс, пагинацию для курсов и уроков и тесты API. Плюс отчёт покрытия, ветка <code class="inl">homework</code> и pull request.</p>
+      <div class="tip">
+        <div class="callout__title">💡 Так проще</div>
+        <p>Не пытайся сделать всё за один вечер. Иди по остановкам: валидаторы, пагинация, тесты — и только потом домашка. Каждый слой небольшой и проверяется отдельно.</p>
+      </div>
+
+      <a class="big-cta" href="00-start.html">
+        <span>
+          <span class="big-cta__title">Поехали — остановка 0</span>
+          <span class="big-cta__sub">Новая ветка и установка coverage</span>
+        </span>
+        <span class="big-cta__arrow" aria-hidden="true">→</span>
+      </a>
+    </section>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 24 · «Контроль качества»</span>
+      <span><a href="../index.html">📚 Серия</a> · <a href="09-cheatsheet.html">📌 Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

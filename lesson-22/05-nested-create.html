@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>05 · Заказ с гарниром — Урок 22</title>
+<meta name="description" content="Вложенное создание в DRF: LessonCreateSerializer без course, CourseWithLessonsSerializer, create() с validated_data.pop() и циклом Lesson.objects.create, ошибка «create() does not support writable nested fields». Урок 22 — сериализаторы.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="nested-create">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">22</span>
+      <span class="brand__title">Блюда с начинкой<small>Урок 22 · сериализаторы</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 5 · Вложенное создание</div>
+      <h1>Заказ с гарниром: <span class="accent">курс вместе с уроками</span></h1>
+      <p class="hero__lead">Показывать уроки внутри курса мы умеем. Теперь обратная задача: клиент присылает один заказ — курс и список уроков, — а сервер создаёт и родителя, и детей. Одним запросом, без ручной сборки на клиенте.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~30 минут</span>
+        <span class="chip">🐍 Python 3.12+</span>
+        <span class="chip">🧰 DRF 3.18</span>
+        <span class="chip">🍱 create()</span>
+      </div>
+    </div>
+    <figure class="hero__art">
+      <img src="assets/img/nested-create-tray.webp" alt="Поднос, на котором основное блюдо и гарниры в отдельных формочках" width="1200" height="800">
+      <figcaption>Заказ один, а на подносе — блюдо и гарниры: сервер раскладывает всё по местам.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Гость делает заказ: «курс и к нему два урока». На кухне заказ не кладут целиком в кастрюлю — его разбирают: сначала ставят основное блюдо, потом по формочкам раскладывают гарниры и помечают, к какому блюду каждый относится.</p>
+        <p><b>Вложенное создание</b> — это такая раскладка. <code class="inl">create()</code> вынимает уроки из данных, создаёт курс, а потом в цикле создаёт уроки с ссылкой на этот курс.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Вложенное создание</div>
+      <p>Создание родительского объекта вместе со связанными дочерними из одного JSON-запроса.</p>
+      <p class="term__example">Один <code class="inl">POST /api/courses/</code> с полем <code class="inl">lessons</code> создаёт курс и все его уроки.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">LessonCreateSerializer</div>
+      <p>Сериализатор для создания урока, в котором <b>нет</b> поля <code class="inl">course</code>: курс подставит <code class="inl">create()</code>, когда создаст родителя.</p>
+      <p class="term__example">Поля: <code class="inl">title</code>, <code class="inl">description</code>, <code class="inl">video_url</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">CourseWithLessonsSerializer</div>
+      <p>Сериализатор курса, у которого поле <code class="inl">lessons</code> — это <code class="inl">LessonCreateSerializer(many=True)</code>, записываемое, без <code class="inl">read_only</code>.</p>
+      <p class="term__example">Его <code class="inl">create()</code> и раскладывает заказ: курс плюс уроки.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">create()</div>
+      <p>Метод сериализатора, который вызывается при <code class="inl">serializer.save()</code>, когда создаётся новый объект.</p>
+      <p class="term__example">Здесь его переопределяют, потому что стандартный не умеет работать с вложенным записываемым полем.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">validated_data.pop()</div>
+      <p>Метод словаря, который вынимает значение по ключу и удаляет ключ из словаря. В <code class="inl">create()</code> так достают список уроков.</p>
+      <p class="term__example"><code class="inl">lessons_data = validated_data.pop("lessons")</code> — уроки отдельно, остальные поля курса на месте.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Записываемое вложенное поле</div>
+      <p>Вложенный сериализатор без <code class="inl">read_only</code>: данные из него принимаются на вход и попадают в <code class="inl">validated_data</code>.</p>
+      <p class="term__example">Именно поэтому нужно переопределить <code class="inl">create()</code> — иначе DRF не знает, что с этими данными делать.</p>
+    </div>
+
+    <section class="section" id="task">
+      <h2 class="h2"><span class="badge">📦</span>Один запрос — курс и уроки</h2>
+      <p>Клиент отправляет такой JSON на <code class="inl">POST /api/courses/</code>: поля курса и список уроков внутри.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">JSON запроса</span><span class="codecard__badge">json</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-json">{
+  "title": "SQL для аналитика",
+  "description": "Запросы и витрины",
+  "lessons": [
+    {"title": "SELECT", "description": "Первый запрос"},
+    {"title": "JOIN", "description": "Соединения"}
+  ]
+}</code></pre>
+      </div>
+
+      <p>Стандартный <code class="inl">ModelSerializer</code> не справится: он передаст всё содержимое полей в модель курса, а поля <code class="inl">lessons</code> у модели нет. Нужен свой <code class="inl">create()</code>, который разложит заказ.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Поле JSON</th><th>Куда попадает</th></tr></thead>
+          <tbody>
+            <tr><td><code>title</code>, <code>description</code></td><td>в <code>Course.objects.create(**validated_data)</code></td></tr>
+            <tr><td><code>lessons</code></td><td>в <code>lessons_data</code> после <code>pop</code>, затем в цикл создания уроков</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="code">
+      <h2 class="h2"><span class="badge">🧵</span>Два сериализатора для одной операции</h2>
+      <p>Здесь участвуют два сериализатора. Первый описывает один урок без курса, второй — курс вместе со списком таких уроков.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">materials/serializers.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class LessonCreateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Lesson
+        fields = ["title", "description", "video_url"]
+
+
+class CourseWithLessonsSerializer(serializers.ModelSerializer):
+    lessons = LessonCreateSerializer(many=True)
+
+    class Meta:
+        model = Course
+        fields = ["id", "title", "description", "lessons"]
+
+    def create(self, validated_data):
+        lessons_data = validated_data.pop("lessons")
+        course = Course.objects.create(**validated_data)
+        for lesson_data in lessons_data:
+            Lesson.objects.create(course=course, **lesson_data)
+        return course</code></pre>
+      </div>
+
+      <p>Обрати внимание на три вещи:</p>
+      <ul>
+        <li><code class="inl">LessonCreateSerializer</code> без поля <code class="inl">course</code> — курс появится только в <code class="inl">create()</code>, когда будет создан родитель;</li>
+        <li>у поля <code class="inl">lessons</code> нет <code class="inl">read_only</code> — данные должны приниматься на вход;</li>
+        <li>порядок в <code class="inl">create()</code> важен: сначала <code class="inl">pop</code>, потом создание курса.</li>
+      </ul>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s11-nested-create-code.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s11-nested-create-code.webp" alt="Редактор PyCharm: CourseWithLessonsSerializer с полем lessons, create(), pop и циклом создания уроков" width="1350" height="681" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Класс <code>CourseWithLessonsSerializer</code>: записываемое поле <code>lessons</code> и собственный <code>create()</code>.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="steps">
+      <h2 class="h2"><span class="badge">🪜</span>create() по шагам</h2>
+      <p>Метод <code class="inl">create()</code> получает <code class="inl">validated_data</code> — уже проверенные данные. Дальше четыре шага.</p>
+
+      <figure class="art">
+        <img src="assets/maps/nested-create-flow.svg" alt="Схема: JSON с уроками попадает в create(), pop вынимает уроки, создаётся курс, затем в цикле создаются уроки" width="1040" height="360" loading="lazy">
+        <figcaption>Маршрут заказа: <code>create()</code> → <code>pop</code> → курс → уроки.</figcaption>
+      </figure>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step__title">Шаг 1. Вынуть уроки</div>
+          <p><code class="inl">lessons_data = validated_data.pop("lessons")</code> убирает список уроков и оставляет в словаре только поля курса.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Шаг 2. Создать курс</div>
+          <p><code class="inl">Course.objects.create(**validated_data)</code> — теперь в словаре только <code class="inl">title</code> и <code class="inl">description</code>, поэтому ошибки нет.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Шаг 3. Создать уроки</div>
+          <p>Цикл <code class="inl">for lesson_data in lessons_data</code> создаёт каждый урок через <code class="inl">Lesson.objects.create(course=course, **lesson_data)</code>.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Шаг 4. Вернуть курс</div>
+          <p><code class="inl">return course</code> — <code class="inl">serializer.save()</code> отдаёт созданный объект, и DRF формирует ответ.</p>
+        </div>
+      </div>
+
+      <p>Ключ <code class="inl">course=course</code> в цикле — обязателен: именно он связывает каждый урок с только что созданным курсом. Без него база отвергнет урок.</p>
+
+      <h3>Почему в LessonCreateSerializer нет course</h3>
+      <p>Клиент не знает <code class="inl">id</code> курса до его создания: курса ещё не существует. Поэтому <code class="inl">course</code> не входит в поля сериализатора и не требуется в JSON.</p>
+      <p>Связь появляется в момент создания урока: <code class="inl">create()</code> передаёт <code class="inl">course=course</code> явно. Так каждый урок сразу знает своего родителя.</p>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Почему pop, а не get</div>
+        <p><code class="inl">pop("lessons")</code> не только возвращает список, но и удаляет ключ. <code class="inl">get("lessons")</code> оставил бы <code class="inl">lessons</code> в словаре, и <code class="inl">Course.objects.create()</code> получил бы лишний аргумент.</p>
+      </div>
+    </section>
+
+    <section class="section" id="check">
+      <h2 class="h2"><span class="badge">✅</span>Проверяем создание</h2>
+      <p>Отправим тот же заказ в консоли и проверим, что создались и курс, и уроки.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Python Console</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">&gt;&gt;&gt; from materials.serializers import CourseWithLessonsSerializer, LessonCreateSerializer
+&gt;&gt;&gt; payload = {"title": "SQL для аналитика", "description": "Запросы и витрины", "lessons": [{"title": "SELECT", "description": "Первый запрос"}, {"title": "JOIN", "description": "Соединения"}]}
+&gt;&gt;&gt; serializer = CourseWithLessonsSerializer(data=payload)
+&gt;&gt;&gt; serializer.is_valid()
+&gt;&gt;&gt; course = serializer.save()</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>True
+&lt;Course: SQL для аналитика&gt;</code></pre>
+      </div>
+
+      <p><code class="inl">is_valid()</code> вернул <code class="inl">True</code> — данные прошли проверку, включая вложенные уроки. <code class="inl">save()</code> вызвал наш <code class="inl">create()</code> и вернул созданный курс.</p>
+      <p>Теперь посмотрим на уроки: сколько их и какие они.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Python Console</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">&gt;&gt;&gt; course.lessons.count()
+&gt;&gt;&gt; course.lessons.all()</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>2
+&lt;QuerySet [&lt;Lesson: SELECT&gt;, &lt;Lesson: JOIN&gt;]&gt;</code></pre>
+      </div>
+
+      <p>Два урока — ровно столько, сколько было в заказе. Оба привязаны к новому курсу: в цикле мы передали <code class="inl">course=course</code>.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что проверяем</th><th>Ожидаемый результат</th></tr></thead>
+          <tbody>
+            <tr><td><code>is_valid()</code></td><td><code>True</code>: вложенные уроки прошли проверку</td></tr>
+            <tr><td><code>save()</code></td><td>создан курс, вернулся объект <code>Course</code></td></tr>
+            <tr><td><code>course.lessons.count()</code></td><td><code>2</code></td></tr>
+            <tr><td><code>course.lessons.all()</code></td><td>два урока с привязкой к курсу</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Ответ — не список уроков</div>
+        <p><code class="inl">CourseWithLessonsSerializer</code> отвечает на создание курса. В ответе будет курс с полем <code class="inl">lessons</code>, но не отдельный урок — для них есть свои адреса.</p>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s12-shell-nested-create.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s12-shell-nested-create.webp" alt="Консоль PyCharm: создание курса с уроками, save, count и queryset уроков" width="1545" height="831" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> В консоли: <code>save()</code> вернул курс, а <code>lessons.count()</code> — 2.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="err">
+      <h2 class="h2"><span class="badge">🧯</span>Что будет без create()</h2>
+      <p>Проверим, зачем вообще переопределять метод. Возьмём тот же сериализатор, но без <code class="inl">create()</code>.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Python Console</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">&gt;&gt;&gt; from rest_framework import serializers
+&gt;&gt;&gt; class BadCourseSerializer(serializers.ModelSerializer):
+...     lessons = LessonCreateSerializer(many=True)
+...
+...     class Meta:
+...         model = Course
+...         fields = ["title", "lessons"]
+&gt;&gt;&gt; bad = BadCourseSerializer(data=payload)
+&gt;&gt;&gt; bad.is_valid()
+&gt;&gt;&gt; bad.save()</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Ответ консоли</div>
+        <pre><code>True
+AssertionError: The `.create()` method does not support writable nested fields by default.
+Write an explicit `.create()` method for serializer `__main__.BadCourseSerializer`, or set `read_only=True` on nested serializer fields.</code></pre>
+      </div>
+
+      <p>Проверка данных прошла (<code class="inl">True</code>), но сохранение упало. DRF честно говорит: записываемые вложенные поля по умолчанию не поддерживаются. Вариантов два — написать свой <code class="inl">create()</code> или поставить <code class="inl">read_only=True</code>.</p>
+      <p>Первый вариант мы уже сделали. Второй подходит, когда уроки только показывают, а не создают — это была предыдущая остановка.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ is_valid() ещё не гарантия</div>
+        <p>Проверка проходит и у «плохого» сериализатора: она смотрит на данные, а не на умение их сохранить. Ошибка вылезает только на <code class="inl">save()</code>.</p>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Обновление — отдельная история</div>
+        <p>Чтобы менять курс вместе с уроками, понадобится похожий <code class="inl">update()</code>: он тоже разберёт вложенные данные и обновит детей. В этом уроке мы его не пишем — для домашки достаточно создания.</p>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три задачи на вложенное создание. Сначала попробуй сам, потом открывай ответ.</p>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · сериализатор урока</div>
+        <h3>Опиши урок без курса</h3>
+        <p>Собери <code class="inl">LessonCreateSerializer</code> для создания урока. Курс в него не включай: его подставит <code class="inl">create()</code>.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">materials/serializers.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">from rest_framework import serializers
+
+from materials.models import Course, Lesson</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">materials/serializers.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">class LessonCreateSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Lesson
+        fields = ["title", "description", "video_url"]</code></pre>
+          </div>
+          <p>Поля <code class="inl">course</code> в списке нет — иначе клиенту пришлось бы знать <code class="inl">id</code> курса до его создания. Связь появится в <code class="inl">create()</code>.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · create()</div>
+        <h3>Разложи заказ по шагам</h3>
+        <p>Допиши <code class="inl">create()</code> в <code class="inl">CourseWithLessonsSerializer</code>: вынь уроки, создай курс, создай уроки с привязкой к курсу, верни курс.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">materials/serializers.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">class CourseWithLessonsSerializer(serializers.ModelSerializer):
+    lessons = LessonCreateSerializer(many=True)
+
+    class Meta:
+        model = Course
+        fields = ["id", "title", "description", "lessons"]</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">materials/serializers.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">    def create(self, validated_data):
+        lessons_data = validated_data.pop("lessons")
+        course = Course.objects.create(**validated_data)
+        for lesson_data in lessons_data:
+            Lesson.objects.create(course=course, **lesson_data)
+        return course</code></pre>
+          </div>
+          <p><code class="inl">pop</code> выполняется до создания курса: иначе в <code class="inl">validated_data</code> останется <code class="inl">lessons</code>, и <code class="inl">Course.objects.create()</code> получит лишний аргумент.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · разбери ошибку</div>
+        <h3>Почему save() упал?</h3>
+        <p>Сериализатор с записываемым полем <code class="inl">lessons</code> прошёл <code class="inl">is_valid()</code>, но <code class="inl">save()</code> выдал <code class="inl">AssertionError</code> про writable nested fields. Что произошло и как починить?</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">Консоль</span><span class="codecard__badge">text</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code>AssertionError: The `.create()` method does not support writable nested fields by default.
+Write an explicit `.create()` method for serializer ..., or set `read_only=True` on nested serializer fields.</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать ответ</summary>
+          <p>DRF проверил данные, увидел вложенное записываемое поле и не знает, как создать сразу два уровня объектов. Стандартный <code class="inl">create()</code> умеет создавать только один объект.</p>
+          <p><b>Починка:</b> либо переопределить <code class="inl">create()</code> и разложить данные руками, либо поставить <code class="inl">read_only=True</code>, если уроки нужно только показывать.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Что ломается при создании</h2>
+      <p>Три ситуации, которые выглядят по-разному, но лечатся вниманием к данным.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ AssertionError: The `.create()` method does not support writable nested fields by default</div>
+          <div class="error-card__row"><b>Причина:</b> вложенное поле записываемое, а своего <code class="inl">create()</code> нет. DRF отказывается угадывать, как создать родителя и детей.</div>
+          <div class="error-card__row"><b>Лечение:</b> переопредели <code class="inl">create()</code> с <code class="inl">pop</code> и циклом. Если создание не нужно — верни <code class="inl">read_only=True</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ TypeError: Course() got an unexpected keyword argument 'lessons'</div>
+          <div class="error-card__row"><b>Причина:</b> забыл <code class="inl">pop("lessons")</code>. Список уроков остался в <code class="inl">validated_data</code> и попал в конструктор модели курса.</div>
+          <div class="error-card__row"><b>Лечение:</b> вынимай вложенные данные до создания родителя. <code class="inl">pop</code> без аргумента тоже не сработает — ключ нужно указать явно.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ IntegrityError: NOT NULL constraint failed</div>
+          <div class="error-card__row"><b>Причина:</b> урок создали без <code class="inl">course</code>. У модели урока внешний ключ обязателен, поэтому запись без курса база не принимает.</div>
+          <div class="error-card__row"><b>Лечение:</b> в цикле передавай <code class="inl">course=course</code>: <code class="inl">Lesson.objects.create(course=course, **lesson_data)</code>.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="v">
+        <p class="quiz__q">Зачем в <code>create()</code> делать <code>validated_data.pop("lessons")</code> до <code>Course.objects.create()</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Чтобы сохранить уроки в отдельную таблицу раньше курса</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Чтобы проверить уроки ещё раз перед созданием</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Чтобы список уроков не попал в конструктор модели курса</button>
+        </div>
+        <p class="quiz__why" hidden>У модели курса нет поля <code>lessons</code>. <code>pop</code> вынимает список из словаря, и <code>Course.objects.create(**validated_data)</code> получает только поля курса. А уроки создаются отдельным циклом.</p>
+      </div>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Что произойдёт при <code>save()</code>, если вложенное поле записываемое, а <code>create()</code> не переопределён?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">DRF создаст курс и уроки автоматически</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">DRF выдаст AssertionError про writable nested fields</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">DRF молча создаст только курс, а уроки пропустит</button>
+        </div>
+        <p class="quiz__why" hidden>Стандартный <code>create()</code> не поддерживает записываемые вложенные поля и прямо говорит об этом в <code>AssertionError</code>. Нужен свой <code>create()</code> или <code>read_only=True</code>.</p>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li><b>Вложенное создание</b> — один запрос создаёт родителя и связанных детей.</li>
+        <li>Для урока нужен отдельный <code class="inl">LessonCreateSerializer</code> без поля <code class="inl">course</code>.</li>
+        <li><code class="inl">CourseWithLessonsSerializer</code> объявляет <code class="inl">lessons = LessonCreateSerializer(many=True)</code> без <code class="inl">read_only</code>.</li>
+        <li>В <code class="inl">create()</code> сначала <code class="inl">validated_data.pop("lessons")</code>, потом создание курса, потом цикл по урокам.</li>
+        <li>Каждый урок создаётся с <code class="inl">course=course</code> — иначе база не примет запись.</li>
+        <li>Без своего <code class="inl">create()</code> DRF выдаёт <code class="inl">AssertionError</code> про записываемые вложенные поля.</li>
+        <li><code class="inl">update()</code> для вложенных данных пишут отдельно; в этом уроке он только упоминается.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 22 · «Блюда с начинкой»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

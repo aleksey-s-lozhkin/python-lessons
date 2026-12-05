@@ -1,0 +1,620 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>06 · Тесты и TDD — Урок 19</title>
+<meta name="description" content="TDD по шагам, pytest, фикстура developer_ivan и тесты класса Developer: красный тест с TypeError, исправленный класс, зелёный прогон и отчёт о покрытии. Урок 19 — с реальными прогонами тестов.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="tests">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">19</span>
+      <span class="brand__title">Объекты и их чертежи<small>Урок 19 · ООП</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 6 · Тесты и TDD</div>
+      <h1>Сначала <span class="accent">красный</span>, потом зелёный</h1>
+      <p class="hero__lead">Как проверить класс ещё до того, как он готов, и почему тест пишут раньше кода. Знакомимся с TDD, запускаем pytest, ловим первый <code>TypeError</code> и закрываем покрытие.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~35 минут</span>
+        <span class="chip">🐍 Python 3.12</span>
+        <span class="chip">🧰 PyCharm + pytest</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/tests-green.webp" alt="Зелёные галочки и штампы «ок» на бумаге — лист с пройденными проверками" width="1200" height="800">
+      <figcaption>Зелёный прогон — это не магия, а результат цикла: тест, красный, код, зелёный.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Представь, что ты собираешь шкаф из магазина. В коробке лежит инструкция с картинками, и по ней всё понятно: вот полка, вот шурупы, вот что должно получиться в конце. Пока не собрал — сверяешься с картинкой.</p>
+        <p>Тест — такая же картинка. Только написана она кодом. Сначала ты описываешь, каким должен быть результат, потом собираешь шкаф — класс. Пока класс не готов, картинка не совпадает: тест красный. Собрал правильно — зелёный.</p>
+        <p>Такой подход называют <b>TDD</b>: тесты пишут до кода. Звучит странно, но так ты делаешь ровно то, что просят, а не то, что случайно написалось.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Тест</div>
+      <p>Функция, которая проверяет поведение другой функции или класса. Внутри — обычный <code class="inl">assert</code>: условие верно — тест молчит; неверно — падает с ошибкой.</p>
+      <p class="term__example">Имена тестов начинаются с <code class="inl">test_</code>, файлы — <code class="inl">test_*.py</code>. Так pytest находит их сам.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">assert</div>
+      <p>Оператор проверки. <code class="inl">assert developer.name == 'Ivan'</code> означает: «верю, что здесь Ivan». Если это не так, Python останавливает тест и показывает, что не сошлось.</p>
+      <p class="term__example">Один <code class="inl">assert</code> — одна проверка. Несколько строк подряд проверяют разные условия.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">pytest</div>
+      <p>Инструмент, который запускает тесты и собирает отчёт: сколько прошло, сколько упало и на какой строке.</p>
+      <p class="term__example">Запускается одной командой <code class="inl">pytest</code> из папки проекта. В нашем проекте — через <code class="inl">poetry run pytest</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Фикстура</div>
+      <p>Подготовка данных для тестов: функция, которая создаёт нужный объект и отдаёт его тесту. Чтобы не повторять одинаковые строки в каждом тесте.</p>
+      <p class="term__example">Фикстура <code class="inl">developer_ivan</code> создаёт разработчика Ивана. Тест получает его аргументом с тем же именем.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">TDD</div>
+      <p>Test driven development, разработка через тесты. Подход: сначала тесты, потом код.</p>
+      <p class="term__example">Цикл короткий: написал тест → убедился, что он красный → написал код → добился зелёного → следующий тест.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Покрытие тестами</div>
+      <p>Доля кода, которую выполнили тесты. Если функция в тестах ни разу не вызвалась, её строки в отчёте будут непокрытыми.</p>
+      <p class="term__example">Показывает команда <code class="inl">pytest --cov</code>. В домашке нужен отчёт о покрытии и порог больше 75%.</p>
+    </div>
+
+    <section class="section" id="why">
+      <h2 class="h2"><span class="badge">🧪</span>Зачем вообще тесты</h2>
+      <p>Код меняется. Сегодня класс работает, завтра ты добавил новое поле в <code class="inl">__init__</code> — и отвалилась проверка, о которой никто не помнил. Руками такие поломки ищут долго: надо открыть программу, завести объект, вспомнить, что должно быть в выводе.</p>
+      <p>Тест делает это за секунды. Он написан один раз и запускается сотни раз, каждый раз проверяя одно и то же. Упал — значит, поломка рядом, в том месте, которое тест проверяет.</p>
+      <p>Есть и вторая польза: тест — это описание требований кодом. По нему видно, с какими аргументами создаётся объект и какие у него должны быть атрибуты.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Тест — тоже код</div>
+        <p>Тесты лежат рядом с проектом, в папке <code class="inl">tests</code>, и запускаются как обычные программы. Ошибка в тесте — такая же ошибка, как везде: читай текст и чини.</p>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Без тестов</th><th>С тестами</th></tr></thead>
+          <tbody>
+            <tr><td>проверяешь руками, каждый раз заново</td><td>одна команда и понятный отчёт</td></tr>
+            <tr><td>поломку находишь через неделю</td><td>поломку видно сразу после правки</td></tr>
+            <tr><td>требования держишь в голове</td><td>требования записаны в <code>assert</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="tdd">
+      <h2 class="h2"><span class="badge">🔁</span>TDD-цикл</h2>
+      <p>TDD строится на коротком цикле из четырёх шагов. Один тест — один круг, и только потом следующий.</p>
+
+      <figure class="art">
+        <img src="assets/maps/tdd-cycle.svg" alt="Схема: цикл разработки через тесты — тест, красный прогон, код, зелёный прогон" width="1040" height="380" loading="lazy">
+        <figcaption><b>Рис. 1.</b> TDD-цикл: сначала тест падает, потом пишем код, пока он не станет зелёным. И сразу следующий тест.</figcaption>
+      </figure>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step__title">1. Напиши тест</div>
+          <p>Опиши, что должен делать класс: какие данные сохранять, какие атрибуты менять. Тест ещё не может пройти — кода под него нет.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">2. Убедись, что тест красный</div>
+          <p>Запусти pytest. Тест должен упасть — и упасть по той причине, которую ты ждёшь. Если он внезапно зелёный, проверка ничего не проверяет.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">3. Напиши код</div>
+          <p>Добавь в класс столько кода, сколько нужно, чтобы тест прошёл. Не больше: следующий тест подскажет, чего ещё не хватает.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">4. Добейся зелёного</div>
+          <p>Прогони pytest ещё раз. Зелёный — тест прошёл. Возвращайся к шагу 1 за новым сценарием.</p>
+        </div>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Не пиши все тесты сразу</div>
+        <p>Соблазн большой: написать десять проверок, потом сесть за класс. Но тогда непонятно, какая проверка за что отвечает, и легко получить десять красных строк без подсказки. Рекомендуется дописывать по одному тесту и исправлять код под каждый новый тест.</p>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Почему красный — обязательный шаг</div>
+        <p>Красный прогон доказывает, что тест умеет падать. Тест, который не может упасть, бесполезен: он зелёный всегда, даже когда класс сломан. Поэтому шаг 2 нельзя пропускать.</p>
+      </div>
+    </section>
+
+    <section class="section" id="pytest">
+      <h2 class="h2"><span class="badge">⚙️</span>Запускаем pytest</h2>
+      <p>В проект <code class="inl">shop-core</code> pytest добавлен на остановке 0. Тесты лежат в папке <code class="inl">tests</code>, имя файла начинается с <code class="inl">test_</code>.</p>
+
+      <div class="output">
+        <div class="output__label">Структура проекта</div>
+        <pre><code>shop-core/
+├── main.py
+└── tests/
+    └── test_developer.py</code></pre>
+      </div>
+
+      <p>Команд несколько, и все запускаются из терминала в корне проекта:</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Команда</th><th>Что делает</th></tr></thead>
+          <tbody>
+            <tr><td><code>poetry run pytest</code></td><td>запускает все тесты</td></tr>
+            <tr><td><code>poetry run pytest -q</code></td><td>то же, но отчёт короче</td></tr>
+            <tr><td><code>poetry run pytest tests/test_developer.py</code></td><td>только один файл</td></tr>
+            <tr><td><code>poetry run pytest --cov=.</code></td><td>тесты плюс отчёт о покрытии</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>В PyCharm можно не идти в терминал: правой кнопкой по файлу теста → <b>Run 'pytest in test_developer.py'</b>. Результат появится в нижней панели, а к строке с упавшим <code class="inl">assert</code> будет ссылка.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Если pytest не находится</div>
+        <p>Убедись, что команда идёт с префиксом <code class="inl">poetry run</code> и что терминал открыт в корне проекта. Без Poetry активируй окружение проекта и запускай просто <code class="inl">pytest</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="fixture">
+      <h2 class="h2"><span class="badge">🧷</span>Фикстура: подготовка один раз</h2>
+      <p>Почти каждому тесту нужен один и тот же готовый объект: разработчик Иван Иванов. Создавать его в каждом тесте — повторять одни и те же строки. Для этого есть фикстуры.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">tests/test_developer.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">import pytest
+
+from main import Developer
+
+
+@pytest.fixture
+def developer_ivan():
+    return Developer('Ivan', 'Ivanov')
+
+
+def test_init(developer_ivan):
+    assert developer_ivan.name == 'Ivan'
+    assert developer_ivan.surname == 'Ivanov'</code></pre>
+      </div>
+
+      <p>Как это читать без лишних деталей:</p>
+      <ol>
+        <li><code class="inl">@pytest.fixture</code> помечает функцию как фикстуру — pytest сам вызовет её перед тестом.</li>
+        <li>Функция <code class="inl">developer_ivan</code> создаёт и возвращает объект <code class="inl">Developer</code>.</li>
+        <li>В тесте достаточно указать имя фикстуры аргументом: <code class="inl">def test_init(developer_ivan):</code>. pytest подставит готовый объект сам.</li>
+      </ol>
+      <p>Имя фикстуры и имя аргумента должны совпадать. Если в аргументе опечатка, pytest скажет <code class="inl">fixture ... not found</code> — об этом ещё будет в ошибках.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s15-tests.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s15-tests.webp" alt="PyCharm: файл tests/test_developer.py с фикстурой developer_ivan и тремя тестами" width="1350" height="861" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> Файл теста в PyCharm: импорт, фикстура и все три теста — на инициализацию, работу и отпуск.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="red">
+      <h2 class="h2"><span class="badge">🔴</span>Первый прогон: красный</h2>
+      <p>Класс <code class="inl">Developer</code> уже написан, но без конструктора. Атрибуты объявлены, методы есть — а <code class="inl">__init__</code> нет:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class Developer:
+    """Класс для представления разработчиков."""
+
+    name: str
+    surname: str
+
+    def work(self):
+        print('Do some work')
+
+    def go_to_vacation(self):
+        print('Go to vacation')</code></pre>
+      </div>
+
+      <p>Запускаем тест — и он падает. Обрати внимание: ошибка произошла не в самом тесте, а при подготовке данных, в фикстуре.</p>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в терминале</div>
+        <pre><code>ERROR at setup of test_init
+
+    @pytest.fixture
+    def developer_ivan():
+&gt;       return Developer('Ivan', 'Ivanov')
+E       TypeError: Developer() takes no arguments</code></pre>
+      </div>
+
+      <p>Последняя строка объясняет всё: <b>Developer() takes no arguments</b> — класс при создании не принимает аргументов. Мы передаём <code class="inl">'Ivan'</code> и <code class="inl">'Ivanov'</code>, а принимать их некуда. Значит, забыли конструктор.</p>
+      <p>Этот красный прогон и есть шаг 2 цикла TDD: мы увидели, чего не хватает, и теперь знаем, что писать. Добавим <code class="inl">__init__</code>:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class Developer:
+    """Класс для представления разработчиков."""
+
+    name: str
+    surname: str
+
+    def __init__(self, name, surname):
+        self.name = name
+        self.surname = surname
+
+    def work(self):
+        print('Do some work')
+
+    def go_to_vacation(self):
+        print('Go to vacation')</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в терминале</div>
+        <pre><code>tests/test_developer.py .                                    [100%]
+
+1 passed in 0.01s</code></pre>
+      </div>
+
+      <p>Один тест, одна точка, <code class="inl">1 passed</code>. Точка — это пройденный тест, <code class="inl">F</code> — упавший. Первый круг TDD закрыт.</p>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Читай не только последнюю строку</div>
+        <p>pytest показывает, где именно споткнулся: <code class="inl">ERROR at setup of test_init</code> — проблема при подготовке. А дальше идёт строка с <code class="inl">E</code> — само сообщение. Смотри на неё: там написано, что именно не так.</p>
+      </div>
+    </section>
+
+    <section class="section" id="full-suite">
+      <h2 class="h2"><span class="badge">🟢</span>Полный набор тестов</h2>
+      <p>Одной проверки инициализации мало. Следующий круг — тест на работу: после вызова <code class="inl">work()</code> разработчик должен быть занят и не в отпуске. Для этого в классе появляются два флага состояния.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">tests/test_developer.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">import pytest
+
+from main import Developer
+
+
+@pytest.fixture
+def developer_ivan():
+    return Developer('Ivan', 'Ivanov')
+
+
+def test_init(developer_ivan):
+    assert developer_ivan.name == 'Ivan'
+    assert developer_ivan.surname == 'Ivanov'
+
+
+def test_work(developer_ivan):
+    developer_ivan.work()
+    assert developer_ivan.is_working
+    assert not developer_ivan.is_on_vacation
+
+
+def test_vacation(developer_ivan):
+    developer_ivan.go_to_vacation()
+    assert not developer_ivan.is_working
+    assert developer_ivan.is_on_vacation</code></pre>
+      </div>
+
+      <p>Все три теста используют одну и ту же фикстуру — и каждый получает свой, свежий объект. Изменения в одном тесте не мешают другому.</p>
+      <p>Итоговый класс под эти тесты выглядит так:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class Developer:
+    """Класс для представления разработчиков."""
+
+    name: str
+    surname: str
+
+    def __init__(self, name, surname):
+        self.name = name
+        self.surname = surname
+        self.is_working = False
+        self.is_on_vacation = False
+
+    def work(self):
+        self.is_working = True
+        self.is_on_vacation = False
+        print('Do some work')
+
+    def go_to_vacation(self):
+        self.is_working = False
+        self.is_on_vacation = True
+        print('Go to vacation')</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в терминале</div>
+        <pre><code>tests/test_developer.py ...                                  [100%]
+
+3 passed in 0.02s</code></pre>
+      </div>
+
+      <p>Три точки — три пройденных теста. Теперь у класса есть проверенное поведение: он создаётся с данными, умеет начинать работу и уходить в отпуск. Если завтра кто-то поменяет флаги местами, тесты покраснеют сразу.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s16-pytest-green.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s16-pytest-green.webp" alt="Терминал PyCharm: запуск pytest, три пройденных теста и строка 3 passed" width="1500" height="371" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 3.</b> Зелёный прогон: три точки, внизу <code>3 passed</code>. С такого отчёта и начинается вера в собственный код.</figcaption>
+      </figure>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Тест не должен мешать соседям</div>
+        <p>Если тесты идут по порядку и зависят друг от друга, падение одного тянет за собой остальные, и найти поломку трудно. Фикстура как раз решает это: каждый тест получает новый объект, а не результат предыдущего.</p>
+      </div>
+    </section>
+
+    <section class="section" id="coverage">
+      <h2 class="h2"><span class="badge">📊</span>Покрытие: сколько кода проверили</h2>
+      <p>Тесты могут быть зелёными, но проверять не весь код. Покрытие показывает, какие строки тесты реально выполнили, а какие ни разу. Снимем его командой с плагином <code class="inl">pytest-cov</code>:</p>
+
+      <div class="output">
+        <div class="output__label">Команда</div>
+        <pre><code class="lang-bash">poetry run pytest --cov=. --cov-report=term-missing</code></pre>
+      </div>
+
+      <p>Сначала посмотрим на отчёт, когда готов только тест инициализации. Работа и отпуск ещё не проверены:</p>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в терминале</div>
+        <pre><code>Name                      Stmts   Miss  Cover   Missing
+-------------------------------------------------------
+main.py                      16      6    62%   14-16, 19-21
+tests/test_developer.py       8      0   100%
+-------------------------------------------------------
+TOTAL                        24      6    75%
+1 passed in 0.02s</code></pre>
+      </div>
+
+      <p>Колонки читаются слева направо:</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Колонка</th><th>Что означает</th></tr></thead>
+          <tbody>
+            <tr><td><code>Stmts</code></td><td>сколько инструкций в файле</td></tr>
+            <tr><td><code>Miss</code></td><td>сколько из них тесты не выполнили</td></tr>
+            <tr><td><code>Cover</code></td><td>процент покрытия</td></tr>
+            <tr><td><code>Missing</code></td><td>номера непокрытых строк</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>В <code class="inl">main.py</code> покрытие 62%, а в <code class="inl">Missing</code> видны строки 14–16 и 19–21 — это тела методов <code class="inl">work</code> и <code class="inl">go_to_vacation</code>. Тесты их ещё не вызывали. Строка <code class="inl">TOTAL</code> считает весь проект вместе с самими тестами, поэтому смотреть надо на покрытие файла с кодом.</p>
+      <p>Допишем тесты на работу и отпуск и снимем отчёт снова:</p>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в терминале</div>
+        <pre><code>Name                      Stmts   Miss  Cover   Missing
+-------------------------------------------------------
+main.py                      16      0   100%
+tests/test_developer.py      16      0   100%
+-------------------------------------------------------
+TOTAL                        32      0   100%
+3 passed in 0.02s</code></pre>
+      </div>
+
+      <p>Теперь непокрытых строк нет: каждый метод класса хотя бы раз выполнился в тестах. Покрытие выросло со 62% до 100%, потому что добавились тесты ровно на те строки, которые в отчёте были помечены как <code class="inl">Missing</code>.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s17-coverage.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s17-coverage.webp" alt="Терминал PyCharm: отчёт о покрытии pytest-cov с таблицей файлов, процентов и непокрытых строк" width="1500" height="614" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 4.</b> Отчёт о покрытии в терминале: <code>Cover</code> — процент проверенного кода, <code>Missing</code> — строки, до которых тесты не добрались.</figcaption>
+      </figure>
+
+      <div class="note">
+        <div class="callout__title">🏁 Порог для домашки</div>
+        <p>В критериях приёмки домашки сказано: в репозитории есть отчёт о покрытии, а покрытие функционального кода больше 75%. Не гонись за 100% ради цифры — закрывай тестами те методы, которые действительно несут логику. Покрытие ниже порога — сигнал, что часть поведения класса осталась непроверенной.</p>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Плагин покрытия</div>
+        <p>Сам пакет <code class="inl">coverage</code> добавлен в проект на остановке 0, а отчёт внутри pytest снимает плагин <code class="inl">pytest-cov</code>. Если команда отвечает <code class="inl">unrecognized arguments: --cov</code>, добавь плагин: <code class="inl">poetry add pytest-cov</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три задачи: две с кодом и одна на поиск ошибки. Сначала пробуй сам, потом открывай ответ.</p>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · первый тест</div>
+        <h3>Проверь инициализацию</h3>
+        <p>Есть класс <code class="inl">Employee</code> с конструктором <code class="inl">__init__(self, name, surname)</code>. Напиши фикстуру <code class="inl">employee_ivan</code> и тест <code class="inl">test_init</code>, который проверяет имя и фамилию. Добейся <code class="inl">1 passed</code>.</p>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">tests/test_employee.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">import pytest
+
+from main import Employee
+
+
+@pytest.fixture
+def employee_ivan():
+    return Employee('Ivan', 'Ivanov')
+
+
+def test_init(employee_ivan):
+    assert employee_ivan.name == 'Ivan'
+    assert employee_ivan.surname == 'Ivanov'</code></pre>
+          </div>
+          <div class="output">
+            <div class="output__label">Что увидишь в терминале</div>
+            <pre><code>tests/test_employee.py .                                     [100%]
+
+1 passed in 0.01s</code></pre>
+          </div>
+          <p>Фикстура создаёт объект один раз, а тест получает его аргументом с тем же именем. Два <code class="inl">assert</code> — две проверки разных атрибутов.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · тест на действие</div>
+        <h3>Проверь уход в отпуск</h3>
+        <p>У класса <code class="inl">Employee</code> есть методы <code class="inl">work()</code> и <code class="inl">go_to_vacation()</code>, которые меняют флаги <code class="inl">is_working</code> и <code class="inl">is_on_vacation</code>. Добавь тест: после отпуска сотрудник не работает и находится в отпуске.</p>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">tests/test_employee.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">def test_vacation(employee_ivan):
+    employee_ivan.go_to_vacation()
+    assert not employee_ivan.is_working
+    assert employee_ivan.is_on_vacation</code></pre>
+          </div>
+          <div class="output">
+            <div class="output__label">Что увидишь в терминале</div>
+            <pre><code>tests/test_employee.py ..                                    [100%]
+
+2 passed in 0.01s</code></pre>
+          </div>
+          <p>Тест сначала вызывает действие, а потом проверяет состояние. Обрати внимание на <code class="inl">assert not</code> — это проверка, что значение осталось ложным. Без неё тест не заметит, если флаг не сбросится.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · найди ошибку</div>
+        <h3>Почему pytest не видит фикстуру</h3>
+        <p>Тест ниже должен проверять имя, но при запуске pytest пишет <code class="inl">fixture 'developer_ivan' not found</code>. Найди причину до запуска.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">tests/test_broken.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">from main import Employee
+
+
+def test_init(developer_ivan):
+    assert developer_ivan.name == 'Ivan'</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать ответ</summary>
+          <p>В файле нет самой фикстуры <code class="inl">developer_ivan</code>: тест просит её аргументом, а создать её некому. pytest ищет функцию с этим именем и не находит.</p>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">tests/test_broken.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">import pytest
+
+from main import Employee
+
+
+@pytest.fixture
+def developer_ivan():
+    return Employee('Ivan', 'Ivanov')
+
+
+def test_init(developer_ivan):
+    assert developer_ivan.name == 'Ivan'</code></pre>
+          </div>
+          <p>После добавления фикстуры тест проходит. Правило простое: имя аргумента в тесте должно совпадать с именем фикстуры в этом же файле.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Что ломается в тестах</h2>
+      <p>Красный прогон — это не провал, а подсказка. Читай сообщение и смотри, на каком шаге споткнулся pytest.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ <code>TypeError: Developer() takes no arguments</code></div>
+          <div class="error-card__row"><b>Причина:</b> в классе нет <code class="inl">__init__</code>, поэтому объект не принимает аргументов. Фикстура передаёт имя и фамилию, а принимать их некуда.</div>
+          <div class="error-card__row"><b>Лечение:</b> добавь конструктор с нужными параметрами и сохрани их в <code class="inl">self</code>. Это самая частая ошибка первого теста класса.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ <code>fixture '...' not found</code></div>
+          <div class="error-card__row"><b>Причина:</b> имя аргумента в тесте не совпадает с именем фикстуры — опечатка, другое имя или фикстура не объявлена вовсе.</div>
+          <div class="error-card__row"><b>Лечение:</b> сравни имена по буквам. Фикстура должна быть в том же файле (или подключена из общего), а тест принимает её аргументом ровно с тем же именем.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ <code>AttributeError</code> в тесте</div>
+          <div class="error-card__row"><b>Причина:</b> тест проверяет атрибут <code class="inl">is_working</code>, а в <code class="inl">__init__</code> он не создан. У объекта такого поля нет.</div>
+          <div class="error-card__row"><b>Лечение:</b> создай атрибут в конструкторе с начальным значением <code class="inl">False</code>. Все поля, которые тесты проверяют, должны появляться при создании объекта.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Тест не найден</div>
+          <div class="error-card__row"><b>Причина:</b> файл назван <code class="inl">developer_test.py</code> или функция — <code class="inl">check_init</code>. pytest ищет файлы <code class="inl">test_*.py</code> и функции <code class="inl">test_*</code>, остальное пропускает.</div>
+          <div class="error-card__row"><b>Лечение:</b> переименуй файл и функции с префиксом <code class="inl">test_</code>. Тогда pytest увидит их без дополнительных настроек.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">С чего начинается шаг TDD?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">С готового класса, чтобы было что проверять</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">С теста, который пока не проходит</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">С отчёта о покрытии</button>
+        </div>
+        <p class="quiz__why" hidden>TDD — разработка через тесты: сначала пишем тест, убеждаемся, что он красный, и только потом пишем код под него. Красный прогон доказывает, что тест умеет падать.</p>
+      </div>
+
+      <div class="quiz" data-answer="v">
+        <p class="quiz__q">Что покажет строка <code>Missing</code> в отчёте о покрытии?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Опечатки и ошибки стиля в коде</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Тесты, которые упали при последнем запуске</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Строки кода, которые тесты не выполнили ни разу</button>
+        </div>
+        <p class="quiz__why" hidden>Колонка <code>Missing</code> перечисляет номера непокрытых строк. Чем больше таких строк, тем ниже процент в колонке <code>Cover</code>.</p>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li>Тест — функция с <code>assert</code>, файл <code>test_*.py</code>, запуск одной командой pytest.</li>
+        <li>TDD-цикл: тест → красный → код → зелёный → следующий тест. Только по одному тесту за круг.</li>
+        <li>Красный прогон обязателен: он доказывает, что тест умеет падать и действительно что-то проверяет.</li>
+        <li>Фикстура готовит объект для тестов: <code>@pytest.fixture</code> над функцией, имя фикстуры — в аргументах теста.</li>
+        <li>Тесты <code>test_init</code>, <code>test_work</code>, <code>test_vacation</code> проверяют создание и поведение класса.</li>
+        <li><code>TypeError: Developer() takes no arguments</code> значит, что в классе нет <code>__init__</code>.</li>
+        <li>Покрытие снимают через <code>pytest --cov</code>; <code>Missing</code> — строки, до которых тесты не добрались, их и закрывают новыми тестами. Для домашки нужен отчёт и покрытие больше 75%.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 19 · «Объекты и их чертежи»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

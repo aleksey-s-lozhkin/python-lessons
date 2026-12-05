@@ -1,0 +1,350 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>00 · Новая смена — Урок 25</title>
+<meta name="description" content="Подготовка к уроку 25: ветка feature/docs от develop, poetry add drf-spectacular django-cors-headers, приложения в INSTALLED_APPS и проверка проекта school-api.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="start">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">25</span>
+      <span class="brand__title">Документация под ключ<small>Урок 25 · документирование и безопасность API</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+  <div class="narrow">
+    <div class="crumbs"><a href="index.html">← Обложка урока</a><span class="crumbs__sep">·</span><span>Остановка 0</span></div>
+
+    <header class="hero">
+      <div>
+        <div class="hero__eyebrow">Остановка 0 · Подготовка</div>
+        <h1>Новая смена</h1>
+        <p class="hero__lead">API из урока 24 работает: курсы, уроки, права, владельцы. Только пользоваться им может лишь тот, кто прочитал код. Новая смена — про <b>понятность</b>: заводим ветку <b>feature/docs</b> и ставим пакеты, которые превратят код в документацию и откроют API соседнему фронтенду.</p>
+        <div class="meta meta--top">
+          <span class="chip">⏱ ~15 минут</span>
+          <span class="chip">🌿 GitHub</span>
+          <span class="chip">📦 Poetry</span>
+          <span class="chip">🧾 OpenAPI</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Перед открытием ресторана меню не рисуют на салфетке за пять минут до гостей. Сначала проверяют, что блюда есть, потом печатают меню, а уже потом ставят его у входа. У нас так же: сначала убедимся, что проект жив, потом отведём ветку и привезём два инструмента — <b>drf-spectacular</b> для документации и <b>django-cors-headers</b> для пропуска с других адресов.</p>
+        <p>Ничего из прошлых уроков не переделываем. Пакеты подключаются настройками и не ломают ни курсы, ни уроки, ни токены.</p>
+      </div>
+    </div>
+
+    <section class="section" id="check-api">
+      <h2 class="h2"><span class="badge">1</span>Шаг 1. Проверяем проект</h2>
+      <p>Открой <code class="inl">school-api</code> в PyCharm, переключись на <code class="inl">develop</code> и подтяни изменения.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">Git</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">git switch develop
+git pull</code></pre>
+      </div>
+
+      <p>Запусти сервер и открой <code class="inl">http://127.0.0.1:8000/api/courses/</code> с токеном автора. Если приходит JSON с курсами — база и права на месте, можно двигаться дальше.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">poetry run python manage.py runserver</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Ответ консоли</div>
+        <pre><code>System check identified no issues (0 silenced).</code></pre>
+      </div>
+
+      <figure class="shot">
+        <a href="assets/shots/s01-project-opened.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s01-project-opened.webp" alt="PyCharm: проект school-api открыт, в дереве видны материалы и настройки, внизу — ветка feature/docs" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Проект открыт в PyCharm: перед началом работы проверяем ветку и структуру. На кадре — итоговое дерево: <code>.env</code>, <code>schema.yml</code> и <code>tools/external_client.py</code> появятся на остановках 4, 6 и 7.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="branch">
+      <h2 class="h2"><span class="badge">2</span>Шаг 2. Ветка урока</h2>
+      <p>Ветка называется <code class="inl">feature/docs</code> — по главной теме. Создаём её от <code class="inl">develop</code>, чтобы домашка потом ответвилась от чистого состояния.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">Git</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">git switch -c feature/docs</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что покажет git</div>
+        <pre><code>$ git switch develop
+Switched to branch 'develop'
+$ git switch -c feature/docs
+Switched to a new branch 'feature/docs'
+$ git branch
+  develop
+* feature/docs
+  main</code></pre>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Не работай в develop</div>
+        <p>Если правки попадут в <code class="inl">develop</code>, домашняя ветка начнётся уже с изменений урока, и в pull request смешаются две задачи.</p>
+      </div>
+    </section>
+
+    <section class="section" id="install">
+      <h2 class="h2"><span class="badge">3</span>Шаг 3. Новые пакеты</h2>
+      <p><code class="inl">drf-spectacular</code> читает сериализаторы и контроллеры и собирает из них OpenAPI-схему. <code class="inl">django-cors-headers</code> добавляет к ответам заголовки, которые браузер понимает как разрешение.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">Poetry</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">poetry add drf-spectacular django-cors-headers</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в терминале</div>
+        <pre><code>$ poetry add drf-spectacular django-cors-headers
+Using version ^0.30.0 for drf-spectacular
+Using version ^4.9.0 for django-cors-headers
+
+Updating dependencies
+Resolving dependencies...
+
+Package operations: 10 installs, 0 updates, 0 removals
+
+  - Installing attrs (26.1.0)
+  - Installing rpds-py (2026.9.1)
+  - Installing referencing (0.37.0)
+  - Installing jsonschema-specifications (2025.9.1)
+  - Installing pyyaml (6.0.4)
+  - Installing jsonschema (4.26.0)
+  - Installing uritemplate (4.2.0)
+  - Installing inflection (0.5.1)
+  - Installing django-cors-headers (4.9.0)
+  - Installing drf-spectacular (0.30.0)
+
+Writing lock file</code></pre>
+      </div>
+
+      <p>Сверь версии: в уроке выводы сняты на Python 3.12.9 и Django 6.1.4, python-dotenv 1.2.4. Если у тебя другие цифры — не страшно, команды и ответы те же.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">python -c "import django, rest_framework, drf_spectacular, importlib.metadata as m; print(django.get_version(), rest_framework.VERSION, drf_spectacular.__version__, m.version('django-cors-headers'), m.version('python-dotenv'))"</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Версии в проекте</div>
+        <pre><code>6.1.4 3.18.3 0.30.0 4.9.0 1.2.4</code></pre>
+      </div>
+
+      <p>Секреты будем читать из <code class="inl">.env</code> — для этого понадобится ещё один пакет, не Django-приложение, а библиотека. Ставим его сразу:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">Poetry</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">poetry add python-dotenv</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в терминале</div>
+        <pre><code>$ poetry add python-dotenv
+Using version ^1.2.4 for python-dotenv
+
+Updating dependencies
+Resolving dependencies...
+
+Package operations: 1 install, 0 updates, 0 removals
+
+  - Installing python-dotenv (1.2.4)
+
+Writing lock file</code></pre>
+      </div>
+
+      <figure class="shot">
+        <a href="assets/shots/s02-poetry-add.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s02-poetry-add.webp" alt="PowerShell: команда poetry add drf-spectacular django-cors-headers, список установленных пакетов и запись lock-файла" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> Установка двух пакетов: Poetry обновил зависимости и переписал <code>poetry.lock</code>.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="apps">
+      <h2 class="h2"><span class="badge">4</span>Шаг 4. Прописываем приложения</h2>
+      <p>Оба пакета — Django-приложения. Их добавляют в <code class="inl">INSTALLED_APPS</code>, иначе Django не увидит шаблоны Swagger UI и middleware CORS. Точные настройки разберём на остановках 2–3 и 5, сейчас — только регистрация.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">school_api/settings.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">INSTALLED_APPS = [
+    # ...
+    "rest_framework",
+    "drf_spectacular",
+    "django_filters",
+    "corsheaders",
+    # ...
+]</code></pre>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Порядок приложений не важен</div>
+        <p>А вот порядок <code class="inl">MIDDLEWARE</code> для CORS важен: <code class="inl">CorsMiddleware</code> ставят как можно выше, до <code class="inl">CommonMiddleware</code>. Об этом — на остановке 5.</p>
+      </div>
+
+      <p>Проверь, что Django не ругается на конфигурацию:</p>
+
+      <div class="output">
+        <div class="output__label">Проверка проекта</div>
+        <pre><code>$ python manage.py check
+System check identified no issues (0 silenced).</code></pre>
+      </div>
+    </section>
+
+
+    <section class="section" id="structure">
+      <h2 class="h2"><span class="badge">📁</span>Что где лежит</h2>
+      <p>Проект не меняет структуру: оба новых пакета живут в настройках и в двух файлах — <code class="inl">urls.py</code> и <code class="inl">settings.py</code>. Всё остальное — код из прошлых уроков.</p>
+
+      <figure class="art">
+        <img src="assets/maps/project-structure.svg" alt="Схема проекта: папка school_api с настройками и маршрутами, приложения materials и users, рядом новые блоки документации и CORS" width="1040" height="420" loading="lazy">
+        <figcaption>Структура проекта: документация и CORS подключаются в настройках, код курсов и уроков не переписывается.</figcaption>
+      </figure>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Файл</th><th>Что добавим</th><th>Когда</th></tr></thead>
+          <tbody>
+            <tr><td><code>school_api/settings.py</code></td><td>приложения, <code>SPECTACULAR_SETTINGS</code>, CORS и middleware</td><td>остановки 2, 3, 5</td></tr>
+            <tr><td><code>school_api/urls.py</code></td><td>маршруты <code>/api/schema/</code>, <code>/api/docs/</code>, <code>/api/redoc/</code></td><td>остановка 2</td></tr>
+            <tr><td><code>materials/serializers.py</code></td><td><code>help_text</code> у полей</td><td>остановка 1</td></tr>
+            <tr><td><code>materials/views.py</code></td><td>docstring и <code>@extend_schema</code></td><td>остановки 1, 3, 4</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Миграции не нужны</div>
+        <p>Ни документация, ни CORS не меняют модели. Значит, и <code class="inl">makemigrations</code> запускать не придётся: только настройки и код.</p>
+      </div>
+    </section>
+
+    <section class="section" id="routes">
+      <h2 class="h2"><span class="badge">🧭</span>Карта API на сегодня</h2>
+      <p>Документация будет описывать вот эти адреса. Полезно держать их перед глазами: на остановке 4 проверим, что каждый попал в схему.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Метод и адрес</th><th>Что делает</th><th>Кто может</th></tr></thead>
+          <tbody>
+            <tr><td><code>GET /api/courses/</code></td><td>список курсов</td><td>вошедший; модератор видит все</td></tr>
+            <tr><td><code>POST /api/courses/</code></td><td>создать курс</td><td>вошедший, кроме модератора</td></tr>
+            <tr><td><code>GET /api/lessons/?course=1</code></td><td>уроки курса</td><td>вошедший; модератор видит все</td></tr>
+            <tr><td><code>POST /api/token/</code></td><td>получить JWT</td><td>любой с логином и паролем</td></tr>
+            <tr><td><code>GET /api/users/me/</code></td><td>свой профиль</td><td>вошедший</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Эти пять адресов — минимум, который должен быть описан в документации. На самом деле их больше: к каждому курсу доступны чтение, правка и удаление, и у каждого свой набор ответов. Генератор соберёт их сам, а мы проверим.</p>
+
+      <div class="tip">
+        <div class="callout__title">💡 Откуда возьмётся схема</div>
+        <p><code class="inl">drf-spectacular</code> проходит по зарегистрированным контроллерам и сериализаторам. Поэтому важно, чтобы у каждого контроллера был <code class="inl">serializer_class</code> — иначе схема получится пустой.</p>
+      </div>
+    </section>
+
+    <section class="section" id="roles">
+      <h2 class="h2"><span class="badge">👥</span>Три роли на всю смену</h2>
+      <p>Проверять документацию будем теми же пользователями, что и в прошлом уроке. Пароли и токены остаются прежними.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Пользователь</th><th>Роль</th><th>Что проверим</th></tr></thead>
+          <tbody>
+            <tr><td><code>author</code></td><td>автор курсов</td><td>свои курсы и уроки, правка своего объекта</td></tr>
+            <tr><td><code>moder</code></td><td>модератор</td><td>видит все курсы, но не создаёт и не удаляет</td></tr>
+            <tr><td><code>other</code></td><td>второй автор</td><td>чужие объекты: 403 или 404</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Пароли не в git</div>
+        <p>Логин и пароль для curl держим в переменных окружения или в <code class="inl">.env</code>. Учебные пароли можно писать в конспекте, но в реальном проекте они живут только в секретах.</p>
+      </div>
+    </section>
+
+    <section class="section" id="plan">
+      <h2 class="h2"><span class="badge">🗓️</span>План смены</h2>
+      <div class="steps">
+        <div class="step"><div class="step__title">Документация</div><p>Учимся писать docstring и <code class="inl">help_text</code>, смотрим, как они попадают в схему.</p></div>
+        <div class="step"><div class="step__title">Swagger UI</div><p>Включаем <code class="inl">/api/schema/</code> и <code class="inl">/api/docs/</code>, проверяем схему curl’ом.</p></div>
+        <div class="step"><div class="step__title">Ручное описание</div><p>Добавляем теги, описания и параметры через <code class="inl">@extend_schema</code>.</p></div>
+        <div class="step"><div class="step__title">Практика</div><p>Ловим предупреждения генератора и доводим схему до состояния «не стыдно показать».</p></div>
+        <div class="step"><div class="step__title">CORS</div><p>Открываем API фронтенду на другом порту и проверяем preflight.</p></div>
+        <div class="step"><div class="step__title">Интеграции</div><p>Ходим в свой и чужой API через <code class="inl">requests</code>, обсуждаем SDK и вебхуки.</p></div>
+        <div class="step"><div class="step__title">Безопасность</div><p>Прячем секреты в <code class="inl">.env</code>, включаем лимиты и собираем чек-лист.</p></div>
+        <div class="step"><div class="step__title">Домашка</div><p>Документация проекта, вывод схемы и оплата через Stripe в тестовом режиме.</p></div>
+      </div>
+    </section>
+
+    <section class="section" id="ready">
+      <h2 class="h2"><span class="badge">5</span>Готов к уроку, если…</h2>
+      <div class="principles principles--2x2">
+        <div class="principle">
+          <div class="principle__icon">✅</div>
+          <h3>API отвечает</h3>
+          <p><code class="inl">/api/courses/</code> с токеном отдаёт JSON, а без токена — <code class="inl">401</code>.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🌿</div>
+          <h3>Ветка на месте</h3>
+          <p><code class="inl">git branch</code> показывает звёздочку у <code class="inl">feature/docs</code>.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">📦</div>
+          <h3>Пакеты стоят</h3>
+          <p>В выводе версий <code class="inl">0.30.0</code> и <code class="inl">4.9.0</code>, в <code class="inl">poetry.lock</code> появились новые записи.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🧾</div>
+          <h3>Приложения прописаны</h3>
+          <p><code class="inl">drf_spectacular</code> и <code class="inl">corsheaders</code> в <code class="inl">INSTALLED_APPS</code>, <code class="inl">manage.py check</code> чистый.</p>
+        </div>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">🧭 Что дальше</div>
+        <p>Первая остановка — про то, зачем API документация и как она появляется прямо из кода: docstring, <code class="inl">help_text</code> и <code class="inl">description</code>. Кода будет немного, зато станет понятно, откуда берётся схема.</p>
+      </div>
+    </section>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 25 · «Документация под ключ»</span>
+      <span><a href="index.html">Обложка</a> · <a href="01-docs.html">Дальше: документация</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

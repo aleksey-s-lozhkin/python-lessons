@@ -1,0 +1,559 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>07 · Методы строк: index, find, isdigit и isalpha — Урок 8</title>
+<meta name="description" content="Методы строк в Python: index и find ищут позицию подстроки, isdigit и isalpha проверяют, из чего состоит текст, а isupper, islower, istitle, isspace и isprintable отвечают на другие вопросы о составе. Реальные выводы Python 3.12.9, таблица index против find, три задачи и две ошибки с настоящими traceback.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="methods">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">8</span>
+      <span class="brand__title">Строки: кавычки, индексы и методы<small>Урок 8 · строки</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 7 · методы строк</div>
+      <h1>Методы строк: <span class="accent">index, find, isdigit и isalpha</span></h1>
+      <p class="hero__lead">До сих пор ты сам перебирал строку и сам сравнивал символы. Python умеет делать часть этой работы за тебя: один метод ищет позицию подстроки, другой проверяет, из чего состоит текст, третий отвечает на вопрос «а это точно число?». Сегодня разберём набор инструментов, который пригодится в каждой второй программе с текстом.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~25 минут</span>
+        <span class="chip">🛠 методы строк</span>
+        <span class="chip">🐍 Python 3.12+</span>
+        <span class="chip">🧰 PyCharm</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/methods-toolbox.webp" alt="Аккуратный ящик с инструментами и карточки с буквами рядом — набор инструментов для работы со строками" width="1200" height="800" loading="lazy">
+      <figcaption>У строк есть свой ящик с инструментами: одни ищут позицию, другие проверяют состав текста. Достаёшь нужный — и не пишешь ручной перебор.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Представь ящик с инструментами. В нём лежит длинная линейка-искалка: приложил её к тексту, и она показывает, с какого места начинается нужный кусок. Рядом — лупа-проверялка: смотришь через неё и видишь, из чего состоит строка — из цифр, из букв или из всего понемногу.</p>
+        <p>Каждый инструмент вызывается одинаково: имя строки, точка, имя инструмента и круглые скобки. У одних внутри скобок подстрока, которую ищем, у других скобки пустые. Это и есть методы строк.</p>
+        <p><b>Главная мысль:</b> метод — это готовая команда самой строки. Вместо ручного цикла ты пишешь одну строку кода и получаешь ответ: позицию, <code class="inl">True</code> или <code class="inl">False</code>.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Метод</div>
+      <p>Команда, которую строка выполняет сама. Записывается через точку: имя строки, точка, имя метода и круглые скобки. У разных методов внутри скобок разное содержимое — или пусто.</p>
+      <p class="term__example">Пример: <code class="inl">text.index("power")</code> — строка <code class="inl">text</code> ищет у себя подстроку <code class="inl">power</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Подстрока</div>
+      <p>Кусок строки: несколько символов подряд, которые входят в неё целиком. Любая строка — подстрока самой себя, а один символ — тоже подстрока.</p>
+      <p class="term__example">Пример: <code class="inl">power</code> — подстрока строки <code class="inl">Python is a powerful language</code>, а <code class="inl">Java</code> — нет.</p>
+    </div>
+
+    <section class="section" id="index">
+      <h2 class="h2"><span class="badge">🔎</span>Метод <code>index()</code>: где начинается подстрока</h2>
+      <p><code class="inl">index()</code> ищет подстроку слева направо и возвращает индекс её первого символа. Отсчёт, как всегда у строк, начинается с нуля: если метод вернул <code class="inl">12</code>, значит, подстрока начинается с тринадцатого символа.</p>
+      <p>Синтаксис короткий: <code class="inl">string.index(substring)</code>. В скобках — та подстрока, которую ищешь. Результат сразу можно сохранить в переменную и напечатать.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_methods.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">text = "Python is a powerful language"
+substring = "power"
+index = text.index(substring)
+print(f"Подстрока '{substring}' найдена на позиции {index}.")</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Подстрока 'power' найдена на позиции 12.</code></pre>
+      </div>
+
+      <p>Проверим число вручную. Строка начинается так: <code class="inl">P</code> — индекс 0, <code class="inl">y</code> — 1, <code class="inl">t</code> — 2, <code class="inl">h</code> — 3, <code class="inl">o</code> — 4, <code class="inl">n</code> — 5, пробел — 6, <code class="inl">i</code> — 7, <code class="inl">s</code> — 8, пробел — 9, <code class="inl">a</code> — 10, пробел — 11, <code class="inl">p</code> — 12. С двенадцатого индекса и начинается <code class="inl">power</code>, поэтому метод вернул 12.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s09-run-index-method.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s09-run-index-method.webp" alt="PyCharm: запуск demo_methods.py — index находит power на позиции 12" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Панель Run: метод <code>index</code> вернул 12, и f-строка подставила это число в сообщение.</figcaption>
+      </figure>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Если подстроки нет, <code>index</code> падает</div>
+        <p><code class="inl">index()</code> — строгий метод: он обязан вернуть позицию, а если подстроки в строке нет, возвращать нечего. Python останавливает программу и показывает traceback. Последняя строка — <code class="inl">ValueError: substring not found</code>, то есть «подстрока не найдена».</p>
+        <p>Поэтому <code class="inl">index()</code> вызывают, когда точно знаешь, что подстрока есть, или сначала проверяют её оператором <code class="inl">in</code> из прошлой остановки.</p>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s12-error-value.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s12-error-value.webp" alt="PyCharm: traceback ValueError substring not found — index ищет подстроку, которой нет в строке" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> Traceback от <code>index()</code>: последняя строка <code>ValueError: substring not found</code> прямо говорит, что подстрока не найдена.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="find">
+      <h2 class="h2"><span class="badge">🧭</span>Метод <code>find()</code>: тот же поиск, но без падения</h2>
+      <p><code class="inl">find()</code> ищет то же самое и возвращает ту же позицию, но ведёт себя мягче: если подстроки нет, он не падает, а возвращает <code class="inl">-1</code>. Отрицательные индексы у строки, конечно, есть — <code class="inl">text[-1]</code> из остановки 2 даёт последний символ, — но <code class="inl">find()</code> возвращает не индекс символа, а позицию подстроки, а настоящие позиции всегда неотрицательные. Поэтому <code class="inl">-1</code> — служебный ответ «не найдено», и его не спутать с настоящей позицией.</p>
+      <p>Дальше результат сравнивают с <code class="inl">-1</code> обычным <code class="inl">if</code>: это тот же приём, что и с проверкой длины, только теперь проверяется позиция.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_methods.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">text = "Python is a powerful language"
+substring = "Java"
+index = text.find(substring)
+if index != -1:
+    print(f"Подстрока '{substring}' найдена на позиции {index}.")
+else:
+    print(f"Подстрока '{substring}' не найдена.")</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Подстрока 'Java' не найдена.</code></pre>
+      </div>
+
+      <p>Внутри <code class="inl">index</code> оказалось <code class="inl">-1</code>, условие <code class="inl">index != -1</code> стало ложным, и выполнилась ветка <code class="inl">else</code>. Если бы искали <code class="inl">power</code>, метод вернул бы те же 12, и программа напечатала бы сообщение о найденной подстроке.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s10-run-find.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s10-run-find.webp" alt="PyCharm: запуск demo_methods.py — find не находит Java и возвращает −1, программа печатает сообщение" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 3.</b> <code>find</code> вернул −1 — и ветка <code>else</code> напечатала «не найдена». Программа при этом не упала.</figcaption>
+      </figure>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что сравниваем</th><th><code>index()</code></th><th><code>find()</code></th></tr></thead>
+          <tbody>
+            <tr><td>Что ищет</td><td>подстроку слева направо</td><td>подстроку слева направо</td></tr>
+            <tr><td>Подстрока есть</td><td>возвращает её позицию, например 12</td><td>возвращает её позицию, например 12</td></tr>
+            <tr><td>Подстроки нет</td><td>падает: <code>ValueError: substring not found</code></td><td>возвращает <code>-1</code></td></tr>
+            <tr><td>Как проверять результат</td><td>можно не проверять, если уверен в данных</td><td><code>if index != -1:</code></td></tr>
+            <tr><td>Когда выбирать</td><td>когда отсутствие подстроки — настоящая ошибка</td><td>когда «не найдено» — нормальный вариант</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Нужен только ответ «есть или нет»?</div>
+        <p>Для вопроса «встречается ли подстрока» методы вообще не нужны: оператор <code class="inl">in</code> из прошлой остановки даёт <code class="inl">True</code> или <code class="inl">False</code> одной строкой. Методы <code>index()</code> и <code>find()</code> нужны, когда важна именно позиция — например, чтобы потом взять срез от неё.</p>
+      </div>
+    </section>
+
+    <section class="section" id="isdigit">
+      <h2 class="h2"><span class="badge">🔢</span>Метод <code>isdigit()</code>: все символы — цифры</h2>
+      <p>Второй инструмент из ящика ничего не ищет, а проверяет состав строки. <code class="inl">isdigit()</code> отвечает на вопрос: «правда ли, что каждый символ здесь — цифра?». Ответ — логическое значение <code class="inl">True</code> или <code class="inl">False</code>.</p>
+      <p>Скобки пустые: методу не нужен никакой аргумент, он смотрит на саму строку. Важная тонкость: <code class="inl">True</code> бывает только тогда, когда цифрами являются <b>все</b> символы до единого. Один пробел, одна буква, одна точка — и ответ уже <code class="inl">False</code>.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_methods.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">print("1".isdigit())
+print("1024".isdigit())
+print("10 24".isdigit())
+print("A".isdigit())
+print("12345".isdigit())</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>True
+True
+False
+False
+True</code></pre>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Строка</th><th>Результат</th><th>Почему</th></tr></thead>
+          <tbody>
+            <tr><td><code>"1"</code></td><td><code>True</code></td><td>один символ, и он цифра</td></tr>
+            <tr><td><code>"1024"</code></td><td><code>True</code></td><td>все четыре символа — цифры</td></tr>
+            <tr><td><code>"10 24"</code></td><td><code>False</code></td><td>внутри пробел, а пробел — не цифра</td></tr>
+            <tr><td><code>"A"</code></td><td><code>False</code></td><td>буква — не цифра</td></tr>
+            <tr><td><code>"12345"</code></td><td><code>True</code></td><td>все пять символов — цифры</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Строка <code class="inl">"10 24"</code> — главная ловушка. Глазами это число с пробелом, а для Python это пять символов, среди которых пробел. Метод проверяет каждый символ, поэтому пробел портит ответ.</p>
+    </section>
+
+    <section class="section" id="isalpha">
+      <h2 class="h2"><span class="badge">🔤</span>Метод <code>isalpha()</code>: все символы — буквы</h2>
+      <p><code class="inl">isalpha()</code> — брат <code class="inl">isdigit()</code> с другой проверкой: правда ли, что каждый символ строки — буква. Правило то же: один «не тот» символ, и ответ <code class="inl">False</code>.</p>
+      <p>Буквами считаются и русские, и английские символы, а вот пробел, знак препинания и цифра — уже нет. Поэтому «кусь» проходит проверку, а «ай!» — нет: восклицательный знак всё портит.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_methods.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">print("a".isalpha())
+print("кусь".isalpha())
+print("ай!".isalpha())
+print("кис кис".isalpha())
+print("#%&@".isalpha())
+print("Hello".isalpha())</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>True
+True
+False
+False
+False
+True</code></pre>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s11-run-isdigit.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s11-run-isdigit.webp" alt="PyCharm: запуск demo_methods.py — строки True и False от проверок isdigit и isalpha" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 4.</b> Обе проверки печатают только <code>True</code> и <code>False</code>: метод отвечает на вопрос, а решение, что делать с ответом, принимает <code>if</code>.</figcaption>
+      </figure>
+
+      <div class="note">
+        <div class="callout__title">💡 Читай ответ вместе с вопросом</div>
+        <p><code class="inl">False</code> сам по себе ничего не говорит: нужно помнить, о чём спрашивали. <code class="inl">"кис кис".isalpha()</code> вернул <code class="inl">False</code> не потому, что там нет букв, а потому, что кроме букв есть ещё и пробел. Метод проверяет строку целиком, а не «есть ли внутри хоть одна буква».</p>
+      </div>
+    </section>
+
+    <section class="section" id="combine">
+      <h2 class="h2"><span class="badge">🧩</span>Метод внутри условия: четыре строки, четыре ответа</h2>
+      <p>Само по себе <code class="inl">True</code> бесполезно — методы нужны, чтобы ветвить программу. Соберём четыре строки, которые похожи на пользовательский ввод, и посмотрим, как поведут себя проверки.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_methods.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">text1 = "12345"
+text2 = "Hello123"
+text3 = "Python"
+text4 = "42.0"
+
+result1 = text1.isdigit()
+result2 = text2.isdigit()
+result3 = text3.isalpha()
+result4 = text4.isdigit()
+
+print(result1)
+print(result2)
+print(result3)
+print(result4)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>True
+False
+True
+False</code></pre>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Переменная</th><th>Значение</th><th>Проверка</th><th>Результат и причина</th></tr></thead>
+          <tbody>
+            <tr><td><code>text1</code></td><td><code>"12345"</code></td><td><code>isdigit()</code></td><td><code>True</code> — все символы цифры</td></tr>
+            <tr><td><code>text2</code></td><td><code>"Hello123"</code></td><td><code>isdigit()</code></td><td><code>False</code> — внутри есть буквы</td></tr>
+            <tr><td><code>text3</code></td><td><code>"Python"</code></td><td><code>isalpha()</code></td><td><code>True</code> — все символы буквы</td></tr>
+            <tr><td><code>text4</code></td><td><code>"42.0"</code></td><td><code>isdigit()</code></td><td><code>False</code> — точка не цифра</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Теперь эти результаты можно поставить в условие. Ветка <code class="inl">if text.isdigit():</code> срабатывает только тогда, когда <code class="inl">isdigit()</code> вернул <code class="inl">True</code>: писать «сравнение с <code class="inl">True</code>» не нужно, метод и так даёт логическое значение.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ <code>"42.0"</code> — не целое число</div>
+        <p>Метод проверяет символы, а не смысл. Для человека <code class="inl">"42.0"</code> — число, для Python — строка из четырёх символов, среди которых точка. Дробные записи <code class="inl">isdigit()</code> не пропускает: сначала пришлось бы убрать точку, а это отдельная операция со строкой.</p>
+      </div>
+    </section>
+
+    <section class="section" id="sign">
+      <h2 class="h2"><span class="badge">➖</span>Знак минус: <code>lstrip</code> и <code>isdigit</code> вместе</h2>
+      <p>Ещё одна ловушка — отрицательные числа. Строка <code class="inl">"-42"</code> тоже состоит не только из цифр: минус в начале для <code class="inl">isdigit()</code> такой же посторонний символ, как пробел. В конспекте для этого случая есть готовый приём.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_methods.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">user_input = "-42"
+if user_input.lstrip("-").isdigit():
+    print("Строка похожа на целое число.")
+else:
+    print("Строка не похожа на целое число.")</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Строка похожа на целое число.</code></pre>
+      </div>
+
+      <p><code class="inl">lstrip("-")</code> срезает минусы слева, и на проверку уходит уже <code class="inl">"42"</code> — эта строка проходит <code class="inl">isdigit()</code>. Приём пригодится в домашке, где пользователь вводит пароль и другие данные руками.</p>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Методы можно соединять в цепочку</div>
+        <p>Цепочка читается слева направо: сначала <code class="inl">user_input.lstrip("-")</code> делает новую строку, потом у неё вызывается <code class="inl">.isdigit()</code>. Исходная строка при этом не меняется — методы строк возвращают новый результат, а не переписывают переменную.</p>
+      </div>
+    </section>
+
+    <section class="section" id="filter">
+      <h2 class="h2"><span class="badge">🧹</span>Фильтр имён: <code>isalpha()</code> в цикле</h2>
+      <p>Методы проверки особенно удобны, когда нужно отобрать подходящие элементы. Представь список имён учеников, в который случайно попали технические записи с цифрами, пробелами и подчёркиваниями. Оставить только настоящие имена поможет всё тот же <code class="inl">isalpha()</code>.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_methods.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">names = ["Сергей", "Алиса", "denis_2010", "Денис", "hello!"]
+good_names = []
+
+for name in names:
+    if name.isalpha():
+        good_names.append(name)
+
+print(good_names)</code></pre>
+      </div>
+
+      <p>Логика в три шага: заводим пустой список для подходящих имён, перебираем исходный список циклом <code class="inl">for</code> и добавляем элемент только тогда, когда метод вернул <code class="inl">True</code>. Всё это — конструкции из уроков 4–6, а новое здесь только условие <code class="inl">name.isalpha()</code>.</p>
+
+      <p>В <code class="inl">good_names</code> попадут <code class="inl">Сергей</code>, <code class="inl">Алиса</code> и <code class="inl">Денис</code>: в них одни буквы. Записи с цифрами, подчёркиванием и восклицательным знаком проверку не пройдут. Запусти пример сам и убедись, что порядок имён сохранился — оба списка обходятся слева направо.</p>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Фильтр — это условие внутри цикла</div>
+        <p>Приём пригодится в домашке и в любых задачах на отбор данных: пустой список, перебор, условие с методом и <code class="inl">append()</code>. Меняется только метод в условии — <code class="inl">isalpha()</code>, <code class="inl">isdigit()</code> или <code class="inl">isspace()</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="other">
+      <h2 class="h2"><span class="badge">📚</span>Другие проверки: <code>isupper</code> и компания</h2>
+      <p>У строк есть целое семейство методов, которые начинаются с <code class="inl">is</code> и отвечают на вопросы о составе. Пять из них стоит запомнить: они часто встречаются в задачах на проверку ввода.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">demo/demo_methods.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">print("PYTHON".isupper())
+print("python".islower())
+print("Python".istitle())
+print("   ".isspace())
+print("Hello".isprintable())
+print("Hello\n".isprintable())</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>True
+True
+True
+True
+True
+False</code></pre>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Метод</th><th>Что проверяет</th><th>Пример из конспекта</th><th>Ответ</th></tr></thead>
+          <tbody>
+            <tr><td><code>isupper()</code></td><td>все буквы заглавные</td><td><code>"PYTHON".isupper()</code></td><td><code>True</code></td></tr>
+            <tr><td><code>islower()</code></td><td>все буквы строчные</td><td><code>"python".islower()</code></td><td><code>True</code></td></tr>
+            <tr><td><code>istitle()</code></td><td>каждое слово начинается с заглавной, а остальные буквы строчные</td><td><code>"Python".istitle()</code></td><td><code>True</code></td></tr>
+            <tr><td><code>isspace()</code></td><td>только пробельные символы</td><td><code>"   ".isspace()</code></td><td><code>True</code></td></tr>
+            <tr><td><code>isprintable()</code></td><td>все символы видны при печати</td><td><code>"Hello".isprintable()</code></td><td><code>True</code></td></tr>
+            <tr><td><code>isprintable()</code></td><td>то же, но внутри есть <code>\n</code></td><td><code>"Hello\n".isprintable()</code></td><td><code>False</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Обрати внимание на последние две строки: одна и та же проверка даёт разные ответы. Слово <code class="inl">Hello</code> печатается как есть, поэтому <code class="inl">True</code>; строка с символом переноса <code class="inl">\n</code> уже содержит невидимый при печати символ, поэтому <code class="inl">False</code>.</p>
+
+      <p>Полный список методов строк с описаниями есть в справочнике <a href="https://www.w3schools.com/python/python_ref_string.asp" target="_blank" rel="noopener">w3schools: String Methods</a> — пригодится, когда понадобится что-то за пределами конспекта.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Выбирай проверку по вопросу</div>
+        <p>«Это число?» — <code class="inl">isdigit()</code>. «Это буквы?» — <code class="inl">isalpha()</code>. «Это заглавные буквы?» — <code class="inl">isupper()</code>. «Тут одни пробелы?» — <code class="inl">isspace()</code>. Если вопрос звучит иначе, скорее всего, нужна не проверка состава, а срез или оператор <code class="inl">in</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="map">
+      <h2 class="h2"><span class="badge">🗺</span>Схема: два поиска и проверки состава</h2>
+      <p>Все методы этой остановки делятся на две группы. Первая отвечает «где находится» — это <code class="inl">index()</code> и <code class="inl">find()</code>. Вторая отвечает «из чего состоит» — это <code class="inl">isdigit()</code>, <code class="inl">isalpha()</code> и остальные <code class="inl">is</code>-методы. Держи схему под рукой, когда выбираешь инструмент.</p>
+
+      <figure class="art art--map">
+        <img src="assets/maps/methods-map.svg" alt="Схема методов строк: index и find ищут позицию подстроки, isdigit, isalpha, isupper, islower, istitle, isspace и isprintable проверяют состав строки" width="1040" height="460" loading="lazy">
+        <figcaption>Схема: <code>index</code> и <code>find</code> дают позицию, <code>isdigit</code> и <code>isalpha</code> — логический ответ. Одна схема заменяет полстраницы текста.</figcaption>
+      </figure>
+
+      <p>Смысл схемы простой: если тебе нужен номер символа — смотри в левую часть, если ответ «да/нет» о содержимом — в правую. Методы не заменяют друг друга: <code class="inl">index()</code> не скажет, из чего состоит строка, а <code class="inl">isdigit()</code> не найдёт подстроку.</p>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Три ошибки, которые встречаются чаще всего</h2>
+      <p>Карточки для быстрой диагностики. Тексты ошибок — настоящие, из Python 3.12.9.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ <code>ValueError</code> от <code>index()</code></div>
+          <div class="error-card__row"><b>Когда:</b> вызываешь <code class="inl">text.index("Java")</code>, хотя такой подстроки в строке нет.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> программа падает, последняя строка traceback — <code class="inl">ValueError: substring not found</code>. Строки, которые были после этого вызова, не выполнятся.</div>
+          <div class="error-card__row"><b>Как починить:</b> если подстроки может не быть, бери <code class="inl">find()</code> и проверяй результат на <code class="inl">-1</code>. Если нужен только ответ «есть или нет», используй оператор <code class="inl">in</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ <code>IndexError</code> при взятии символа</div>
+          <div class="error-card__row"><b>Когда:</b> просишь символ по индексу, которого в строке нет: например, <code class="inl">text[10]</code> для строки из девяти символов.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> <code class="inl">IndexError: string index out of range</code>. Метод здесь ни при чём — границу перешла обычная индексация, которую ты уже знаешь.</div>
+          <div class="error-card__row"><b>Как починить:</b> сверь индекс с <code class="inl">len(text)</code>: последний допустимый индекс — <code class="inl">len(text) - 1</code>, а последний символ надёжнее брать как <code class="inl">text[-1]</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ <code>isdigit</code> без скобок</div>
+          <div class="error-card__row"><b>Когда:</b> в условии написано <code class="inl">if text.isdigit:</code> — без круглых скобок.</div>
+          <div class="error-card__row"><b>Что произойдёт:</b> в условие попадёт сам метод, а не его результат. Python не падает: любой метод в условии считается истинным, поэтому ветка <code class="inl">if</code> срабатывает всегда, даже для строки из букв.</div>
+          <div class="error-card__row"><b>Как починить:</b> добавить скобки: <code class="inl">if text.isdigit():</code>. Метод нужно вызвать, иначе он не проверяет строку.</div>
+        </div>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Ошибка ведёт к методу</div>
+        <p>По последней строке traceback легко вспомнить инструмент: <code class="inl">ValueError: substring not found</code> — это <code class="inl">index()</code>; <code class="inl">IndexError: string index out of range</code> — квадратные скобки; <code class="inl">TypeError</code> — не тот тип аргумента. Тип ошибки в Python почти всегда подсказывает, где искать.</p>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три задачи на методы. Сначала предскажи ответ сам, потом открывай решение: важно не угадать, а объяснить, почему получилось именно так.</p>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · предскажи вывод</div>
+        <h3>Что напечатают четыре проверки?</h3>
+        <p>Прочитай код и скажи, какие четыре строки появятся в консоли. Помни правило: <code>True</code> только тогда, когда <b>все</b> символы подходят.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task1.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">print("1024".isdigit())
+print("10 24".isdigit())
+print("ай!".isalpha())
+print("Hello".isalpha())</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>True
+False
+False
+True</code></pre>
+          </div>
+          <p>Первая строка проходит: все символы цифры. Во второй пробел ломает проверку. В третьей восклицательный знак — не буква. Четвёртая состоит только из латинских букв, поэтому <code class="inl">True</code>.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · объясни число</div>
+        <h3>Почему позиция именно 12?</h3>
+        <p>Код нашёл подстроку и напечатал позицию. Объясни, откуда взялось 12, и назови символ, который стоит на индексе 12.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task2.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">text = "Python is a powerful language"
+substring = "power"
+index = text.index(substring)
+print(f"Подстрока '{substring}' найдена на позиции {index}.")</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="output">
+            <div class="output__label">Что увидишь в консоли</div>
+            <pre><code>Подстрока 'power' найдена на позиции 12.</code></pre>
+          </div>
+          <p>Индексы идут с нуля, и пробелы с запятыми тоже занимают места. До <code class="inl">p</code> в строке стоят двенадцать символов: <code class="inl">Python</code> (шесть), пробел, <code class="inl">is</code> (два), пробел, <code class="inl">a</code>, пробел. Поэтому <code class="inl">power</code> начинается с индекса 12, и метод вернул именно это число.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · почини падение</div>
+        <h3>Программа падает на поиске подстроки</h3>
+        <p>Код ниже падает, потому что подстроки <code>Java</code> в строке нет. Перепиши поиск так, чтобы программа не падала, а печатала сообщение «не найдена».</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">task3.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">text = "Python is a powerful language"
+print(text.index("Java"))</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <p>Последняя строка traceback у этого кода — <code class="inl">ValueError: substring not found</code>: <code class="inl">index()</code> не умеет возвращать «не найдено». Замени <code class="inl">index</code> на <code class="inl">find</code> и проверь ответ.</p>
+          <div class="output">
+            <div class="output__label">Что напечатает исправленный код</div>
+            <pre><code>Подстрока 'Java' не найдена.</code></pre>
+          </div>
+          <p>Логика та же, что в примере из раздела: <code class="inl">find()</code> вернёт <code class="inl">-1</code>, условие <code class="inl">if index != -1:</code> не выполнится, и сработает ветка <code class="inl">else</code> с сообщением. Программа продолжит работу вместо падения.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+      <p>Два вопроса на выбор метода. Сначала выбери ответ, потом прочитай объяснение — оно важнее правильного варианта.</p>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Что вернёт выражение <code>"10 24".isdigit()</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А"><code>True</code> — внутри только цифры и пробел, а пробел не мешает</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б"><code>False</code> — пробел не является цифрой</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Программа упадёт с <code>ValueError</code></button>
+        </div>
+        <p class="quiz__why" hidden><code>isdigit()</code> требует, чтобы цифрами были <b>все</b> символы. В строке <code>"10 24"</code> пять символов, и один из них — пробел, поэтому ответ <code>False</code>. Методы-проверки не падают на «неподходящей» строке: они возвращают <code>False</code>.</p>
+      </div>
+
+      <div class="quiz" data-answer="v">
+        <p class="quiz__q">В строке нет подстроки <code>Java</code>. Чем закончится вызов <code>text.index("Java")</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Вернёт <code>-1</code>, и программа продолжит работу</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Вернёт <code>0</code>, потому что подстрока не найдена</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Программа упадёт: <code>ValueError: substring not found</code></button>
+        </div>
+        <p class="quiz__why" hidden><code>index()</code> строгий: при отсутствии подстроки он выбрасывает <code>ValueError: substring not found</code>. Мягкий вариант — <code>find()</code>: он возвращает <code>-1</code>, и программа спокойно продолжает работу. <code>0</code> означал бы, что подстрока найдена в самом начале.</p>
+      </div>
+    </section>
+
+    <div class="note">
+      <div class="callout__title">💡 Что дальше</div>
+      <p>Инструменты разобраны — пора применить их в деле. На следующей странице домашка: программа проверяет пароль для тренажёра английского сразу пятью проверками, среди которых <code class="inl">len()</code>, оператор <code class="inl">in</code>, <code class="inl">isalpha()</code> и <code class="inl">isdigit()</code>. А все методы и их ответы собраны в <a href="09-cheatsheet.html">шпаргалке урока</a>.</p>
+    </div>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li>Метод — команда самой строки: имя, точка, метод и круглые скобки, например <code class="inl">text.index("power")</code>.</li>
+        <li><code>index()</code> возвращает позицию подстроки, а если её нет — падает с <code>ValueError: substring not found</code>.</li>
+        <li><code>find()</code> ищет так же, но при отсутствии подстроки возвращает <code>-1</code>: результат проверяют через <code>if index != -1:</code>.</li>
+        <li><code>isdigit()</code> даёт <code>True</code>, только если цифрами являются все символы: <code>"10 24"</code> и <code>"42.0"</code> дают <code>False</code>.</li>
+        <li><code>isalpha()</code> проверяет, что все символы — буквы: пробел и знак препинания дают <code>False</code>.</li>
+        <li>Другие проверки: <code>isupper()</code>, <code>islower()</code>, <code>istitle()</code>, <code>isspace()</code>, <code>isprintable()</code> — все возвращают <code>True</code> или <code>False</code>.</li>
+        <li>Методы строк возвращают новую строку или новое значение, а исходная переменная не меняется.</li>
+        <li>Проверка состава не заменяет поиск позиции: выбирай метод по вопросу, на который хочешь ответ.</li>
+      </ul>
+      <p>Дальше — <a href="08-homework.html">домашка про проверку пароля</a> и <a href="09-cheatsheet.html">шпаргалка урока 8</a>: там все методы, таблица <code>index</code> против <code>find</code> и тексты ошибок на одной странице.</p>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 8 · «Строки: кавычки, индексы и методы»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

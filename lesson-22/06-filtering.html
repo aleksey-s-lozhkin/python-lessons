@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>06 · Поиск и порядок — Урок 22</title>
+<meta name="description" content="Фильтрация в DRF: SearchFilter и OrderingFilter, filter_backends, search_fields, ordering_fields, параметры ?search= и ?ordering=, минус для сортировки по убыванию, пустой результат поиска. Урок 22 — сериализаторы.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="filtering">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">22</span>
+      <span class="brand__title">Блюда с начинкой<small>Урок 22 · сериализаторы</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 6 · Фильтрация</div>
+      <h1>Поиск и порядок: <span class="accent">параметры в адресе</span></h1>
+      <p class="hero__lead">Список курсов умеет отдавать все записи сразу. Но клиенту часто нужно другое: найти курс по слову и разложить результаты по алфавиту. Вместо новых адресов DRF даёт параметры запроса — <code class="inl">?search=</code> и <code class="inl">?ordering=</code>.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~25 минут</span>
+        <span class="chip">🐍 Python 3.12+</span>
+        <span class="chip">🧰 DRF 3.18</span>
+        <span class="chip">🔎 фильтры</span>
+      </div>
+    </div>
+    <figure class="hero__art">
+      <img src="assets/img/filter-search.webp" alt="Лупа над бумажным меню: ищем нужное блюдо среди строк" width="1200" height="800">
+      <figcaption>Лупа ищет блюдо в меню, а порядок раскладывает найденное по полочкам.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Гость листает меню и говорит: «Покажи блюда с курицей» или «Разложи десерты от дорогих к дешёвым». Официант не переписывает меню заново — он выбирает нужные строки и меняет порядок.</p>
+        <p><b>Фильтрация</b> — это те же просьбы, только в адресе: <code class="inl">?search=</code> ищет по словам, <code class="inl">?ordering=</code> задаёт порядок. Один адрес — разные выборки.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Фильтрация</div>
+      <p>Механизм, который ограничивает и сортирует данные прямо в API-контроллере, до того как они уйдут в ответ.</p>
+      <p class="term__example">Вместо всего списка курсов клиент получает только подходящие и в нужном порядке.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">filter_backends</div>
+      <p>Список фильтров, подключённых к контроллеру. DRF прогоняет через них выборку перед формированием ответа.</p>
+      <p class="term__example"><code class="inl">filter_backends = [SearchFilter, OrderingFilter]</code> — включены поиск и сортировка.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">SearchFilter</div>
+      <p>Бэкенд поиска по подстроке. Ищет по полям, перечисленным в <code class="inl">search_fields</code>, без учёта регистра.</p>
+      <p class="term__example">Параметр <code class="inl">?search=django</code> найдёт курс «Django REST Framework».</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">search_fields</div>
+      <p>Список полей модели, по которым работает поиск. Без него <code class="inl">SearchFilter</code> не знает, где искать.</p>
+      <p class="term__example"><code class="inl">search_fields = ["title", "description"]</code> — ищем и в названии, и в описании.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">OrderingFilter</div>
+      <p>Бэкенд сортировки. Берёт порядок из параметра <code class="inl">?ordering=</code> и применяет к выборке.</p>
+      <p class="term__example"><code class="inl">?ordering=title</code> — по возрастанию, <code class="inl">?ordering=-title</code> — по убыванию.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">ordering_fields</div>
+      <p>Поля, по которым разрешено сортировать. Всё, чего нет в списке, DRF не применит.</p>
+      <p class="term__example"><code class="inl">ordering_fields = ["title", "created_at"]</code> — можно сортировать по названию и дате создания.</p>
+    </div>
+
+    <section class="section" id="why">
+      <h2 class="h2"><span class="badge">🔎</span>Зачем фильтры в API</h2>
+      <p>Сейчас <code class="inl">GET /api/courses/</code> возвращает все курсы. Если их станет сотня, клиенту придётся скачивать весь список и разбирать его у себя — даже когда нужен один курс по слову.</p>
+      <p>Фильтры переносят эту работу на сервер. Клиент добавляет к адресу параметр, а база возвращает только подходящие записи. Это быстрее, чем гонять по сети всё подряд.</p>
+      <p>Важно: фильтры не меняют сам ресурс и не требуют новых контроллеров. Достаточно подключить бэкенды и указать поля.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Параметр</th><th>Что делает</th><th>Пример</th></tr></thead>
+          <tbody>
+            <tr><td><code>?search=</code></td><td>ищет подстроку в полях <code>search_fields</code></td><td><code>?search=django</code></td></tr>
+            <tr><td><code>?ordering=</code></td><td>сортирует по возрастанию</td><td><code>?ordering=title</code></td></tr>
+            <tr><td><code>?ordering=-</code></td><td>сортирует по убыванию</td><td><code>?ordering=-title</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <ul>
+        <li><b>Поиск</b> сужает выборку: остаются только совпадения.</li>
+        <li><b>Сортировка</b> не убирает объекты, а меняет их порядок.</li>
+        <li>Оба параметра можно передать вместе: сначала поиск, потом порядок.</li>
+      </ul>
+    </section>
+
+    <section class="section" id="code">
+      <h2 class="h2"><span class="badge">🧩</span>Код в контроллере</h2>
+      <p>Настройка живёт в <code class="inl">CourseViewSet</code>. Добавляем три вещи: список бэкендов, поля поиска и поля сортировки.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">from rest_framework import filters, generics, viewsets
+
+from materials.models import Course, Lesson
+from materials.serializers import CourseSerializer, LessonSerializer
+
+
+class CourseViewSet(viewsets.ModelViewSet):
+    queryset = Course.objects.all()
+    serializer_class = CourseSerializer
+    filter_backends = [filters.SearchFilter, filters.OrderingFilter]
+    search_fields = ["title", "description"]
+    ordering_fields = ["title", "created_at"]</code></pre>
+      </div>
+
+      <p>Строки читаются сверху вниз:</p>
+      <ul>
+        <li><code class="inl">filter_backends</code> — какие фильтры вообще работают в этом контроллере;</li>
+        <li><code class="inl">search_fields</code> — где <code class="inl">SearchFilter</code> ищет совпадения;</li>
+        <li><code class="inl">ordering_fields</code> — какие поля разрешено указывать в <code class="inl">?ordering=</code>.</li>
+      </ul>
+
+      <figure class="art">
+        <img src="assets/maps/filter-backends.svg" alt="Схема: запрос проходит через filter_backends, SearchFilter и OrderingFilter, и получается нужная выборка" width="1040" height="400" loading="lazy">
+        <figcaption>Запрос → <code>filter_backends</code> → поиск и сортировка → выборка в ответе.</figcaption>
+      </figure>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s13-filter-view-code.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s13-filter-view-code.webp" alt="Редактор PyCharm: filter_backends, search_fields и ordering_fields в CourseViewSet" width="1350" height="531" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> В <code>CourseViewSet</code> подключены <code>SearchFilter</code> и <code>OrderingFilter</code>, заданы поля поиска и сортировки.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="flow">
+      <h2 class="h2"><span class="badge">⚙️</span>Как запрос находит ответ</h2>
+      <p>Фильтры не меняют контроллер — они встраиваются между выборкой и сериализатором. Порядок обработки такой:</p>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step__title">Шаг 1. Параметры</div>
+          <p>Клиент добавляет к адресу <code class="inl">?search=</code> или <code class="inl">?ordering=</code>. Если параметров нет, выборка остаётся полной.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Шаг 2. Бэкенды</div>
+          <p>DRF смотрит в <code class="inl">filter_backends</code> контроллера и по очереди применяет перечисленные фильтры.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Шаг 3. Поиск</div>
+          <p><code class="inl">SearchFilter</code> читает <code class="inl">?search=</code> и оставляет объекты, где слово встречается в полях из <code class="inl">search_fields</code>.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Шаг 4. Сортировка</div>
+          <p><code class="inl">OrderingFilter</code> читает <code class="inl">?ordering=</code> и переставляет оставшиеся объекты по разрешённому полю.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Шаг 5. JSON</div>
+          <p>Готовая выборка уходит в сериализатор — и в ответе оказываются только нужные объекты в нужном порядке.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="search">
+      <h2 class="h2"><span class="badge">🔤</span>Поиск по слову</h2>
+      <p>Параметр <code class="inl">?search=</code> передаёт строку поиска. <code class="inl">SearchFilter</code> проверяет каждое поле из <code class="inl">search_fields</code> и оставляет объекты, где строка встречается.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">curl</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">curl "http://127.0.0.1:8000/api/courses/?search=django"</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Ответ сервера</div>
+        <pre><code>[{"id":2,"title":"Django REST Framework","description":"API для платформы онлайн-обучения","created_at":"2026-12-04T20:42:50.536028Z","lessons_count":3,"lessons":[{"id":4,"course":2,"title":"REST и HTTP","description":"Ресурсы, методы, статусы","video_url":""},{"id":5,"course":2,"title":"Первый API","description":"Подключаем DRF и APIView","video_url":""},{"id":6,"course":2,"title":"Тесты и качество API","description":"Пишем первые тесты","video_url":""}]}]</code></pre>
+      </div>
+
+      <p>В ответе один курс — «Django REST Framework». Слово нашлось в названии, хотя запрос был в нижнем регистре, а в базе — с большой буквы: по умолчанию поиск не учитывает регистр.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s14-curl-search.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s14-curl-search.webp" alt="Терминал: curl с параметром ?search=django и JSON одного найденного курса" width="1545" height="291" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> Запрос <code>?search=django</code> в терминале и ответ с одним курсом.</figcaption>
+      </figure>
+
+      <p>А если совпадений нет? Сервер не считает это ошибкой — возвращает пустой список.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">curl</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">curl "http://127.0.0.1:8000/api/courses/?search=php"</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Ответ сервера</div>
+        <pre><code>[]</code></pre>
+      </div>
+
+      <p>Пустой массив — нормальный ответ: курсов про PHP в базе нет. Клиенту достаточно показать «ничего не найдено», а не обрабатывать ошибку.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 То же самое в Postman</div>
+        <p>В Postman параметры добавляют в поле URL или во вкладку <i>Params</i>. Адрес <code class="inl">http://127.0.0.1:8000/api/courses/?search=django</code> даст тот же ответ, что и <code class="inl">curl</code> в терминале.</p>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Поиск по нескольким полям</div>
+        <p><code class="inl">search_fields = ["title", "description"]</code> означает «ищи в названии и описании». Найдётся совпадение хотя бы в одном поле — объект попадёт в ответ.</p>
+      </div>
+    </section>
+
+    <section class="section" id="order">
+      <h2 class="h2"><span class="badge">↕️</span>Порядок по полю</h2>
+      <p>Параметр <code class="inl">?ordering=</code> задаёт поле сортировки. Минус перед именем поля переворачивает порядок: без минуса — по возрастанию, с минусом — по убыванию.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">curl</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">curl "http://127.0.0.1:8000/api/courses/?ordering=-title"</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Ответ сервера</div>
+        <pre><code>[{"id":3,"title":"SQL для аналитика","description":"Запросы и витрины","created_at":"2026-12-04T20:42:50.713288Z","lessons_count":2,"lessons":[{"id":7,"course":3,"title":"SELECT","description":"Первый запрос","video_url":""},{"id":8,"course":3,"title":"JOIN","description":"Соединения","video_url":""}]},{"id":1,"title":"Python с нуля","description":"Первый курс школы: от основ до практики","created_at":"2026-12-04T20:42:50.535141Z","lessons_count":3,"lessons":[{"id":1,"course":1,"title":"Введение в Python","description":"Переменные, типы, вывод","video_url":""},{"id":2,"course":1,"title":"Коллекции","description":"Списки, словари, множества","video_url":""},{"id":3,"course":1,"title":"Функции","description":"Аргументы, возврат, области видимости","video_url":""}]},{"id":2,"title":"Django REST Framework","description":"API для платформы онлайн-обучения","created_at":"2026-12-04T20:42:50.536028Z","lessons_count":3,"lessons":[{"id":4,"course":2,"title":"REST и HTTP","description":"Ресурсы, методы, статусы","video_url":""},{"id":5,"course":2,"title":"Первый API","description":"Подключаем DRF и APIView","video_url":""},{"id":6,"course":2,"title":"Тесты и качество API","description":"Пишем первые тесты","video_url":""}]}]</code></pre>
+      </div>
+
+      <p>Смотри на названия по порядку: «SQL для аналитика», «Python с нуля», «Django REST Framework». Это обратный алфавитный порядок — как раз из-за минуса.</p>
+      <p>Без минуса ответ шёл бы от «Django…» к «SQL…». Сортировать можно только по полям из <code class="inl">ordering_fields</code>: остальные DRF не применит.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Задача</th><th>Что использовать</th><th>Параметр</th></tr></thead>
+          <tbody>
+            <tr><td>Найти по слову</td><td><code>SearchFilter</code></td><td><code>?search=</code></td></tr>
+            <tr><td>Разложить по полю</td><td><code>OrderingFilter</code></td><td><code>?ordering=</code></td></tr>
+            <tr><td>Найти и разложить</td><td>оба бэкенда</td><td><code>?search=...&amp;ordering=...</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Список полей держат коротким</div>
+        <p><code class="inl">ordering_fields</code> ограничивает сортировку: клиент не сможет переставить список по служебному полю. Добавляй только те поля, по которым порядок имеет смысл.</p>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s15-curl-ordering.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s15-curl-ordering.webp" alt="Терминал: curl с параметром ?ordering=-title и JSON курсов в обратном алфавитном порядке" width="1545" height="426" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 3.</b> Запрос <code>?ordering=-title</code>: курсы идут от «SQL…» к «Django…».</figcaption>
+      </figure>
+
+      <p>Тот же поиск удобно повторить в Postman: адрес и параметр <code class="inl">search=django</code> — во вкладке <i>Params</i>, ответ — тот же JSON, что в терминале.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s19-postman-search.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s19-postman-search.webp" alt="Postman: GET /api/courses/ с параметром search=django, статус 200 и JSON одного курса" width="1650" height="1367" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 4.</b> Postman: <code>GET /api/courses/?search=django</code> — 200 OK и один курс в ответе.</figcaption>
+      </figure>
+
+      <div class="note">
+        <div class="callout__title">💡 Фильтры можно совмещать</div>
+        <p>Параметры работают вместе: <code class="inl">?search=django&amp;ordering=-created_at</code> сначала найдёт подходящие курсы, а потом отсортирует их. А точный фильтр по полю модели — например, <code class="inl">?course=1</code> — будет на следующей остановке с пакетом <code class="inl">django-filter</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="check">
+      <h2 class="h2"><span class="badge">✅</span>Как проверить фильтры</h2>
+      <p>Проверка занимает минуту. Открой список курсов, добавь параметр и сравни ответы.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Запрос</th><th>Что должно быть</th></tr></thead>
+          <tbody>
+            <tr><td><code>GET /api/courses/</code></td><td>все курсы, без порядка</td></tr>
+            <tr><td><code>GET /api/courses/?search=django</code></td><td>один курс «Django REST Framework»</td></tr>
+            <tr><td><code>GET /api/courses/?search=php</code></td><td><code>[]</code></td></tr>
+            <tr><td><code>GET /api/courses/?ordering=-title</code></td><td>курсы от «SQL…» к «Django…»</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Если ответ не меняется, вернись к контроллеру: проверь <code class="inl">filter_backends</code>, <code class="inl">search_fields</code> и <code class="inl">ordering_fields</code>. Параметры в адресе сами по себе ничего не делают.</p>
+      <p>Сравнивай не только набор объектов, но и их порядок: сортировка меняет последовательность, а поиск — состав.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 В браузере тоже видно</div>
+        <p>Browsable API показывает JSON прямо на странице. Добавь параметры к адресу в строке браузера — ответ обновится, и ты увидишь, что вернул сервер.</p>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три задачи на поиск и сортировку. Сначала попробуй сам, потом открывай ответ.</p>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · подключи фильтры</div>
+        <h3>Включи поиск и сортировку</h3>
+        <p>Контроллер курсов уже есть. Добавь в него поиск по названию и описанию и сортировку по названию и дате создания.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">class CourseViewSet(viewsets.ModelViewSet):
+    queryset = Course.objects.all()
+    serializer_class = CourseSerializer</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">from rest_framework import filters
+
+
+class CourseViewSet(viewsets.ModelViewSet):
+    queryset = Course.objects.all()
+    serializer_class = CourseSerializer
+    filter_backends = [filters.SearchFilter, filters.OrderingFilter]
+    search_fields = ["title", "description"]
+    ordering_fields = ["title", "created_at"]</code></pre>
+          </div>
+          <p>Три атрибута: какие фильтры работают, где искать и что разрешено сортировать. Импорт <code class="inl">filters</code> не забудь — бэкенды живут в <code class="inl">rest_framework.filters</code>.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · адреса запросов</div>
+        <h3>Найди и отсортируй</h3>
+        <p>Курсы уже настроены. Напиши два адреса: первый ищет курсы по слову «python», второй выводит все курсы по дате создания от новых к старым.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">Запросы</span><span class="codecard__badge">text</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code>GET /api/courses/?...
+GET /api/courses/?...</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать ответ</summary>
+          <p>Поиск по слову:</p>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">Запрос</span><span class="codecard__badge">text</span></div>
+            <pre><code>GET /api/courses/?search=python</code></pre>
+          </div>
+          <p>Сортировка по дате создания от новых к старым — поле <code class="inl">created_at</code>, минус для убывания:</p>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">Запрос</span><span class="codecard__badge">text</span></div>
+            <pre><code>GET /api/courses/?ordering=-created_at</code></pre>
+          </div>
+          <p>Оба параметра допустимы: <code class="inl">created_at</code> есть в <code class="inl">ordering_fields</code>, а поиск идёт по <code class="inl">title</code> и <code class="inl">description</code>.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · прочитай ответы</div>
+        <h3>Что вернул сервер?</h3>
+        <p>Два запроса дали такие ответы. Объясни, почему в первом пусто, а во втором курсы идут в обратном порядке.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">Ответы</span><span class="codecard__badge">text</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code>?search=php  →  []
+?ordering=-title  →  SQL для аналитика, Python с нуля, Django REST Framework</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать ответ</summary>
+          <p><b>Первый запрос:</b> ни в названии, ни в описании курсов нет «php», поэтому выборка пуста. Это не ошибка — нет совпадений, статус остаётся <code class="inl">200</code>.</p>
+          <p><b>Второй запрос:</b> минус перед <code class="inl">title</code> означает сортировку по убыванию. Буквы в обратном алфавитном порядке дают «SQL», «Python», «Django».</p>
+          <p>Если убрать минус, порядок станет обратным: «Django REST Framework», «Python с нуля», «SQL для аналитика».</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Что ломается с фильтрами</h2>
+      <p>Три ситуации, когда фильтры молчат, хотя параметры в адресе есть.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ ?search= не действует — возвращается весь список</div>
+          <div class="error-card__row"><b>Причина:</b> не задан <code class="inl">search_fields</code>. <code class="inl">SearchFilter</code> не знает, по каким полям искать, и пропускает выборку без изменений.</div>
+          <div class="error-card__row"><b>Лечение:</b> укажи поля: <code class="inl">search_fields = ["title", "description"]</code>. Проверь, что имена совпадают с полями модели.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Сортировка не применяется</div>
+          <div class="error-card__row"><b>Причина:</b> поле в параметре не входит в <code class="inl">ordering_fields</code> или в нём опечатка. DRF пропускает неразрешённое поле и отдаёт выборку в прежнем порядке.</div>
+          <div class="error-card__row"><b>Лечение:</b> сверь имя поля с моделью и добавь его в <code class="inl">ordering_fields</code>. Помни: список — это белый список разрешённых полей.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Фильтры вообще не работают</div>
+          <div class="error-card__row"><b>Причина:</b> в контроллере нет <code class="inl">filter_backends</code>. Параметры <code class="inl">?search=</code> и <code class="inl">?ordering=</code> игнорируются.</div>
+          <div class="error-card__row"><b>Лечение:</b> добавь <code class="inl">filter_backends = [filters.SearchFilter, filters.OrderingFilter]</code>. Без подключённого бэкенда поля поиска и сортировки ни на что не влияют.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="a">
+        <p class="quiz__q">Что означает минус в параметре <code>?ordering=-title</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Сортировку по убыванию</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Исключение поля из ответа</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Поиск только по названию</button>
+        </div>
+        <p class="quiz__why" hidden>Минус переворачивает порядок: без него — по возрастанию, с ним — по убыванию. На состав полей и поиск это не влияет.</p>
+      </div>
+
+      <div class="quiz" data-answer="v">
+        <p class="quiz__q">Какой параметр ищет по полям из <code>search_fields</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А"><code>?filter=</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б"><code>?q=</code></button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В"><code>?search=</code></button>
+        </div>
+        <p class="quiz__why" hidden><code>SearchFilter</code> читает параметр <code>search</code>. Например, <code>?search=django</code> ищет слово в полях из <code>search_fields</code>.</p>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li><b>Фильтрация</b> ограничивает и сортирует выборку на сервере — без новых контроллеров и адресов.</li>
+        <li><code class="inl">filter_backends</code> подключает фильтры: <code class="inl">SearchFilter</code> и <code class="inl">OrderingFilter</code>.</li>
+        <li><b>Поиск:</b> <code class="inl">?search=слово</code>, поля задаёт <code class="inl">search_fields</code>, регистр не важен.</li>
+        <li><b>Сортировка:</b> <code class="inl">?ordering=title</code> по возрастанию, <code class="inl">?ordering=-title</code> по убыванию.</li>
+        <li><code class="inl">ordering_fields</code> — белый список полей, по которым разрешено сортировать.</li>
+        <li>Пустой результат поиска — это <code class="inl">[]</code> и статус <code class="inl">200</code>, а не ошибка.</li>
+        <li>Если <code class="inl">?search=</code> или <code class="inl">?ordering=</code> «не работает», проверь бэкенды и списки полей.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 22 · «Блюда с начинкой»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

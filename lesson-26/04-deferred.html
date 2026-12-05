@@ -1,0 +1,462 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>04 · Заказ на потом — Урок 26</title>
+<meta name="description" content="Отложенные задачи Celery: долгая задача и ответ 202, apply_async с countdown и eta, retry при ошибке, max_retries и default_retry_delay, self.retry, идемпотентность. Реальные логи worker проекта school-api.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="deferred">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">26</span>
+      <span class="brand__title">Фоновая кухня<small>Урок 26 · Celery и фоновые задачи</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 4 · Отложенные задачи</div>
+      <h1>Заказ на потом: <span class="accent">долгая работа и retry</span></h1>
+      <p class="hero__lead">Отчёт по курсу считается три секунды, письмо уходит через внешний сервер, а картинка обрабатывается минуту. Всё это — отложенные задачи: пользователь получил ответ, работа идёт после. Научимся ставить такие задачи, откладывать запуск и повторять, если сорвалось.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~30 минут</span>
+        <span class="chip">⏳ countdown</span>
+        <span class="chip">🔁 retry</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/deferred-oven.webp" alt="Бумажный ресторан: повар ставит блюдо в печь с таймером и возвращается к другим заказам" width="1200" height="800">
+      <figcaption>Заказ с таймером: работа начнётся тогда, когда нужно.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Гость просит пиццу «к восьми». Повар не держит её на столе и не готовит сразу — ставит таймер и возвращается к текущим заказам. Если тесто подвело, повар не бросает заказ, а пробует ещё раз.</p>
+        <p>В Celery это две возможности: <code class="inl">countdown</code>/<code class="inl">eta</code> — «когда начать», и <code class="inl">retry</code> — «если не получилось, попробуй снова».</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Отложенная задача</div>
+      <p>Задача, которую ставят в очередь сразу, а выполняют позже — когда придёт время или освободится worker.</p>
+      <p class="term__example">Отчёт, письмо, генерация файла — всё, что не должно ждать пользователя.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">countdown</div>
+      <p>Параметр <code class="inl">apply_async</code>: через сколько секунд отправить задачу на выполнение.</p>
+      <p class="term__example"><code class="inl">apply_async(args=[1], countdown=5)</code></p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">eta</div>
+      <p>Точное время запуска вместо «через N секунд». Удобно, когда задача привязана к календарю.</p>
+      <p class="term__example"><code class="inl">apply_async(args=[1], eta=timezone.now() + timedelta(minutes=5))</code></p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">retry</div>
+      <p>Повторная попытка выполнить задачу, если первая упала: через сколько секунд и сколько раз.</p>
+      <p class="term__example"><code class="inl">raise self.retry(countdown=5)</code></p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">max_retries</div>
+      <p>Сколько раз можно повторить задачу. После лимита задача завершится ошибкой.</p>
+      <p class="term__example"><code class="inl">@shared_task(bind=True, max_retries=3)</code></p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Идемпотентность</div>
+      <p>Свойство задачи, при котором повторный запуск не ломает результат: два письма — плохо, два пересчёта отчёта — норм.</p>
+      <p class="term__example">«Пересчитать отчёт по id» — идемпотентно, «увеличить счётчик» — нет.</p>
+    </div>
+
+    <section class="section" id="long">
+      <h2 class="h2"><span class="badge">🐢</span>Долгая задача: почему не в контроллере</h2>
+      <p>В демо есть задача <code class="inl">build_course_report</code>: она достаёт курс, «считает» три секунды и возвращает словарь с количеством уроков. Вызывать её синхронно из контроллера — значит держать пользователя три секунды.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">materials/tasks.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">import time
+
+from celery import shared_task
+
+from materials.models import Course
+
+
+@shared_task
+def build_course_report(course_id):
+    course = Course.objects.get(pk=course_id)
+    time.sleep(3)
+    return {
+        "course_id": course.pk,
+        "title": course.title,
+        "lessons": course.lessons.count(),
+    }</code></pre>
+      </div>
+
+      <p>Контроллер не ждёт отчёта. Он ставит задачу и сразу отвечает клиенту:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class CourseReportAPIView(APIView):
+    permission_classes = [permissions.IsAuthenticated]
+
+    def post(self, request, pk):
+        task = build_course_report.delay(pk)
+        return Response(
+            {"task_id": task.id, "status": "задача в очереди"},
+            status=status.HTTP_202_ACCEPTED,
+        )</code></pre>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">curl.exe -X POST http://127.0.0.1:8000/api/courses/1/report/ -H "Authorization: Bearer $env:ACCESS" -o NUL -w "%{http_code} за %{time_total} с"</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Реальный ответ API</div>
+        <pre><code>{"task_id":"18faebca-5354-4d6d-b384-823ad9274142","status":"задача в очереди"}
+HTTP 202 за 0.055670 с</code></pre>
+      </div>
+
+      <p>Пользователь получил 202 за 55 миллисекунд. Отчёт считается уже после ответа — это видно в логе worker.</p>
+
+      <div class="output">
+        <div class="output__label">Лог worker по той же задаче</div>
+        <pre><code>[2026-12-05 10:59:59,678: INFO/MainProcess] Task materials.tasks.build_course_report[18faebca-5354-4d6d-b384-823ad9274142] received
+[2026-12-05 11:00:02,686: INFO/MainProcess] Task materials.tasks.build_course_report[18faebca-5354-4d6d-b384-823ad9274142] succeeded in 3.0074011250399053s: {'course_id': 1, 'title': 'Python с нуля', 'lessons': 3}</code></pre>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">💡 202 — правильный статус</div>
+        <p>200 означал бы «готово, вот результат». 202 — «принято, работа идёт». Если контроллер действительно ставит задачу, честнее отвечать 202.</p>
+      </div>
+    </section>
+
+    <section class="section" id="later">
+      <h2 class="h2"><span class="badge">⏳</span>Запуск с задержкой</h2>
+      <p>Иногда задачу надо выполнить не сейчас, а через время: напомнить о курсе через пять минут, проверить оплату через час. Для этого <code class="inl">apply_async</code> принимает <code class="inl">countdown</code> или <code class="inl">eta</code>.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell · shell</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">from materials.tasks import build_course_report
+
+result = build_course_report.apply_async(args=[1], countdown=5)
+print("task_id:", result.id)
+print("status сразу:", result.status)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Статусы с интервалом</div>
+        <pre><code>&gt;&gt;&gt; build_course_report.apply_async(args=[1], countdown=5)
+task_id: 33c1bc77-bd3f-4429-a713-c465b5d244f8
+status сразу: PENDING
+status через 2 с: PENDING
+status через 6 с: STARTED
+result: {'course_id': 1, 'title': 'Python с нуля', 'lessons': 3}</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Почему так: лог worker</div>
+        <pre><code>[2026-12-05 10:57:39,937: INFO/MainProcess] Task materials.tasks.build_course_report[33c1bc77-bd3f-4429-a713-c465b5d244f8] received
+[2026-12-05 10:57:47,942: INFO/MainProcess] Task materials.tasks.build_course_report[33c1bc77-bd3f-4429-a713-c465b5d244f8] succeeded in 3.004793499945663s: {'course_id': 1, 'title': 'Python с нуля', 'lessons': 3}</code></pre>
+      </div>
+
+      <p>Задача «принята» в 39-ю секунду, а выполнена в 47-ю: пять секунд задержки плюс три секунды работы. <code class="inl">countdown</code> — не пауза внутри worker, а отложенный старт задачи.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s12-apply-async.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s12-apply-async.webp" alt="Терминал: apply_async с countdown 5, статусы PENDING и STARTED, результат со словарём отчёта" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> <code>apply_async(countdown=5)</code>: задача принята сразу, выполнение начинается позже.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="retry">
+      <h2 class="h2"><span class="badge">🔁</span>Если сорвалось: retry</h2>
+      <p>Почтовый сервер может быть недоступен минуту. Плановый пересчёт может упасть на заблокированной строке. Для таких случаев у Celery есть повтор: задача сама просит «попробуй ещё раз».</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">materials/tasks.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">@shared_task(bind=True, max_retries=3, default_retry_delay=5)
+def build_course_report(self, course_id):
+    course = Course.objects.get(pk=course_id)
+    time.sleep(3)
+    if not course.description:
+        raise self.retry(countdown=5)
+    return {
+        "course_id": course.pk,
+        "title": course.title,
+        "lessons": course.lessons.count(),
+    }</code></pre>
+      </div>
+
+      <ul>
+        <li><code class="inl">bind=True</code> — первый аргумент функции становится <code class="inl">self</code>, и у задачи появляется доступ к <code class="inl">self.retry()</code>;</li>
+        <li><code class="inl">max_retries=3</code> — не больше трёх повторов;</li>
+        <li><code class="inl">default_retry_delay=5</code> — пауза по умолчанию пять секунд;</li>
+        <li><code class="inl">raise self.retry(...)</code> — не «продолжить после ошибки», а завершить попытку и попросить новую.</li>
+      </ul>
+
+      <div class="output">
+        <div class="output__label">Что покажет shell, если задача ушла в повтор</div>
+        <pre><code>task_id: f62e679d-f7c5-4cbf-b0b7-578615a44e6e
+status: RETRY</code></pre>
+      </div>
+
+      <p>В логе worker это видно отдельной строкой:</p>
+
+      <div class="output">
+        <div class="output__label">Фрагмент лога worker</div>
+        <pre><code>[2026-12-05 10:57:52,932: INFO/MainProcess] Task materials.tasks.build_course_report[f62e679d-f7c5-4cbf-b0b7-578615a44e6e] received
+[2026-12-05 10:57:55,943: INFO/MainProcess] Task materials.tasks.build_course_report[f62e679d-f7c5-4cbf-b0b7-578615a44e6e] retry: Retry in 5s
+[2026-12-05 10:57:55,944: INFO/MainProcess] Task materials.tasks.build_course_report[f62e679d-f7c5-4cbf-b0b7-578615a44e6e] received</code></pre>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s10-retry-code.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s10-retry-code.webp" alt="PyCharm: задача с bind=True, max_retries=3 и вызовом self.retry(countdown=5)" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> <code>bind=True</code>, <code>max_retries=3</code> и <code>self.retry(countdown=5)</code> — три строки, которые включают повторы.</figcaption>
+      </figure>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s11-worker-retry.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s11-worker-retry.webp" alt="Терминал worker: строка retry: Retry in 5s для задачи build_course_report" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 3.</b> Worker честно пишет <code>retry: Retry in 5s</code>: задача отправлена на повтор.</figcaption>
+      </figure>
+
+      <figure class="art">
+        <img src="assets/maps/retry-policy.svg" alt="Схема: задача падает и повторяется до трёх повторов (всего четыре попытки) с фиксированной паузой countdown=5 секунд, после последней попытки — FAILURE" width="1040" height="340" loading="lazy">
+        <figcaption>Повтор в демо: пауза фиксированная — пять секунд, до трёх повторов (всего четыре попытки).</figcaption>
+      </figure>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Повтор не должен вредить</div>
+        <p>Перед тем как включать retry, ответь: задача переносит повтор? Письмо, отправленное дважды, — плохо; пересчёт отчёта — нормально. Если задача не идемпотентна, сначала сделай её такой.</p>
+      </div>
+    </section>
+
+    <section class="section" id="idempotent">
+      <h2 class="h2"><span class="badge">🔂</span>Идемпотентность на пальцах</h2>
+      <p>Идемпотентная задача при повторном запуске даёт тот же результат и не делает лишнего. Это не про код Celery, а про логику задачи.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Задача</th><th>Идемпотентна?</th><th>Что делать</th></tr></thead>
+          <tbody>
+            <tr><td>пересчитать отчёт по <code>course_id</code></td><td>да</td><td>можно повторять смело</td></tr>
+            <tr><td>отправить письмо подписчику</td><td>нет</td><td>проверять, не отправлено ли уже; хранить отметку</td></tr>
+            <tr><td>увеличить счётчик просмотров</td><td>нет</td><td>перейти на «записать факт просмотра», а не «+1»</td></tr>
+            <tr><td>удалить курс по id</td><td>да</td><td>повтор не изменит результат</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Простой приём: задачи должны принимать <code class="inl">id</code> и работать по принципу «приведи объект к нужному состоянию». Тогда повтор безопасен.</p>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · Выбор параметра</div>
+        <h3>countdown или eta</h3>
+        <p>Нужно напомнить пользователю о курсе через два часа. Что выбрать: <code class="inl">countdown=7200</code> или <code class="inl">eta=...</code>? Когда второй вариант удобнее?</p>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>Через два часа — можно <code class="inl">countdown=7200</code>. Если напоминание привязано к календарю («в понедельник в 9:00»), удобнее <code class="inl">eta</code> с конкретным временем. Оба варианта откладывают старт, разница — в способе задать момент.</p>
+        </details>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">PowerShell · shell</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">from datetime import timedelta
+from django.utils import timezone
+
+task.apply_async(args=[1], eta=timezone.now() + timedelta(hours=2))</code></pre>
+        </div>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · retry</div>
+        <h3>Сколько попыток</h3>
+        <p>Задача отправляет письмо и падает из-за недоступного SMTP. Сколько повторов поставить и что должно произойти после лимита?</p>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>Обычно 3–5 повторов с паузой. После лимита задача переходит в <code class="inl">FAILURE</code>, и это сигнал: письмо не ушло, нужен алерт или ручная проверка. Бесконечные повторы вредны — они забивают очередь.</p>
+        </details>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">Проверка</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-bash">redis-cli -n 1 get celery-task-meta-&lt;id&gt;</code></pre>
+        </div>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · Идемпотентность</div>
+        <h3>Найди опасный повтор</h3>
+        <p>Какие задачи нельзя повторять без защиты: отправка письма, пересчёт отчёта, списание денег, удаление по id? Предложи защиту для опасных.</p>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>Письмо и списание денег — опасны: повтор создаст дубль. Защита — отметка «уже сделано» в базе, уникальный ключ операции или проверка статуса перед отправкой. Пересчёт отчёта и удаление по id повторять безопасно.</p>
+        </details>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">PowerShell · shell</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">@shared_task(bind=True, max_retries=3)
+def send_report_email(self, report_id):
+    ...
+    raise self.retry(countdown=10)</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚫</span>Частые ошибки</h2>
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ Ретраят всё подряд</div>
+          <div class="error-card__row"><b>Причина:</b> <code class="inl">retry</code> включён без анализа задачи; письмо уходит дважды.</div>
+          <div class="error-card__row"><b>Лечение:</b> сначала сделать задачу идемпотентной, потом включать повторы.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Бесконечный retry</div>
+          <div class="error-card__row"><b>Причина:</b> <code class="inl">max_retries</code> не задан; задача с постоянной ошибкой крутится вечно.</div>
+          <div class="error-card__row"><b>Лечение:</b> задать лимит и паузу; после лимита — <code class="inl">FAILURE</code> и разбор причины.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Долгая задача в контроллере</div>
+          <div class="error-card__row"><b>Причина:</b> контроллер вызывает функцию напрямую, а не <code class="inl">.delay()</code>.</div>
+          <div class="error-card__row"><b>Лечение:</b> вынести работу в задачу; контроллер должен вернуть 202 и <code class="inl">task_id</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ countdown вместо паузы</div>
+          <div class="error-card__row"><b>Причина:</b> ждут, что <code class="inl">countdown</code> освободит worker; на самом деле задача ждёт часа у worker'а и не занимает рабочий процесс.</div>
+          <div class="error-card__row"><b>Лечение:</b> для паузы внутри задачи — <code class="inl">time.sleep()</code>; <code class="inl">countdown</code> — для отложенного старта.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="v">
+        <p class="quiz__q">Зачем у задачи <code class="inl">bind=True</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Чтобы задача работала быстрее</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Чтобы передать в задачу объект модели</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Чтобы получить self и вызывать self.retry()</button>
+        </div>
+        <p class="quiz__why" hidden>С <code>bind=True</code> первым аргументом приходит сама задача, у неё есть <code>self.retry()</code>, <code>self.request</code> и другие возможности.</p>
+      </div>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Что произойдёт с задачей после исчерпания max_retries?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Она будет повторяться бесконечно</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Она завершится ошибкой FAILURE</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Она тихо исчезнет из очереди</button>
+        </div>
+        <p class="quiz__why" hidden>После лимита задача переходит в <code>FAILURE</code> с traceback. Это и есть сигнал разбираться, а не ждать чуда.</p>
+      </div>
+    </section>
+
+
+    <section class="section" id="stages">
+      <h2 class="h2"><span class="badge">🕰</span>Слои времени</h2>
+      <p>В отложенной работе можно перепутать три разных «позже». Разложим по полочкам.</p>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Когда выполнится</th><th>Инструмент</th><th>Пример</th></tr></thead>
+          <tbody>
+            <tr><td>сразу после запроса</td><td><code>delay()</code></td><td>письмо после регистрации</td></tr>
+            <tr><td>через заданное время</td><td><code>countdown</code></td><td>напомнить через 5 минут</td></tr>
+            <tr><td>в конкретный момент</td><td><code>eta</code></td><td>проверить оплату к 12:00</td></tr>
+            <tr><td>по расписанию, регулярно</td><td>beat</td><td>рассылка каждый день</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p><b>countdown</b> и <b>eta</b> — это одна задача, которая ждёт своего часа. <b>Beat</b> — это повторяющееся расписание, и он ставит задачи заново каждый раз. Между ними есть граница: отложенная задача уже создана, периодическая — ещё нет.</p>
+
+      <div class="note">
+        <div class="callout__title">🧠 Не держи worker в ожидании</div>
+        <p>Отложенная задача ждёт своего часа у worker'а: он получает сообщение сразу, держит его до срока и не занимает рабочий процесс. В брокере она не ждёт, поэтому <code class="inl">countdown=3600</code> не блокирует кухню на час.</p>
+      </div>
+    </section>
+
+
+    <section class="section" id="why-async">
+      <h2 class="h2"><span class="badge">🧾</span>Почему не 200</h2>
+      <p>Код ответа — часть контракта. 200 значит «вот результат», 202 — «принято, но ещё не готово». Если вернуть 200 с текстом «отчёт скоро будет», клиентский код собьётся: он ждёт данные, а получает обещание.</p>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Код</th><th>Когда уместен</th></tr></thead>
+          <tbody>
+            <tr><td>200</td><td>работа выполнена синхронно, результат в теле</td></tr>
+            <tr><td>201</td><td>создан объект, отдаём его целиком</td></tr>
+            <tr><td>202</td><td>задача принята в обработку, результат позже</td></tr>
+            <tr><td>400/401/403</td><td>ошибка запроса, прав или данных — задача даже не создана</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Практический вывод: в ответе 202 полезно отдавать не только <code class="inl">task_id</code>, но и подсказку, где смотреть статус. Тогда клиенту не нужно угадывать.</p>
+    </section>
+
+
+    <section class="section" id="safe-retry">
+      <h2 class="h2"><span class="badge">🛡</span>Как сделать повтор безопасным</h2>
+      <p>Есть три приёма, которые закрывают большинство дублей.</p>
+      <ul>
+        <li><b>Отметка в базе.</b> Перед отправкой письма проверь, не отправлено ли уже; после успеха поставь флаг.</li>
+        <li><b>Уникальный ключ.</b> Операция с уникальным идентификатором выполнится один раз, повтор упрётся в ограничение.</li>
+        <li><b>Идемпотентная формулировка.</b> «Приведи статус к значению», а не «увеличь счётчик».</li>
+      </ul>
+      <p>Выбери приём до включения повторов, а не после первого дубля.</p>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Что ты теперь умеешь</div>
+      <ul>
+        <li>Ставить долгую задачу из контроллера и отвечать 202.</li>
+        <li>Откладывать запуск через <code class="inl">countdown</code> и <code class="inl">eta</code>.</li>
+        <li>Включать повторы через <code class="inl">bind=True</code> и <code class="inl">self.retry()</code>.</li>
+        <li>Ограничивать повторы <code class="inl">max_retries</code> и задавать паузу.</li>
+        <li>Читать в логе worker строки <code class="inl">retry: Retry in 5s</code>.</li>
+        <li>Проверять задачу на идемпотентность до включения повторов.</li>
+        <li>Понимать разницу между «отложенный старт» и «пауза внутри задачи».</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 26 · «Фоновая кухня»</span>
+      <span><a href="index.html">Обложка</a> · <a href="05-periodic.html">Дальше: периодические задачи</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

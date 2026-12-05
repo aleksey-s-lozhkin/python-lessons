@@ -1,0 +1,491 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>04 · Режимы доступа — Урок 20</title>
+<meta name="description" content="Режимы доступа в Python: публичные, защищённые и приватные атрибуты, AttributeError при обращении снаружи, name mangling и dir(), приватные и защищённые методы, как выбрать режим. Урок 20 — ООП.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="access">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">20</span>
+      <span class="brand__title">Обёртки и замки<small>Урок 20 · декораторы и доступ</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 4 · Режимы доступа</div>
+      <h1>Три двери: <span class="accent">public, protected, private</span></h1>
+      <p class="hero__lead">У объекта не всё должно быть на виду. Имя сотрудника можно показать, почту — только своим, а служебные данные — спрятать за замок. Учимся ставить подчёркивания осознанно и понимать, что происходит при обращении снаружи.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~25 минут</span>
+        <span class="chip">🐍 Python 3.12</span>
+        <span class="chip">🧰 PyCharm</span>
+      </div>
+    </div>
+    <figure class="hero__art">
+      <img src="assets/img/access-doors.webp" alt="Три двери: открытая, приоткрытая и запертая на навесной замок" width="1200" height="800">
+      <figcaption>Одна дверь открыта всем, вторая — только для своих, третья заперта на замок.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Представь офис с тремя дверями. Входная открыта всем — заходи, смотри, трогай. Служебная без замка, но на ней табличка «только для сотрудников»: открыть можно, а лезть не стоит. А в третьей — сейф с кодовым замком, и код знает только сам кабинет.</p>
+        <p><b>Публичный</b> атрибут — входная дверь, <b>защищённый</b> — служебная с табличкой, <b>приватный</b> — сейф. Подчёркивания в имени — это и есть таблички и замки.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Публичный атрибут</div>
+      <p>Доступен в любом режиме: внутри класса, в наследниках и снаружи. Пишется обычным именем, без подчёркиваний.</p>
+      <p class="term__example"><code class="inl">self.pay = pay</code> — зарплата видна и внутри класса, и в коде, который создаёт объект.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Защищённый атрибут</div>
+      <p>Доступен внутри класса и в дочерних классах. Пишется с одним подчёркиванием в начале.</p>
+      <p class="term__example"><code class="inl">self._email = ...</code> — снаружи прочитать можно, но подчёркивание предупреждает: «это внутреннее, может измениться».</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Приватный атрибут</div>
+      <p>Доступен только внутри класса. Пишется с двумя подчёркиваниями в начале: <code class="inl">self.__first</code>.</p>
+      <p class="term__example">Снаружи такой атрибут не находится: Python подменяет имя и не оставляет его под старым названием.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Name mangling</div>
+      <p>Подмена имени: <code class="inl">__first</code> внутри класса <code class="inl">Employee</code> превращается в <code class="inl">_Employee__first</code>.</p>
+      <p class="term__example">Поэтому изнутри класса всё работает, а снаружи <code class="inl">emp.__first</code> не находится.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Приватный метод</div>
+      <p>Метод с двумя подчёркиваниями в имени: его можно вызвать только внутри класса.</p>
+      <p class="term__example">Публичный метод может внутри себя звать приватный — как кнопка «отправить письмо» внутри запускает служебную отправку.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">dir()</div>
+      <p>Встроенная функция, которая показывает, какие имена есть у объекта: атрибуты, методы и скрытые служебные записи.</p>
+      <p class="term__example"><code class="inl">dir(emp)</code> помогает увидеть, что приватный <code class="inl">__first</code> на самом деле называется <code class="inl">_Employee__first</code>.</p>
+    </div>
+
+    <section class="section" id="modes">
+      <h2 class="h2"><span class="badge">🔒</span>Три режима доступа</h2>
+      <p>Режим доступа — это договор о том, кто имеет право читать и менять атрибут. В Python его задают количеством подчёркиваний в начале имени.</p>
+
+      <figure class="art">
+        <img src="assets/maps/access-levels.svg" alt="Схема с тремя уровнями доступа: public виден всем, protected — классу и наследникам, private — только классу" width="1040" height="400" loading="lazy">
+        <figcaption><b>Рис. 1.</b> Три уровня доступа: от открытого <code>public</code> до закрытого <code>private</code>.</figcaption>
+      </figure>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Режим</th><th>Как пишется</th><th>Кто видит</th></tr></thead>
+          <tbody>
+            <tr><td><b>Публичный</b></td><td><code>pay</code></td><td>класс, наследники, внешний код</td></tr>
+            <tr><td><b>Защищённый</b></td><td><code>_email</code></td><td>класс и наследники; снаружи формально доступен</td></tr>
+            <tr><td><b>Приватный</b></td><td><code>__first</code></td><td>только внутри класса</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Проверим на одном классе: <code class="inl">pay</code> открыт, <code class="inl">_email</code> защищён, <code class="inl">__first</code> и <code class="inl">__last</code> приватны. Снаружи работают первые два, а третье падает с ошибкой.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class Employee:
+
+    def __init__(self, first, last, pay):
+        self.__first = first      # приватный атрибут
+        self.__last = last        # приватный атрибут
+        self._email = f'{first}.{last}@email.com'   # защищённый
+        self.pay = pay            # публичный
+
+
+emp = Employee('Jon', 'Snow', 70000)
+
+print(emp.pay)
+print(emp._email)
+print(emp.__first)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>70000
+Jon.Snow@email.com
+AttributeError: 'Employee' object has no attribute '__first'</code></pre>
+      </div>
+
+      <p>Первые две строки напечатались: <code class="inl">pay</code> и <code class="inl">_email</code> снаружи доступны. На третьей программу остановила ошибка — приватного <code class="inl">__first</code> снаружи нет.</p>
+      <p>Обрати внимание: подчёркивания — это не «настоящий» запрет, а договорённость языка. Python честно прячет имя, но при желании его можно обойти. Об этом ниже.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s11-access-code.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s11-access-code.webp" alt="Редактор PyCharm: класс Employee с приватными __first и __last, защищённым _email и публичным pay" width="1350" height="441" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> В коде сразу видно режим: два подчёркивания — приватный, одно — защищённый, без подчёркиваний — публичный.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="error">
+      <h2 class="h2"><span class="badge">🚫</span>AttributeError снаружи</h2>
+      <p>Самая частая реакция на приватный атрибут — ошибка. Ты пишешь <code class="inl">emp.__first</code>, а Python отвечает, что такого атрибута у объекта нет.</p>
+      <p>Это не значит, что данные исчезли. Они лежат внутри класса, но под другим именем: <code class="inl">__first</code> стал <code class="inl">_Employee__first</code>. Python добавил к имени класс, чтобы два разных класса не перепутали свои приватные поля.</p>
+
+      <div class="output">
+        <div class="output__label">Traceback</div>
+        <pre><code>AttributeError: 'Employee' object has no attribute '__first'</code></pre>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Приватный — значит «для класса»</div>
+        <p>Внутри методов того же класса <code class="inl">self.__first</code> работает как обычно. Приватность включается только на границе: внешний код и наследники видят уже подменённое имя.</p>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s12-attribute-error.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s12-attribute-error.webp" alt="Консоль PyCharm: AttributeError при обращении к __first снаружи класса" width="1350" height="704" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 3.</b> Снаружи <code>emp.__first</code> даёт <code>AttributeError</code>: у объекта такого имени нет.</figcaption>
+      </figure>
+
+      <figure class="art art--narrow">
+        <img src="assets/img/private-lock.webp" alt="Сундук с навесным замком, а ключ лежит внутри" width="1200" height="800" loading="lazy">
+        <figcaption>Приватное поле — сундук с замком: ключ от него хранится внутри класса.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="methods">
+      <h2 class="h2"><span class="badge">✉️</span>Приватные и защищённые методы</h2>
+      <p>Прятать можно не только данные, но и действия. Например, отправку письма не стоит выставлять наружу: пусть снаружи будет понятный публичный метод, а служебная отправка останется внутри.</p>
+      <p>Правила те же: <code class="inl">_pay_salary</code> — защищённый метод, <code class="inl">__send_mail</code> — приватный.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class Employee:
+
+    def __init__(self, first, last):
+        self.__first = first
+        self.__last = last
+
+    def __send_mail(self):        # приватный метод, только внутри класса
+        print('Письмо отправлено')
+
+    def _pay_salary(self):        # защищённый метод: класс и наследники
+        print('Зарплата выплачена')
+
+    def fullname(self):           # публичный метод
+        return f'{self.__first} {self.__last}'
+
+
+emp = Employee('Jon', 'Snow')
+print(emp.fullname())
+emp._pay_salary()
+emp.__send_mail()</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Jon Snow
+Зарплата выплачена
+AttributeError: 'Employee' object has no attribute '__send_mail'</code></pre>
+      </div>
+
+      <p>Защищённый метод <code class="inl">_pay_salary</code> снаружи вызвался. Приватный <code class="inl">__send_mail</code> — нет: снаружи его имени не существует.</p>
+      <p>Чтобы приватный метод всё-таки сработал, его зовут изнутри класса — например, из публичного метода. Снаружи остаётся только публичная кнопка.</p>
+
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три задачи на режимы доступа: защищённый атрибут, приватное поле и приватный метод. Сначала попробуй сам, потом открывай ответ.</p>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · защищённый атрибут</div>
+        <h3>Спрячь почту от чужих</h3>
+        <p>Почта сейчас публичная. Сделай её защищённой, но так, чтобы снаружи она всё ещё читалась. Выведи адрес.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">class Employee:
+    def __init__(self, first, last):
+        self.first = first
+        self.last = last
+        self.email = f'{first}.{last}@email.com'
+
+
+emp = Employee('Jon', 'Snow')
+print(emp.email)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">class Employee:
+    def __init__(self, first, last):
+        self.first = first
+        self.last = last
+        self._email = f'{first}.{last}@email.com'
+
+
+emp = Employee('Jon', 'Snow')
+print(emp._email)</code></pre>
+          </div>
+          <p>В консоли будет:</p>
+          <div class="output">
+            <div class="output__label">Проверь себя</div>
+            <pre><code>Jon.Snow@email.com</code></pre>
+          </div>
+          <p>Одно подчёркивание — сигнал «внутреннее». Снаружи оно всё ещё читается, но по договорённости его не трогают.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · приватный атрибут</div>
+        <h3>Спрячь имя за двумя подчёркиваниями</h3>
+        <p>Сделай <code class="inl">first</code> и <code class="inl">last</code> приватными, добавь метод <code class="inl">fullname</code>, который возвращает имя и фамилию. Выведи результат метода, а потом попробуй прочитать <code class="inl">emp.__first</code> снаружи.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">class Employee:
+    def __init__(self, first, last):
+        self.first = first
+        self.last = last
+
+
+emp = Employee('Jon', 'Snow')
+print(emp.fullname())
+print(emp.__first)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">class Employee:
+    def __init__(self, first, last):
+        self.__first = first
+        self.__last = last
+
+    def fullname(self):
+        return f'{self.__first} {self.__last}'
+
+
+emp = Employee('Jon', 'Snow')
+print(emp.fullname())
+print(emp.__first)</code></pre>
+          </div>
+          <p>Внутри метода приватные атрибуты работают, а снаружи — нет:</p>
+          <div class="output">
+            <div class="output__label">Проверь себя</div>
+            <pre><code>Jon Snow
+AttributeError: 'Employee' object has no attribute '__first'</code></pre>
+          </div>
+          <p>Метод <code class="inl">fullname</code> находится внутри класса, поэтому для него <code class="inl">self.__first</code> — обычное имя. Снаружи Python уже ищет его под другим названием.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · приватный метод</div>
+        <h3>Спрячь служебное действие</h3>
+        <p>Перенеси отправку письма в приватный метод <code class="inl">__send_mail</code>, а публичный <code class="inl">send_welcome</code> пусть зовёт его внутри. Проверь: публичный метод работает, а прямой вызов приватного — нет.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">class Employee:
+    def __init__(self, first, last):
+        self.first = first
+        self.last = last
+
+    def __send_mail(self):
+        print('Письмо отправлено')
+
+    def send_welcome(self):
+        self.__send_mail()
+        print('Добро пожаловать!')
+
+
+emp = Employee('Jon', 'Snow')
+emp.send_welcome()
+emp.__send_mail()</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать ответ</summary>
+          <p>Снаружи работает только <code class="inl">send_welcome()</code>. Он вызывает приватный <code class="inl">__send_mail()</code> изнутри класса — и тот срабатывает.</p>
+          <p>Прямой вызов <code class="inl">emp.__send_mail()</code> упадёт:</p>
+          <div class="output">
+            <div class="output__label">Проверь себя</div>
+            <pre><code>Письмо отправлено
+Добро пожаловать!
+AttributeError: 'Employee' object has no attribute '__send_mail'</code></pre>
+          </div>
+          <p>Так и должно быть: служебное действие доступно классу, а не любому коду снаружи.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="mangling">
+      <h2 class="h2"><span class="badge">🔎</span>dir() и name mangling</h2>
+      <p>Приватность не магия: имя меняется. Убедиться в этом можно через <code class="inl">dir(emp)</code>: функция покажет все имена объекта, включая скрытые.</p>
+
+      <figure class="art">
+        <img src="assets/maps/name-mangling.svg" alt="Схема: имя __first внутри класса Employee превращается в _Employee__first" width="1040" height="340" loading="lazy">
+        <figcaption><b>Рис. 4.</b> Name mangling: класс дописывает своё имя перед приватным атрибутом.</figcaption>
+      </figure>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class Employee:
+
+    def __init__(self, first, last):
+        self.__first = first
+        self.__last = last
+
+
+emp = Employee('Jon', 'Snow')
+
+print([name for name in dir(emp) if 'Employee' in name])
+print(emp._Employee__first)
+print(emp._Employee__last)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>['_Employee__first', '_Employee__last']
+Jon
+Snow</code></pre>
+      </div>
+
+      <p>В списке видно настоящие имена: <code class="inl">_Employee__first</code> и <code class="inl">_Employee__last</code>. По ним значения и находятся — но так делать не надо.</p>
+      <p>Это знание пригодится на собеседовании и при чтении чужого кода, а в своей программе приватный атрибут трогают только методами класса.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s13-dir-mangling.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s13-dir-mangling.webp" alt="Консоль PyCharm: dir(emp) показывает имена _Employee__first и _Employee__last" width="1350" height="606" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 5.</b> В кадре — полный список из <code>dir(emp)</code>: служебные имена с приставкой класса заметны среди прочих. Это и есть name mangling.</figcaption>
+      </figure>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Обход приватности — не приём</div>
+        <p><code class="inl">emp._Employee__first</code> действительно работает. Но это обход договорённости: завтра автор класса переименует поле, и твой код сломается. Обращайся к приватным данным через методы класса.</p>
+      </div>
+    </section>
+
+    <section class="section" id="choose">
+      <h2 class="h2"><span class="badge">🧭</span>Как выбрать режим</h2>
+      <p>Режим выбирают по одному вопросу: кто должен иметь дело с этим атрибутом?</p>
+      <ul>
+        <li><b>Нужен снаружи</b> — читать и менять из другого кода. Это <b>публичный</b> атрибут: <code class="inl">pay</code>.</li>
+        <li><b>Нужен классу и наследникам</b> — внутренняя кухня, которая может понадобиться дочерним классам. Это <b>защищённый</b>: <code class="inl">_email</code>.</li>
+        <li><b>Нужен только самому классу</b> — служебные данные, которые снаружи трогать нельзя. Это <b>приватный</b>: <code class="inl">__first</code>.</li>
+      </ul>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Вопрос</th><th>Режим</th><th>Пример</th></tr></thead>
+          <tbody>
+            <tr><td>Другой код должен читать и менять</td><td>публичный</td><td><code>self.pay</code></td></tr>
+            <tr><td>Работа внутри класса и наследников</td><td>защищённый</td><td><code>self._email</code></td></tr>
+            <tr><td>Только внутри этого класса</td><td>приватный</td><td><code>self.__first</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Правило по умолчанию</div>
+        <p>Начинай с публичного атрибута — он самый простой. Закрывай данные тогда, когда снаружи их действительно не должно быть видно. Закрыть всё подряд — тоже ошибка: с объектом станет неудобно работать.</p>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Что ломается с доступом</h2>
+      <p>Три типичные ситуации, в которых новичок путается с подчёркиваниями.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ AttributeError: 'Employee' object has no attribute '__first'</div>
+          <div class="error-card__row"><b>Причина:</b> обращение к приватному атрибуту снаружи класса. Python подменил имя и по старому названию ничего не находит.</div>
+          <div class="error-card__row"><b>Лечение:</b> читай данные через публичный метод класса, например <code class="inl">emp.fullname()</code>. Если очень нужно — смотри <code class="inl">dir(emp)</code>, но обходить приватность в рабочем коде не стоит.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Присвоил emp.__first = 'Tim' — а внутри не поменялось</div>
+          <div class="error-card__row"><b>Причина:</b> снаружи <code class="inl">emp.__first = 'Tim'</code> создаёт <b>новый</b> атрибут с именем <code class="inl">__first</code>, а приватный <code class="inl">_Employee__first</code> остаётся прежним. Ошибки нет, но данные разошлись.</div>
+          <div class="error-card__row"><b>Лечение:</b> меняй приватные данные методом класса. Снаружи не должно быть прямого присваивания скрытым полям.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ AttributeError: 'Employee' object has no attribute '_first'</div>
+          <div class="error-card__row"><b>Причина:</b> после name mangling приватный <code class="inl">__first</code> называется <code class="inl">_Employee__first</code>, а не <code class="inl">_first</code>. Одно подчёркивание — это уже другой режим и другое имя.</div>
+          <div class="error-card__row"><b>Лечение:</b> не угадывай имя: либо работай через методы, либо посмотри <code class="inl">dir(emp)</code>. Запомни: приватный атрибут получает приставку с именем класса.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Что произойдёт при обращении <code>emp.__first</code> снаружи класса?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Вернётся значение приватного атрибута</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Программа упадёт с <code>AttributeError</code></button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Вернётся <code>None</code>, а ошибки не будет</button>
+        </div>
+        <p class="quiz__why" hidden>Приватное имя подменяется на <code>_Employee__first</code>, поэтому по старому имени атрибута нет. Внутри класса тот же код работает — приватность включается только снаружи.</p>
+      </div>
+
+      <div class="quiz" data-answer="v">
+        <p class="quiz__q">Атрибут нужен классу и наследникам, а снаружи его трогать не должны. Какой режим выбрать?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Публичный, без подчёркиваний</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Приватный, с двумя подчёркиваниями</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Защищённый, с одним подчёркиванием</button>
+        </div>
+        <p class="quiz__why" hidden>Одно подчёркивание — это соглашение «внутреннее, для класса и наследников». Два — жёстче: только внутри самого класса, наследники тоже не увидят.</p>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li><b>Публичный</b> атрибут (<code class="inl">pay</code>) доступен внутри класса, в наследниках и снаружи.</li>
+        <li><b>Защищённый</b> атрибут (<code class="inl">_email</code>) — для класса и наследников; снаружи формально доступен, но подчёркивание предупреждает.</li>
+        <li><b>Приватный</b> атрибут (<code class="inl">__first</code>) доступен только внутри класса; снаружи — <code class="inl">AttributeError</code>.</li>
+        <li><b>Name mangling</b> превращает <code class="inl">__first</code> в <code class="inl">_Employee__first</code>; это видно в <code class="inl">dir(emp)</code>.</li>
+        <li>Приватными и защищёнными бывают методы: <code class="inl">__send_mail</code> и <code class="inl">_pay_salary</code>.</li>
+        <li>Режим выбирают по вопросу «кто должен это видеть»: снаружи — публичный, класс и наследники — защищённый, только класс — приватный.</li>
+        <li>Подчёркивания — договорённость, а не абсолютный запрет: обходить приватность через <code class="inl">_Employee__first</code> не надо.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 20 · «Обёртки и замки»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

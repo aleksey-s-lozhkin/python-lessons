@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>05 · Готовые блюда — Урок 21</title>
+<meta name="description" content="Generic-классы DRF: GenericAPIView и миксины, ListAPIView, CreateAPIView, RetrieveAPIView, UpdateAPIView, DestroyAPIView, ListCreateAPIView и RetrieveUpdateDestroyAPIView; обязательные queryset и serializer_class, as_view() и &lt;int:pk&gt;, статус 405. Урок 21 — REST и DRF.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="generic">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">21</span>
+      <span class="brand__title">Официанты и меню<small>Урок 21 · REST и DRF</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 5 · Generic</div>
+      <h1>Готовые блюда: <span class="accent">классы на каждое действие</span></h1>
+      <p class="hero__lead">ViewSet удобен, когда нужен полный CRUD. А если у ресурса требуется только список и создание? Тащить шесть действий незачем. Generic — полка с готовыми классами: берёшь нужное блюдо, добавляешь два атрибута и подаёшь.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~25 минут</span>
+        <span class="chip">🐍 Python 3.12</span>
+        <span class="chip">🧰 DRF 3.18</span>
+      </div>
+    </div>
+    <figure class="hero__art">
+      <img src="assets/img/generic-menu.webp" alt="Полка с готовыми блюдами-шаблонами под стеклом" width="1200" height="800">
+      <figcaption>Generic — полка готовых блюд: каждое действие уже приготовлено.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>На кухне не всё готовят с нуля. Соусы стоят заготовками, гарниры — полуфабрикатами, а порции собирают из готовых частей. Повар не варит каждый соус заново, он берёт заготовку и доводит до вкуса.</p>
+        <p><b>Generic</b> — та самая полка заготовок. <b>Миксины</b> — полуфабрикаты с одним умением, <b>generic-классы</b> — готовые блюда: <code class="inl">ListAPIView</code>, <code class="inl">CreateAPIView</code>, <code class="inl">RetrieveUpdateDestroyAPIView</code>. Собирай контроллер из того, что нужно.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">GenericAPIView</div>
+      <p>Базовый класс для generic-контроллеров. В нём общая логика: выборка объектов, сериализатор, получение одного объекта по <code class="inl">pk</code>.</p>
+      <p class="term__example">Обычно его не используют напрямую — от него наследуются готовые классы и миксины.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Миксин</div>
+      <p>Класс-добавка с одним действием: <code class="inl">ListModelMixin</code> умеет отдавать список, <code class="inl">CreateModelMixin</code> — создавать объект.</p>
+      <p class="term__example">Generic-классы собраны из миксинов и <code class="inl">GenericAPIView</code>: отсюда и «готовые блюда».</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">ListAPIView</div>
+      <p>Контроллер только на чтение списка. Отвечает на <code class="inl">GET</code> к адресу коллекции.</p>
+      <p class="term__example"><code class="inl">GET /api/lessons/</code> — массив объектов.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">CreateAPIView</div>
+      <p>Контроллер только на создание. Отвечает на <code class="inl">POST</code> к адресу коллекции.</p>
+      <p class="term__example">Других методов у него нет: <code class="inl">GET</code> к тому же адресу вернёт <code class="inl">405</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">RetrieveAPIView</div>
+      <p>Контроллер на чтение одного объекта по <code class="inl">pk</code>.</p>
+      <p class="term__example"><code class="inl">GET /api/lessons/1/</code> — один урок или 404, если его нет.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">UpdateAPIView</div>
+      <p>Контроллер на обновление одного объекта: принимает <code class="inl">PUT</code> и <code class="inl">PATCH</code>.</p>
+      <p class="term__example"><code class="inl">PUT</code> присылает объект целиком, <code class="inl">PATCH</code> — только изменяемые поля.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">DestroyAPIView</div>
+      <p>Контроллер только на удаление одного объекта по <code class="inl">pk</code>.</p>
+      <p class="term__example">Отвечает на <code class="inl">DELETE</code> статусом <code class="inl">204 No Content</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">RetrieveUpdateDestroyAPIView</div>
+      <p>Готовый набор для одного объекта: прочитать, обновить, удалить. Список и создание в него не входят.</p>
+      <p class="term__example">Именно он обслуживает урок по адресу с <code class="inl">pk</code> в нашем проекте.</p>
+    </div>
+
+    <section class="section" id="mixins">
+      <h2 class="h2"><span class="badge">🧱</span>Из миксинов — в готовые классы</h2>
+      <p>Generic устроен из двух частей: базовый <code class="inl">GenericAPIView</code> и набор миксинов, каждый с одним действием. Готовые классы — это комбинации миксинов, которые уже собраны за тебя.</p>
+
+      <figure class="art">
+        <img src="assets/maps/generic-map.svg" alt="Схема: миксины list, create, retrieve, update, destroy собираются в готовые generic-классы" width="1040" height="420" loading="lazy">
+        <figcaption><b>Рис. 1.</b> Миксины — кирпичи, generic-классы — готовые комбинации для типовых задач.</figcaption>
+      </figure>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Готовый класс</th><th>Что умеет</th><th>HTTP-методы</th></tr></thead>
+          <tbody>
+            <tr><td><code>ListAPIView</code></td><td>список объектов</td><td><code>GET</code></td></tr>
+            <tr><td><code>CreateAPIView</code></td><td>создание объекта</td><td><code>POST</code></td></tr>
+            <tr><td><code>RetrieveAPIView</code></td><td>один объект по <code>pk</code></td><td><code>GET</code></td></tr>
+            <tr><td><code>UpdateAPIView</code></td><td>обновление объекта</td><td><code>PUT</code>, <code>PATCH</code></td></tr>
+            <tr><td><code>DestroyAPIView</code></td><td>удаление объекта</td><td><code>DELETE</code></td></tr>
+            <tr><td><code>ListCreateAPIView</code></td><td>список и создание</td><td><code>GET</code>, <code>POST</code></td></tr>
+            <tr><td><code>RetrieveUpdateDestroyAPIView</code></td><td>чтение, обновление, удаление</td><td><code>GET</code>, <code>PUT</code>, <code>PATCH</code>, <code>DELETE</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Последние две строки — самые ходовые. <code class="inl">ListCreateAPIView</code> закрывает коллекцию, <code class="inl">RetrieveUpdateDestroyAPIView</code> — один объект. Вдвоём они дают полный CRUD, как ViewSet, но двумя классами и без роутера.</p>
+    </section>
+
+    <section class="section" id="required">
+      <h2 class="h2"><span class="badge">🔑</span>Два обязательных атрибута</h2>
+      <p>Каждому generic-классу нужно знать две вещи: <b>что</b> показывать и <b>как</b> переводить в JSON. Поэтому обязательных атрибутов ровно два.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Атрибут</th><th>Что задаёт</th><th>Пример</th></tr></thead>
+          <tbody>
+            <tr><td><code>queryset</code></td><td>выборку объектов из базы</td><td><code>Lesson.objects.all()</code></td></tr>
+            <tr><td><code>serializer_class</code></td><td>класс-сериализатор</td><td><code>LessonSerializer</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Без них DRF остановится</div>
+        <p>Generic-класс не угадывает модель и сериализатор. Если забыть <code class="inl">queryset</code> или <code class="inl">serializer_class</code>, при первом запросе DRF выдаст ошибку настройки — об этом ниже, в карточках ошибок.</p>
+      </div>
+    </section>
+
+    <section class="section" id="code">
+      <h2 class="h2"><span class="badge">🍽️</span>Код для уроков</h2>
+      <p>В нашем проекте курсы живут на ViewSet, а уроки — на Generic. Уроков много, но операции у них типовые, поэтому хватает двух контроллеров.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">from rest_framework import generics
+
+from materials.models import Lesson
+from materials.serializers import LessonSerializer
+
+
+class LessonListCreateAPIView(generics.ListCreateAPIView):
+    queryset = Lesson.objects.all()
+    serializer_class = LessonSerializer
+
+
+class LessonDetailAPIView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = Lesson.objects.all()
+    serializer_class = LessonSerializer</code></pre>
+      </div>
+
+      <p><code class="inl">LessonListCreateAPIView</code> отвечает на <code class="inl">GET</code> и <code class="inl">POST</code> к коллекции. <code class="inl">LessonDetailAPIView</code> — на <code class="inl">GET</code>, <code class="inl">PUT</code>, <code class="inl">PATCH</code> и <code class="inl">DELETE</code> к одному уроку. Ни одного метода вручную.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s13-generic-code.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s13-generic-code.webp" alt="Редактор PyCharm: LessonListCreateAPIView и LessonDetailAPIView с queryset и serializer_class" width="1350" height="531" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> Два generic-класса на весь CRUD уроков: <code>ListCreateAPIView</code> для коллекции и <code>RetrieveUpdateDestroyAPIView</code> для одного урока.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="urls">
+      <h2 class="h2"><span class="badge">🛣️</span>Маршруты без роутера</h2>
+      <p>Generic-классы не регистрируют в роутере. Для них пишут обычные <code class="inl">path()</code> и вызывают <code class="inl">as_view()</code> — тот же приём, что был с <code class="inl">APIView</code>.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">materials/urls.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">from django.urls import include, path
+from rest_framework.routers import DefaultRouter
+
+from materials.views import CourseViewSet, LessonDetailAPIView, LessonListCreateAPIView
+
+router = DefaultRouter()
+router.register(r"courses", CourseViewSet, basename="courses")
+
+urlpatterns = [
+    path("", include(router.urls)),
+    path("lessons/", LessonListCreateAPIView.as_view(), name="lesson-list"),
+    path("lessons/&lt;int:pk&gt;/", LessonDetailAPIView.as_view(), name="lesson-detail"),
+]</code></pre>
+      </div>
+
+      <p>Коллекция и один урок — разные адреса. У второго появляется <code class="inl">&lt;int:pk&gt;</code>: Django вырезает из URL число и передаёт его контроллеру как <code class="inl">pk</code>. Поэтому <code class="inl">LessonDetailAPIView</code> знает, какой именно урок ему нужен.</p>
+      <p><code class="inl">as_view()</code> превращает класс в функцию-представление, которую понимает Django. Обрати внимание: в первом маршруте нет <code class="inl">pk</code>, во втором — есть. Это и разделяет список и один объект.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s14-generic-urls.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s14-generic-urls.webp" alt="Редактор PyCharm: маршруты lessons/ и lessons/int:pk/ с as_view()" width="1350" height="501" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 3.</b> В <code>urls.py</code> — два <code>path()</code> для уроков: коллекция и детальный адрес с <code>&lt;int:pk&gt;</code>.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="check">
+      <h2 class="h2"><span class="badge">✅</span>Проверяем Generic</h2>
+      <p>Проверим те же действия, что и у ViewSet. Создание урока — <code class="inl">POST</code> на коллекцию.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">curl</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">curl -X POST http://127.0.0.1:8000/api/lessons/ -H "Content-Type: application/json" -d '{"course": 1, "title": "Первый урок", "description": "Знакомство", "video_url": "https://example.com/video/1"}'</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Ответ сервера</div>
+        <pre><code>HTTP/1.1 201 Created
+Content-Type: application/json
+
+{"id":1,"course":1,"title":"Первый урок","description":"Знакомство","preview":null,"video_url":"https://example.com/video/1"}</code></pre>
+      </div>
+
+      <p>Урок создан: <code class="inl">201 Created</code>, в ответе появился <code class="inl">id</code> и поле <code class="inl">course</code>, которое связывает урок с курсом. Теперь список и один урок по <code class="inl">pk</code>.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">curl</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">curl http://127.0.0.1:8000/api/lessons/
+curl http://127.0.0.1:8000/api/lessons/1/</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Ответ сервера</div>
+        <pre><code>HTTP/1.1 200 OK
+Content-Type: application/json
+
+[{"id":1,"course":1,"title":"Первый урок","description":"Знакомство","preview":null,"video_url":"https://example.com/video/1"}]
+
+HTTP/1.1 200 OK
+Content-Type: application/json
+
+{"id":1,"course":1,"title":"Первый урок","description":"Знакомство","preview":null,"video_url":"https://example.com/video/1"}</code></pre>
+      </div>
+
+      <p>Первый запрос — <code class="inl">ListCreateAPIView</code> с действием списка. Второй — <code class="inl">LessonDetailAPIView</code> с действием чтения одного объекта. А теперь попробуем отправить <code class="inl">POST</code> на детальный адрес: создания там нет.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">curl</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">curl -X POST http://127.0.0.1:8000/api/lessons/1/ -H "Content-Type: application/json" -d '{}'</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Ответ сервера</div>
+        <pre><code>HTTP/1.1 405 Method Not Allowed
+Content-Type: application/json
+
+{"detail":"Method \"POST\" not allowed."}</code></pre>
+      </div>
+
+      <p><code class="inl">405 Method Not Allowed</code> — не поломка, а точный ответ: у <code class="inl">RetrieveUpdateDestroyAPIView</code> нет метода <code class="inl">create</code>. Создавать уроки нужно на <code class="inl">/api/lessons/</code> без <code class="inl">pk</code>.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s15-error-405.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s15-error-405.webp" alt="Postman: POST на /api/lessons/1/ возвращает 405 Method Not Allowed с телом detail" width="1650" height="500" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 4.</b> Postman показывает <code>405 Method Not Allowed</code>: у детального адреса урока нет создания.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="choose">
+      <h2 class="h2"><span class="badge">🧭</span>Когда ViewSet, когда Generic</h2>
+      <p>Оба подхода дают CRUD, но собираются по-разному. Выбор короткий: полный набор операций над ресурсом — ViewSet, одна-две операции или тонкая настройка — Generic.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Критерий</th><th>ViewSet</th><th>Generic</th></tr></thead>
+          <tbody>
+            <tr><td>Логика</td><td>все действия ресурса в одном классе</td><td>отдельный класс на действие или пару действий</td></tr>
+            <tr><td>Методы</td><td><code>list</code>, <code>create</code>, <code>retrieve</code>, <code>update</code>, <code>partial_update</code>, <code>destroy</code></td><td><code>ListAPIView</code>, <code>CreateAPIView</code>, <code>RetrieveAPIView</code>, <code>UpdateAPIView</code>, <code>DestroyAPIView</code></td></tr>
+            <tr><td>Маршруты</td><td><code>DefaultRouter</code> и <code>router.register</code></td><td>обычный <code>path()</code> и <code>as_view()</code></td></tr>
+            <tr><td>Когда удобно</td><td>нужен полный CRUD ресурса</td><td>нужна одна-две операции или тонкая настройка</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Правило выбора</div>
+        <p>Если ресурс обслуживается целиком и одинаково — бери ViewSet. Если у ресурса особый набор действий — Generic точнее: не даст лишних методов и лишних адресов.</p>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три задачи на Generic-классы. Сначала попробуй сам, потом открывай ответ.</p>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · только список</div>
+        <h3>Сделай контроллер на чтение списка</h3>
+        <p>Курсы уже есть на ViewSet. Добавь отдельный контроллер, который отдаёт только список курсов, и подключи его по адресу <code class="inl">courses-list/</code>.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">from rest_framework import generics
+
+from materials.models import Course
+from materials.serializers import CourseSerializer</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">class CourseListAPIView(generics.ListAPIView):
+    queryset = Course.objects.all()
+    serializer_class = CourseSerializer</code></pre>
+          </div>
+          <p>В <code class="inl">urls.py</code>:</p>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">materials/urls.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">path("courses-list/", CourseListAPIView.as_view(), name="course-list"),</code></pre>
+          </div>
+          <p>Такой контроллер ответит на <code class="inl">GET</code> и не примет <code class="inl">POST</code>: создание в него не входит.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · детальный адрес</div>
+        <h3>Собери контроллер для одного урока</h3>
+        <p>Опиши контроллер, который умеет читать, обновлять и удалять один урок, и напиши для него маршрут с <code class="inl">&lt;int:pk&gt;</code>.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">from rest_framework import generics
+
+from materials.models import Lesson
+from materials.serializers import LessonSerializer</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">class LessonDetailAPIView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = Lesson.objects.all()
+    serializer_class = LessonSerializer</code></pre>
+          </div>
+          <p>Маршрут:</p>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">materials/urls.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">path("lessons/&lt;int:pk&gt;/", LessonDetailAPIView.as_view(), name="lesson-detail"),</code></pre>
+          </div>
+          <p><code class="inl">RetrieveUpdateDestroyAPIView</code> примет <code class="inl">GET</code>, <code class="inl">PUT</code>, <code class="inl">PATCH</code> и <code class="inl">DELETE</code>. На <code class="inl">POST</code> он ответит <code class="inl">405</code> — и это правильно.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · разложи ViewSet</div>
+        <h3>Замени один ViewSet двумя Generic-классами</h3>
+        <p>Курс обслуживается <code class="inl">ModelViewSet</code>. Разложи его на два generic-класса: коллекция и один объект. Какие адреса понадобятся?</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">from rest_framework import generics, viewsets
+
+from materials.models import Course
+from materials.serializers import CourseSerializer
+
+
+class CourseViewSet(viewsets.ModelViewSet):
+    queryset = Course.objects.all()
+    serializer_class = CourseSerializer</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">class CourseListCreateAPIView(generics.ListCreateAPIView):
+    queryset = Course.objects.all()
+    serializer_class = CourseSerializer
+
+
+class CourseDetailAPIView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = Course.objects.all()
+    serializer_class = CourseSerializer</code></pre>
+          </div>
+          <p>Первый класс закроет <code class="inl">/api/courses/</code> — <code class="inl">GET</code> и <code class="inl">POST</code>. Второй — <code class="inl">/api/courses/&lt;int:pk&gt;/</code> — <code class="inl">GET</code>, <code class="inl">PUT</code>, <code class="inl">PATCH</code>, <code class="inl">DELETE</code>. Получился тот же CRUD, но двумя классами и двумя строками в <code class="inl">urlpatterns</code>.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Что ломается с Generic</h2>
+      <p>Три типичные ситуации: забытые атрибуты и неверный метод запроса.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ AssertionError про queryset</div>
+          <div class="error-card__row"><b>Причина:</b> в классе не указан <code class="inl">queryset</code>. Generic не знает, откуда брать объекты, и при первом запросе DRF сообщает, что нужен <code class="inl">queryset</code> или переопределённый <code class="inl">get_queryset()</code>.</div>
+          <div class="error-card__row"><b>Лечение:</b> добавь <code class="inl">queryset = Lesson.objects.all()</code>. Если выборка зависит от запроса, переопредели <code class="inl">get_queryset()</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ AssertionError про serializer_class</div>
+          <div class="error-card__row"><b>Причина:</b> забыт <code class="inl">serializer_class</code>. Контроллер нашёл объекты, но не знает, каким сериализатором превращать их в JSON.</div>
+          <div class="error-card__row"><b>Лечение:</b> укажи <code class="inl">serializer_class = LessonSerializer</code>. Для особых случаев есть <code class="inl">get_serializer_class()</code>, но в базовом CRUD хватает атрибута.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ 405 Method Not Allowed на POST /api/lessons/1/</div>
+          <div class="error-card__row"><b>Причина:</b> создание ищут на детальном адресе, а <code class="inl">RetrieveUpdateDestroyAPIView</code> умеет только читать, обновлять и удалять.</div>
+          <div class="error-card__row"><b>Лечение:</b> отправляй <code class="inl">POST</code> на коллекцию <code class="inl">/api/lessons/</code> — там стоит <code class="inl">ListCreateAPIView</code>.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Какие два атрибута обязательны для generic-класса?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А"><code>model</code> и <code>fields</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б"><code>queryset</code> и <code>serializer_class</code></button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В"><code>router</code> и <code>basename</code></button>
+        </div>
+        <p class="quiz__why" hidden>Generic берёт объекты из <code>queryset</code> и переводит их в JSON через <code>serializer_class</code>. Роутер и basename — история ViewSet, а <code>model</code> и <code>fields</code> живут в <code>class Meta</code> у <code>ModelSerializer</code>.</p>
+      </div>
+
+      <div class="quiz" data-answer="v">
+        <p class="quiz__q">Что ответит <code>POST /api/lessons/1/</code>, если урок обслуживает <code>RetrieveUpdateDestroyAPIView</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">201 Created — урок создастся ещё раз</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">404 Not Found — урока с таким pk нет</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">405 Method Not Allowed — создания в этом классе нет</button>
+        </div>
+        <p class="quiz__why" hidden>В <code>RetrieveUpdateDestroyAPIView</code> нет миксина создания. Метод <code>POST</code> не разрешён на детальном адресе, поэтому сервер отвечает <code>405</code>. Создание — на коллекции через <code>ListCreateAPIView</code>.</p>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li><b>Generic</b> — готовые классы и миксины; контроллер собирают под нужный набор действий.</li>
+        <li><b>Миксины</b> дают по одному умению: список, создание, чтение, обновление, удаление.</li>
+        <li>Отдельные классы на одно действие: <code class="inl">ListAPIView</code>, <code class="inl">CreateAPIView</code>, <code class="inl">RetrieveAPIView</code>, <code class="inl">UpdateAPIView</code>, <code class="inl">DestroyAPIView</code>.</li>
+        <li>Ходовые комбинации: <code class="inl">ListCreateAPIView</code> для коллекции и <code class="inl">RetrieveUpdateDestroyAPIView</code> для одного объекта.</li>
+        <li>Обязательные атрибуты — <code class="inl">queryset</code> и <code class="inl">serializer_class</code>.</li>
+        <li>Маршруты — обычный <code class="inl">path()</code> с <code class="inl">as_view()</code>; для одного объекта нужен <code class="inl">&lt;int:pk&gt;</code>.</li>
+        <li><b>ViewSet</b> — полный CRUD одним классом и роутером; <b>Generic</b> — точный набор действий и обычные маршруты.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 21 · «Официанты и меню»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

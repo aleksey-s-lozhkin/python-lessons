@@ -1,0 +1,495 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>04 · Атрибуты класса — Урок 19</title>
+<meta name="description" content="Атрибуты класса в Python: общие данные для всех объектов, number_of_employees, поиск атрибута self → объект → класс, ловушка self.number_of_employees и raise_amount. Урок 19 — ООП с нуля.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="classdata">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">19</span>
+      <span class="brand__title">Объекты и их чертежи<small>Урок 19 · ООП</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 4 · Общие данные</div>
+      <h1>Атрибуты класса: <span class="accent">одно на всех</span></h1>
+      <p class="hero__lead">Имя и зарплата у каждого сотрудника свои. А вот количество сотрудников и коэффициент надбавки — общие для всех. Учимся хранить такие данные в классе и не создавать их случайно у каждого объекта.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~25 минут</span>
+        <span class="chip">🐍 Python 3.12</span>
+        <span class="chip">🧰 PyCharm</span>
+      </div>
+    </div>
+    <figure class="hero__art">
+      <img src="assets/img/class-vs-instance.webp" alt="Общая коробка-склад и рядом маленькие личные коробочки" width="1200" height="800">
+      <figcaption>Общее лежит на складе класса, личное — в коробочке объекта.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Представь бригаду строителей. У каждого в сумке свои инструменты и свой пропуск — это личные вещи. А ещё есть общий склад, где лежит один на всех ящик с гвоздями и висит один график смен.</p>
+        <p><b>Атрибут класса</b> — это такой общий склад. Значение одно, но пользоваться им могут все объекты. А <b>атрибут экземпляра</b> — личная сумка конкретного объекта.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Атрибут класса</div>
+      <p>Переменная, объявленная прямо в теле класса, вне методов. Одна на весь класс.</p>
+      <p class="term__example">В коде это строка вида <code class="inl">number_of_employees = 0</code> с отступом под <code class="inl">class</code>, но без <code class="inl">self</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Атрибут экземпляра</div>
+      <p>Переменная, привязанная к конкретному объекту. Обычно создаётся в <code class="inl">__init__</code> через <code class="inl">self.имя = значение</code>.</p>
+      <p class="term__example">У <code class="inl">emp_1</code> своя фамилия, у <code class="inl">emp_2</code> — своя. Изменение у одного не трогает второго.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Общие атрибуты</div>
+      <p>Данные на уровне класса, которые относятся ко всем объектам сразу: счётчики, коэффициенты, ставки.</p>
+      <p class="term__example">Количество сотрудников — одно число на всю программу, а не «своё количество» у каждого сотрудника.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Счётчик объектов</div>
+      <p>Общий атрибут, который увеличивают в <code class="inl">__init__</code> при создании очередного объекта.</p>
+      <p class="term__example">Пока создаются сотрудники, счётчик растёт: 1, 2, 3… А обращаются к нему через имя класса.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Коэффициент</div>
+      <p>Общее число для расчётов, которое должно быть одинаковым у всех: например, надбавка к зарплате.</p>
+      <p class="term__example"><code class="inl">raise_amount = 1.04</code> меняется в одном месте — и новое значение видят все объекты.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Поиск атрибута</div>
+      <p>Порядок, в котором Python ищет значение: сначала у объекта, потом у класса.</p>
+      <p class="term__example">Если в объекте атрибута нет, Python берёт его из класса. Именно поэтому <code class="inl">emp_1.raise_amount</code> работает, хотя у объекта такого атрибута нет.</p>
+    </div>
+
+    <section class="section" id="common">
+      <h2 class="h2"><span class="badge">🗂️</span>Личные данные и общие</h2>
+      <p>В классе <code class="inl">Employee</code> имя, фамилия и зарплата — личные. А сколько всего сотрудников создано — вопрос про весь класс, а не про одного человека.</p>
+      <p>Такое число хранят в переменной на уровне класса. Для неё не нужен <code class="inl">self</code>: она не принадлежит ни одному объекту отдельно.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class Employee:
+    """Класс для представления сотрудника."""
+
+    # Переменная на уровне класса для подсчета количества сотрудников
+    number_of_employees = 0
+
+    def __init__(self, first, last, pay):
+        """Метод для инициализации экземпляра класса. Задаем значения атрибутам экземпляра."""
+        self.first = first
+        self.last = last
+        self.pay = pay
+        self.email = f'{first}.{last}@email.com'
+
+        Employee.number_of_employees += 1
+
+
+emp_1 = Employee('Ivan', 'Ivanov', 50000)
+emp_2 = Employee('Petr', 'Petrov', 60000)
+
+print(Employee.number_of_employees)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>2</code></pre>
+      </div>
+
+      <p>Обрати внимание на строку <code class="inl">Employee.number_of_employees += 1</code>. Слева стоит <b>имя класса</b>, а не <code class="inl">self</code>. Так мы меняем общее значение, а не заводим личное у сотрудника.</p>
+      <p>Счётчик объявлен один раз, а увеличивается при каждом создании объекта. Поэтому после двух сотрудников в нём число 2.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s11-class-attr.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s11-class-attr.webp" alt="Редактор PyCharm: класс Employee с атрибутом number_of_employees и увеличением в __init__" width="1350" height="771" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Атрибут <code>number_of_employees</code> объявлен на уровне класса, а увеличивается в <code>__init__</code> через имя <code>Employee</code>.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="lookup">
+      <h2 class="h2"><span class="badge">🔎</span>Как Python ищет атрибут</h2>
+      <p>Когда ты пишешь <code class="inl">self.number_of_employees</code> или <code class="inl">emp_1.number_of_employees</code>, Python не сразу смотрит в класс. Сначала он проверяет сам объект.</p>
+      <p>Если у объекта такого атрибута нет, поиск идёт выше — в класс. Там атрибут объявлен, значит, его значение и будет взято. Если не найдёт и в классе, получишь <code class="inl">AttributeError</code>.</p>
+
+      <figure class="art">
+        <img src="assets/maps/class-attr.svg" alt="Схема с двумя полками: атрибуты класса сверху, атрибуты экземпляра снизу, стрелка поиска от объекта к классу" width="1040" height="360" loading="lazy">
+        <figcaption>Поиск идёт от объекта к классу: личное значение важнее общего, а общее — запасной вариант.</figcaption>
+      </figure>
+
+      <p>Проверим на практике: у объекта своего <code class="inl">number_of_employees</code> нет, поэтому значение приходит из класса.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class Employee:
+    number_of_employees = 0
+
+    def __init__(self, first, last):
+        self.first = first
+        self.last = last
+
+
+emp_1 = Employee('Ivan', 'Ivanov')
+
+print(emp_1.number_of_employees)
+print(Employee.number_of_employees)
+
+Employee.number_of_employees = 1
+
+print(emp_1.number_of_employees)
+print(Employee.number_of_employees)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>0
+0
+1
+1</code></pre>
+      </div>
+
+      <p>Сначала оба обращения дают 0. Потом мы меняем значение у класса — и объект видит новое число 1. Это тот же атрибут, просто теперь у него другое значение.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s12-run-class-attr.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s12-run-class-attr.webp" alt="Консоль PyCharm: вывод числа 2 после создания двух сотрудников" width="1350" height="996" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> Запуск счётчика: после двух объектов в общем атрибуте лежит 2. Одна переменная на весь класс.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="trap">
+      <h2 class="h2"><span class="badge">⚠️</span>Ловушка: self.number_of_employees = 1</h2>
+      <p>Кажется логичным написать в <code class="inl">__init__</code> вот так: <code class="inl">self.number_of_employees = 1</code>. Ведь метод работает с объектом, и через <code class="inl">self</code> удобно. Но результат удивит.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class Employee:
+    number_of_employees = 0
+
+    def __init__(self, first, last):
+        self.first = first
+        self.last = last
+        self.number_of_employees = 1
+
+
+emp_1 = Employee('Ivan', 'Ivanov')
+emp_2 = Employee('Petr', 'Petrov')
+
+print(emp_1.number_of_employees)
+print(emp_2.number_of_employees)
+print(Employee.number_of_employees)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>1
+1
+0</code></pre>
+      </div>
+
+      <p>Почему так? Запись <code class="inl">self.number_of_employees = 1</code> не меняет общий атрибут класса. Она <b>создаёт новый атрибут у каждого объекта</b> со значением 1. У класса остаётся его собственный 0 — его никто не трогал.</p>
+      <p>А теперь главное: <code class="inl">self.number_of_employees += 1</code> тоже создаёт личный атрибут. Читается 0 из класса, прибавляется 1, результат записывается в объект. В итоге у каждого сотрудника будет 1, а у класса — 0.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Считать от класса, а не от объекта</div>
+        <p>Если нужно увеличить общий счётчик, обращайся к нему через имя класса: <code class="inl">Employee.number_of_employees += 1</code>. Через <code class="inl">self</code> ты создаёшь личную копию, и общий счётчик остаётся прежним.</p>
+      </div>
+    </section>
+
+    <section class="section" id="raise">
+      <h2 class="h2"><span class="badge">📈</span>raise_amount: общий коэффициент</h2>
+      <p>Второй типичный пример общих данных — коэффициент для расчётов. В классе <code class="inl">Employee</code> это <code class="inl">raise_amount</code>: на него умножается зарплата при повышении.</p>
+      <p>У объекта такого атрибута нет, но метод <code class="inl">apply_raise</code> спокойно пишет <code class="inl">self.raise_amount</code>: поиск доходит до класса и берёт значение оттуда.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class Employee:
+    raise_amount = 1.04
+
+    def __init__(self, first, last, pay):
+        self.first = first
+        self.last = last
+        self.pay = pay
+
+    def apply_raise(self):
+        self.pay = self.pay * self.raise_amount
+
+
+emp_1 = Employee('Ivan', 'Ivanov', 50000)
+emp_2 = Employee('Petr', 'Petrov', 60000)
+
+emp_1.apply_raise()
+print(emp_1.pay)
+print(emp_2.pay)
+
+# Поменяли коэффициент один раз — для всего класса
+Employee.raise_amount = 1.1
+emp_2.apply_raise()
+print(emp_2.pay)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>52000.0
+60000
+66000.0</code></pre>
+      </div>
+
+      <p>Сначала коэффициент 1.04: первая зарплата выросла до 52000.0, вторая осталась 60000. Потом мы изменили <code class="inl">Employee.raise_amount</code> на 1.1 — и следующее повышение посчиталось уже по новому коэффициенту: 66000.0.</p>
+      <p>Представь, что таких сотрудников тысяча. Менять коэффициент у каждого вручную — долго и легко ошибиться. Общий атрибут решает это одной строкой.</p>
+    </section>
+
+    <section class="section" id="why">
+      <h2 class="h2"><span class="badge">💡</span>Зачем нужны общие атрибуты</h2>
+      <p>Личные данные описывают объект: его имя, фамилию, зарплату. Общие — описывают правила, которые действуют для всех объектов класса.</p>
+      <ul>
+        <li><b>Счётчики.</b> Сколько объектов создано, сколько товаров на складе, сколько заказов оформлено.</li>
+        <li><b>Коэффициенты и ставки.</b> Надбавка, налог, курс — одно число на всю программу.</li>
+        <li><b>Общие настройки.</b> Например, валюта расчётов или максимальная длина имени.</li>
+      </ul>
+      <p>Сравним два вида атрибутов в таблице.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Вопрос</th><th>Атрибут экземпляра</th><th>Атрибут класса</th></tr></thead>
+          <tbody>
+            <tr><td>Где объявлен</td><td>в <code>__init__</code> через <code>self.x = ...</code></td><td>прямо в теле класса</td></tr>
+            <tr><td>Кому принадлежит</td><td>одному объекту</td><td>классу и всем его объектам</td></tr>
+            <tr><td>Как изменить для всех</td><td>только у каждого отдельно</td><td><code>Employee.x = ...</code></td></tr>
+            <tr><td>Когда нужен</td><td>имя, фамилия, зарплата</td><td>счётчик, коэффициент, настройка</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Если сомневаешься — спроси себя</div>
+        <p>«Это значение у каждого объекта своё или одно на всех?» Своё — атрибут экземпляра. Одно на всех — атрибут класса. Такой вопрос снимает почти все сомнения.</p>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три задачи: счётчик, коэффициент и поиск ошибки. Сначала попробуй сам, потом открывай ответ.</p>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · счётчик</div>
+        <h3>Посчитай сотрудников</h3>
+        <p>В классе уже есть общий атрибут <code class="inl">number_of_employees = 0</code>. Допиши в <code class="inl">__init__</code> увеличение счётчика так, чтобы после создания двух сотрудников <code class="inl">print(Employee.number_of_employees)</code> вывел 2.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">class Employee:
+    number_of_employees = 0
+
+    def __init__(self, first, last):
+        self.first = first
+        self.last = last
+
+
+emp_1 = Employee('Ivan', 'Ivanov')
+emp_2 = Employee('Petr', 'Petrov')</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">class Employee:
+    number_of_employees = 0
+
+    def __init__(self, first, last):
+        self.first = first
+        self.last = last
+        Employee.number_of_employees += 1
+
+
+emp_1 = Employee('Ivan', 'Ivanov')
+emp_2 = Employee('Petr', 'Petrov')
+
+print(Employee.number_of_employees)</code></pre>
+          </div>
+          <p>В консоли будет:</p>
+          <div class="output">
+            <div class="output__label">Проверь себя</div>
+            <pre><code>2</code></pre>
+          </div>
+          <p>Ключевое место — <code class="inl">Employee.number_of_employees</code>, а не <code class="inl">self.number_of_employees</code>. Иначе счётчик разойдётся по личным копиям.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · коэффициент</div>
+        <h3>Повысь надбавку для всех</h3>
+        <p>Коэффициент <code class="inl">raise_amount</code> равен 1.04. Поменяй его на уровне класса на 1.2 и подними зарплату двум сотрудникам с окладами 50000 и 60000. Выведи обе новые зарплаты.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">class Employee:
+    raise_amount = 1.04
+
+    def __init__(self, first, last, pay):
+        self.first = first
+        self.last = last
+        self.pay = pay
+
+    def apply_raise(self):
+        self.pay = self.pay * self.raise_amount
+
+
+emp_1 = Employee('Ivan', 'Ivanov', 50000)
+emp_2 = Employee('Petr', 'Petrov', 60000)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">Employee.raise_amount = 1.2
+
+emp_1.apply_raise()
+emp_2.apply_raise()
+
+print(emp_1.pay)
+print(emp_2.pay)</code></pre>
+          </div>
+          <p>В консоли будет:</p>
+          <div class="output">
+            <div class="output__label">Проверь себя</div>
+            <pre><code>60000.0
+72000.0</code></pre>
+          </div>
+          <p>Оба объекта увидели новый коэффициент: у них нет своего <code class="inl">raise_amount</code>, поэтому поиск идёт в класс. Одна строка поменяла правило для всех.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · найди ошибку</div>
+        <h3>Почему счётчик стоит на нуле?</h3>
+        <p>Класс объявляет <code class="inl">number_of_employees = 0</code>, сотрудники создаются, но в консоли всегда 0. Найди, чего не хватает.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">class Employee:
+    number_of_employees = 0
+
+    def __init__(self, first, last):
+        self.first = first
+        self.last = last
+
+
+emp_1 = Employee('Ivan', 'Ivanov')
+emp_2 = Employee('Petr', 'Petrov')
+
+print(Employee.number_of_employees)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать ответ</summary>
+          <p>Счётчик объявлен, но его никто не увеличивает. Нужно добавить в <code class="inl">__init__</code> строку <code class="inl">Employee.number_of_employees += 1</code> — тогда каждый новый объект будет прибавлять единицу к общему значению.</p>
+          <p>Сейчас программа честно выводит начальное значение:</p>
+          <div class="output">
+            <div class="output__label">Что выводит код</div>
+            <pre><code>0</code></pre>
+          </div>
+          <p>Счётчик — не магия: его нужно явно увеличивать. И делать это через имя класса, чтобы значение было общим.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Что ломается с атрибутами класса</h2>
+      <p>Общие данные удобны, но у них есть свои грабли. Вот три самые частые.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ self.number_of_employees += 1</div>
+          <div class="error-card__row"><b>Причина:</b> <code class="inl">+=</code> читает значение, прибавляет и записывает обратно. Запись через <code class="inl">self</code> создаёт атрибут объекта, а не меняет общий. У каждого сотрудника будет 1, у класса — 0.</div>
+          <div class="error-card__row"><b>Лечение:</b> пиши <code class="inl">Employee.number_of_employees += 1</code>. Через <code class="inl">self</code> общий счётчик не увеличивается.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Опечатка в имени атрибута</div>
+          <div class="error-card__row"><b>Причина:</b> в классе объявлено <code class="inl">number_of_employees</code>, а в коде написано <code class="inl">number_of_employes</code>. Python ищет точное имя и ничего не находит.</div>
+          <div class="error-card__row"><b>Лечение:</b> читай последнюю строку ошибки: <code class="inl">AttributeError: type object 'Employee' has no attribute 'number_of_employes'</code> Исправь букву — и всё заработает.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ raise_amount объявили в __init__</div>
+          <div class="error-card__row"><b>Причина:</b> написали <code class="inl">self.raise_amount = 1.04</code> внутри <code class="inl">__init__</code>. Теперь это личный атрибут каждого объекта. Смена <code class="inl">Employee.raise_amount</code> на них не влияет: личное значение важнее общего.</div>
+          <div class="error-card__row"><b>Лечение:</b> общий коэффициент объявляй в теле класса, вне <code class="inl">__init__</code>: <code class="inl">raise_amount = 1.04</code> с отступом под <code class="inl">class</code>.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">В каком порядке Python ищет атрибут?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Сначала в классе, потом в объекте</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Сначала в объекте, потом в классе</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Только в объекте — класс не участвует</button>
+        </div>
+        <p class="quiz__why" hidden>Поиск идёт от объекта к классу. Если у объекта атрибута нет, Python берёт значение из класса. Поэтому <code>emp_1.raise_amount</code> работает без личного атрибута.</p>
+      </div>
+
+      <div class="quiz" data-answer="v">
+        <p class="quiz__q">Что сделает <code>self.number_of_employees = 1</code> в <code>__init__</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Изменит общий счётчик класса на 1</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Удалит атрибут класса</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Создаст атрибут объекта, а у класса останется 0</button>
+        </div>
+        <p class="quiz__why" hidden>Запись через <code>self</code> создаёт личный атрибут. Общий счётчик класса при этом не меняется — для него нужна запись <code>Employee.number_of_employees</code>.</p>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li>Атрибут класса объявляется в теле класса, вне методов, и общий для всех объектов.</li>
+        <li>Атрибут экземпляра создаётся через <code class="inl">self.x = ...</code> и принадлежит одному объекту.</li>
+        <li>Python ищет атрибут сначала в объекте, потом в классе; личное значение важнее общего.</li>
+        <li><code class="inl">self.number_of_employees = 1</code> создаёт атрибут объекта, у класса остаётся 0.</li>
+        <li>Общий счётчик увеличивают через класс: <code class="inl">Employee.number_of_employees += 1</code>.</li>
+        <li><code class="inl">raise_amount</code> — общий коэффициент: поменял в классе, и новое значение видят все объекты.</li>
+        <li>Общие атрибуты нужны для счётчиков, коэффициентов и настроек, одинаковых для всех.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 19 · «Объекты и их чертежи»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

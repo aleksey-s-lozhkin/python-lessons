@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>09 · Шпаргалка — Урок 24 «Контроль качества»</title>
+<meta name="description" content="Шпаргалка урока 24: валидация и коды ответов, встроенные и свои валидаторы, пагинация и JSON страниц, типы пагинаторов, тесты, coverage, типичные ошибки, словарь и чек-лист.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="cheatsheet">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">24</span>
+      <span class="brand__title">Контроль качества<small>Урок 24 · проверки, страницы, тесты</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+  <div class="narrow">
+    <header class="hero hero--compact">
+      <div>
+        <div class="hero__eyebrow">Шпаргалка · урок 24</div>
+        <h1>Всё про контроль</h1>
+        <p class="hero__lead">Один лист на весь урок: валидаторы, ответы 400, пагинация, JSON страниц, тесты, покрытие и чек-лист перед сдачей. Держи под рукой во время домашки.</p>
+        <div class="meta meta--top">
+          <span class="chip">📌 10 таблиц</span>
+          <span class="chip">🧠 24 термина</span>
+          <span class="chip">🖨 Можно печатать</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Шпаргалка — это карточка повара на стене кухни: что проверять, какие порции, когда сдавать смену. Каждый день её не читаешь, но перед проверкой глаза сами находят нужную строку.</p>
+        <p>Пробеги таблицы глазами сейчас, а перед домашкой открой нужную. Три-четыре возвращения — и порядок «данные → страницы → тесты» запомнится без зубрёжки.</p>
+      </div>
+    </div>
+
+    <figure class="art">
+        <img src="assets/maps/cheatsheet-map.svg" alt="Карта шпаргалки: валидация, пагинация, тесты и чек-лист качества связаны в один маршрут" width="1040" height="360" loading="lazy">
+        <figcaption>Три слоя контроля и проверка перед сдачей — на одном листе.</figcaption>
+      </figure>
+
+    <figure class="art">
+      <img src="assets/img/cheatsheet-quality.webp" alt="Веер бумажных карточек-шпаргалок с галочками и штампом качества на кремовом фоне" width="1200" height="800" loading="lazy">
+      <figcaption>Один лист вместо перечитывания восьми страниц.</figcaption>
+    </figure>
+
+    <section class="section" id="validation">
+      <h2 class="h2"><span class="badge">✅</span>Валидация: что где писать</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Правило</th><th>Где писать</th><th>Что получает</th></tr></thead>
+          <tbody>
+            <tr><td>проверка одного поля</td><td><code>validate_&lt;field&gt;</code></td><td>значение поля</td></tr>
+            <tr><td>проверка пары полей</td><td><code>validate()</code></td><td>словарь <code>attrs</code></td></tr>
+            <tr><td>встроенные ограничения</td><td>поле сериализатора</td><td>значение поля</td></tr>
+            <tr><td>функция-валидатор</td><td><code>validators=[...]</code></td><td>значение поля</td></tr>
+            <tr><td>класс-валидатор</td><td><code>Meta.validators</code></td><td>словарь полей</td></tr>
+            <tr><td>уникальность пары</td><td><code>UniqueTogetherValidator</code></td><td>пара значений</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="statuses">
+      <h2 class="h2"><span class="badge">🚦</span>Коды ответов</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Код</th><th>Когда</th><th>Тело ответа</th></tr></thead>
+          <tbody>
+            <tr><td>200</td><td>успешный GET, PATCH</td><td>данные</td></tr>
+            <tr><td>201</td><td>успешный POST</td><td>новый объект</td></tr>
+            <tr><td>204</td><td>успешный DELETE</td><td>пусто</td></tr>
+            <tr><td>400</td><td>данные не прошли валидацию</td><td>ошибки по полям</td></tr>
+            <tr><td>401</td><td>нет токена или он неверный</td><td><code>detail</code></td></tr>
+            <tr><td>403</td><td>токен есть, прав нет</td><td><code>detail</code></td></tr>
+            <tr><td>404</td><td>объекта или страницы нет</td><td><code>detail</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="note">
+        <div class="callout__title">💡 400 против 401 и 403</div>
+        <p>400 — проблема в самих данных. 401 — нет пропуска. 403 — пропуск есть, но в эту дверь нельзя.</p>
+      </div>
+    </section>
+
+    <section class="section" id="field-validators">
+      <h2 class="h2"><span class="badge">🔗</span>Встроенные проверки полей</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Проверка</th><th>Что делает</th></tr></thead>
+          <tbody>
+            <tr><td><code>required</code></td><td>поле нельзя пропустить</td></tr>
+            <tr><td><code>max_length</code></td><td>ограничивает длину текста</td></tr>
+            <tr><td><code>URLField</code></td><td>проверяет формат ссылки</td></tr>
+            <tr><td><code>EmailField</code></td><td>проверяет формат почты</td></tr>
+            <tr><td><code>allow_blank</code></td><td>разрешает пустую строку</td></tr>
+            <tr><td><code>read_only</code></td><td>поле только для чтения</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="custom-validators">
+      <h2 class="h2"><span class="badge">🛡️</span>Свои валидаторы</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Место</th><th>Как выглядит</th></tr></thead>
+          <tbody>
+            <tr><td>функция</td><td><code>def validate_youtube_url(value): ...</code></td></tr>
+            <tr><td>подключение функции</td><td><code>validators=[validate_youtube_url]</code></td></tr>
+            <tr><td>класс</td><td><code>class TitleValidator:</code> с <code>__init__</code> и <code>__call__</code></td></tr>
+            <tr><td>подключение класса</td><td><code>TitleValidator(field="title")</code> в <code>validate()</code> или <code>Meta.validators</code></td></tr>
+            <tr><td>уникальность пары</td><td><code>UniqueTogetherValidator(queryset=..., fields=["course", "title"])</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="pagination-settings">
+      <h2 class="h2"><span class="badge">📄</span>Пагинация: настройки</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Настройка</th><th>Что задаёт</th><th>Пример</th></tr></thead>
+          <tbody>
+            <tr><td><code>page_size</code></td><td>размер страницы по умолчанию</td><td><code>2</code></td></tr>
+            <tr><td><code>page_size_query_param</code></td><td>параметр для размера от клиента</td><td><code>"page_size"</code></td></tr>
+            <tr><td><code>max_page_size</code></td><td>предел размера страницы</td><td><code>10</code></td></tr>
+            <tr><td><code>pagination_class</code></td><td>подключение к контроллеру</td><td><code>CoursePagination</code></td></tr>
+            <tr><td><code>DEFAULT_PAGINATION_CLASS</code></td><td>пагинатор для всего API</td><td><code>PageNumberPagination</code></td></tr>
+            <tr><td><code>PAGE_SIZE</code></td><td>глобальный размер страницы</td><td><code>5</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="pagination-json">
+      <h2 class="h2"><span class="badge">🧾</span>JSON пагинатора</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Поле</th><th>Что значит</th><th>Пример</th></tr></thead>
+          <tbody>
+            <tr><td><code>count</code></td><td>всего записей</td><td><code>5</code></td></tr>
+            <tr><td><code>next</code></td><td>ссылка на следующую страницу</td><td><code>...?page=2</code> или <code>null</code></td></tr>
+            <tr><td><code>previous</code></td><td>ссылка на предыдущую</td><td><code>null</code> на первой</td></tr>
+            <tr><td><code>results</code></td><td>объекты текущей страницы</td><td>список</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="pagination-types">
+      <h2 class="h2"><span class="badge">🧭</span>Типы пагинаторов</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Пагинатор</th><th>Параметры</th><th>Когда подходит</th></tr></thead>
+          <tbody>
+            <tr><td><code>PageNumberPagination</code></td><td><code>page</code></td><td>обычные списки</td></tr>
+            <tr><td><code>LimitOffsetPagination</code></td><td><code>limit</code>, <code>offset</code></td><td>ленты «показать ещё»</td></tr>
+            <tr><td><code>CursorPagination</code></td><td><code>cursor</code></td><td>большие и меняющиеся ленты</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="tests">
+      <h2 class="h2"><span class="badge">🧪</span>Тесты: что и как</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Инструмент</th><th>Зачем</th></tr></thead>
+          <tbody>
+            <tr><td><code>APITestCase</code></td><td>базовый класс тестов API</td></tr>
+            <tr><td><code>self.client.get/post/patch/delete</code></td><td>запросы в тесте</td></tr>
+            <tr><td><code>setUp</code></td><td>данные перед каждым тестом</td></tr>
+            <tr><td><code>force_authenticate</code></td><td>запрос от имени пользователя</td></tr>
+            <tr><td><code>reverse</code></td><td>URL по имени маршрута</td></tr>
+            <tr><td><code>assertEqual</code></td><td>сравнение статуса или данных</td></tr>
+            <tr><td><code>assertIn</code></td><td>ключ поля в ответе</td></tr>
+            <tr><td><code>assertTrue/assertFalse</code></td><td>наличие объекта в базе</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="coverage">
+      <h2 class="h2"><span class="badge">📊</span>Покрытие и прогон</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Команда</th><th>Что делает</th></tr></thead>
+          <tbody>
+            <tr><td><code>python manage.py test</code></td><td>прогон всех тестов</td></tr>
+            <tr><td><code>python manage.py test -v 2</code></td><td>подробный список тестов</td></tr>
+            <tr><td><code>python manage.py test -v 0</code></td><td>только итог</td></tr>
+            <tr><td><code>coverage run --source='materials' manage.py test</code></td><td>прогон под наблюдением</td></tr>
+            <tr><td><code>coverage report</code></td><td>таблица покрытия</td></tr>
+            <tr><td><code>coverage report -m</code></td><td>таблица с недостающими строками</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="mistakes">
+      <h2 class="h2"><span class="badge">🚑</span>Типичные ошибки</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Симптом</th><th>Причина</th></tr></thead>
+          <tbody>
+            <tr><td>валидатор не срабатывает</td><td>метод назван не <code>validate_&lt;field&gt;</code></td></tr>
+            <tr><td>поле стало пустым</td><td>забыли <code>return value</code></td></tr>
+            <tr><td>ошибка 500 вместо 400</td><td>поднят не <code>ValidationError</code></td></tr>
+            <tr><td>список без страниц</td><td>не подключён <code>pagination_class</code></td></tr>
+            <tr><td><code>?page_size=1000</code> отдаёт всё</td><td>не задан <code>max_page_size</code></td></tr>
+            <tr><td>страницы повторяются</td><td>нет <code>order_by()</code> в queryset</td></tr>
+            <tr><td>тест не запускается</td><td>имя метода без <code>test_</code></td></tr>
+            <tr><td>тест падает на чистой базе</td><td>данные не создаются в <code>setUp</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="c">
+        <p class="quiz__q">Где проверять пару полей «курс + название»?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">В <code>validate_title</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">В <code>Meta.fields</code></button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="В">В <code>validate()</code> или <code>Meta.validators</code></button>
+        </div>
+        <p class="quiz__why" hidden>Парная проверка видит несколько полей сразу, поэтому живёт в <code>validate()</code> или в <code>Meta.validators</code>.</p>
+      </div>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Что делает <code>max_page_size</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Задаёт номер первой страницы</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Ограничивает размер страницы, который может запросить клиент</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="В">Запрещает пагинацию</button>
+        </div>
+        <p class="quiz__why" hidden>Клиент может менять размер страницы, но не больше <code>max_page_size</code> — иначе один запрос снова вернёт весь список.</p>
+      </div>
+    </section>
+
+    <section class="section" id="checklist">
+      <h2 class="h2"><span class="badge">☑️</span>Чек-лист «API проверен»</h2>
+      <div class="checklist">
+        <label class="check"><input type="checkbox" data-check="chk-01"> Валидатор ссылки подключён и отвечает 400 на чужой сайт</label>
+        <label class="check"><input type="checkbox" data-check="chk-02"> Валидатор названия возвращает ошибку с ключом <code>title</code></label>
+        <label class="check"><input type="checkbox" data-check="chk-03"> Дубль урока даёт 400 с <code>non_field_errors</code></label>
+        <label class="check"><input type="checkbox" data-check="chk-04"> Пагинатор подключён к контроллерам курсов и уроков</label>
+        <label class="check"><input type="checkbox" data-check="chk-05"> В ответе списка есть <code>count</code>, <code>next</code>, <code>previous</code>, <code>results</code></label>
+        <label class="check"><input type="checkbox" data-check="chk-06"> <code>?page_size=</code> работает, но не больше <code>max_page_size</code></label>
+        <label class="check"><input type="checkbox" data-check="chk-07"> Страница за пределами списка даёт 404 <code>Invalid page.</code></label>
+        <label class="check"><input type="checkbox" data-check="chk-08"> <code>python manage.py test</code> проходит без ошибок</label>
+        <label class="check"><input type="checkbox" data-check="chk-09"> Есть тесты доступа: 401, 403, 200</label>
+        <label class="check"><input type="checkbox" data-check="chk-10"> Есть тесты валидации: 400 и ключ поля</label>
+        <label class="check"><input type="checkbox" data-check="chk-11"> Покрытие не ниже 80%, отчёт приложен</label>
+        <label class="check"><input type="checkbox" data-check="chk-12"> README и описание PR обновлены</label>
+      </div>
+    </section>
+
+    <section class="section" id="words">
+      <h2 class="h2"><span class="badge">📖</span>Словарь</h2>
+
+      <div class="term">
+        <div class="term__word">Валидация</div>
+        <p>Проверка данных до сохранения.</p>
+        <p class="term__example">Официант сверяет заказ с правилами, пока не отнёс на кухню.</p>
+      </div>
+      <div class="term">
+        <div class="term__word">Валидатор</div>
+        <p>Код, который проверяет значение или набор данных.</p>
+        <p class="term__example">Служба контроля на входе в зал.</p>
+      </div>
+      <div class="term">
+        <div class="term__word">ValidationError</div>
+        <p>Исключение DRF: данные не подходят.</p>
+        <p class="term__example">Красный штамп «заказ не принят».</p>
+      </div>
+      <div class="term">
+        <div class="term__word">is_valid()</div>
+        <p>Метод, который запускает все проверки сериализатора.</p>
+        <p class="term__example">Повар пробует блюдо и говорит «можно».</p>
+      </div>
+      <div class="term">
+        <div class="term__word">validate_&lt;field&gt;</div>
+        <p>Проверка одного поля в сериализаторе.</p>
+        <p class="term__example">Проверить температуру одного блюда.</p>
+      </div>
+      <div class="term">
+        <div class="term__word">validate()</div>
+        <p>Проверка нескольких полей сразу.</p>
+        <p class="term__example">Сверить заказ целиком: блюдо, порция, соус.</p>
+      </div>
+      <div class="term">
+        <div class="term__word">non_field_errors</div>
+        <p>Ключ для ошибок, не привязанных к одному полю.</p>
+        <p class="term__example">Общее замечание ко всему заказу.</p>
+      </div>
+      <div class="term">
+        <div class="term__word">Валидатор-функция</div>
+        <p>Функция, которая проверяет значение поля.</p>
+        <p class="term__example">Разовая проверка на входе.</p>
+      </div>
+      <div class="term">
+        <div class="term__word">Валидатор-класс</div>
+        <p>Класс с настройками и методом <code>__call__</code>.</p>
+        <p class="term__example">Сотрудник службы контроля со своим списком правил.</p>
+      </div>
+      <div class="term">
+        <div class="term__word">__call__</div>
+        <p>Метод, который делает экземпляр вызываемым.</p>
+        <p class="term__example">Свисток охранника: объект можно «позвать».</p>
+      </div>
+      <div class="term">
+        <div class="term__word">UniqueTogetherValidator</div>
+        <p>Проверка уникальности пары полей.</p>
+        <p class="term__example">В одном курсе не два урока с одним названием.</p>
+      </div>
+      <div class="term">
+        <div class="term__word">Пагинация</div>
+        <p>Разбиение списка на страницы.</p>
+        <p class="term__example">Меню по страницам, а не всё сразу.</p>
+      </div>
+      <div class="term">
+        <div class="term__word">PageNumberPagination</div>
+        <p>Пагинатор по номеру страницы.</p>
+        <p class="term__example">Гость просит вторую страницу меню.</p>
+      </div>
+      <div class="term">
+        <div class="term__word">page_size</div>
+        <p>Количество объектов на странице.</p>
+        <p class="term__example">Размер порции по умолчанию.</p>
+      </div>
+      <div class="term">
+        <div class="term__word">page_size_query_param</div>
+        <p>Параметр, которым клиент меняет размер страницы.</p>
+        <p class="term__example">«Можно порцию побольше?»</p>
+      </div>
+      <div class="term">
+        <div class="term__word">max_page_size</div>
+        <p>Предел размера страницы.</p>
+        <p class="term__example">Даже очень голодному — не больше максимума.</p>
+      </div>
+      <div class="term">
+        <div class="term__word">count / next / previous / results</div>
+        <p>Поля ответа пагинатора.</p>
+        <p class="term__example">Сколько всего, что дальше, что раньше, что на странице.</p>
+      </div>
+      <div class="term">
+        <div class="term__word">pagination_class</div>
+        <p>Атрибут контроллера с классом пагинатора.</p>
+        <p class="term__example">Табличка «страницы включены» на двери.</p>
+      </div>
+      <div class="term">
+        <div class="term__word">LimitOffsetPagination</div>
+        <p>Пагинатор по смещению.</p>
+        <p class="term__example">«Дай ещё две порции после этих».</p>
+      </div>
+      <div class="term">
+        <div class="term__word">CursorPagination</div>
+        <p>Пагинатор по курсору.</p>
+        <p class="term__example">Закладка на месте, где закончил читать.</p>
+      </div>
+      <div class="term">
+        <div class="term__word">APITestCase</div>
+        <p>Класс тестов DRF с готовым клиентом.</p>
+        <p class="term__example">Дегустационный стол для API.</p>
+      </div>
+      <div class="term">
+        <div class="term__word">APIClient</div>
+        <p>Клиент, который отправляет запросы в тестах.</p>
+        <p class="term__example">Дегустатор, который пробует блюдо.</p>
+      </div>
+      <div class="term">
+        <div class="term__word">setUp</div>
+        <p>Подготовка данных перед каждым тестом.</p>
+        <p class="term__example">Накрыть стол заново перед каждой пробой.</p>
+      </div>
+      <div class="term">
+        <div class="term__word">Coverage</div>
+        <p>Доля кода, выполненного во время тестов.</p>
+        <p class="term__example">Сколько меню реально продегустировали.</p>
+      </div>
+    </section>
+
+    <section class="section" id="print">
+      <h2 class="h2"><span class="badge">🖨️</span>Распечатать</h2>
+      <p>Шпаргалка свёрстана так, чтобы уместиться на несколько листов А4. Нажми кнопку — браузер откроет печать, лишние элементы интерфейса спрячутся.</p>
+      <p><button class="big-cta" type="button" onclick="window.print()"><span><span class="big-cta__title">Распечатать шпаргалку</span><span class="big-cta__sub">Ctrl+P или ⌘+P</span></span><span class="big-cta__arrow" aria-hidden="true">🖨️</span></button></p>
+    </section>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 24 · «Контроль качества»</span>
+      <span><a href="index.html">Обложка</a> · <a href="08-homework.html">Домашка</a> · <a href="01-validators.html">Начать с проверок</a></span>
+    </footer>
+  </div>
+</main>
+
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

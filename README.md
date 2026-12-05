@@ -1,7 +1,8 @@
 # Серия «Python с нуля»
 
 Статический сайт серии практических уроков по Python. Курс идёт по этапам:
-этап 1 готов целиком — уроки 1–7, плюс урок 18 из этапа 3.
+этап 1 готов целиком — уроки 1–8, этап 3 открыт уроком 18, этап 4 — уроками 19–20,
+этап 8 собран целиком — уроки 21–26 про Django REST Framework.
 
 - **Сайт:** https://aleksey-s-lozhkin.github.io/python-lessons/
 - **Этап 1 · урок 1** — «Первая программа»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-01/
@@ -11,7 +12,16 @@
 - **Этап 1 · урок 5** — «Списки: удаляем, ищем, сортируем»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-05/
 - **Этап 1 · урок 6** — «Циклы for: повторяем для каждого»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-06/
 - **Этап 1 · урок 7** — «Циклы while: повторяем, пока»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-07/
+- **Этап 1 · урок 8** — «Строки: кавычки, индексы и срезы»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-08/
 - **Этап 3 · урок 18** — «Данные, которые путешествуют»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-18/
+- **Этап 4 · урок 19** — «Объекты и их чертежи»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-19/
+- **Этап 4 · урок 20** — «Обёртки и замки»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-20/
+- **Этап 8 · урок 21** — «Официанты и меню»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-21/
+- **Этап 8 · урок 22** — «Блюда с начинкой»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-22/
+- **Этап 8 · урок 23** — «Пропуска и охрана»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-23/
+- **Этап 8 · урок 24** — «Контроль качества»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-24/
+- **Этап 8 · урок 25** — «Документация под ключ»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-25/
+- **Этап 8 · урок 26** — «Фоновая кухня»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-26/
 - Главная с оглавлением: `index.html`
 - Шаблон нового урока: `_template/`
 

@@ -1,0 +1,468 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>07 · Перед сдачей — Урок 24 «Контроль качества»</title>
+<meta name="description" content="Финальный прогон тестов -v 2, проверка API в Postman, чек-лист качества, README и описание pull request. Урок 24.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="run">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">24</span>
+      <span class="brand__title">Контроль качества<small>Урок 24 · проверки, страницы, тесты</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 7 · Финальный прогон</div>
+      <h1>Перед <span class="accent">сдачей</span></h1>
+      <p class="hero__lead">Блюдо готово, но перед подачей его проверяют по списку: температура, соус, порция, подача. В API такой список тоже есть. Сегодня прогоним тесты подробно, проверим все эндпоинты и соберём чек-лист качества, с которым не стыдно сдавать работу.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~40 минут</span>
+        <span class="chip">🐍 Python 3.12+</span>
+        <span class="chip">🧰 PyCharm</span>
+        <span class="chip">📋 Чек-лист</span>
+      </div>
+    </div>
+    <figure class="hero__art">
+      <img src="assets/img/hero-run.webp" alt="Шеф-повар проверяет блюдо перед подачей по чек-листу на планшете, рядом готовые тарелки" width="1200" height="800">
+      <figcaption>Финальный прогон — проверка блюда по списку прямо перед подачей.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Перед сдачей смены повар проходит по чек-листу: чистота, заготовки, сроки. Не потому что он не умеет готовить, а потому что список не даёт забыть мелочь.</p>
+        <p>С API так же. Чек-лист качества — это набор вопросов: работают ли права, возвращаются ли ошибки, листаются ли списки, проходят ли тесты. Пройди по нему — и сдача станет спокойной.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Подробный прогон</div>
+      <p>Запуск тестов с флагом <code class="inl">-v 2</code>: каждый тест печатается отдельной строкой с результатом.</p>
+      <p class="term__example">Помогает найти медленный или нестабильный тест.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Test discovery</div>
+      <p>Автоматический поиск тестов: Django обходит приложения и собирает классы и методы с нужными именами.</p>
+      <p class="term__example">Поэтому не нужно перечислять тесты вручную — достаточно назвать их правильно.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Postman</div>
+      <p>Инструмент для ручных запросов к API: коллекции, переменные, сохранение ответов.</p>
+      <p class="term__example">В нём удобно проверять пагинацию и права перед сдачей.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Чек-лист</div>
+      <p>Список проверок перед сдачей работы. Каждый пункт — да или нет.</p>
+      <p class="term__example">Если чек-лист пройден, работа готова к показу.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">README</div>
+      <p>Файл с описанием проекта: как запустить, какие команды нужны, что уже сделано.</p>
+      <p class="term__example">Читают перед проверкой, чтобы не угадывать запуск.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Pull request</div>
+      <p>Предложение влить ветку в основную: изменения, описание и обсуждение.</p>
+      <p class="term__example">В домашке — ветка <code class="inl">homework</code> и описание того, что сделано.</p>
+    </div>
+
+    <section class="section" id="verbose">
+      <h2 class="h2"><span class="badge">🔍</span>Подробный прогон</h2>
+      <p>Обычный запуск показывает точки. Подробный — каждое имя теста и результат. Это удобно перед сдачей: видно, что проверки действительно существуют, а не только «6 тестов».</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">терминал</span><span class="codecard__badge">Bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">python manage.py test -v 2</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Реальный подробный прогон</div>
+        <pre><code>Creating test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...
+Found 6 test(s).
+Operations to perform:
+  Synchronize unmigrated apps: django_filters, messages, rest_framework, rest_framework_simplejwt, staticfiles
+  Apply all migrations: admin, auth, contenttypes, materials, sessions
+Synchronizing apps without migrations:
+  Creating tables...
+    Running deferred SQL...
+Running migrations:
+  Applying contenttypes.0001_initial... OK
+  Applying auth.0001_initial... OK
+  Applying admin.0001_initial... OK
+  Applying admin.0002_logentry_remove_auto_add... OK
+  Applying admin.0003_logentry_add_action_flag_choices... OK
+  Applying contenttypes.0002_remove_content_type_name... OK
+  Applying auth.0002_alter_permission_name_max_length... OK
+  Applying auth.0003_alter_user_email_max_length... OK
+  Applying auth.0004_alter_user_username_opts... OK
+  Applying auth.0005_alter_user_last_login_null... OK
+  Applying auth.0006_require_contenttypes_0002... OK
+  Applying auth.0007_alter_validators_add_error_messages... OK
+  Applying auth.0008_alter_user_username_max_length... OK
+  Applying auth.0009_alter_user_last_name_max_length... OK
+  Applying auth.0010_alter_group_name_max_length... OK
+  Applying auth.0011_update_proxy_permissions... OK
+  Applying auth.0012_alter_user_first_name_max_length... OK
+  Applying materials.0001_initial... OK
+  Applying materials.0002_course_owner_lesson_owner... OK
+  Applying sessions.0001_initial...test_create_lesson (materials.tests.LessonAPITestCase.test_create_lesson) ... ok
+test_create_lesson_bad_title (materials.tests.LessonAPITestCase.test_create_lesson_bad_title) ... ok
+test_create_lesson_bad_video (materials.tests.LessonAPITestCase.test_create_lesson_bad_video) ... ok
+test_detail_foreign_lesson_forbidden (materials.tests.LessonAPITestCase.test_detail_foreign_lesson_forbidden) ... ok
+test_list_with_token (materials.tests.LessonAPITestCase.test_list_with_token) ... ok
+test_list_without_token (materials.tests.LessonAPITestCase.test_list_without_token) ... ok
+
+----------------------------------------------------------------------
+Ran 6 tests in 1.737s
+
+OK
+Destroying test database for alias 'default' ('file:memorydb_default?mode=memory&cache=shared')...
+ OK
+System check identified no issues (0 silenced).</code></pre>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s17-manage-test-verbose.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s17-manage-test-verbose.webp" alt="Терминал: python manage.py test -v 2, список шести тестов с пометкой ok и итог OK" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Подробный прогон: видно каждый тест и что он прошёл.</figcaption>
+      </figure>
+
+      <p>Вывод длинный из-за миграций: Django создаёт тестовую базу и применяет все миграции. Это нормально и происходит при каждом прогоне. Ищи в конце итог: <code class="inl">Ran 6 tests</code> и <code class="inl">OK</code>.</p>
+      <p>Строки <code class="inl">Applying ... OK</code> — это миграции. Их не нужно читать целиком; важен только финальный результат и список тестов.</p>
+      <p>Подробный прогон удобно сохранять в файл и прикладывать к сдаче: <code class="inl">python manage.py test -v 2 &gt; test-report.txt</code>.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Что значит <code>ok</code> напротив теста</div>
+        <p>Успех. Если бы тест упал, вместо <code class="inl">ok</code> стояло бы <code class="inl">FAIL</code> или <code class="inl">ERROR</code>, а ниже был бы traceback с точным местом.</p>
+      </div>
+    </section>
+
+    <section class="section" id="postman">
+      <h2 class="h2"><span class="badge">📮</span>Проверка в Postman</h2>
+      <p>Тесты автоматические, но перед сдачей полезно пройти по API руками. В Postman удобно сохранить коллекцию запросов и проверить каждый эндпоинт.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s18-postman-paginated.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s18-postman-paginated.webp" alt="Postman: GET api/courses с параметром page, ответ 200 и JSON с count, next, previous и results" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> Postman: запрос к списку курсов и ответ пагинатора.</figcaption>
+      </figure>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что проверить</th><th>Ожидание</th></tr></thead>
+          <tbody>
+            <tr><td><code>GET /api/courses/</code> без токена</td><td>401 и сообщение об авторизации</td></tr>
+            <tr><td><code>GET /api/courses/</code> с токеном</td><td>200, <code>count</code>, <code>results</code></td></tr>
+            <tr><td><code>GET /api/courses/?page=3</code></td><td>200, <code>next: null</code></td></tr>
+            <tr><td><code>GET /api/courses/?page=99</code></td><td>404 <code>Invalid page.</code></td></tr>
+            <tr><td><code>POST /api/lessons/</code> с плохой ссылкой</td><td>400 и ключ <code>video_url</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Проверь последнюю страницу курсов: в ней <code class="inl">next</code> равен <code class="inl">null</code>. Это лучший признак, что пагинатор посчитал всё верно.</p>
+      <p>Если запросы повторяются, сохрани их в коллекцию: перед сдачей можно пройти всю цепочку за минуту.</p>
+      <p>Коллекцию тоже можно приложить к работе — тогда тому, кто смотрит работу, не придётся собирать запросы вручную.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">терминал</span><span class="codecard__badge">HTTP</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">curl "http://127.0.0.1:8000/api/courses/"</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Ответ без токена</div>
+        <pre><code>{"detail":"Authentication credentials were not provided."}
+HTTP 401</code></pre>
+      </div>
+
+      <p>Это первый пункт чек-листа: без токена закрытая дверь не открывается. С токеном тот же адрес вернёт страницу курсов.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">терминал</span><span class="codecard__badge">HTTP</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">curl "http://127.0.0.1:8000/api/courses/?page=3" -H "Authorization: Bearer $ACCESS"</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Последняя страница курсов</div>
+        <pre><code>{"count":5,"next":null,"previous":"http://127.0.0.1:8000/api/courses/?page=2","results":[{"id":7,"title":"Асинхронный Django","description":"async views, ASGI, очереди","created_at":"2026-12-05T07:55:22.498713Z","lessons_count":2,"lessons":[{"id":15,"course":7,"title":"Урок 1","description":"Описание урока","video_url":""},{"id":16,"course":7,"title":"Урок 2","description":"Описание урока","video_url":""}]}]}
+HTTP 200</code></pre>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Сохрани токен в переменную</div>
+        <p>В Postman токен удобно положить в переменную коллекции и подставлять в заголовок <code class="inl">Authorization: Bearer {{access}}</code>. Тогда его не нужно копировать в каждый запрос.</p>
+      </div>
+    </section>
+
+    <section class="section" id="checklist">
+      <h2 class="h2"><span class="badge">📋</span>Чек-лист качества API</h2>
+      <p>Перед сдачей пройди по списку. Каждый пункт — конкретная проверка, а не общее «всё ли хорошо».</p>
+      <p>Если пункт не проходит, не переходи к следующему: сначала починить. Иначе в конце накопится несколько проблем, и будет непонятно, с чего начинать.</p>
+
+      <figure class="art">
+        <img src="assets/maps/quality-checklist.svg" alt="Схема чек-листа качества API: доступ, валидация, пагинация, тесты, документация и сдача — пять групп проверок" width="1040" height="340" loading="lazy">
+        <figcaption>Пять групп проверок перед сдачей API.</figcaption>
+      </figure>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Группа</th><th>Проверка</th></tr></thead>
+          <tbody>
+            <tr><td>Доступ</td><td>без токена — 401; с токеном — 200</td></tr>
+            <tr><td>Доступ</td><td>чужой объект — 403, не 404</td></tr>
+            <tr><td>Валидация</td><td>плохое название — 400 с ключом <code>title</code></td></tr>
+            <tr><td>Валидация</td><td>плохая ссылка — 400 с ключом <code>video_url</code></td></tr>
+            <tr><td>Валидация</td><td>дубль урока — 400 с ключом <code>non_field_errors</code></td></tr>
+            <tr><td>Пагинация</td><td>в списке есть <code>count</code>, <code>next</code>, <code>previous</code>, <code>results</code></td></tr>
+            <tr><td>Пагинация</td><td>последняя страница: <code>next: null</code></td></tr>
+            <tr><td>Пагинация</td><td>страница за пределами — 404</td></tr>
+            <tr><td>Тесты</td><td><code>python manage.py test</code> — все зелёные</td></tr>
+            <tr><td>Тесты</td><td>покрытие не ниже 80%</td></tr>
+            <tr><td>Документация</td><td>в README есть команды запуска и список эндпоинтов</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ 403, а не 404</div>
+        <p>Если объект существует, но принадлежит другому пользователю, правильный ответ — 403. Ответ 404 скрывает существование объекта, но в учебном API мы не прячем — и в тесте проверяем именно 403.</p>
+      </div>
+    </section>
+
+    <section class="section" id="endpoints">
+      <h2 class="h2"><span class="badge">🔑</span>Все двери проекта</h2>
+      <p>Перед сдачей полезно пройти по всем маршрутам и убедиться, что каждый отвечает как задумано. Это занимает несколько минут, но ловит самые обидные мелочи.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Маршрут</th><th>Методы</th><th>Кто может</th></tr></thead>
+          <tbody>
+            <tr><td><code>/api/token/</code></td><td>POST</td><td>все</td></tr>
+            <tr><td><code>/api/courses/</code></td><td>GET, POST</td><td>авторизованные</td></tr>
+            <tr><td><code>/api/courses/{id}/</code></td><td>GET, PATCH, DELETE</td><td>владелец или модератор</td></tr>
+            <tr><td><code>/api/lessons/</code></td><td>GET, POST</td><td>авторизованные</td></tr>
+            <tr><td><code>/api/lessons/{id}/</code></td><td>GET, PATCH, DELETE</td><td>владелец или модератор</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Если маршрут отвечает 401 без токена и 200 с токеном, доступ настроен. Если возвращает список — проверь <code class="inl">count</code> и <code class="inl">next</code>.</p>
+      <p>Отдельно проверь чужой объект: зайди вторым пользователем и попробуй открыть урок первого. Должно быть 403.</p>
+
+      <p>Маршруты стоит проверить в том же порядке, в каком они описаны в <code class="inl">urls.py</code>. Так ты ничего не пропустишь и заодно вспомнишь структуру проекта.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Документация в следующем уроке</div>
+        <p>Swagger и автодокументацию добавим позже. Пока вместо неё — README и этот чек-лист.</p>
+      </div>
+    </section>
+
+    <section class="section" id="docs">
+      <h2 class="h2"><span class="badge">📄</span>README и описание работы</h2>
+      <p>Тому, кто будет смотреть, достаточно README, чтобы запустить проект. Напиши в нём: как установить зависимости, как применить миграции, как запустить сервер и тесты.</p>
+      <p>Хороший README — короткий. Три блока: запуск, тесты, список эндпоинтов. Всё остальное только мешает.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">README.md</span><span class="codecard__badge">Markdown</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-markdown">## Запуск
+
+poetry install
+python manage.py migrate
+python manage.py runserver
+
+## Тесты
+
+python manage.py test
+coverage run --source='materials' manage.py test
+coverage report</code></pre>
+      </div>
+
+      <p>В описании pull request коротко перечисли, что сделано: валидаторы, пагинация, тесты. Ещё укажи, какие проверки прошли — это снимает половину вопросов при проверке.</p>
+      <p>Не пиши «всё работает» без доказательств: приложи вывод тестов и процент покрытия.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">описание pull request</span><span class="codecard__badge">Text</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-text">Добавлены валидаторы ссылки и названия, пагинация курсов и уроков,
+тесты API и README.
+
+Проверено:
+- python manage.py test — 6 тестов, OK
+- coverage report — 91%
+- Postman: 400 на плохие данные, 404 на страницу за пределами</code></pre>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Описание — тоже часть работы</div>
+        <p>Хорошее описание экономит время и тебе, и тому, кто проверяет. Три пункта: что сделано, как проверить, что уже проверено.</p>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три задачи по седьмой остановке. Сначала реши сам, потом открывай ответ.</p>
+      <p>Они про чтение вывода и порядок проверок — то, чем ты будешь заниматься перед каждой сдачей.</p>
+      <p>Реши их до того, как откроешь ответ: так лучше запоминается.</p>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · прогон</div>
+        <h3>Прочитай вывод</h3>
+        <p>В подробном прогоне один тест показывает <code class="inl">FAIL</code>. Что нужно найти в traceback, чтобы понять причину?</p>
+        <details class="answer">
+          <summary>Показать ответ</summary>
+          <p>Имя теста, файл и строку с проверкой, а главное — строку вида <code class="inl">AssertionError: 401 != 201</code>. Слева фактическое значение, справа ожидание теста.</p>
+          <p>Дальше реши, кто ошибается: тест с неверным ожиданием или API с неверным поведением.</p>
+          <p>Чаще виноват тест — но не всегда, поэтому смотри на факты, а не на удобство.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · чек-лист</div>
+        <h3>Найди пропуск</h3>
+        <p>Список курсов отдаёт <code>count</code> и <code>results</code>, но у последней страницы <code>next</code> не <code>null</code>, а ссылка. Что это значит и куда смотреть?</p>
+        <details class="answer">
+          <summary>Показать ответ</summary>
+          <p>Пагинатор считает, что за последней страницей есть ещё записи. Смотри <code class="inl">page_size</code> и <code class="inl">count</code>: возможно, размер страницы меньше, чем кажется, и страниц на самом деле больше.</p>
+          <p>Проверь также, что список не фильтруется по-разному для разных пользователей.</p>
+          <p>И пересчитай: пять курсов при размере два — три страницы, у последней <code class="inl">next: null</code>.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · перед сдачей</div>
+        <h3>Порядок действий</h3>
+        <p>В каком порядке проверять работу перед сдачей: тесты, Postman, README?</p>
+        <details class="answer">
+          <summary>Показать ответ</summary>
+          <p>Сначала <code class="inl">python manage.py test</code> — быстрая автоматическая проверка. Потом Postman по чек-листу — ручная проверка ответов. В конце README и описание PR: они должны соответствовать тому, что реально работает.</p>
+          <p>Если тесты красные, дальше идти нет смысла — сначала починить.</p>
+          <p>Такой порядок экономит время: автоматические проверки быстрее ручных.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Что ломается</h2>
+      <p>Три ошибки финальной проверки: одна про доверие к тестам, две — про документацию и секреты. Их замечают не сразу, но именно они портят сдачу.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ Тесты зелёные, а API сломан</div>
+          <div class="error-card__row"><b>Причина:</b> тесты проверяют не то, что изменилось: например, покрыт только список, а создание нет.</div>
+          <div class="error-card__row"><b>Лечение:</b> сверься с чек-листом и добавь тест на каждый важный сценарий.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ README врёт</div>
+          <div class="error-card__row"><b>Причина:</b> команды из README устарели после смены структуры проекта.</div>
+          <div class="error-card__row"><b>Лечение:</b> пройди README сам с чистого окружения и исправь шаги.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Секреты в репозитории</div>
+          <div class="error-card__row"><b>Причина:</b> в код попал <code class="inl">SECRET_KEY</code> или пароль от базы.</div>
+          <div class="error-card__row"><b>Лечение:</b> вынеси в переменные окружения и <code class="inl">.env</code>, которого нет в git; при утечке — смени секрет.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <p>Два вопроса: про пометку <code>ok</code> и про формат ответа пагинатора. Оба — из чек-листа, который пригодится при сдаче.</p>
+      <p>Если ответы сошлись, значит седьмая остановка закрыта — и весь урок тоже.</p>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Что означает <code>ok</code> рядом с именем теста в подробном прогоне?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Тест пропущен</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Тест прошёл успешно</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Тест не нашёл данных</button>
+        </div>
+        <p class="quiz__why" hidden><code>ok</code> — успех. Ошибки помечаются как <code>FAIL</code> или <code>ERROR</code> с traceback ниже.</p>
+      </div>
+
+      <div class="quiz" data-answer="v">
+        <p class="quiz__q">Что должно быть в ответе списка после включения пагинации?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Только массив объектов</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Только <code>count</code></button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Объект с <code>count</code>, <code>next</code>, <code>previous</code> и <code>results</code></button>
+        </div>
+        <p class="quiz__why" hidden>Пагинатор оборачивает список: счётчик, ссылки на соседние страницы и сами объекты в <code>results</code>.</p>
+      </div>
+    </section>
+
+    <div class="tip">
+      <div class="callout__title">🧰 Одна страница на сдачу</div>
+      <p>Держи чек-лист из этого раздела рядом: прошёл по пунктам — можно отправлять работу. Если пункт не проходит, он и есть следующая задача.</p>
+    </div>
+
+    <div class="note">
+      <div class="callout__title">💡 Что дальше</div>
+      <p>Осталась домашка: свои валидаторы, пагинация для курсов и уроков, тесты сервисов и оформление ветки.</p>
+    </div>
+
+    <div class="note">
+      <div class="callout__title">💡 Итог остановки</div>
+      <p>Мы прошли по всему API: подробный прогон, ручные запросы, чек-лист, README и описание работы. Теперь сдача — это не «надеюсь, работает», а спокойный проход по списку.</p>
+      <p>Дальше — домашка: там те же проверки, но уже на новом коде.</p>
+    </div>
+
+    <div class="note">
+      <div class="callout__title">💡 Финальный совет</div>
+      <p>Не откладывай прогон на последний момент. Запусти тесты сейчас, пройди по чек-листу и почини то, что не проходит, — а перед сдачей повтори.</p>
+    </div>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li>Подробный прогон <code class="inl">-v 2</code> показывает каждый тест и его результат.</li>
+        <li><code class="inl">FAIL</code> и <code class="inl">ERROR</code> отличаются: первое — не совпало ожидание, второе — исключение.</li>
+        <li>В Postman проверяй доступ, списки, пагинацию и ответы 400.</li>
+        <li>Чек-лист качества охватывает доступ, валидацию, пагинацию, тесты и документацию.</li>
+        <li>README должен позволять запустить проект с нуля.</li>
+        <li>Описание PR перечисляет сделанное и уже выполненные проверки.</li>
+        <li>Секреты и пароли не попадают в репозиторий.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 24 · «Контроль качества»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

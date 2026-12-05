@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01 · Официант и кухня — Урок 26</title>
+<meta name="description" content="Зачем нужен Celery: синхронный и асинхронный ответ, брокер сообщений, worker, result backend и очередь задач. Реальный ответ 202 из контроллера, ключи Redis и старт worker проекта school-api.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="why">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">26</span>
+      <span class="brand__title">Фоновая кухня<small>Урок 26 · Celery и фоновые задачи</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 1 · Зачем Celery</div>
+      <h1>Официант и кухня: <span class="accent">зачем очередь</span></h1>
+      <p class="hero__lead">Пока контроллер шлёт письмо или собирает отчёт, пользователь ждёт. Если в это время приходит второй запрос — он ждёт вместе с ним. Celery разводит эти вещи: заказ принимают быстро, а готовят отдельно. Разберём, кто такие брокер, worker и result backend и почему без них очередь превращается в вечное ожидание.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~25 минут</span>
+        <span class="chip">🧠 архитектура</span>
+        <span class="chip">📮 брокер</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/queue-kitchen.webp" alt="Бумажный ресторан: официант отправляет заказ по пневмопочте на кухню, а сам идёт к следующему столику" width="1200" height="800">
+      <figcaption>Заказ уходит на кухню, официант свободен для следующих гостей.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>В маленьком кафе официант сам жарит котлету: пока жарит — зал стоит. В нормальном ресторане между залом и кухней есть пневмопочта: официант кинул туда заказ и пошёл дальше. Кухня заберёт заказ, когда освободится.</p>
+        <p>Celery — это пневмопочта плюс повар. А ещё у нас есть номерок заказа, чтобы узнать, готово ли блюдо. Ниже — кто за что отвечает.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Синхронный запрос</div>
+      <p>Запрос, на который клиент ждёт полный ответ. Пока контроллер работает, соединение висит, пользователь смотрит на спиннер.</p>
+      <p class="term__example">Письмо через <code class="inl">send_mail()</code> прямо в контроллере — синхронно.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Асинхронный ответ</div>
+      <p>Сервер отвечает «принято» и отдаёт управление, а работа продолжается в другом месте и позже.</p>
+      <p class="term__example">Ответ 202 и <code class="inl">task_id</code> — заказ принят, но ещё не готов.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Брокер сообщений</div>
+      <p>Промежуточное хранилище очереди: контроллер кладёт туда сообщение с задачей, worker забирает. У нас это Redis.</p>
+      <p class="term__example"><code class="inl">CELERY_BROKER_URL = "redis://127.0.0.1:6379/0"</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Worker</div>
+      <p>Отдельный процесс, который слушает очередь и выполняет задачи. Без запущенного worker задачи копятся, но не делаются.</p>
+      <p class="term__example">Команда запуска: <code class="inl">celery -A school_api worker -l info -P solo</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Result backend</div>
+      <p>Хранилище результатов выполненных задач: статус и возвращённое значение. Тоже Redis, только другая база.</p>
+      <p class="term__example"><code class="inl">celery-task-meta-&lt;id&gt;</code> — ключ, по которому лежит статус.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Очередь задач</div>
+      <p>Список сообщений «сделай это» в порядке поступления. Заказ может ждать в очереди, пока кухня занята.</p>
+      <p class="term__example">Если worker не запущен, сообщения лежат в Redis.</p>
+    </div>
+
+    <section class="section" id="sync">
+      <h2 class="h2"><span class="badge">🐢</span>Что не так с синхронным ответом</h2>
+      <p>Представь эндпоинт, который собирает отчёт по курсу: три секунды считает и потом отвечает. Пока идут эти три секунды, контроллер занят. Если запросов десять, десятый ждёт, пока освободится процесс. Пользователь видит не «медленно», а «сайт завис».</p>
+      <p>Синхронный вариант нормален, когда работа быстрая: взять объект из базы, отдать JSON. Он плохо работает, когда внутри есть <b>ожидание внешнего мира</b>: почтовый сервер, генерация файла, чужое API, обработка картинки.</p>
+
+      <div class="principles principles--2x2">
+        <div class="principle">
+          <div class="principle__icon">⏱</div>
+          <h3>Долго</h3>
+          <p>Операция идёт секунды или минуты — пользователь не должен столько ждать.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🌐</div>
+          <h3>Внешний сервис</h3>
+          <p>Почта, платёжка, чужое API: неизвестно, ответят ли быстро и ответят ли вообще.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🔁</div>
+          <h3>Можно повторить</h3>
+          <p>Если письмо не ушло — не страшно отправить ещё раз, когда сервис оживёт.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🧮</div>
+          <h3>Тяжело</h3>
+          <p>Много вычислений или данных: отчёт, импорт, пересчёт статистики.</p>
+        </div>
+      </div>
+
+      <p>Если хотя бы два пункта про твою операцию — её стоит унести на кухню. Если операция быстрая и всегда — очередь только добавит сложности. Об этом подробнее на остановке 7.</p>
+    </section>
+
+    <section class="section" id="parts">
+      <h2 class="h2"><span class="badge">🧩</span>Кто в бригаде</h2>
+      <p>У Celery четыре роли, и путать их нельзя. Контроллер принимает заказ, брокер хранит его, worker готовит, result backend помнит результат.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Роль</th><th>Что делает</th><th>Где живёт</th></tr></thead>
+          <tbody>
+            <tr><td><b>Приложение Django</b></td><td>принимает HTTP-запрос и ставит задачу в очередь</td><td><code>views.py</code></td></tr>
+            <tr><td><b>Брокер</b></td><td>хранит сообщения, пока worker их не заберёт</td><td>Redis (у нас)</td></tr>
+            <tr><td><b>Worker</b></td><td>выполняет задачи и складывает результат</td><td>отдельный процесс <code>celery worker</code></td></tr>
+            <tr><td><b>Result backend</b></td><td>хранит статус и результат задачи</td><td>Redis, другая база</td></tr>
+            <tr><td><b>Beat</b></td><td>ставит задачи по расписанию</td><td>отдельный процесс <code>celery beat</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <figure class="art">
+        <img src="assets/maps/sync-vs-async.svg" alt="Две схемы: синхронно клиент ждёт, пока контроллер сам делает работу; асинхронно контроллер ставит задачу в очередь и сразу отвечает, работу выполняет worker" width="1040" height="380" loading="lazy">
+        <figcaption>Синхронно: клиент ждёт всю работу. Асинхронно: клиент получает ответ, работу делает worker.</figcaption>
+      </figure>
+
+      <div class="note">
+        <div class="callout__title">🧠 Важная мысль</div>
+        <p>Асинхронность не делает работу быстрее. Она делает <b>ответ</b> быстрее. Отчёт всё равно будет считаться три секунды — только не в момент запроса, а на кухне.</p>
+      </div>
+    </section>
+
+    <section class="section" id="flow">
+      <h2 class="h2"><span class="badge">📮</span>Путь одного заказа</h2>
+      <ol class="steps">
+        <li class="step"><span class="step__title">Контроллер ставит задачу</span>Вызывает <code class="inl">build_course_report.delay(1)</code>. В Redis появляется сообщение с именем задачи, аргументом <code class="inl">1</code> и идентификатором.</li>
+        <li class="step"><span class="step__title">Ответ уходит сразу</span>Клиент получает 202 и <code class="inl">task_id</code>. Никто не ждёт, пока задача выполнится.</li>
+        <li class="step"><span class="step__title">Worker забирает сообщение</span>Свободный worker читает очередь, выполняет функцию и записывает результат в backend.</li>
+        <li class="step"><span class="step__title">Результат можно проверить</span>По <code class="inl">task_id</code> любой процесс достаёт статус: <code class="inl">PENDING</code>, <code class="inl">STARTED</code>, <code class="inl">SUCCESS</code> или <code class="inl">FAILURE</code>.</li>
+      </ol>
+
+      <p>Дальше посмотрим на настоящий проект: эндпоинт ставит задачу и отвечает 202, в Redis лежат ключи, а worker пишет в лог, что задачу получил.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">curl.exe -X POST http://127.0.0.1:8000/api/courses/1/report/ -H "Authorization: Bearer $env:ACCESS"</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Ответ контроллера</div>
+        <pre><code>{"task_id":"18faebca-5354-4d6d-b384-823ad9274142","status":"задача в очереди"}
+HTTP 202 за 0.055670 с</code></pre>
+      </div>
+
+      <p>Пятьдесят пять миллисекунд — это ответ, который увидел клиент. Сама задача в это время ещё даже не начала выполняться: она только легла в очередь.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">redis-cli -n 1 keys "celery-task-meta-*"
+redis-cli -n 1 get celery-task-meta-22e81cab-93d3-4cc3-883a-6e98d89679f6</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что лежит в Redis</div>
+        <pre><code>celery-task-meta-6c49e8f0-fcc0-4da4-9f13-a243dace8223
+celery-task-meta-92fcfa31-82c5-43bf-92fb-f9a538e22e31
+celery-task-meta-33c1bc77-bd3f-4429-a713-c465b5d244f8
+{"status": "SUCCESS", "result": 10, "traceback": null, "children": [], "date_done": "2026-12-05T10:57:39.924570+03:00", "task_id": "22e81cab-93d3-4cc3-883a-6e98d89679f6"}</code></pre>
+      </div>
+
+      <p>Каждая выполненная задача оставила в Redis ключ со статусом и результатом. Это и есть работа result backend: номерок, по которому можно узнать, готово ли блюдо.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s03-sync-view.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s03-sync-view.webp" alt="PyCharm: фрагмент контроллера с time.sleep(3) — синхронная работа прямо в обработчике запроса" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Антипример: <code>time.sleep(3)</code> внутри обработчика — клиент ждёт три секунды и всё это время занят процесс.</figcaption>
+      </figure>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s04-fast-response.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s04-fast-response.webp" alt="Postman: POST на адрес отчёта, статус 202 Accepted и JSON с полем task_id, время ответа — десятки миллисекунд" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> После переноса работы в Celery: 202 и <code>task_id</code> за десятки миллисекунд, отчёт считается уже после ответа.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="why-care">
+      <h2 class="h2"><span class="badge">🎯</span>Зачем это тебе, а не «для галочки»</h2>
+      <ul>
+        <li><b>Пользователь не ждёт.</b> Интерфейс остаётся отзывчивым, даже когда на кухне очередь.</li>
+        <li><b>Работу можно повторить.</b> Почтовый сервис упал — задача вернётся и попробует снова (об этом на остановке 4).</li>
+        <li><b>Кухню можно расширить.</b> Два worker вместо одного — и очередь идёт быстрее; менять контроллеры не нужно.</li>
+        <li><b>Расписание.</b> Ночная рассылка и ежедневная уборка «спящих» пользователей — это beat, остановка 5.</li>
+      </ul>
+      <p>Цена — новая инфраструктура: брокер, worker, отдельные настройки и умение читать логи. Поэтому очередь ставят не «на всякий случай», а когда есть что готовить.</p>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · Что на кухню</div>
+        <h3>Раздели операции</h3>
+        <p>Отметь, что стоит унести в Celery: (а) отправка приветственного письма после регистрации, (б) выдача списка курсов, (в) генерация PDF-отчёта на 30 страниц, (г) проверка JWT-токена, (д) импорт 10 000 строк из CSV.</p>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>В очередь идут (а), (в), (д): внешний сервис, тяжёлая генерация и большой импорт. Список курсов (б) и проверка токена (г) — быстрые операции, на каждый запрос; вынос их в очередь только замедлит ответ.</p>
+          <p>Правило: если операция занимает больше пары секунд или зависит от чужого сервиса — это кандидат на кухню.</p>
+        </details>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">Проверка</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-bash">redis-cli -n 0 keys "_kombu*"</code></pre>
+        </div>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · Порядок</div>
+        <h3>Расставь путь заказа</h3>
+        <p>Собери по порядку: worker выполняет задачу, контроллер вызывает <code class="inl">delay()</code>, клиент получает 202, брокер хранит сообщение. Что произойдёт, если worker не запущен?</p>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>Порядок: контроллер вызывает <code class="inl">delay()</code> → брокер хранит сообщение → клиент получает 202 → worker выполняет задачу. Без worker сообщения останутся в Redis: клиент всё равно получит 202, но задача никогда не выполнится.</p>
+          <p>Отсюда главная привычка: проверять не только ответ контроллера, но и строки в логе worker.</p>
+        </details>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-bash">celery -A school_api worker -l info -P solo</code></pre>
+        </div>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · Логи</div>
+        <h3>Прочитай старт worker</h3>
+        <p>Найди в блоке запуска worker три подсказки: куда подключён брокер, где хранятся результаты и какие задачи worker увидел. Что проверить, если список задач пуст?</p>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>Адрес брокера — строка <code class="inl">.&gt; transport</code>, результаты — <code class="inl">.&gt; results</code>, задачи — раздел <code class="inl">[tasks]</code>. Если задач нет, проверь, что <code class="inl">tasks.py</code> лежит в приложении из <code class="inl">INSTALLED_APPS</code>, а в <code class="inl">celery.py</code> есть <code class="inl">autodiscover_tasks()</code>.</p>
+        </details>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-bash">redis-cli -n 0 llen celery</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚫</span>Частые ошибки</h2>
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ Задачи ставятся, но не выполняются</div>
+          <div class="error-card__row"><b>Причина:</b> не запущен worker. Контроллер уже ответил 202, сообщения лежат в Redis.</div>
+          <div class="error-card__row"><b>Лечение:</b> открой второй терминал и запусти <code class="inl">celery -A school_api worker -l info -P solo</code>; проверь строки <code class="inl">received</code> и <code class="inl">succeeded</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ В контроллере осталась синхронная работа</div>
+          <div class="error-card__row"><b>Причина:</b> задача создана, но вызывается сама функция или <code class="inl">.delay()</code> стоит после долгой операции.</div>
+          <div class="error-card__row"><b>Лечение:</b> вынеси работу в функцию с декоратором и вызывай только <code class="inl">.delay()</code>; из контроллера не должно быть <code class="inl">sleep</code> и <code class="inl">send_mail</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Брокер не тот</div>
+          <div class="error-card__row"><b>Причина:</b> в настройках один адрес, а worker запущен с другим — например, другая база Redis.</div>
+          <div class="error-card__row"><b>Лечение:</b> сравни <code class="inl">.&gt; transport</code> в баннере worker и <code class="inl">CELERY_BROKER_URL</code> в настройках.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Ждём результат, а его нет</div>
+          <div class="error-card__row"><b>Причина:</b> не настроен result backend, поэтому статус задачи нигде не сохраняется.</div>
+          <div class="error-card__row"><b>Лечение:</b> задай <code class="inl">CELERY_RESULT_BACKEND</code>; проверь, что ключи <code class="inl">celery-task-meta-*</code> появляются после выполнения.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Кто выполняет задачу, которую контроллер положил в очередь?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Брокер сообщений</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Worker — отдельный процесс Celery</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Сам контроллер после ответа клиенту</button>
+        </div>
+        <p class="quiz__why" hidden>Брокер только хранит сообщения. Выполняет их worker, а контроллер уже отдал ответ и к задаче не возвращается.</p>
+      </div>
+
+      <div class="quiz" data-answer="a">
+        <p class="quiz__q">Что означает ответ 202 в примере с отчётом?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Запрос принят, работа ещё не выполнена</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Отчёт готов и лежит в ответе</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Ошибка: задача не принята</button>
+        </div>
+        <p class="quiz__why" hidden>202 Accepted — «принято в обработку». Результат ищут отдельно по <code>task_id</code>, а не в теле ответа.</p>
+      </div>
+    </section>
+
+
+    <section class="section" id="anatomy">
+      <h2 class="h2"><span class="badge">🔬</span>Анатомия одного запроса</h2>
+      <p>Пройдём по слоям, чтобы не путать «кто что делает». Возьмём тот же отчёт по курсу и распишем, что происходит на каждом шаге и что можно проверить.</p>
+      <ol class="steps">
+        <li class="step"><span class="step__title">Клиент отправляет запрос</span>Postman или фронтенд делает <code class="inl">POST /api/courses/1/report/</code> с токеном.</li>
+        <li class="step"><span class="step__title">Контроллер достаёт данные и ставит задачу</span>Проверяет права, вызывает <code class="inl">build_course_report.delay(1)</code> и получает <code class="inl">task_id</code>.</li>
+        <li class="step"><span class="step__title">Брокер принимает сообщение</span>Redis кладёт его в очередь <code class="inl">celery</code> и держит, пока worker не заберёт.</li>
+        <li class="step"><span class="step__title">Worker выполняет задачу</span>Читает курс из базы, считает, пишет результат в backend и строки в лог.</li>
+        <li class="step"><span class="step__title">Результат доступен по номерку</span>По <code class="inl">task_id</code> можно узнать статус и забрать значение.</li>
+      </ol>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Слой</th><th>Что происходит</th><th>Где это видно</th></tr></thead>
+          <tbody>
+            <tr><td>HTTP</td><td>запрос приходит на контроллер</td><td>лог runserver, Postman</td></tr>
+            <tr><td>Django</td><td>проверка прав и вызов <code>delay()</code></td><td>код контроллера</td></tr>
+            <tr><td>Брокер</td><td>сообщение лежит в очереди</td><td><code>redis-cli -n 0 llen celery</code></td></tr>
+            <tr><td>Worker</td><td>выполнение функции</td><td>лог worker: <code>received</code>, <code>succeeded</code></td></tr>
+            <tr><td>Backend</td><td>сохранение статуса и результата</td><td><code>redis-cli -n 1 get celery-task-meta-…</code></td></tr>
+            <tr><td>Клиент</td><td>повторный запрос статуса по <code>task_id</code></td><td>ответ API или shell</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">🧠 Каждый слой проверяется отдельно</div>
+        <p>Если задача «не работает», не начинай с кода: проверь слой за слоем. Контроллер ответил 202? Значит HTTP и Django в порядке. Сообщение в очереди? Значит брокер жив. В логе worker есть <code class="inl">received</code>? Значит worker слушает ту же очередь.</p>
+      </div>
+    </section>
+
+    <section class="section" id="outcomes">
+      <h2 class="h2"><span class="badge">🎭</span>Три исхода задачи</h2>
+      <p>У фоновой задачи, в отличие от синхронного контроллера, нет одного «ответа». Клиент получил 202 и дальше видит только статус. Статусов по сути три исхода.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Исход</th><th>Статус</th><th>Что делать клиенту</th></tr></thead>
+          <tbody>
+            <tr><td>Ещё не выполнена</td><td><code>PENDING</code></td><td>показать «в обработке», вернуться позже</td></tr>
+            <tr><td>Выполнена успешно</td><td><code>SUCCESS</code></td><td>забрать результат и показать</td></tr>
+            <tr><td>Упала</td><td><code>FAILURE</code></td><td>показать ошибку, дать повторить</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Это меняет привычку: в синхронном API ошибка видна сразу, а в фоновом — приходит позже и в другое место. Поэтому в интерфейсе нужен экран «задача выполняется» и кнопка «проверить снова».</p>
+
+      <div class="tip">
+        <div class="callout__title">💡 Номерок не теряй</div>
+        <p><code class="inl">task_id</code> — единственная связь клиента с фоновой задачей. Его стоит сохранить на фронтенде или в базе, иначе узнать судьбу работы будет нечем.</p>
+      </div>
+
+      <p>И ещё одно следствие: задача живёт дольше запроса. Если пользователь закрыл вкладку, работа всё равно выполнится — письмо уйдёт, отчёт соберётся. Это и есть смысл фоновой кухни.</p>
+    </section>
+
+
+    <section class="section" id="signals">
+      <h2 class="h2"><span class="badge">📡</span>Что считаем готовностью</h2>
+      <p>Перед тем как двигаться дальше, полезно договориться о признаках. «Работает» — это не «контроллер вернул 202», а цепочка из четырёх проверок.</p>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Проверка</th><th>Где смотреть</th><th>Без неё</th></tr></thead>
+          <tbody>
+            <tr><td>Контроллер отвечает быстро</td><td>Postman, время ответа</td><td>пользователь ждёт</td></tr>
+            <tr><td>Сообщение легло в очередь</td><td><code>llen celery</code></td><td>задача не отправилась</td></tr>
+            <tr><td>Worker получил задачу</td><td>строка <code>received</code></td><td>задача потерялась</td></tr>
+            <tr><td>Задача завершилась</td><td><code>succeeded</code> или <code>FAILURE</code></td><td>неизвестно, что с работой</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Такую проверку удобно делать один раз на новом проекте: подключил Celery, прогнал четыре пункта — дальше можно писать задачи спокойно.</p>
+    </section>
+
+
+    <section class="section" id="vocabulary">
+      <h2 class="h2"><span class="badge">🗣</span>Как говорить об этом</h2>
+      <p>На собеседовании и в обсуждении задач важно называть вещи правильно. Несколько фраз, которые стоит запомнить.</p>
+      <ul>
+        <li>«Поставил задачу в очередь» — вызвал <code class="inl">delay()</code> или <code class="inl">apply_async()</code>.</li>
+        <li>«Worker не поднят» — процесс не запущен, сообщения копятся.</li>
+        <li>«Задача ушла в retry» — попытка упала, назначена повторная.</li>
+        <li>«Backend не настроен» — статусы и результаты не сохраняются.</li>
+        <li>«Beat не крутится» — расписание не ставит задачи.</li>
+      </ul>
+      <p>Эти формулировки дальше пригодятся: в логах, в README и в описании PR.</p>
+    </section>
+
+
+    <section class="section" id="metaphor">
+      <h2 class="h2"><span class="badge">🍽</span>Ресторан целиком</h2>
+      <p>Соберём метафору в одну картину: так проще объяснить схему коллеге или вспомнить её на защите проекта.</p>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Ресторан</th><th>Celery</th><th>Что делает</th></tr></thead>
+          <tbody>
+            <tr><td>Официант</td><td>контроллер</td><td>принимает заказ и не готовит сам</td></tr>
+            <tr><td>Пневмопочта</td><td>брокер</td><td>переносит заказ на кухню</td></tr>
+            <tr><td>Лента заказов</td><td>очередь</td><td>хранит заказы по порядку</td></tr>
+            <tr><td>Повар</td><td>worker</td><td>выполняет задачи</td></tr>
+            <tr><td>Номерок</td><td><code>AsyncResult</code></td><td>позволяет узнать статус</td></tr>
+            <tr><td>Будильник</td><td>beat</td><td>напоминает, когда начинать</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Если в разговоре кто-то говорит «это же всего лишь очередь», уточни: очередь — только один элемент. Без worker заказ останется в трубе, а без backend нельзя будет проверить готовность.</p>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Что ты теперь понимаешь</div>
+      <ul>
+        <li>Синхронный контроллер заставляет пользователя ждать всю работу.</li>
+        <li>Celery выносит работу в отдельный процесс и отвечает быстро.</li>
+        <li>Брокер хранит очередь, worker выполняет, result backend помнит результат.</li>
+        <li>Ответ 202 и <code class="inl">task_id</code> — это «заказ принят», а не «блюдо готово».</li>
+        <li>Асинхронность ускоряет ответ, но не саму работу.</li>
+        <li>Без worker задачи копятся в Redis и никогда не выполняются.</li>
+        <li>В очередь несут только долгое, внешнее, тяжёлое или повторяемое.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 26 · «Фоновая кухня»</span>
+      <span><a href="index.html">Обложка</a> · <a href="02-setup.html">Дальше: настройка</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

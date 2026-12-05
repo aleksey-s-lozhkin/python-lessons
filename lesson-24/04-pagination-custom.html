@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>04 · Порции на выбор — Урок 24 «Контроль качества»</title>
+<meta name="description" content="Своя пагинация в DRF: pagination_class, PAGE_SIZE и DEFAULT_PAGINATION_CLASS, LimitOffsetPagination, CursorPagination, get_paginated_response. Урок 24.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="pagination-custom">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">24</span>
+      <span class="brand__title">Контроль качества<small>Урок 24 · проверки, страницы, тесты</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 4 · Своя пагинация</div>
+      <h1>Порции на <span class="accent">выбор</span></h1>
+      <p class="hero__lead">Класс пагинатора написан — осталось подключить его к дверям. А ещё разобраться, как задать размер страницы для всего API сразу и какие пагинаторы предлагает DRF, если нумерация не подходит.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~40 минут</span>
+        <span class="chip">🐍 Python 3.12+</span>
+        <span class="chip">🧰 PyCharm</span>
+        <span class="chip">⚙️ DRF</span>
+      </div>
+    </div>
+    <figure class="hero__art">
+      <img src="assets/img/hero-pagination-custom.webp" alt="Официант предлагает гостю выбрать размер порции: маленькая, средняя и большая тарелки" width="1200" height="800">
+      <figcaption>Свой пагинатор — размер порции, который ты выбираешь сам.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Порции бывают разные: на бизнес-ланч, на двоих, на всю компанию. Ресторан задаёт размер по умолчанию, но гость может попросить побольше — в разумных пределах.</p>
+        <p>С пагинацией так же. Ты задаёшь размер страницы и максимум, а клиент может попросить свой размер. Подключение живёт в контроллере — там ему место.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">pagination_class</div>
+      <p>Атрибут контроллера, который подключает класс пагинатора к списку.</p>
+      <p class="term__example"><code class="inl">pagination_class = CoursePagination</code></p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">PAGE_SIZE</div>
+      <p>Глобальная настройка DRF: размер страницы по умолчанию для всех списков.</p>
+      <p class="term__example">Задаётся в <code class="inl">REST_FRAMEWORK</code> вместе с классом пагинатора.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">DEFAULT_PAGINATION_CLASS</div>
+      <p>Глобальная настройка с классом пагинатора, который действует на все контроллеры.</p>
+      <p class="term__example">Локальный <code class="inl">pagination_class</code> в контроллере важнее глобальной настройки.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">LimitOffsetPagination</div>
+      <p>Пагинатор по смещению: клиент говорит, сколько записей нужно (<code class="inl">limit</code>) и сколько пропустить (<code class="inl">offset</code>).</p>
+      <p class="term__example">Удобно, когда клиент листает ленту «ещё чуть-чуть».</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">CursorPagination</div>
+      <p>Пагинатор по курсору: вместо номера страницы — указатель на последнюю запись.</p>
+      <p class="term__example">Хорош для больших лент и данных, которые постоянно меняются.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">get_paginated_response</div>
+      <p>Метод пагинатора, который собирает итоговый ответ из сериализованных данных.</p>
+      <p class="term__example">Его переопределяют, если нужен свой набор полей в ответе.</p>
+    </div>
+
+    <section class="section" id="connect">
+      <h2 class="h2"><span class="badge">🔌</span>Подключаем к контроллерам</h2>
+      <p>Класс пагинатора сам по себе ничего не делает. Его указывают в атрибуте <code class="inl">pagination_class</code> у контроллера списка.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">from materials.paginators import CoursePagination, LessonPagination
+
+
+class CourseViewSet(viewsets.ModelViewSet):
+    queryset = Course.objects.all()
+    serializer_class = CourseSerializer
+    pagination_class = CoursePagination
+
+
+class LessonListCreateAPIView(generics.ListCreateAPIView):
+    queryset = Lesson.objects.all()
+    serializer_class = LessonSerializer
+    permission_classes = [permissions.IsAuthenticated]
+    pagination_class = LessonPagination</code></pre>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s10-views-pagination.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s10-views-pagination.webp" alt="PyCharm: materials/views.py, у CourseViewSet pagination_class CoursePagination, у LessonListCreateAPIView — LessonPagination" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> <code>views.py</code>: каждый контроллер со своим пагинатором.</figcaption>
+      </figure>
+
+      <p>Две строки — и списки листаются. Пагинатор применится только к действию <code class="inl">list</code>: запрос одной записи возвращает объект как раньше, без <code class="inl">count</code> и <code class="inl">results</code>.</p>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Проверь оба списка</div>
+        <p>После подключения открой и <code class="inl">/api/courses/</code>, и <code class="inl">/api/lessons/</code>. Можно подключить пагинатор к одному контроллеру и забыть второй — тогда один список листается, а другой нет.</p>
+      </div>
+
+      <p>Обрати внимание: у <code class="inl">CourseViewSet</code> пагинатор стоит рядом с <code class="inl">serializer_class</code>, а у <code class="inl">LessonListCreateAPIView</code> — рядом с <code class="inl">permission_classes</code>. Это всё атрибуты одного класса контроллера, каждый отвечает за свой слой.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Почему в контроллере, а не в модели</div>
+        <p>Модель не знает, как её будут показывать: в списке по три штуки или в отчёте целиком. Пагинация — свойство представления, поэтому живёт в контроллере.</p>
+      </div>
+    </section>
+
+    <section class="section" id="settings">
+      <h2 class="h2"><span class="badge">⚙️</span>Размер для всего API</h2>
+      <p>Если пагинация нужна везде, можно задать её в настройках. Тогда каждый новый контроллер списка сразу получает страницы.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">school_api/settings.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">REST_FRAMEWORK = {
+    # ...
+    "DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
+    "PAGE_SIZE": 5,
+}</code></pre>
+      </div>
+
+      <p><code class="inl">PAGE_SIZE</code> задаёт размер страницы, а <code class="inl">DEFAULT_PAGINATION_CLASS</code> — сам пагинатор. Вместе они работают как настройки по умолчанию.</p>
+      <p>В нашем проекте глобальная настройка не включена: у курсов и уроков разные размеры, поэтому пагинаторы заданы локально. Такой подход понятнее, когда списки отличаются.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Где настройка</th><th>Кого касается</th><th>Кто важнее</th></tr></thead>
+          <tbody>
+            <tr><td>класс пагинатора в <code>paginators.py</code></td><td>одного списка</td><td>самый точный</td></tr>
+            <tr><td><code>pagination_class</code> в контроллере</td><td>одного контроллера</td><td>важнее глобальной</td></tr>
+            <tr><td><code>DEFAULT_PAGINATION_CLASS</code> + <code>PAGE_SIZE</code></td><td>всех контроллеров</td><td>действует, если локально не задано</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Глобально или локально</div>
+        <p>Правило короткое: если списки разные — настраивай локально; если одинаковые и новых контроллеров много — глобально. В нашем проекте списков два и они разные.</p>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Глобальная настройка меняет всё</div>
+        <p>После включения <code class="inl">PAGE_SIZE</code> даже маленькие списки начнут отдавать <code class="inl">count</code> и <code class="inl">results</code>. Клиенты, которые ждали массив в корне, сломаются. Включай осознанно и обновляй клиентов.</p>
+      </div>
+    </section>
+
+    <section class="section" id="params">
+      <h2 class="h2"><span class="badge">🔢</span>Проверяем параметры</h2>
+      <p>Клиент может попросить размер страницы, если в пагинаторе задан <code class="inl">page_size_query_param</code>. Проверим: попросим по одному курсу.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">терминал</span><span class="codecard__badge">HTTP</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">curl "http://127.0.0.1:8000/api/courses/?page_size=1" -H "Authorization: Bearer $ACCESS"</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Ответ сервера</div>
+        <pre><code>{"count":5,"next":"http://127.0.0.1:8000/api/courses/?page=2&page_size=1","previous":null,"results":[{"id":1,"title":"Python с нуля","description":"Первый курс школы: от основ до практики","created_at":"2026-12-04T20:42:50.535141Z","lessons_count":3,"lessons":[{"id":1,"course":1,"title":"Введение в Python","description":"Переменные, типы, вывод","video_url":""},{"id":2,"course":1,"title":"Коллекции","description":"Списки, словари, множества","video_url":""},{"id":3,"course":1,"title":"Функции","description":"Аргументы, возврат, области видимости","video_url":""}]}]}
+HTTP 200</code></pre>
+      </div>
+
+      <p>В <code class="inl">next</code> появился параметр <code class="inl">page_size=1</code> — пагинатор запомнил просьбу клиента и передал её дальше. Иначе следующая страница была бы снова по два.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s11-curl-page-size.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s11-curl-page-size.webp" alt="Терминал: GET api/courses с параметром page_size=1, ответ 200 и ссылка next с page_size=1" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> Размер страницы из запроса: клиент попросил один курс и получил его.</figcaption>
+      </figure>
+
+      <p>А теперь попросим страницу, которой нет. Пагинатор проверит номер и вернёт понятную ошибку.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">терминал</span><span class="codecard__badge">HTTP</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">curl "http://127.0.0.1:8000/api/courses/?page=99" -H "Authorization: Bearer $ACCESS"</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Ответ сервера</div>
+        <pre><code>{"detail":"Invalid page."}
+HTTP 404</code></pre>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s12-curl-invalid-page.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s12-curl-invalid-page.webp" alt="Терминал: GET api/courses?page=99, ответ 404 и JSON с текстом Invalid page" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 3.</b> Страница за пределами списка: 404 и сообщение <code>Invalid page.</code></figcaption>
+      </figure>
+
+      <div class="note">
+        <div class="callout__title">💡 Ссылка next помнит настройки</div>
+        <p>В <code class="inl">next</code> из ответа с <code class="inl">page_size=1</code> параметр сохранён. Клиенту достаточно открыть ссылку — размер страницы не потеряется.</p>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Это 404, а не 400</div>
+        <p>Такой страницы не существует — поэтому 404. Если в параметре стоит не число, например <code class="inl">?page=abc</code>, DRF тоже ответит 404 с тем же <code class="inl">Invalid page.</code>: пагинатор ловит неверную страницу и превращает её в <code class="inl">NotFound</code>. Ошибка 400 к пагинации отношения не имеет — она про невалидные поля.</p>
+      </div>
+    </section>
+
+    <section class="section" id="types">
+      <h2 class="h2"><span class="badge">🧭</span>Другие пагинаторы</h2>
+      <p>Нумерация страниц — не единственный вариант. DRF предлагает ещё два пагинатора, и у каждого своя логика.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Пагинатор</th><th>Параметры</th><th>Когда подходит</th></tr></thead>
+          <tbody>
+            <tr><td><code>PageNumberPagination</code></td><td><code>page</code></td><td>обычные списки с номерами страниц</td></tr>
+            <tr><td><code>LimitOffsetPagination</code></td><td><code>limit</code>, <code>offset</code></td><td>ленты «показать ещё»</td></tr>
+            <tr><td><code>CursorPagination</code></td><td><code>cursor</code></td><td>большие и часто меняющиеся ленты</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <figure class="art">
+        <img src="assets/maps/pagination-types.svg" alt="Схема трёх пагинаторов DRF: PageNumberPagination по номеру, LimitOffsetPagination по limit и offset, CursorPagination по курсору; чем отличаются" width="1040" height="380" loading="lazy">
+        <figcaption>Три способа нарезать список: номер страницы, смещение и курсор.</figcaption>
+      </figure>
+
+      <p><code class="inl">LimitOffsetPagination</code> удобен, когда клиент листает бесконечную ленту: <code class="inl">?limit=2&offset=2</code> значит «дай две записи, пропустив две». А <code class="inl">CursorPagination</code> не считает строки вообще — он отдаёт указатель на место, где закончилась выдача.</p>
+      <p>У лимитного пагинатора в ответе тоже есть <code class="inl">count</code> и <code class="inl">results</code>, но вместо номера страницы — <code class="inl">next</code> со следующим <code class="inl">offset</code>. Курсорный пагинатор убирает <code class="inl">count</code>: подсчёт всех записей в огромной ленте слишком дорог.</p>
+
+      <p>Проверим на нашем проекте: уроки листаются пагинатором с размером три. Вторая страница выглядит так же, как у курсов, только с уроками.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">терминал</span><span class="codecard__badge">HTTP</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">curl "http://127.0.0.1:8000/api/lessons/?page=2" -H "Authorization: Bearer $ACCESS"</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Ответ сервера</div>
+        <pre><code>{"count":11,"next":"http://127.0.0.1:8000/api/lessons/?page=3","previous":"http://127.0.0.1:8000/api/lessons/","results":[{"id":9,"course":4,"title":"Урок 1","description":"Описание урока","video_url":""},{"id":10,"course":4,"title":"Урок 2","description":"Описание урока","video_url":""},{"id":11,"course":5,"title":"Урок 1","description":"Описание урока","video_url":""}]}
+HTTP 200</code></pre>
+      </div>
+
+      <p>Выбор пагинатора — это выбор того, как клиент будет листать. Номера страниц понятны человеку, смещения — коду, курсоры — большим лентам.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Что выбрать в нашем проекте</div>
+        <p>Для курсов и уроков хватает <code class="inl">PageNumberPagination</code>: списки небольшие и меняются редко. Лимиты и курсоры пригодятся в лентах событий и больших каталогах.</p>
+      </div>
+    </section>
+
+    <section class="section" id="custom-response">
+      <h2 class="h2"><span class="badge">🧩</span>Свой ответ пагинатора</h2>
+      <p>Иногда клиенту нужно больше, чем <code class="inl">count</code>/<code class="inl">next</code>/<code class="inl">previous</code>. Например, номер текущей страницы и количество страниц. Это можно добавить, переопределив <code class="inl">get_paginated_response</code>.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">materials/paginators.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">from rest_framework.response import Response
+
+
+class CoursePagination(PageNumberPagination):
+    page_size = 2
+    page_size_query_param = "page_size"
+    max_page_size = 10
+
+    def get_paginated_response(self, data):
+        return Response({
+            "count": self.page.paginator.count,
+            "page": self.page.number,
+            "pages": self.page.paginator.num_pages,
+            "results": data,
+        })</code></pre>
+      </div>
+
+      <p>Метод получает уже сериализованные данные и сам решает, как их обернуть. Полей <code class="inl">next</code> и <code class="inl">previous</code> в таком ответе нет — клиент ходит по номерам страниц сам.</p>
+      <p>Такой приём пригодится, когда интерфейсу нужно показать «Страница 2 из 3». Считать это на клиенте можно, но сервер уже знает точное число и может отдать его сразу.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Меняешь ответ — меняешь контракт</div>
+        <p>Если переопределить метод, старые клиенты могут сломаться: они ждали ссылки <code class="inl">next</code>. Меняй формат ответа только осознанно и вместе с клиентом.</p>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три задачи по четвёртой остановке. Сначала реши сам, потом открывай ответ.</p>
+      <p>Все три — про выбор места и формата: где включить пагинацию, как сделать её глобальной и какой пагинатор подойдёт ленте.</p>
+      <p>Проверяя себя, спрашивай: «кто отвечает за это решение — контроллер, настройки или клиент?»</p>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · подключение</div>
+        <h3>Включи страницы</h3>
+        <p>Класс <code class="inl">LessonPagination</code> готов. Добавь его к контроллеру уроков и проверь, что список стал объектом с <code class="inl">count</code>.</p>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">class LessonListCreateAPIView(generics.ListCreateAPIView):
+    queryset = Lesson.objects.all()
+    serializer_class = LessonSerializer
+    permission_classes = [permissions.IsAuthenticated]
+    pagination_class = LessonPagination</code></pre>
+          </div>
+          <p>Проверка: <code class="inl">GET /api/lessons/</code> вернёт <code class="inl">count</code>, <code class="inl">next</code>, <code class="inl">results</code>, а не массив в корне.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · глобально</div>
+        <h3>Пять записей по умолчанию</h3>
+        <p>Как задать размер страницы пять для всего API сразу и почему это может сломать клиентов?</p>
+        <details class="answer">
+          <summary>Показать ответ</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">school_api/settings.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">"DEFAULT_PAGINATION_CLASS": "rest_framework.pagination.PageNumberPagination",
+"PAGE_SIZE": 5,</code></pre>
+          </div>
+          <p>Клиенты, которые читали список как массив, получат объект с <code class="inl">results</code>. Их нужно обновить вместе с настройкой.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · выбор пагинатора</div>
+        <h3>Лента новостей</h3>
+        <p>Какой пагинатор выбрать для ленты, которая постоянно пополняется новыми записями: по номеру страницы или по курсору? Почему?</p>
+        <details class="answer">
+          <summary>Показать ответ</summary>
+          <p><code class="inl">CursorPagination</code>. В пополняемой ленте номера страниц «съезжают»: новая запись сдвигает всё, и клиент видит дубли или пропуски.</p>
+          <p>Курсор привязан к последней просмотренной записи, поэтому сдвиг не влияет на выдачу.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Что ломается</h2>
+      <p>Три ошибки при подключении пагинации. Две из них замечаются сразу, третья — только когда появляется новый клиент.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ Пагинатор подключён не туда</div>
+          <div class="error-card__row"><b>Причина:</b> <code class="inl">pagination_class</code> указали у контроллера одной записи, а не списка.</div>
+          <div class="error-card__row"><b>Лечение:</b> список — <code class="inl">ListAPIView</code>, <code class="inl">ListCreateAPIView</code> или <code class="inl">ModelViewSet</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Размер из запроса игнорируется</div>
+          <div class="error-card__row"><b>Причина:</b> не задан <code class="inl">page_size_query_param</code>. Пагинатор не знает, какой параметр слушать.</div>
+          <div class="error-card__row"><b>Лечение:</b> добавь <code class="inl">page_size_query_param = "page_size"</code> и <code class="inl">max_page_size</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Список внутри объекта сломался</div>
+          <div class="error-card__row"><b>Причина:</b> пагинация стояла на вложенном списке, а после подключения глобальной настройки нарезала ещё и внешний ответ.</div>
+          <div class="error-card__row"><b>Лечение:</b> проверь, где именно нужна пагинация, и отключи лишнюю через <code class="inl">pagination_class = None</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Глобальная настройка мешает</div>
+          <div class="error-card__row"><b>Причина:</b> включили <code class="inl">PAGE_SIZE</code>, и неожиданно поменялся формат всех списков.</div>
+          <div class="error-card__row"><b>Лечение:</b> для отдельных контроллеров задай свой <code class="inl">pagination_class</code> или обнови клиентов.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <p>Два вопроса: про приоритет настроек и про параметры лимитного пагинатора.</p>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Что важнее: <code>pagination_class</code> в контроллере или <code>PAGE_SIZE</code> в настройках?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Настройки в <code>settings.py</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Класс, указанный в контроллере</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Они не связаны</button>
+        </div>
+        <p class="quiz__why" hidden>Локальная настройка контроллера перекрывает глобальную. Глобальная действует только там, где своя не задана.</p>
+      </div>
+
+      <div class="quiz" data-answer="v">
+        <p class="quiz__q">Какой пагинатор использует параметры <code>limit</code> и <code>offset</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А"><code>PageNumberPagination</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б"><code>CursorPagination</code></button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В"><code>LimitOffsetPagination</code></button>
+        </div>
+        <p class="quiz__why" hidden><code>LimitOffsetPagination</code> берёт <code>limit</code> — сколько записей, и <code>offset</code> — сколько пропустить. Курсорный пагинатор работает с <code>cursor</code>.</p>
+      </div>
+    </section>
+
+    <div class="tip">
+      <div class="callout__title">🧰 Порядок действий</div>
+      <p>Сначала пагинатор в <code class="inl">paginators.py</code>, потом подключение в контроллере, потом три проверки: первая страница, размер из запроса, страница за пределами.</p>
+    </div>
+
+    <div class="note">
+      <div class="callout__title">💡 Что дальше</div>
+      <p>Пагинация настроена. Осталось научиться проверять всё это автоматически — тестами, которые не дадут API сломаться.</p>
+      <p>Тесты пригодятся и для валидаторов: каждый ответ 400 из этого урока можно превратить в проверку.</p>
+    </div>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li>Пагинатор подключают атрибутом <code class="inl">pagination_class</code> у контроллера списка.</li>
+        <li>Глобальные настройки — <code class="inl">DEFAULT_PAGINATION_CLASS</code> и <code class="inl">PAGE_SIZE</code>; локальный класс важнее.</li>
+        <li><code class="inl">page_size_query_param</code> разрешает клиенту менять размер, <code class="inl">max_page_size</code> ограничивает.</li>
+        <li>Страница за пределами списка даёт 404 <code class="inl">Invalid page.</code></li>
+        <li><code class="inl">LimitOffsetPagination</code> работает с <code class="inl">limit</code> и <code class="inl">offset</code>, <code class="inl">CursorPagination</code> — с курсором.</li>
+        <li>Свой ответ собирают в <code class="inl">get_paginated_response</code>.</li>
+        <li>Меняя формат ответа пагинатора, предупреди клиентов.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 24 · «Контроль качества»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

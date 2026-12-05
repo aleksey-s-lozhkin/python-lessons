@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>09 · Шпаргалка — Урок 25</title>
+<meta name="description" content="Шпаргалка урока 25: документация, drf-spectacular, @extend_schema, CORS, интеграции и безопасность — 10 таблиц, словарь терминов и чек-лист.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="cheatsheet">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">25</span>
+      <span class="brand__title">Документация под ключ<small>Урок 25 · документирование и безопасность API</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+  <div class="narrow">
+    <header class="hero hero--compact">
+      <div>
+        <div class="hero__eyebrow">Шпаргалка · урок 25</div>
+        <h1>Всё про документацию</h1>
+        <p class="hero__lead">Один лист на весь урок: документация в коде, drf-spectacular, Swagger UI, CORS, интеграции и безопасность. Держи под рукой во время домашки.</p>
+        <div class="meta meta--top">
+          <span class="chip">📌 10 таблиц</span>
+          <span class="chip">🧠 24 термина</span>
+          <span class="chip">🖨 Можно печатать</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Шпаргалка — это карточка меню у стойки: не для гостей, а для своих. Когда нужно быстро вспомнить команду генерации или список CORS-настроек, не надо перечитывать восемь остановок — достаточно взглянуть сюда.</p>
+        <p>Пробеги таблицы глазами сейчас, а перед домашкой открой нужную. Три-четыре возвращения — и порядок «описать → сгенерировать → проверить» запомнится сам.</p>
+      </div>
+    </div>
+
+    <figure class="art">
+      <img src="assets/img/cheatsheet-cards.webp" alt="Веер бумажных карточек-шпаргалок на кремовом фоне" width="1200" height="800" loading="lazy">
+      <figcaption>Один лист вместо перечитывания восьми страниц.</figcaption>
+    </figure>
+
+    <section class="section" id="install">
+      <h2 class="h2"><span class="badge">1</span>Установка и настройка</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Задача</th><th>Команда / настройка</th></tr></thead>
+          <tbody>
+            <tr><td>Поставить пакеты</td><td><code>poetry add drf-spectacular django-cors-headers</code></td></tr>
+            <tr><td>Генератор схемы</td><td><code>"DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema"</code></td></tr>
+            <tr><td>Приложения</td><td><code>drf_spectacular</code>, <code>corsheaders</code> в <code>INSTALLED_APPS</code></td></tr>
+            <tr><td>Middleware CORS</td><td><code>corsheaders.middleware.CorsMiddleware</code> выше <code>CommonMiddleware</code></td></tr>
+            <tr><td>Схема в файл</td><td><code>python manage.py spectacular --file schema.yml</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="docs">
+      <h2 class="h2"><span class="badge">2</span>Документация в коде</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Инструмент</th><th>Что описывает</th><th>Куда попадает</th></tr></thead>
+          <tbody>
+            <tr><td>docstring</td><td>смысл контроллера</td><td>описание операции</td></tr>
+            <tr><td><code>help_text</code></td><td>смысл поля сериализатора</td><td><code>description</code> поля</td></tr>
+            <tr><td><code>summary</code></td><td>название действия</td><td>заголовок операции</td></tr>
+            <tr><td><code>description</code></td><td>бизнес-правило</td><td>текст под заголовком</td></tr>
+            <tr><td><code>read_only</code></td><td>поле только в ответе</td><td><code>readOnly: true</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="spectacular">
+      <h2 class="h2"><span class="badge">3</span>drf-spectacular: адреса и настройки</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что</th><th>Значение</th></tr></thead>
+          <tbody>
+            <tr><td>Схема</td><td><code>/api/schema/</code></td></tr>
+            <tr><td>Swagger UI</td><td><code>/api/docs/</code></td></tr>
+            <tr><td>ReDoc</td><td><code>/api/redoc/</code></td></tr>
+            <tr><td><code>TITLE</code>, <code>VERSION</code>, <code>DESCRIPTION</code></td><td>блок <code>info</code> в схеме</td></tr>
+            <tr><td><code>SERVE_INCLUDE_SCHEMA: False</code></td><td>не показывать эндпоинт схемы в самой схеме</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="extend">
+      <h2 class="h2"><span class="badge">4</span>@extend_schema</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Аргумент</th><th>Что задаёт</th></tr></thead>
+          <tbody>
+            <tr><td><code>summary</code></td><td>короткое название операции</td></tr>
+            <tr><td><code>description</code></td><td>подробное описание</td></tr>
+            <tr><td><code>tags</code></td><td>группу в Swagger UI</td></tr>
+            <tr><td><code>parameters</code></td><td>query/path/header-параметры</td></tr>
+            <tr><td><code>examples</code></td><td>примеры запроса</td></tr>
+            <tr><td><code>responses</code></td><td>коды и схемы ответов</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p class="small">Для ViewSet ключи — действия: <code>list</code>, <code>create</code>, <code>retrieve</code>. Для generic-контроллеров — методы: <code>get</code>, <code>post</code>.</p>
+    </section>
+
+    <section class="section" id="openapi">
+      <h2 class="h2"><span class="badge">5</span>Из чего состоит OpenAPI</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Блок</th><th>Что внутри</th></tr></thead>
+          <tbody>
+            <tr><td><code>info</code></td><td>название, версия, описание</td></tr>
+            <tr><td><code>paths</code></td><td>эндпоинты и операции</td></tr>
+            <tr><td><code>components</code></td><td>схемы моделей</td></tr>
+            <tr><td><code>security</code></td><td>способы авторизации</td></tr>
+            <tr><td><code>tags</code></td><td>группы операций</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="cors">
+      <h2 class="h2"><span class="badge">6</span>CORS</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Настройка</th><th>Смысл</th></tr></thead>
+          <tbody>
+            <tr><td><code>CORS_ALLOWED_ORIGINS</code></td><td>явный список адресов</td></tr>
+            <tr><td><code>CORS_ALLOW_ALL_ORIGINS</code></td><td>разрешить всем; держим <code>False</code></td></tr>
+            <tr><td><code>CORS_ALLOW_CREDENTIALS</code></td><td>разрешить куки; для JWT не нужен</td></tr>
+            <tr><td><code>CORS_ALLOW_HEADERS</code></td><td>разрешённые заголовки (по умолчанию есть <code>Authorization</code>)</td></tr>
+            <tr><td><code>Origin</code></td><td>схема + домен + порт страницы</td></tr>
+            <tr><td>preflight</td><td><code>OPTIONS</code> перед «сложным» запросом</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="requests">
+      <h2 class="h2"><span class="badge">7</span>Интеграции на requests</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Параметр / метод</th><th>Зачем</th></tr></thead>
+          <tbody>
+            <tr><td><code>params</code></td><td>query-строка</td></tr>
+            <tr><td><code>headers</code></td><td>токен, Accept, Content-Type</td></tr>
+            <tr><td><code>json</code></td><td>тело JSON</td></tr>
+            <tr><td><code>data</code></td><td>тело формы</td></tr>
+            <tr><td><code>timeout</code></td><td>не ждать ответа бесконечно</td></tr>
+            <tr><td><code>raise_for_status()</code></td><td>исключение на <code>4xx</code>/<code>5xx</code></td></tr>
+            <tr><td><code>response.json()</code></td><td>разобрать ответ</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="security">
+      <h2 class="h2"><span class="badge">8</span>Безопасность</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Риск</th><th>Защита</th></tr></thead>
+          <tbody>
+            <tr><td>Секрет в коде</td><td><code>.env</code> + <code>python-dotenv</code>, <code>.gitignore</code></td></tr>
+            <tr><td>Отладка в бою</td><td><code>DEBUG = False</code>, <code>ALLOWED_HOSTS</code></td></tr>
+            <tr><td>Открытый трафик</td><td>HTTPS, <code>SECURE_SSL_REDIRECT</code></td></tr>
+            <tr><td>Перебор запросов</td><td>throttling, <code>429</code></td></tr>
+            <tr><td>Чужой объект</td><td>permissions и <code>get_queryset</code></td></tr>
+            <tr><td>Утечка в логах</td><td>не логировать <code>Authorization</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="statuses">
+      <h2 class="h2"><span class="badge">9</span>Коды ответов</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Код</th><th>Значение</th></tr></thead>
+          <tbody>
+            <tr><td><code>200</code></td><td>успех</td></tr>
+            <tr><td><code>201</code></td><td>объект создан</td></tr>
+            <tr><td><code>400</code></td><td>неверные данные</td></tr>
+            <tr><td><code>401</code></td><td>нет или протух токен</td></tr>
+            <tr><td><code>403</code></td><td>прав нет</td></tr>
+            <tr><td><code>404</code></td><td>объект не найден</td></tr>
+            <tr><td><code>429</code></td><td>превышен лимит</td></tr>
+            <tr><td><code>500</code></td><td>ошибка сервера</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="problems">
+      <h2 class="h2"><span class="badge">10</span>Частые проблемы</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Симптом</th><th>Причина</th></tr></thead>
+          <tbody>
+            <tr><td>Swagger UI пустой</td><td>схема не отдаётся или неверный <code>url_name</code></td></tr>
+            <tr><td>В схеме нет операций</td><td>забыт <code>DEFAULT_SCHEMA_CLASS</code></td></tr>
+            <tr><td>Описание не появилось</td><td>ключ <code>list</code> у generic-контроллера</td></tr>
+            <tr><td>Предупреждение генератора</td><td>нет типа у метода</td></tr>
+            <tr><td>CORS-ошибка в браузере</td><td>Origin не в списке</td></tr>
+            <tr><td>Ссылка Stripe не создаётся</td><td>цена не в копейках или нет <code>price_id</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+      <p>Эти двенадцать таблиц покрывают весь урок. Начни с той, которая нужна прямо сейчас, — необязательно читать подряд.</p>
+    <section class="section" id="terms">
+      <h2 class="h2"><span class="badge">📖</span>Словарь</h2>
+
+      <div class="term">
+        <div class="term__word">Документация</div>
+        <p>Комплекс текстов и схем о том, что умеет программа и как с ней работать.</p>
+      </div>
+      <div class="term">
+        <div class="term__word">API-документация</div>
+        <p>Инструкция для тех, кто вызывает API: адреса, поля, ответы и ошибки.</p>
+      </div>
+      <div class="term">
+        <div class="term__word">Спецификация</div>
+        <p>Формальное описание API, которое можно проверить программой.</p>
+      </div>
+      <div class="term">
+        <div class="term__word">OpenAPI</div>
+        <p>Стандарт описания REST API в JSON или YAML.</p>
+      </div>
+      <div class="term">
+        <div class="term__word">Swagger</div>
+        <p>Инструменты вокруг OpenAPI: витрина, редактор, генераторы.</p>
+      </div>
+      <div class="term">
+        <div class="term__word">Swagger UI</div>
+        <p>Интерактивная страница документации с кнопкой «Try it out».</p>
+      </div>
+      <div class="term">
+        <div class="term__word">ReDoc</div>
+        <p>Справочный вид той же схемы: без песочницы, зато с оглавлением.</p>
+      </div>
+      <div class="term">
+        <div class="term__word">drf-spectacular</div>
+        <p>Генератор OpenAPI-схемы для Django REST Framework.</p>
+      </div>
+      <div class="term">
+        <div class="term__word">Схема API</div>
+        <p>Машиночитаемое описание эндпоинтов и моделей.</p>
+      </div>
+      <div class="term">
+        <div class="term__word">Docstring</div>
+        <p>Строка документации класса или функции.</p>
+      </div>
+      <div class="term">
+        <div class="term__word">help_text</div>
+        <p>Подпись к полю сериализатора, попадает в схему.</p>
+      </div>
+      <div class="term">
+        <div class="term__word">SPECTACULAR_SETTINGS</div>
+        <p>Настройки генератора: название, версия, описание проекта.</p>
+      </div>
+      <div class="term">
+        <div class="term__word">extend_schema</div>
+        <p>Декоратор, дополняющий описание операции.</p>
+      </div>
+      <div class="term">
+        <div class="term__word">extend_schema_view</div>
+        <p>Декоратор класса, раскладывающий описания по действиям.</p>
+      </div>
+      <div class="term">
+        <div class="term__word">OpenApiParameter</div>
+        <p>Описание параметра: имя, тип, локация, смысл.</p>
+      </div>
+      <div class="term">
+        <div class="term__word">Тег</div>
+        <p>Группа операций в документации.</p>
+      </div>
+      <div class="term">
+        <div class="term__word">CORS</div>
+        <p>Механизм браузера, разрешающий межсайтовые запросы.</p>
+      </div>
+      <div class="term">
+        <div class="term__word">Origin</div>
+        <p>Схема, домен и порт страницы, отправившей запрос.</p>
+      </div>
+      <div class="term">
+        <div class="term__word">Preflight</div>
+        <p>Предварительный <code>OPTIONS</code>-запрос перед сложным запросом.</p>
+      </div>
+      <div class="term">
+        <div class="term__word">django-cors-headers</div>
+        <p>Пакет, добавляющий CORS-заголовки и обрабатывающий preflight.</p>
+      </div>
+      <div class="term">
+        <div class="term__word">requests</div>
+        <p>Библиотека HTTP-запросов для Python.</p>
+      </div>
+      <div class="term">
+        <div class="term__word">SDK</div>
+        <p>Готовая библиотека от поставщика сервиса.</p>
+      </div>
+      <div class="term">
+        <div class="term__word">Вебхук</div>
+        <p>Уведомление от сервиса на наш адрес о событии.</p>
+      </div>
+      <div class="term">
+        <div class="term__word">Throttling</div>
+        <p>Ограничение частоты запросов.</p>
+      </div>
+    </section>
+
+
+    <section class="section" id="env">
+      <h2 class="h2"><span class="badge">11</span>Переменные окружения</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Переменная</th><th>Что хранит</th><th>Где брать</th></tr></thead>
+          <tbody>
+            <tr><td><code>DJANGO_SECRET_KEY</code></td><td>секрет Django</td><td><code>.env</code>, в бою — секреты хостинга</td></tr>
+            <tr><td><code>DJANGO_DEBUG</code></td><td>режим отладки</td><td><code>.env</code></td></tr>
+            <tr><td><code>STRIPE_SECRET_KEY</code></td><td>тестовый ключ Stripe</td><td><code>.env</code>, только тестовый</td></tr>
+            <tr><td><code>STRIPE_PUBLISHABLE_KEY</code></td><td>публичный ключ Stripe</td><td><code>.env</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <section class="section" id="commands">
+        <h2 class="h2"><span class="badge">12</span>Команды на каждый день</h2>
+        <div class="table-wrap">
+          <table class="table--compact">
+            <thead><tr><th>Команда</th><th>Что делает</th></tr></thead>
+            <tbody>
+              <tr><td><code>poetry add &lt;пакет&gt;</code></td><td>ставит зависимость и обновляет lock-файл</td></tr>
+              <tr><td><code>python manage.py check</code></td><td>проверяет настройки проекта</td></tr>
+              <tr><td><code>python manage.py spectacular --file schema.yml</code></td><td>генерирует схему в файл</td></tr>
+              <tr><td><code>python manage.py runserver</code></td><td>запускает сервер разработки</td></tr>
+              <tr><td><code>git switch -c feature/docs</code></td><td>создаёт ветку урока</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+    </section>
+    <section class="section" id="recap">
+      <h2 class="h2"><span class="badge">📌</span>Коротко о главном</h2>
+      <p>Шпаргалка собрана под задачу: быстро найти команду, настройку или определение.</p>
+      <p>Документация — в коде: docstring, <code class="inl">help_text</code>, теги и <code class="inl">extend_schema</code>.</p>
+      <p>Схема — <code class="inl">/api/schema/</code>, витрины — <code class="inl">/api/docs/</code> и <code class="inl">/api/redoc/</code>.</p>
+      <p>CORS — явный список Origin и middleware выше остальных.</p>
+      <p>Безопасность — секреты в <code class="inl">.env</code>, <code class="inl">DEBUG</code> выключен, лимиты включены.</p>
+    </section>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Быстрая проверка</h2>
+
+      <div class="quiz" data-answer="a">
+        <div class="quiz__q">Какой адрес отдаёт OpenAPI-схему?</div>
+        <div class="quiz__opts">
+          <div class="quiz__opt" data-opt="a">/api/schema/</div>
+          <div class="quiz__opt" data-opt="b">/api/docs/</div>
+          <div class="quiz__opt" data-opt="c">/api/redoc/</div>
+        </div>
+        <div class="quiz__why" hidden><code>/api/schema/</code> — спецификация, а <code>/api/docs/</code> и <code>/api/redoc/</code> — витрины.</div>
+      </div>
+
+      <div class="quiz" data-answer="b">
+        <div class="quiz__q">Что нужно, чтобы браузер пустил запрос с другого Origin?</div>
+        <div class="quiz__opts">
+          <div class="quiz__opt" data-opt="a">Отключить DEBUG</div>
+          <div class="quiz__opt" data-opt="b">Добавить Origin в CORS_ALLOWED_ORIGINS</div>
+          <div class="quiz__opt" data-opt="c">Поставить пакет requests</div>
+        </div>
+        <div class="quiz__why" hidden>Разрешение выдаёт CORS-заголовок, а список адресов задаёт <code>CORS_ALLOWED_ORIGINS</code>.</div>
+      </div>
+    </section>
+
+    <section class="section" id="check">
+      <h2 class="h2"><span class="badge">✅</span>Чек-лист перед сдачей</h2>
+      <div class="checklist">
+        <label class="check"><input type="checkbox"> Схема открывается, операции видны</label>
+        <label class="check"><input type="checkbox"> У операций есть теги и summary</label>
+        <label class="check"><input type="checkbox"> У полей есть help_text</label>
+        <label class="check"><input type="checkbox"> Параметры фильтров описаны</label>
+        <label class="check"><input type="checkbox"> Предупреждений генератора нет</label>
+        <label class="check"><input type="checkbox"> CORS — явный список Origin</label>
+        <label class="check"><input type="checkbox"> Секреты в .env, не в git</label>
+        <label class="check"><input type="checkbox"> DEBUG выключен в бою</label>
+        <label class="check"><input type="checkbox"> Лимиты запросов включены</label>
+      </div>
+    </section>
+
+    <section class="section" id="print">
+      <h2 class="h2"><span class="badge">🖨️</span>Распечатать</h2>
+      <p>Шпаргалка свёрстана для печати: таблицы не разъезжаются, лишние украшения скрываются.</p>
+      <p><button class="big-cta" type="button" onclick="window.print()"><span><span class="big-cta__title">Распечатать шпаргалку</span><span class="big-cta__sub">Ctrl+P или ⌘+P</span></span><span class="big-cta__arrow" aria-hidden="true">🖨️</span></button></p>
+    </section>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 25 · «Документация под ключ»</span>
+      <span><a href="08-homework.html">Домашка</a> · <a href="index.html">Обложка</a> · <a href="01-docs.html">Начать заново</a></span>
+    </footer>
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

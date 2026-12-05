@@ -1,0 +1,630 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>09 · Шпаргалка — Урок 21</title>
+<meta name="description" content="Шпаргалка по уроку 21: REST и HTTP-методы, статус-коды, установка DRF, APIView, ModelSerializer и Meta, ViewSet и DefaultRouter, Generic-классы, Postman, частые ошибки и словарь терминов.">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  /* Шпаргалка: длинные примеры кода переносятся, чтобы таблицы и квизы влезали по ширине. */
+  body[data-page="cheatsheet"] td code { white-space: normal; overflow-wrap: anywhere; }
+  body[data-page="cheatsheet"] .quiz__opt code { white-space: normal; overflow-wrap: anywhere; }
+</style>
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="cheatsheet">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">21</span>
+      <span class="brand__title">Официанты и меню<small>Урок 21 · REST, DRF и контроллеры</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Все остановки · Всё вместе</div>
+      <h1>Шпаргалка: <span class="accent">API за пять минут</span></h1>
+      <p class="hero__lead">REST, DRF, сериализаторы, ViewSet, Generic и Postman — весь синтаксис урока в таблицах и коротких шаблонах. Все выводы сняты запуском на Python 3.12 и Django 6.1, так что JSON и статусы можно сверять со своей консолью.</p>
+      <div class="meta">
+        <span class="chip">📌 10 таблиц</span>
+        <span class="chip">🖨 Можно печатать</span>
+        <span class="chip">🐍 Python 3.12+</span>
+        <span class="chip">⏱ ~20 минут</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/cheatsheet-cards.webp" alt="Карточки-шпаргалки, меню и карандаш на бумажном фоне" width="1200" height="800">
+      <figcaption>Шпаргалка — не для зубрёжки, а чтобы быстро найти нужную строку.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="note">
+      <div class="callout__title">💡 Как пользоваться</div>
+      <p>Не читай подряд. Сначала вспомни сам: «какой метод создаёт объект?», «что возвращает DELETE?», «где лежит <code class="inl">serializer_class</code>?» — потом найди таблицу и сверься. Перед домашкой обязательно вернись к разделам про ViewSet-router и Generic: на них держится задание.</p>
+    </div>
+
+    <section class="section" id="rest">
+      <h2 class="h2"><span class="badge">📜</span>REST: адрес — ресурс, метод — действие</h2>
+      <p>В REST один и тот же адрес означает <b>ресурс</b> (курс, урок), а действие задаёт <b>HTTP-метод</b>. Не <code class="inl">/get_courses</code> и <code class="inl">/create_course</code>, а <code class="inl">/courses/</code> и метод.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Метод</th><th>Адрес</th><th>Что делает</th><th>Успешный статус</th></tr></thead>
+          <tbody>
+            <tr><td><code>GET</code></td><td><code>/api/courses/</code></td><td>список всех курсов</td><td><code>200 OK</code></td></tr>
+            <tr><td><code>POST</code></td><td><code>/api/courses/</code></td><td>создать курс</td><td><code>201 Created</code></td></tr>
+            <tr><td><code>GET</code></td><td><code>/api/courses/1/</code></td><td>один курс по id</td><td><code>200 OK</code></td></tr>
+            <tr><td><code>PUT</code></td><td><code>/api/courses/1/</code></td><td>заменить курс целиком</td><td><code>200 OK</code></td></tr>
+            <tr><td><code>PATCH</code></td><td><code>/api/courses/1/</code></td><td>изменить часть полей</td><td><code>200 OK</code></td></tr>
+            <tr><td><code>DELETE</code></td><td><code>/api/courses/1/</code></td><td>удалить курс</td><td><code>204 No Content</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Статус</th><th>Смысл</th><th>Когда увидишь</th></tr></thead>
+          <tbody>
+            <tr><td><code>200 OK</code></td><td>всё хорошо, в теле данные</td><td>GET, PATCH, PUT</td></tr>
+            <tr><td><code>201 Created</code></td><td>объект создан</td><td>POST</td></tr>
+            <tr><td><code>204 No Content</code></td><td>успех, но тела нет</td><td>DELETE</td></tr>
+            <tr><td><code>400 Bad Request</code></td><td>в запросе ошибка данных</td><td>POST/PUT без обязательного поля</td></tr>
+            <tr><td><code>404 Not Found</code></td><td>такого ресурса нет</td><td>id, которого нет в базе</td></tr>
+            <tr><td><code>405 Method Not Allowed</code></td><td>адрес есть, метод не разрешён</td><td>POST на адрес одного объекта</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">💡 Запомни пары</div>
+        <p><b>GET — читаю, POST — создаю, PUT/PATCH — меняю, DELETE — удаляю.</b> 200 — «вот данные», 201 — «создал», 204 — «сделал, смотреть нечего».</p>
+      </div>
+    </section>
+
+    <section class="section" id="drf">
+      <h2 class="h2"><span class="badge">🍳</span>DRF: установка и первый APIView</h2>
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">Poetry</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">poetry add django djangorestframework pillow</code></pre>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">school_api/settings.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">INSTALLED_APPS = [
+    # ... стандартные приложения Django ...
+    "rest_framework",
+    "materials",
+]</code></pre>
+      </div>
+
+      <p>Самый простой контроллер — <code class="inl">APIView</code>. Метод называется именем HTTP-метода в нижнем регистре: <code class="inl">get</code>, <code class="inl">post</code>, <code class="inl">patch</code>, <code class="inl">delete</code>.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">from rest_framework.response import Response
+from rest_framework.views import APIView
+
+from materials.models import Course
+
+
+class CourseListAPIView(APIView):
+    def get(self, request):
+        courses = Course.objects.all()
+        data = [{"id": course.id, "title": course.title} for course in courses]
+        return Response(data)</code></pre>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">materials/urls.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">from django.urls import path
+
+from materials.views import CourseListAPIView
+
+urlpatterns = [
+    path("courses/", CourseListAPIView.as_view(), name="course-list"),
+]</code></pre>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что</th><th>Откуда</th><th>Зачем</th></tr></thead>
+          <tbody>
+            <tr><td><code>APIView</code></td><td><code>rest_framework.views</code></td><td>базовый контроллер, метод = HTTP-метод</td></tr>
+            <tr><td><code>Response</code></td><td><code>rest_framework.response</code></td><td>ответ в JSON, сам выставит <code>Content-Type</code></td></tr>
+            <tr><td><code>as_view()</code></td><td>метод класса</td><td>превращает класс в функцию для <code>path()</code></td></tr>
+            <tr><td><code>DefaultRouter</code></td><td><code>rest_framework.routers</code></td><td>сам рисует маршруты для ViewSet</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="serializer">
+      <h2 class="h2"><span class="badge">📝</span>Сериализатор: модель ↔ JSON</h2>
+      <p><b>Сериализация</b> — объект Python в JSON. <b>Десериализация</b> — JSON в объект с проверкой полей. В DRF это делает класс-сериализатор.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">materials/serializers.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">from rest_framework import serializers
+
+from materials.models import Course, Lesson
+
+
+class CourseSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Course
+        fields = ["id", "title", "description", "preview", "created_at"]
+
+
+class LessonSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Lesson
+        fields = ["id", "course", "title", "description", "preview", "video_url"]</code></pre>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Строка</th><th>Что делает</th></tr></thead>
+          <tbody>
+            <tr><td><code>ModelSerializer</code></td><td>сам подбирает типы полей по модели</td></tr>
+            <tr><td><code>model = Course</code></td><td>с какой моделью работаем</td></tr>
+            <tr><td><code>fields = […]</code></td><td>какие поля отдавать и принимать</td></tr>
+            <tr><td><code>id</code> в <code>fields</code></td><td>только для чтения: клиент его не пришлёт, <code>id</code> выдаёт база</td></tr>
+            <tr><td><code>serializer.data</code></td><td>готовый словарь для JSON</td></tr>
+            <tr><td><code>is_valid()</code></td><td>проверить входящие данные; <code>False</code> → в <code>.errors</code></td></tr>
+            <tr><td><code>validated_data</code></td><td>проверенные данные, уже правильных типов</td></tr>
+            <tr><td><code>save()</code></td><td>создать или обновить объект в базе</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Django shell</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">from materials.models import Course
+from materials.serializers import CourseSerializer
+
+course = Course.objects.create(title="Python с нуля", description="Первый курс школы")
+serializer = CourseSerializer(course)
+print(serializer.data)
+
+incoming = CourseSerializer(data={"title": "Django REST Framework", "description": "API для школы"})
+print(incoming.is_valid())
+print(incoming.validated_data)
+incoming.save()</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Реальный вывод</div>
+        <pre><code>{'id': 1, 'title': 'Python с нуля', 'description': 'Первый курс школы', 'preview': None, 'created_at': '2026-12-04T19:06:49.841966Z'}
+True
+{'title': 'Django REST Framework', 'description': 'API для школы'}
+&lt;Course: Django REST Framework&gt;</code></pre>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Типичная путаница</div>
+        <p><code>serializer.data</code> — это <b>чтение</b> (объект → JSON), а <code>is_valid()</code> и <code>save()</code> — <b>запись</b> (JSON → объект). Для записи сериализатор создают с <code>data=…</code>: <code class="inl">CourseSerializer(data=request.data)</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="viewset">
+      <h2 class="h2"><span class="badge">🤵</span>ViewSet: один класс на все действия</h2>
+      <p><code class="inl">ModelViewSet</code> — «официант-универсал»: в одном классе сразу list, create, retrieve, update, destroy. Маршруты за него рисует роутер.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">from rest_framework import viewsets
+
+from materials.models import Course
+from materials.serializers import CourseSerializer
+
+
+class CourseViewSet(viewsets.ModelViewSet):
+    queryset = Course.objects.all()
+    serializer_class = CourseSerializer</code></pre>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">materials/urls.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">from django.urls import include, path
+from rest_framework.routers import DefaultRouter
+
+from materials.views import CourseViewSet
+
+router = DefaultRouter()
+router.register(r"courses", CourseViewSet, basename="courses")
+
+urlpatterns = [
+    path("", include(router.urls)),
+]</code></pre>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>HTTP-запрос</th><th>Метод ViewSet</th><th>Адрес</th><th>Ответ</th></tr></thead>
+          <tbody>
+            <tr><td><code>GET</code></td><td><code>list</code></td><td><code>/api/courses/</code></td><td><code>200</code> + список</td></tr>
+            <tr><td><code>POST</code></td><td><code>create</code></td><td><code>/api/courses/</code></td><td><code>201</code> + объект</td></tr>
+            <tr><td><code>GET</code></td><td><code>retrieve</code></td><td><code>/api/courses/1/</code></td><td><code>200</code> + объект</td></tr>
+            <tr><td><code>PUT</code></td><td><code>update</code></td><td><code>/api/courses/1/</code></td><td><code>200</code> + объект</td></tr>
+            <tr><td><code>PATCH</code></td><td><code>partial_update</code></td><td><code>/api/courses/1/</code></td><td><code>200</code> + объект</td></tr>
+            <tr><td><code>DELETE</code></td><td><code>destroy</code></td><td><code>/api/courses/1/</code></td><td><code>204</code> без тела</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Строка</th><th>Смысл</th></tr></thead>
+          <tbody>
+            <tr><td><code>router.register(r"courses", …)</code></td><td>префикс адреса: <code>/api/courses/</code></td></tr>
+            <tr><td><code>basename="courses"</code></td><td>основа имён маршрутов (<code>courses-list</code>, <code>courses-detail</code>)</td></tr>
+            <tr><td><code>queryset</code></td><td>какие объекты отдавать</td></tr>
+            <tr><td><code>serializer_class</code></td><td>каким сериализатором переводить</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Что вернёт <code>/api/</code></div>
+        <p>Роутер добавляет корневую страницу API. Реальный ответ: <code class="inl">{"courses":"http://127.0.0.1:8000/api/courses/"}</code>. По ней видно, какие ресурсы зарегистрированы.</p>
+      </div>
+    </section>
+
+    <section class="section" id="generic">
+      <h2 class="h2"><span class="badge">🍽️</span>Generic: готовые блюда на выбор</h2>
+      <p>Generic-классы — те же миксины, но уже собранные под типовые задачи. Нужны два атрибута: <code class="inl">queryset</code> и <code class="inl">serializer_class</code>.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">from rest_framework import generics
+
+from materials.models import Lesson
+from materials.serializers import LessonSerializer
+
+
+class LessonListCreateAPIView(generics.ListCreateAPIView):
+    queryset = Lesson.objects.all()
+    serializer_class = LessonSerializer
+
+
+class LessonDetailAPIView(generics.RetrieveUpdateDestroyAPIView):
+    queryset = Lesson.objects.all()
+    serializer_class = LessonSerializer</code></pre>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">materials/urls.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">urlpatterns = [
+    path("", include(router.urls)),
+    path("lessons/", LessonListCreateAPIView.as_view(), name="lesson-list"),
+    path("lessons/&lt;int:pk&gt;/", LessonDetailAPIView.as_view(), name="lesson-detail"),
+]</code></pre>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Класс</th><th>Разрешённые методы</th><th>Когда брать</th></tr></thead>
+          <tbody>
+            <tr><td><code>ListAPIView</code></td><td>GET (список)</td><td>только читаем всё</td></tr>
+            <tr><td><code>CreateAPIView</code></td><td>POST</td><td>только создаём</td></tr>
+            <tr><td><code>RetrieveAPIView</code></td><td>GET (один)</td><td>только читаем по id</td></tr>
+            <tr><td><code>UpdateAPIView</code></td><td>PUT, PATCH</td><td>только меняем</td></tr>
+            <tr><td><code>DestroyAPIView</code></td><td>DELETE</td><td>только удаляем</td></tr>
+            <tr><td><code>ListCreateAPIView</code></td><td>GET + POST</td><td>список и создание</td></tr>
+            <tr><td><code>RetrieveUpdateDestroyAPIView</code></td><td>GET + PUT + PATCH + DELETE</td><td>всё про один объект</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Выбор</th><th>Что взять</th><th>Почему</th></tr></thead>
+          <tbody>
+            <tr><td>полный CRUD на ресурс</td><td><code>ModelViewSet</code> + роутер</td><td>меньше кода, маршруты сами</td></tr>
+            <tr><td>только часть операций</td><td>Generic-класс под нужные методы</td><td>не даёт лишних методов</td></tr>
+            <tr><td>нестандартное действие</td><td><code>APIView</code></td><td>полный контроль над запросом</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ 405 — это не поломка</div>
+        <p><code>POST /api/lessons/1/</code> вернёт <code>405 Method Not Allowed</code>: адрес одного объекта умеет GET/PUT/PATCH/DELETE, а создание живёт на адресе списка <code>/api/lessons/</code>. Читай статус и проверяй, какой метод и куда отправил.</p>
+      </div>
+    </section>
+
+    <section class="section" id="postman">
+      <h2 class="h2"><span class="badge">📮</span>Postman: проверка без фронтенда</h2>
+      <p>Postman — программа, которая отправляет HTTP-запросы и показывает ответ. Браузер тоже умеет GET, но не умеет удобно отправлять POST/PATCH/DELETE с JSON-телом.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Куда смотреть</th><th>Что там</th></tr></thead>
+          <tbody>
+            <tr><td>Метод и URL</td><td><code>GET</code> + <code>http://127.0.0.1:8000/api/courses/</code></td></tr>
+            <tr><td><b>Body → raw → JSON</b></td><td>тело запроса для POST/PATCH/PUT</td></tr>
+            <tr><td><b>Send</b></td><td>отправить запрос</td></tr>
+            <tr><td>Панель Response</td><td>статус, время, размер, тело ответа</td></tr>
+            <tr><td><b>Save → коллекция</b></td><td>сохранить запросы в папку <code>school-api</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Проверка</th><th>Метод и адрес</th><th>Ожидаем</th></tr></thead>
+          <tbody>
+            <tr><td>список курсов</td><td><code>GET /api/courses/</code></td><td><code>200</code>, массив JSON</td></tr>
+            <tr><td>создать курс</td><td><code>POST /api/courses/</code> + тело</td><td><code>201</code>, объект с <code>id</code></td></tr>
+            <tr><td>изменить курс</td><td><code>PATCH /api/courses/1/</code> + тело</td><td><code>200</code>, изменённое поле</td></tr>
+            <tr><td>удалить курс</td><td><code>DELETE /api/courses/1/</code></td><td><code>204</code>, пустое тело</td></tr>
+            <tr><td>несуществующий id</td><td><code>GET /api/courses/999/</code></td><td><code>404</code></td></tr>
+            <tr><td>не тот метод</td><td><code>POST /api/lessons/1/</code></td><td><code>405</code></td></tr>
+            <tr><td>не хватает поля</td><td><code>PUT /api/lessons/1/</code> без <code>course</code></td><td><code>400</code> + <code>{"course": ["This field is required."]}</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Реальный ответ сервера на создание курса</div>
+        <pre><code>HTTP/1.1 201 Created
+Content-Type: application/json
+
+{"id":3,"title":"SQL для аналитика","description":"Курс по базам данных","preview":null,"created_at":"2026-12-04T19:07:00.834872Z"}</code></pre>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🩹</span>Частые ошибки</h2>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ <code>ModuleNotFoundError: No module named 'rest_framework'</code></div>
+          <div class="error-card__row">DRF не установлен в окружение проекта или команда запущена не через Poetry.</div>
+          <div class="error-card__row"><b>Лечение:</b> <code class="inl">poetry add djangorestframework</code>, затем <code class="inl">poetry run python manage.py runserver</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ <code>AssertionError: basename argument not specified…</code></div>
+          <div class="error-card__row">У ViewSet нет <code>queryset</code>, поэтому роутер не может придумать имя маршрутов.</div>
+          <div class="error-card__row"><b>Лечение:</b> добавь <code class="inl">queryset = Course.objects.all()</code> или укажи <code class="inl">basename="courses"</code> явно.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ <code>405 Method Not Allowed</code> на «правильный» запрос</div>
+          <div class="error-card__row">Ты отправил метод на адрес, которому он не соответствует: POST на адрес одного объекта, DELETE на адрес списка.</div>
+          <div class="error-card__row"><b>Лечение:</b> сверься с таблицей методов. Создание — <code class="inl">POST /api/lessons/</code>, а не <code class="inl">/api/lessons/1/</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ <code>400 Bad Request</code> и <code>{"course": ["This field is required."]}</code></div>
+          <div class="error-card__row">Сериализатор не получил обязательное поле: у урока не указан курс.</div>
+          <div class="error-card__row"><b>Лечение:</b> добавь в тело <code class="inl">"course": 1</code> — id существующего курса. Проверь, что тело отправлено как JSON.</div>
+        </div>
+      </div>
+    </section>
+
+    <div class="try">
+      <div class="try__label">Попробуй сам</div>
+      <h3>Выбери инструмент под задачу</h3>
+      <p>Нужно сделать API, которое только отдаёт список уроков и позволяет создать новый урок. Ни удалять, ни редактировать уроки нельзя. Какой класс взять и какие два атрибута обязательны?</p>
+      <details class="answer">
+        <summary>Показать ответ</summary>
+        <p><code class="inl">generics.ListCreateAPIView</code> — он разрешает ровно GET-список и POST-создание, а остальные методы вернут <code>405</code>. Обязательные атрибуты: <code class="inl">queryset = Lesson.objects.all()</code> и <code class="inl">serializer_class = LessonSerializer</code>.</p>
+        <p>Если взять <code>ModelViewSet</code>, появятся и лишние методы (удаление, правка), а с ними и лишние риски. Generic-класс здесь точнее: он даёт только то, что нужно.</p>
+      </details>
+    </div>
+
+    <div class="try">
+      <div class="try__label">Попробуй сам</div>
+      <h3>Прочитай ответ сервера</h3>
+      <p>Что произошло и что стоит проверить дальше?</p>
+      <div class="output">
+        <div class="output__label">Ответ</div>
+        <pre><code>HTTP/1.1 400 Bad Request
+Content-Type: application/json
+
+{"course":["This field is required."]}</code></pre>
+      </div>
+      <details class="answer">
+        <summary>Показать ответ</summary>
+        <p>Сервер получил JSON, но в нём нет обязательного поля <code>course</code> — внешнего ключа урока на курс. Это ответ сериализатора, а не ошибка кода: проверка данных сработала правильно.</p>
+        <p>Дальше: посмотри в Postman вкладку <b>Body → raw</b> и убедись, что тело содержит <code class="inl">"course": 1</code>, и что выбран тип <b>JSON</b>, а не Text. И проверь, что курс с таким id существует, иначе получишь уже другую ошибку валидации.</p>
+      </details>
+    </div>
+
+    <div class="quiz" data-answer="b">
+      <p class="quiz__q">Что произойдёт, если отправить <code>DELETE /api/courses/5/</code> и курс существует?</p>
+      <div class="quiz__opts">
+        <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Вернётся <code>200 OK</code> с удалённым курсом в теле</button>
+        <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Вернётся <code>204 No Content</code> без тела</button>
+        <button class="quiz__opt" type="button" data-opt="c" data-letter="В">Вернётся <code>405 Method Not Allowed</code></button>
+      </div>
+      <p class="quiz__why" hidden>DELETE — успешное удаление, а удалять уже нечего показывать, поэтому <code>204</code> и пустое тело. <code>405</code> был бы, если бы метод не поддерживался маршрутом.</p>
+    </div>
+
+    <div class="quiz" data-answer="c">
+      <p class="quiz__q">Зачем в <code>urls.py</code> пишут <code>path("", include(router.urls))</code>?</p>
+      <div class="quiz__opts">
+        <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Чтобы Django знал, где лежит файл <code>views.py</code></button>
+        <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Чтобы включить админку для моделей</button>
+        <button class="quiz__opt" type="button" data-opt="c" data-letter="В">Чтобы подключить все маршруты, которые нарисовал роутер</button>
+      </div>
+      <p class="quiz__why" hidden>Роутер по <code>router.register</code> сам создаёт пары маршрутов (список и объект). <code>include(router.urls)</code> вставляет их в общий список <code>urlpatterns</code>.</p>
+    </div>
+
+    <section class="section" id="words">
+      <h2 class="h2"><span class="badge">📖</span>Словарь</h2>
+
+      <div class="term">
+        <div class="term__word">API</div>
+        <p>Договор, по которому одна программа обращается к другой. Наше API — набор адресов <code>/api/…</code>, которые принимают запросы и возвращают JSON.</p>
+        <p class="term__example">API — как меню с правилами: что можно заказать и в каком виде принесут.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">REST</div>
+        <p>Стиль проектирования API: ресурсы — по адресам, действия — HTTP-методами, ответ — в JSON, состояние не хранится между запросами.</p>
+        <p class="term__example">Один ресурс — один адрес; что делать с ним, говорит метод.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">Сериализация</div>
+        <p>Превращение объекта Python (например, записи из базы) в данные для передачи: словарь → JSON. Десериализация — обратный путь с проверкой полей.</p>
+        <p class="term__example">Сериализатор — переводчик: повар говорит «модель», клиент понимает «JSON».</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">ViewSet</div>
+        <p>Класс, который собирает все действия с ресурсом: list, create, retrieve, update, partial_update, destroy. Маршруты для него рисует роутер.</p>
+        <p class="term__example">Официант-универсал: принимает любой заказ по меню ресурса.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">Generic</div>
+        <p>Готовые базовые классы DRF под типовые комбинации методов. Позволяют обойтись двумя атрибутами и не писать методы руками.</p>
+        <p class="term__example">Блюдо из готового набора: не готовишь с нуля, выбираешь подходящее.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">Роутер</div>
+        <p>Объект <code>DefaultRouter</code>, который сам создаёт маршруты для зарегистрированных ViewSet и корневую страницу <code>/api/</code>.</p>
+        <p class="term__example">Карта зала: не рисуешь таблички вручную, роутер расставляет их сам.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">Эндпоинт</div>
+        <p>Конкретный адрес API, который принимает запросы: <code>/api/courses/</code>, <code>/api/lessons/1/</code>. У каждого эндпоинта свой набор разрешённых методов.</p>
+        <p class="term__example">Эндпоинт — это дверь с номером; метод — как ты в неё стучишься.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">Browsable API</div>
+        <p>Страница DRF в браузере: показывает JSON в удобном виде, формы для POST/PUT и ссылки на соседние эндпоинты. Удобно для быстрой проверки без Postman.</p>
+        <p class="term__example">Открой <code>/api/courses/</code> в браузере — это и есть Browsable API.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">HTTP-метод</div>
+        <p>Глагол запроса: что сделать с ресурсом. В REST их пять: <code class="inl">GET</code>, <code class="inl">POST</code>, <code class="inl">PUT</code>, <code class="inl">PATCH</code>, <code class="inl">DELETE</code>.</p>
+        <p class="term__example">Метод — действие в заказе, адрес — блюдо, которое заказывают.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">Статус-код</div>
+        <p>Трёхзначное число в ответе сервера: итог запроса. <code class="inl">2xx</code> — успех, <code class="inl">4xx</code> — ошибка в запросе, <code class="inl">5xx</code> — ошибка на сервере.</p>
+        <p class="term__example">Статус — чек после обеда: <code>200</code> — «вот блюдо», <code>201</code> — «приготовили новое», <code>204</code> — «унесли, смотреть нечего».</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">CRUD</div>
+        <p>Четыре базовые операции с данными: Create, Read, Update, Delete — создать, прочитать, изменить, удалить.</p>
+        <p class="term__example">В REST CRUD раскладывается по методам: POST, GET, PUT/PATCH, DELETE.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">JSON</div>
+        <p>Текстовый формат обмена данными: объекты в фигурных скобках, списки в квадратных, строки в двойных кавычках. Его понимают все языки и браузеры.</p>
+        <p class="term__example">Ответ сервера: <code class="inl">{"id": 1, "title": "Python с нуля"}</code>.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">SPA</div>
+        <p>Одностраничное приложение: браузер загружает один HTML и дальше рисует интерфейс сам, забирая данные через API в JSON.</p>
+        <p class="term__example">Платформа онлайн-курсов — SPA: фронтенд отдельно, наше API — его поставщик данных.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">Ресурс</div>
+        <p>Сущность, которой управляют через API: курс, урок, пользователь. В REST у ресурса свой адрес, а действия задаются методами.</p>
+        <p class="term__example">Ресурс — <code>courses</code>, его адрес — <code>/api/courses/</code>.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">ModelSerializer</div>
+        <p>Сериализатор, который берёт поля из модели и сам пишет методы создания и обновления. Нужны только модель и список полей.</p>
+        <p class="term__example">Самый короткий рабочий вариант сериализатора — 4 строки: класс, <code>class Meta</code>, модель, поля.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">Meta</div>
+        <p>Внутренний класс сериализатора, где описаны настройки: какая модель, какие поля, какие из них только для чтения.</p>
+        <p class="term__example">Пульт сериализатора: <code>model = Course</code> и <code>fields = [...]</code>.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">queryset</div>
+        <p>Выборка объектов, с которой работает контроллер. Обычно это <code class="inl">Model.objects.all()</code>.</p>
+        <p class="term__example">«Какие объекты брать»: без этого атрибута контроллер не знает, что показывать.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">serializer_class</div>
+        <p>Каким сериализатором контроллер переводит объекты в JSON и данные обратно в объекты.</p>
+        <p class="term__example">Вместе с <code>queryset</code> это второй обязательный атрибут ViewSet и Generic.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">basename</div>
+        <p>Основа имён маршрутов, которые создаёт роутер: <code class="inl">courses-list</code>, <code class="inl">courses-detail</code>. Адреса — отдельно, они задаются префиксом.</p>
+        <p class="term__example"><code class="inl">router.register(r"courses", CourseViewSet, basename="courses")</code>.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">APIView</div>
+        <p>Базовый контроллер DRF: один класс, внутри методы <code class="inl">get</code>, <code class="inl">post</code> и другие, по имени HTTP-метода.</p>
+        <p class="term__example">Нужен, когда действие не укладывается в типовой CRUD.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">Postman</div>
+        <p>Программа для отправки HTTP-запросов и просмотра ответов. Умеет разные методы, тело, заголовки и хранит коллекции запросов.</p>
+        <p class="term__example">В браузере ты только читаешь; Postman позволяет отправить <code class="inl">POST</code> или <code class="inl">DELETE</code> с телом.</p>
+      </div>
+
+    </section>
+
+    <section class="section" id="checklist">
+      <h2 class="h2"><span class="badge">✅</span>Чек-лист «API готов»</h2>
+      <div class="checklist">
+        <label class="check"><input type="checkbox" data-check="api-01"><span>Django и DRF стоят, <code class="inl">rest_framework</code> и приложение есть в <code class="inl">INSTALLED_APPS</code>.</span></label>
+        <label class="check"><input type="checkbox" data-check="api-02"><span>Модели <code>Course</code> и <code>Lesson</code> связаны через <code class="inl">ForeignKey</code>, миграции применены.</span></label>
+        <label class="check"><input type="checkbox" data-check="api-03"><span>Сериализаторы на <code class="inl">ModelSerializer</code> с <code class="inl">Meta.fields</code> и явным списком полей.</span></label>
+        <label class="check"><input type="checkbox" data-check="api-04"><span>Курс — <code class="inl">ModelViewSet</code> + <code class="inl">DefaultRouter</code>, урок — Generic-классы.</span></label>
+        <label class="check"><input type="checkbox" data-check="api-05"><span><code>GET /api/</code> показывает зарегистрированные ресурсы.</span></label>
+        <label class="check"><input type="checkbox" data-check="api-06"><span>GET/POST/PATCH/DELETE работают в Postman, статусы 200/201/204 на месте.</span></label>
+        <label class="check"><input type="checkbox" data-check="api-07"><span>Ошибки 400/404/405 понятны и проверены хотя бы по разу.</span></label>
+        <label class="check"><input type="checkbox" data-check="api-08"><span>Сервер запускается через <code class="inl">poetry run python manage.py runserver</code> без предупреждений о миграциях.</span></label>
+      </div>
+    </section>
+
+    <section class="section" id="print">
+      <h2 class="h2"><span class="badge">🖨</span>Печать</h2>
+      <p>Нажми кнопку — откроется окно печати. Выбери «Сохранить как PDF», и шпаргалка будет с собой. Меню, переходы и кнопки при печати исчезают: остаются текст, таблицы и код.</p>
+      <p><button class="copy" type="button" data-print>🖨 Распечатать</button></p>
+    </section>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 21 · «Официанты и меню»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="08-homework.html">Домашка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

@@ -1,0 +1,170 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Урок 21. Официанты и меню — REST, DRF, сериализаторы, ViewSet и Generic</title>
+<meta name="description" content="Понятный урок про Django REST Framework: правила REST, первый APIView, сериализаторы, ModelSerializer, ViewSet с роутером и Generic-классы. 8 остановок, проект school-api, домашка по шагам.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="home" data-nopager="1">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">21</span>
+      <span class="brand__title">Официанты и меню<small>Урок 21 · REST, DRF и контроллеры</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="cover-hero">
+    <div class="cover-hero__grid">
+      <div>
+        <div class="hero__eyebrow">Урок 21 · 8 остановок</div>
+        <h1>Официанты<span class="line2">и меню</span></h1>
+        <p class="cover-hero__lead">До сих пор твои программы работали в одиночку: прочитал файл, посчитал, вывел в консоль. Сегодня соберём <b>API</b> — кухню, которая отдаёт данные другим приложениям через интернет. Научимся принимать заказы по правилам REST, отвечать JSON-ом, писать сериализаторы и управлять всей столовой двумя способами: ViewSet и Generic.</p>
+        <div class="meta meta--top">
+          <span class="chip">⏱ ~2,5 часа</span>
+          <span class="chip">🪟 Windows</span>
+          <span class="chip">🧰 PyCharm</span>
+          <span class="chip">🐍 Python 3.12</span>
+        </div>
+        <a class="continue-card" id="continue" hidden href="01-rest.html"></a>
+      </div>
+      <div class="cover-hero__art">
+        <img src="assets/img/hero-rest.webp" alt="Бумажный мир: ресторан — стойка, официант с подносом, доска-меню и окошко кухни" width="1536" height="864">
+        <img class="cover-hero__mascot" src="assets/img/mascot-medyanka.webp" alt="Медянка — медная змейка" width="900" height="900" loading="lazy">
+        <div class="cover-hero__badge">С тобой будет Медянка<span>медная змейка и главный объяснятор</span></div>
+      </div>
+    </div>
+  </header>
+
+  <div class="narrow">
+
+    <section class="section" id="why">
+      <div class="kicker">Почему это важно</div>
+      <h2 class="h2"><span class="badge">🍽️</span>Данные хотят к другим приложениям</h2>
+      <p>В уроке 18 ты ходил в чужое API: отправлял HTTP-запрос через <code class="inl">requests</code> и получал JSON. Тогда ты был гостем. Сегодня построим своё API — и к тебе будут приходить гости.</p>
+      <p>Современная школа — это не один сайт. Это веб-кабинет, мобильное приложение, админка и бот в мессенджере. Всем им нужны одни и те же курсы и уроки. Чтобы не писать одно и то же четыре раза, данные отдаёт отдельный <b>API-сервер</b>, а фронтенд рисует их у себя.</p>
+
+      <div class="principles principles--2x2">
+        <div class="principle">
+          <div class="principle__icon">📜</div>
+          <h3>Правила зала</h3>
+          <p>REST — договор: какие адреса есть, какими методами их дёргают и что сервер вернёт.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🍳</div>
+          <h3>Готовая кухня</h3>
+          <p>DRF — набор инструментов Django, из которых API собирается за несколько небольших шагов.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">📝</div>
+          <h3>Переводчик</h3>
+          <p>Сериализатор переводит объекты Python и модели в JSON и обратно.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🤵</div>
+          <h3>Официанты</h3>
+          <p>ViewSet и Generic принимают запросы и решают, какое действие с ресурсом выполнить.</p>
+        </div>
+      </div>
+
+      <p>Звучит как большой ресторан, но шаги простые: сначала договор, потом первое блюдо, потом общий зал. К концу урока у тебя будет работающий CRUD-сервис, который можно открыть в браузере и проверить в Postman.</p>
+    </section>
+
+    <section class="section" id="map">
+      <div class="kicker">Маршрут</div>
+      <h2 class="h2"><span class="badge">🗺️</span>Восемь остановок</h2>
+      <p>Урок разбит на маленькие остановки. Каждая — про одну понятную вещь, с примерами, картинками и практикой. Можно идти по порядку, а можно возвращаться к отдельной теме.</p>
+
+      <figure class="art">
+        <img src="assets/maps/map-lesson.svg" alt="Маршрут урока: восемь остановок от правил REST до домашки по CRUD" width="1040" height="290" loading="lazy">
+        <figcaption>Маршрут урока: от правил REST до сданного pull request.</figcaption>
+      </figure>
+
+      <div class="stops-grid" id="stops"></div>
+
+      <div class="note">
+        <div class="callout__title">🧭 Как читать</div>
+        <p>Сначала пройди остановки 1–7, а потом берись за домашку. Восьмая остановка — пошаговый разбор задания: критерии, тест-кейсы, подсказки и чек-лист. Ошибки и вопросы — в конце каждой страницы, а вся теория на одном листе — в <a href="09-cheatsheet.html">шпаргалке</a>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="how">
+      <div class="kicker">Правила игры</div>
+      <h2 class="h2"><span class="badge">🎮</span>Три правила, чтобы всё получилось</h2>
+      <div class="principles">
+        <div class="principle">
+          <div class="principle__icon">⌨️</div>
+          <h3>Запускай и дёргай</h3>
+          <p>API бесполезно читать глазами — его надо вызывать. Запусти сервер, открой <code class="inl">/api/courses/</code> в браузере и посмотри на JSON.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🩹</div>
+          <h3>Ошибки — это норма</h3>
+          <p><code class="inl">405 Method Not Allowed</code> — не поломка, а ответ: маршрут есть, а этот метод ему не разрешён. Читаем статус и правим запрос.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🎯</div>
+          <h3>Сделай практику</h3>
+          <p>После каждой темы — маленькие задачи с ответами. Сериализаторы и роутеры — ровно та тема, где без практики всё рассыпается.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="need">
+      <div class="kicker">Подготовка</div>
+      <h2 class="h2"><span class="badge">🎒</span>Что понадобится</h2>
+      <div class="need">
+        <span class="need__item">🧰 PyCharm Community</span>
+        <span class="need__item">🐍 Python 3.12+</span>
+        <span class="need__item">📦 Poetry</span>
+        <span class="need__item">🌿 Git и GitHub</span>
+        <span class="need__item">🧪 Postman</span>
+        <span class="need__item">📁 проект school-api</span>
+      </div>
+      <p>Проект <code class="inl">school-api</code> мы создадим с нуля на нулевой остановке. Django в серии ещё не было, поэтому первый шаг — самый маленький необходимый минимум: проект, приложение, две модели и админка. Никаких прошлых уроков для старта не требуется, достаточно Python и PyCharm.</p>
+    </section>
+
+    <section class="section" id="homework">
+      <div class="kicker">Финиш</div>
+      <h2 class="h2"><span class="badge">🏁</span>А в конце — домашка</h2>
+      <p>Восьмая остановка — разбор домашнего задания по критериям. Соберёшь полноценный CRUD для курсов и уроков: курс — на ViewSet с роутером, урок — на Generic-классах. Проверишь все методы в Postman и сдашь pull request.</p>
+      <div class="tip">
+        <div class="callout__title">💡 Так проще</div>
+        <p>Не пытайся сделать всю домашку за один вечер «как получится». Иди по шагам из восьмой остановки: после каждого шага запускай сервер и дёргай эндпоинт. Так ошибку видно сразу, а не через сто строк.</p>
+      </div>
+
+      <a class="big-cta" href="00-start.html">
+        <span>
+          <span class="big-cta__title">Поехали — остановка 0</span>
+          <span class="big-cta__sub">Создаём school-api, Django и DRF</span>
+        </span>
+        <span class="big-cta__arrow" aria-hidden="true">→</span>
+      </a>
+    </section>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 21 · «Официанты и меню»</span>
+      <span><a href="01-rest.html">Начать с REST</a> · <a href="09-cheatsheet.html">Шпаргалка</a> · <a href="08-homework.html">Домашка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

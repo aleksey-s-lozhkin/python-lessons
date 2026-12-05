@@ -1,0 +1,451 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>04 · Официант-универсал — Урок 21</title>
+<meta name="description" content="ViewSet и ModelViewSet в DRF: шесть действий list, create, retrieve, update, partial_update, destroy; таблица «HTTP-метод — метод ViewSet»; DefaultRouter, router.register, basename и маршруты /api/courses/ и /api/courses/&lt;pk&gt;/. Урок 21 — REST и DRF.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="viewset">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">21</span>
+      <span class="brand__title">Официанты и меню<small>Урок 21 · REST и DRF</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 4 · ViewSet</div>
+      <h1>Официант-универсал: <span class="accent">один класс — все действия</span></h1>
+      <p class="hero__lead">До сих пор на каждое действие с курсом приходился отдельный контроллер: один смотрит список, другой создаёт, третий меняет. ViewSet собирает всю работу с ресурсом в один класс, а роутер сам раскладывает запросы по нужным методам.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~25 минут</span>
+        <span class="chip">🐍 Python 3.12</span>
+        <span class="chip">🧰 DRF 3.18</span>
+      </div>
+    </div>
+    <figure class="hero__art">
+      <img src="assets/img/viewset-waiter.webp" alt="Официант-универсал с несколькими подносами в руках" width="1200" height="800">
+      <figcaption>Один официант умеет всё: принять заказ, принести блюдо, заменить и унести.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Раньше на каждый столик выходил свой официант: один только принимал заказ, второй только приносил, третий только уносил посуду. Гости путались бы, кого звать.</p>
+        <p><b>ViewSet</b> — это официант-универсал. У него один рабочий стол, но в нём шесть умений: <code class="inl">list</code>, <code class="inl">create</code>, <code class="inl">retrieve</code>, <code class="inl">update</code>, <code class="inl">partial_update</code> и <code class="inl">destroy</code>. Кто какой запрос обслуживает, решает роутер — как старший смены, который распределяет вызовы.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">ViewSet</div>
+      <p>Класс DRF, который описывает все действия с одним ресурсом. Вместо отдельных <code class="inl">get</code> и <code class="inl">post</code> ты пишешь методы <code class="inl">list</code>, <code class="inl">create</code>, <code class="inl">retrieve</code> и другие.</p>
+      <p class="term__example">Вся логика одного ресурса лежит в одном месте — легче читать и править.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">ModelViewSet</div>
+      <p>Готовый ViewSet для модели: даёт все шесть действий сразу, без написания методов руками.</p>
+      <p class="term__example">Хватает двух атрибутов: <code class="inl">queryset</code> и <code class="inl">serializer_class</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Действие (action)</div>
+      <p>Метод ViewSet, который обслуживает один вид запроса. Например, <code class="inl">create</code> — это создание, <code class="inl">destroy</code> — удаление.</p>
+      <p class="term__example">Действие не выбирают вручную: роутер смотрит на HTTP-метод и URL и зовёт нужный метод.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">DefaultRouter</div>
+      <p>Стандартный роутер DRF. Он сам строит маршруты для ViewSet и добавляет корневую страницу API.</p>
+      <p class="term__example"><code class="inl">router.urls</code> — готовый список маршрутов, который подключают через <code class="inl">include()</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">router.register</div>
+      <p>Команда, которая связывает префикс URL и класс ViewSet: <code class="inl">router.register(r"courses", CourseViewSet)</code>.</p>
+      <p class="term__example">После этого появляются адреса для списка и для одного курса по <code class="inl">pk</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">basename</div>
+      <p>Имя, из которого роутер собирает названия маршрутов. Его указывают явно, если у ViewSet нет атрибута <code class="inl">queryset</code>.</p>
+      <p class="term__example"><code class="inl">basename="courses"</code> даёт имена вида <code class="inl">courses-list</code> и <code class="inl">courses-detail</code>.</p>
+    </div>
+
+    <section class="section" id="why">
+      <h2 class="h2"><span class="badge">🤵</span>Зачем один класс</h2>
+      <p>Вернись к странице про DRF. Там был <code class="inl">APIView</code> с методом <code class="inl">get</code>, и это честно работало — но только для одного действия.</p>
+      <p>Полный набор операций над курсом — это просмотр списка, просмотр одного курса, создание, обновление и удаление. Если каждый пункт описывать отдельным классом, получится пять-шесть почти одинаковых контроллеров. В них повторяется одно и то же: взять модель, отдать сериализатору, вернуть ответ.</p>
+      <p>ViewSet убирает это повторение. Один класс — одно место, где живут все действия ресурса. А маршруты и связку «HTTP-метод → метод класса» берёт на себя роутер.</p>
+
+      <ul>
+        <li><b>Один класс</b> — вся логика ресурса рядом: легко найти, легко поправить.</li>
+        <li><b>Роутер</b> — адреса строятся по шаблону, без ручного <code class="inl">path()</code> на каждое действие.</li>
+        <li><b>Готовые методы</b> — <code class="inl">ModelViewSet</code> уже умеет читать, создавать, менять и удалять.</li>
+      </ul>
+
+      <div class="note">
+        <div class="callout__title">💡 ViewSet — не замена APIView</div>
+        <p><code class="inl">APIView</code> остаётся на месте и подходит для нестандартных запросов. ViewSet удобен, когда над ресурсом нужен обычный CRUD — создать, прочитать, изменить, удалить.</p>
+      </div>
+    </section>
+
+    <section class="section" id="actions">
+      <h2 class="h2"><span class="badge">🔀</span>Шесть действий и HTTP-методы</h2>
+      <p>У ViewSet шесть стандартных действий. Каждое привязано к определённому HTTP-методу и адресу: список живёт на коллекции, а один курс — на адресе с <code class="inl">pk</code>.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>HTTP-метод</th><th>Адрес</th><th>Метод ViewSet</th><th>Что делает</th></tr></thead>
+          <tbody>
+            <tr><td><code>GET</code></td><td><code>/api/courses/</code></td><td><code>list</code></td><td>список курсов</td></tr>
+            <tr><td><code>POST</code></td><td><code>/api/courses/</code></td><td><code>create</code></td><td>создать курс</td></tr>
+            <tr><td><code>GET</code></td><td><code>/api/courses/&lt;pk&gt;/</code></td><td><code>retrieve</code></td><td>один курс</td></tr>
+            <tr><td><code>PUT</code></td><td><code>/api/courses/&lt;pk&gt;/</code></td><td><code>update</code></td><td>полностью обновить</td></tr>
+            <tr><td><code>PATCH</code></td><td><code>/api/courses/&lt;pk&gt;/</code></td><td><code>partial_update</code></td><td>обновить часть полей</td></tr>
+            <tr><td><code>DELETE</code></td><td><code>/api/courses/&lt;pk&gt;/</code></td><td><code>destroy</code></td><td>удалить курс</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <figure class="art">
+        <img src="assets/maps/viewset-router.svg" alt="Схема: роутер получает HTTP-запрос и направляет его в нужное действие ViewSet" width="1040" height="400" loading="lazy">
+        <figcaption><b>Рис. 1.</b> Роутер смотрит на метод и адрес запроса и вызывает подходящее действие ViewSet.</figcaption>
+      </figure>
+
+      <p>Разница между <code class="inl">update</code> и <code class="inl">partial_update</code> — в полноте данных. <code class="inl">PUT</code> присылает весь объект целиком, <code class="inl">PATCH</code> — только те поля, которые меняются. В нашем проекте на странице проверки ты увидишь именно <code class="inl">PATCH</code>.</p>
+    </section>
+
+    <section class="section" id="modelviewset">
+      <h2 class="h2"><span class="badge">🧩</span>ModelViewSet: два атрибута и всё готово</h2>
+      <p>Писать шесть методов руками не нужно. <code class="inl">ModelViewSet</code> уже содержит их все и умеет работать с моделью через сериализатор.</p>
+      <p>Всё, что от тебя требуется, — сказать, какие объекты брать и каким сериализатором их переводить в JSON.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">from rest_framework import viewsets
+
+from materials.models import Course
+from materials.serializers import CourseSerializer
+
+
+class CourseViewSet(viewsets.ModelViewSet):
+    queryset = Course.objects.all()
+    serializer_class = CourseSerializer</code></pre>
+      </div>
+
+      <p><code class="inl">queryset</code> — выборка объектов, с которой работает контроллер. <code class="inl">serializer_class</code> — класс-сериализатор, который превращает курсы в JSON и обратно. Больше ничего для полного CRUD не нужно.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s11-viewset-code.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s11-viewset-code.webp" alt="Редактор PyCharm: класс CourseViewSet с queryset и serializer_class" width="1350" height="381" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> В файле <code>views.py</code> — один класс на весь CRUD курса: <code>ModelViewSet</code> и два атрибута.</figcaption>
+      </figure>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Сравни объём</div>
+        <p>Ручной <code class="inl">APIView</code> на одно действие занимает около десяти строк, а полный CRUD — шесть таких классов. <code class="inl">ModelViewSet</code> укладывается в пять строк. Кода меньше, а поведение то же.</p>
+      </div>
+    </section>
+
+    <section class="section" id="router">
+      <h2 class="h2"><span class="badge">🗺️</span>Роутер строит маршруты</h2>
+      <p>Сам ViewSet ещё не знает, по каким адресам его звать. Адреса создаёт роутер: он берёт имя ресурса и подставляет его в готовые шаблоны URL.</p>
+
+      <figure class="art">
+        <img src="assets/img/router-map.webp" alt="Карта маршрутов со стрелками и указателями к разным действиям" width="1200" height="800" loading="lazy">
+        <figcaption>Роутер — карта маршрутов: от одного указателя «courses» расходятся адреса к действиям.</figcaption>
+      </figure>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">materials/urls.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">from django.urls import include, path
+from rest_framework.routers import DefaultRouter
+
+from materials.views import CourseViewSet
+
+router = DefaultRouter()
+router.register(r"courses", CourseViewSet, basename="courses")
+
+urlpatterns = [
+    path("", include(router.urls)),
+]</code></pre>
+      </div>
+
+      <p><code class="inl">DefaultRouter()</code> создаёт пустой роутер. <code class="inl">register</code> добавляет в него ресурс: префикс <code class="inl">courses</code>, класс <code class="inl">CourseViewSet</code> и имя <code class="inl">basename</code>. Строка <code class="inl">include(router.urls)</code> подключает получившиеся маршруты к проекту.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Запрос</th><th>Какой метод ViewSet сработает</th></tr></thead>
+          <tbody>
+            <tr><td><code>GET /api/courses/</code></td><td><code>list</code></td></tr>
+            <tr><td><code>POST /api/courses/</code></td><td><code>create</code></td></tr>
+            <tr><td><code>GET /api/courses/1/</code></td><td><code>retrieve</code></td></tr>
+            <tr><td><code>PUT /api/courses/1/</code></td><td><code>update</code></td></tr>
+            <tr><td><code>PATCH /api/courses/1/</code></td><td><code>partial_update</code></td></tr>
+            <tr><td><code>DELETE /api/courses/1/</code></td><td><code>destroy</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p><code class="inl">basename</code> нужен, чтобы у маршрутов были имена: <code class="inl">courses-list</code>, <code class="inl">courses-detail</code>. Если у ViewSet есть <code class="inl">queryset</code>, DRF может вывести имя сам. Но явное имя надёжнее: оно не изменится, если поменять модель.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Корень API</div>
+        <p><code class="inl">DefaultRouter</code> добавляет ещё и корневую страницу. Запрос к <code class="inl">/api/</code> отвечает списком ссылок на зарегистрированные ресурсы.</p>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>{"courses":"http://127.0.0.1:8000/api/courses/"}</code></pre>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s12-router-code.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s12-router-code.webp" alt="Редактор PyCharm: DefaultRouter, router.register и include(router.urls)" width="1350" height="441" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 3.</b> В <code>urls.py</code> — <code>DefaultRouter</code>, регистрация <code>courses</code> и подключение маршрутов через <code>include</code>.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="check">
+      <h2 class="h2"><span class="badge">✅</span>Проверяем действия</h2>
+      <p>Когда сервер запущен, ViewSet отвечает на все шесть запросов. Покажем их через <code class="inl">curl</code> — те же запросы ты отправишь из Postman или Browsable API.</p>
+      <p>Сначала список курсов. Адрес без <code class="inl">pk</code> означает коллекцию, поэтому сработает <code class="inl">list</code>.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">curl</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">curl http://127.0.0.1:8000/api/courses/</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Ответ сервера</div>
+        <pre><code>HTTP/1.1 200 OK
+Content-Type: application/json
+
+[{"id":1,"title":"Python с нуля","description":"Первый курс школы","preview":null,"created_at":"2026-12-04T19:06:49.841966Z"},{"id":2,"title":"Django REST Framework","description":"API для школы","preview":null,"created_at":"2026-12-04T19:06:49.843174Z"}]</code></pre>
+      </div>
+
+      <p>Статус <code class="inl">200 OK</code> и массив JSON — работа <code class="inl">list</code>. Теперь создание: тот же адрес, но метод <code class="inl">POST</code> и тело с данными курса.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">curl</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">curl -X POST http://127.0.0.1:8000/api/courses/ -H "Content-Type: application/json" -d '{"title": "SQL для аналитика", "description": "Курс по базам данных"}'</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Ответ сервера</div>
+        <pre><code>HTTP/1.1 201 Created
+Content-Type: application/json
+
+{"id":3,"title":"SQL для аналитика","description":"Курс по базам данных","preview":null,"created_at":"2026-12-04T19:07:00.834872Z"}</code></pre>
+      </div>
+
+      <p><code class="inl">201 Created</code> — новый курс создан, сервер вернул его вместе с <code class="inl">id</code>. Дальше обновление только названия: <code class="inl">PATCH</code> меняет одно поле, остальные не трогает. И удаление второго курса.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">curl</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">curl -X PATCH http://127.0.0.1:8000/api/courses/1/ -H "Content-Type: application/json" -d '{"title": "Python с нуля. Часть 1"}'
+curl -X DELETE http://127.0.0.1:8000/api/courses/2/</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Ответ сервера</div>
+        <pre><code>HTTP/1.1 200 OK
+Content-Type: application/json
+
+{"id":1,"title":"Python с нуля. Часть 1","description":"Первый курс школы","preview":null,"created_at":"2026-12-04T19:06:49.841966Z"}
+
+HTTP/1.1 204 No Content</code></pre>
+      </div>
+
+      <p>Обновление вернуло <code class="inl">200 OK</code> и объект с новым названием. Удаление ответило <code class="inl">204 No Content</code> — тело не нужно, объект уже удалён.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Адрес с pk и без — разные действия</div>
+        <p><code class="inl">POST /api/courses/</code> создаёт курс, а <code class="inl">POST /api/courses/1/</code> даст <code class="inl">405 Method Not Allowed</code>: у действия <code class="inl">retrieve</code> нет создания. Путать коллекцию и один объект — самая частая ошибка при знакомстве с ViewSet.</p>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три задачи на ViewSet и роутер. Сначала попробуй сам, потом открывай ответ.</p>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · роутер</div>
+        <h3>Подключи ViewSet к маршрутам</h3>
+        <p>Роутер создан и ресурс зарегистрирован, но запросы к <code class="inl">/api/courses/</code> возвращают 404. Допиши <code class="inl">urlpatterns</code> так, чтобы маршруты заработали.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">materials/urls.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">from django.urls import include, path
+from rest_framework.routers import DefaultRouter
+
+from materials.views import CourseViewSet
+
+router = DefaultRouter()
+router.register(r"courses", CourseViewSet, basename="courses")
+
+urlpatterns = [
+    # добавь подключение router.urls
+]</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">materials/urls.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">urlpatterns = [
+    path("", include(router.urls)),
+]</code></pre>
+          </div>
+          <p>Без <code class="inl">include(router.urls)</code> роутер знает про ресурс, но Django не отдаёт его адреса наружу. Именно поэтому сервер отвечает 404, хотя класс написан верно.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · второй ViewSet</div>
+        <h3>Переведи уроки на ModelViewSet</h3>
+        <p>Для курсов ViewSet уже есть. Опиши <code class="inl">LessonViewSet</code> для модели урока с её сериализатором и зарегистрируй ресурс по адресу <code class="inl">lessons</code>.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">from rest_framework import viewsets
+
+from materials.models import Course, Lesson
+from materials.serializers import CourseSerializer, LessonSerializer</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">class LessonViewSet(viewsets.ModelViewSet):
+    queryset = Lesson.objects.all()
+    serializer_class = LessonSerializer</code></pre>
+          </div>
+          <p>И регистрация в роутере:</p>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">materials/urls.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">router.register(r"lessons", LessonViewSet, basename="lessons")</code></pre>
+          </div>
+          <p>После этого у уроков появятся те же шесть адресов: <code class="inl">/api/lessons/</code> и <code class="inl">/api/lessons/&lt;pk&gt;/</code>. Одна строка регистрации — и целый CRUD.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · чтение запросов</div>
+        <h3>Определи, какое действие сработает</h3>
+        <p>Ниже четыре запроса к работающему серверу. Назови метод ViewSet, который обслужит каждый из них, и ожидаемый статус.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">curl</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-bash">POST   /api/courses/
+GET    /api/courses/3/
+PATCH  /api/courses/1/
+DELETE /api/courses/2/</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать ответ</summary>
+          <p><b>POST /api/courses/</b> — <code class="inl">create</code>, новый объект, статус <code class="inl">201</code>.</p>
+          <p><b>GET /api/courses/3/</b> — <code class="inl">retrieve</code>, один объект, статус <code class="inl">200</code>.</p>
+          <p><b>PATCH /api/courses/1/</b> — <code class="inl">partial_update</code>, частичное изменение, статус <code class="inl">200</code>.</p>
+          <p><b>DELETE /api/courses/2/</b> — <code class="inl">destroy</code>, удаление, статус <code class="inl">204</code>.</p>
+          <p>Ключ к разгадке — адрес. Есть <code class="inl">pk</code> — работаем с одним объектом; нет <code class="inl">pk</code> — работаем с коллекцией.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Что ломается с ViewSet</h2>
+      <p>Три ситуации, на которых спотыкаются чаще всего.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ 404 на /api/courses/, хотя роутер создан</div>
+          <div class="error-card__row"><b>Причина:</b> роутер с ресурсом есть, но его маршруты не подключены к <code class="inl">urlpatterns</code>. Django не знает таких адресов.</div>
+          <div class="error-card__row"><b>Лечение:</b> добавь <code class="inl">path("", include(router.urls))</code> в <code class="inl">urlpatterns</code>. Проверь, что файл <code class="inl">urls.py</code> проекта подключает <code class="inl">materials.urls</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ AssertionError: basename argument not specified</div>
+          <div class="error-card__row"><b>Причина:</b> ты регистрируешь ViewSet без атрибута <code class="inl">queryset</code> и не указал <code class="inl">basename</code>. Роутеру не из чего собрать имена маршрутов.</div>
+          <div class="error-card__row"><b>Лечение:</b> передай <code class="inl">basename</code> третьим аргументом: <code class="inl">router.register(r"courses", CourseViewSet, basename="courses")</code>. Для <code class="inl">ModelViewSet</code> с <code class="inl">queryset</code> имя выводится само, но явное — понятнее.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ 405 Method Not Allowed на POST /api/courses/1/</div>
+          <div class="error-card__row"><b>Причина:</b> создание живёт на адресе коллекции, а не на адресе одного объекта. У детального маршрута нет действия <code class="inl">create</code>.</div>
+          <div class="error-card__row"><b>Лечение:</b> отправляй <code class="inl">POST</code> на <code class="inl">/api/courses/</code> без <code class="inl">pk</code>. С <code class="inl">pk</code> работают <code class="inl">GET</code>, <code class="inl">PUT</code>, <code class="inl">PATCH</code> и <code class="inl">DELETE</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ 404 No Course matches the given query</div>
+          <div class="error-card__row"><b>Причина:</b> адрес верный, но курса с таким <code class="inl">pk</code> в базе нет. Сервер честно сообщает, что объект не найден.</div>
+          <div class="error-card__row"><b>Лечение:</b> посмотри список <code class="inl">GET /api/courses/</code> и возьми существующий <code class="inl">id</code>. Удалённый курс на старый адрес тоже ответит 404.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Какой метод ViewSet отвечает на запрос <code>PATCH /api/courses/1/</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">update</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">partial_update</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">create</button>
+        </div>
+        <p class="quiz__why" hidden><code>PUT</code> зовёт <code>update</code> и требует объект целиком. <code>PATCH</code> меняет только присланные поля, поэтому его обслуживает <code>partial_update</code>.</p>
+      </div>
+
+      <div class="quiz" data-answer="v">
+        <p class="quiz__q">Что сделает <code>router.register(r"courses", CourseViewSet, basename="courses")</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Создаст таблицу <code>courses</code> в базе данных</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Вызовет <code>create</code> и добавит один курс</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Свяжет префикс адреса с ViewSet и построит маршруты</button>
+        </div>
+        <p class="quiz__why" hidden><code>register</code> — это про маршруты, а не про базу. Роутер создаёт адреса <code>/api/courses/</code> и <code>/api/courses/&lt;pk&gt;/</code> и связывает их с действиями ViewSet.</p>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li><b>ViewSet</b> собирает все действия с ресурсом в одном классе; <b>ModelViewSet</b> даёт их готовыми.</li>
+        <li>Шесть действий: <code class="inl">list</code>, <code class="inl">create</code>, <code class="inl">retrieve</code>, <code class="inl">update</code>, <code class="inl">partial_update</code>, <code class="inl">destroy</code>.</li>
+        <li>Список — это <code class="inl">GET /api/courses/</code>, один объект — <code class="inl">GET /api/courses/&lt;pk&gt;/</code>.</li>
+        <li><b>DefaultRouter</b> строит маршруты; <code class="inl">router.register</code> связывает префикс и ViewSet; <code class="inl">include(router.urls)</code> подключает их к проекту.</li>
+        <li><b>basename</b> задаёт имена маршрутов и обязателен, если у ViewSet нет <code class="inl">queryset</code>.</li>
+        <li>Для <code class="inl">ModelViewSet</code> достаточно двух атрибутов: <code class="inl">queryset</code> и <code class="inl">serializer_class</code>.</li>
+        <li>Метод выбирается по HTTP-методу и адресу: <code class="inl">PATCH</code> на детальном адресе — это <code class="inl">partial_update</code>.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 21 · «Официанты и меню»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

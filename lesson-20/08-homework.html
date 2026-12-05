@@ -1,0 +1,742 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>08 · Домашка по шагам — Урок 20</title>
+<meta name="description" content="Урок 20, домашка: новый спринт shop-core, ветка homework от develop и PR, приватный список товаров, add_product, геттер products по шаблону, класс-метод new_product, цена под защитой property и setter, тесты, покрытие больше 75% и чек-лист из 12 пунктов.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="homework">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">20</span>
+      <span class="brand__title">Обёртки и замки<small>Урок 20 · декораторы и доступ</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 8 · Домашка</div>
+      <h1>Домашка: магазин <span class="accent">под замком</span></h1>
+      <p class="hero__lead">Тот же <code class="inl">shop-core</code>, новый спринт. Список товаров уходит за приватный атрибут, появляются <code class="inl">add_product</code>, геттер, класс-метод и цена с проверкой. Готового кода нет — есть критерии, шаги, тест-кейсы и подсказки.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~90 минут</span>
+        <span class="chip">🐍 Python 3.12+</span>
+        <span class="chip">🧰 PyCharm и Git</span>
+        <span class="chip">🏁 12 критериев</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/homework-shop.webp" alt="Витрина маленького магазина: полки с коробками и товарами, ценники, рядом корзина" width="1200" height="800">
+      <figcaption>Полки — категории, товары на них — объекты. Домашка ставит витрину под управляемый доступ.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Представь, что ты завёл магазин и сначала сам таскал товары на полки: подошёл, положил, пересчитал. Пока товаров мало, удобно. А теперь нанимаешь продавца и заводишь правила: класть на полку только через него, ценник менять только по инструкции, а лишние руки к складу не пускать.</p>
+        <p>Домашка — про такие правила. Список товаров становится приватным, товар добавляют методом, цену меняют через сеттер с проверкой. Снаружи остаётся только то, что можно показывать.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Приватный атрибут</div>
+      <p>Атрибут с двумя подчёркиваниями в начале: <code class="inl">__products</code>. Доступен только внутри класса, снаружи имени не видно.</p>
+      <p class="term__example">PyCharm подсвечивает обращение к такому атрибуту снаружи как подозрительное — это полезная подсказка.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Геттер</div>
+      <p>Метод с <code class="inl">@property</code>, который отдаёт значение наружу. К нему обращаются как к атрибуту, без круглых скобок.</p>
+      <p class="term__example">Геттер <code class="inl">products</code> вернёт не сам список, а строку с описанием товаров.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Класс-метод</div>
+      <p>Метод с <code class="inl">@classmethod</code>. Первым параметром получает <code class="inl">cls</code> и умеет создавать объекты без готового экземпляра.</p>
+      <p class="term__example"><code class="inl">new_product</code> — класс-метод: принимает словарь и возвращает готовый товар.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Сеттер</div>
+      <p>Метод с декоратором <code class="inl">@price.setter</code>. Вызывается при присваивании и может проверить значение до записи.</p>
+      <p class="term__example">Цена со значением <code class="inl">0</code> или меньше не записывается: сеттер сначала проверяет, потом присваивает.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Покрытие тестами</div>
+      <p>Доля строк кода, которые выполнились во время тестов. Считается в процентах, отчёт печатает <code class="inl">coverage</code>.</p>
+      <p class="term__example">В домашке нужно покрытие функционального кода больше 75% и сохранённый отчёт в репозитории.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Ветка homework</div>
+      <p>Отдельная ветка по GitFlow: работаешь в ней, а результат показываешь через pull request в <code class="inl">develop</code>.</p>
+      <p class="term__example">Создаётся от <code class="inl">develop</code>, не от <code class="inl">main</code>. В основную ветку работу не несут напрямую.</p>
+    </div>
+
+    <section class="section" id="what">
+      <h2 class="h2"><span class="badge">🎯</span>Что меняем в новом спринте</h2>
+      <p>Новый проект не создаём. В <code class="inl">shop-core</code> уже есть <code class="inl">Product</code> и <code class="inl">Category</code> из урока 19 — домашка по большей части меняет у них режимы доступа и добавляет методы.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что</th><th>Как было в уроке 19</th><th>Что нужно сейчас</th></tr></thead>
+          <tbody>
+            <tr><td>список товаров</td><td><code class="inl">products: list</code>, доступен снаружи</td><td>приватный <code class="inl">__products</code></td></tr>
+            <tr><td>добавление товара</td><td>снаружи вызывали <code class="inl">append</code></td><td>метод <code class="inl">add_product</code></td></tr>
+            <tr><td>чтение списка</td><td>смотрели в список напрямую</td><td>геттер <code class="inl">products</code> со строкой</td></tr>
+            <tr><td>создание товара</td><td><code class="inl">Product(...)</code> руками</td><td>класс-метод <code class="inl">new_product</code> из словаря</td></tr>
+            <tr><td>цена</td><td>открытое поле <code class="inl">price</code></td><td>приватная цена, геттер и сеттер</td></tr>
+            <tr><td>счётчик товаров</td><td>в конструкторе прибавляли длину стартового списка</td><td>каждый новый товар прибавляет 1 в <code class="inl">add_product</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <figure class="art">
+        <img src="assets/maps/homework-pipeline.svg" alt="Схема домашки: ветка homework, приватность и методы, тесты, покрытие, pull request" width="1040" height="340" loading="lazy">
+        <figcaption>Путь работы: ветка → приватность и методы → тесты → покрытие → pull request.</figcaption>
+      </figure>
+
+      <div class="note">
+        <div class="callout__title">💡 Меняем, а не переписываем</div>
+        <p>Классы уже существуют: у них есть конструкторы, тесты и счётчики. Открой <code class="inl">main.py</code> и правь по месту. Платежи, корзину, сайт и бота не добавляем — только ядро магазина.</p>
+      </div>
+    </section>
+
+    <section class="section" id="criteria">
+      <h2 class="h2"><span class="badge">✅</span>Критерии приёмки</h2>
+      <p>Это то, по чему смотрят твою работу. Каждая строка — отдельное требование, а не общее пожелание. Прочитай таблицу целиком до того, как писать код.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Группа</th><th>Что должно быть</th></tr></thead>
+          <tbody>
+            <tr><td><b>Список товаров</b></td><td>у <code class="inl">Category</code> список товаров — приватный атрибут, снаружи недоступен</td></tr>
+            <tr><td><b>Добавление</b></td><td><code class="inl">add_product(self, product)</code> добавляет объект <code class="inl">Product</code> в приватный список через <code class="inl">append</code>, ничего не возвращает и прибавляет 1 к счётчику продуктов</td></tr>
+            <tr><td><b>Геттер</b></td><td>для списка объявлен геттер с <code class="inl">@property</code> и именем <code class="inl">products</code>; возвращает строку, каждый товар — строкой по шаблону</td></tr>
+            <tr><td><b>Класс-метод</b></td><td><code class="inl">new_product(cls, ...)</code> с <code class="inl">@classmethod</code> принимает словарь с данными товара и возвращает экземпляр <code class="inl">Product</code></td></tr>
+            <tr><td><b>Цена</b></td><td>у <code class="inl">Product</code> цена приватная; геттер <code class="inl">price</code> с <code class="inl">@property</code>; сеттер <code class="inl">@price.setter</code> с проверкой <code class="inl">&lt;= 0</code></td></tr>
+            <tr><td><b>Тесты</b></td><td>тесты новой функциональности написаны, старые проходят; в репозитории отчёт о покрытии; покрытие функционального кода больше 75%</td></tr>
+            <tr><td><b>Общие</b></td><td>flake8 — не больше 5 замечаний; README дополнен упоминанием функционала; <code class="inl">main.py</code> запускается без ошибок</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Шаблон строки — дословно</div>
+        <p>Геттер возвращает каждый товар строкой строго по шаблону: <code class="inl">"Название продукта, X руб. Остаток: X шт.\n"</code>. Ни запятые, ни пробелы, ни перевод строки в конце не выкидывай: тесты будут сравнивать строку целиком.</p>
+      </div>
+    </section>
+
+    <section class="section" id="gitflow">
+      <h2 class="h2"><span class="badge">🌿</span>Ветка homework по GitFlow</h2>
+      <p>В <code class="inl">develop</code> не работаем: это общая ветка. Домашка живёт в отдельной ветке и возвращается в <code class="inl">develop</code> через pull request.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">git switch develop
+git pull
+git switch -c homework
+git branch</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Already up to date.
+Switched to a new branch 'homework'
+  develop
+* homework
+  main</code></pre>
+      </div>
+
+      <p>Звёздочка в <code class="inl">git branch</code> показывает, где ты сейчас. Если ветки <code class="inl">develop</code> ещё нет, создай её от <code class="inl">main</code> и запушь: <code class="inl">git switch -c develop</code>, затем <code class="inl">git push -u origin develop</code>.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s21-git-branch-hw.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s21-git-branch-hw.webp" alt="Диалог New Branch: имя ветки homework, создание от ветки develop" width="729" height="483" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Создаём ветку <code class="inl">homework</code> от <code class="inl">develop</code> в диалоге New Branch.</figcaption>
+      </figure>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Коммить по шагам</div>
+        <p>После каждого задания — маленький коммит с понятным сообщением. Так в PR видна история, а если что-то сломается, легко вернуться к рабочему состоянию. Перед первым коммитом проверь <code class="inl">git status</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="task1">
+      <h2 class="h2"><span class="badge">1</span>Задание 1. Приватный список и add_product</h2>
+      <p>Первый шаг — закрыть склад. Список товаров у <code class="inl">Category</code> перестаёт быть публичным, а добавлять товары можно только методом.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что создать или изменить</th><th>Требование</th></tr></thead>
+          <tbody>
+            <tr><td>приватный список</td><td><code class="inl">__products</code> вместо публичного поля; доступен только внутри класса</td></tr>
+            <tr><td>метод <code class="inl">add_product</code></td><td>принимает <code class="inl">self</code> и объект <code class="inl">Product</code></td></tr>
+            <tr><td>добавление</td><td>вызов <code class="inl">append</code> у приватного списка, без создания нового списка</td></tr>
+            <tr><td>возврат</td><td>метод ничего не возвращает — в конце нет <code class="inl">return</code> со значением</td></tr>
+            <tr><td>счётчик</td><td><code class="inl">Category.product_count</code> увеличивается на 1 за каждый добавленный товар</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p><b>Шаги:</b></p>
+      <ol>
+        <li>Открой <code class="inl">main.py</code> и найди класс <code class="inl">Category</code>.</li>
+        <li>В <code class="inl">__init__</code> переименуй список товаров в <code class="inl">__products</code>, чтобы он стал приватным.</li>
+        <li>Добавь метод <code class="inl">add_product(self, product)</code> сразу после конструктора.</li>
+        <li>Внутри метода положи товар в конец приватного списка через <code class="inl">append</code>.</li>
+        <li>Там же прибавь единицу к счётчику продуктов от имени класса.</li>
+        <li>Проверь снаружи: обращение к <code class="inl">category.__products</code> должно закончиться <code class="inl">AttributeError</code>.</li>
+      </ol>
+
+      <p><b>Что проверить:</b> список не читается снаружи; один вызов метода добавляет ровно один товар; счётчик растёт на 1; метод не возвращает список и не печатает его.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Тест-кейс (словами)</th><th>Ожидаемый результат</th></tr></thead>
+          <tbody>
+            <tr><td>создать категорию, добавить товар</td><td>товаров в категории стало на один больше — это видно по счётчику, а в задании 2 покажет геттер</td></tr>
+            <tr><td>вызвать <code class="inl">add_product</code> и сохранить результат</td><td>результат — <code class="inl">None</code></td></tr>
+            <tr><td>запомнить счётчик, добавить товар</td><td>счётчик вырос ровно на 1</td></tr>
+            <tr><td>добавить два разных товара</td><td>оба лежат в списке, порядок сохранён</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <details class="answer">
+        <summary>Подсказка</summary>
+        <p>Метод добавления не создаёт новый список: он меняет уже существующий. Поэтому внутри только <code class="inl">append</code> и работа со счётчиком — без <code class="inl">return</code>.</p>
+        <p>Счётчик — атрибут класса, поэтому увеличивай его от имени класса: <code class="inl">Category.product_count += 1</code>. Через <code class="inl">self</code> значение уйдёт в личный атрибут объекта, и общий счётчик останется прежним.</p>
+        <p>Геттер для чтения списка появится в задании 2. Пока проверяй поведение тестами или временным выводом внутри класса.</p>
+      </details>
+
+      <p class="small">#приватные_атрибуты #методы_класса #self</p>
+    </section>
+
+    <section class="section" id="task2">
+      <h2 class="h2"><span class="badge">2</span>Задание 2. Геттер products со строкой</h2>
+      <p>Склад закрыт, но продавцу нужно показать, что на полках. Для этого — геттер <code class="inl">products</code>, который возвращает не список, а готовую строку для печати.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что создать</th><th>Требование</th></tr></thead>
+          <tbody>
+            <tr><td>геттер <code class="inl">products</code></td><td>метод с <code class="inl">@property</code>, имя без подчёркиваний</td></tr>
+            <tr><td>возврат</td><td>одна строка со всеми товарами категории</td></tr>
+            <tr><td>шаблон строки</td><td><code class="inl">"Название продукта, X руб. Остаток: X шт.\n"</code> — для каждого товара</td></tr>
+            <tr><td>пустая категория</td><td>пустая строка, без ошибки</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p><b>Шаги:</b></p>
+      <ol>
+        <li>Добавь в <code class="inl">Category</code> метод <code class="inl">products</code> с декоратором <code class="inl">@property</code>.</li>
+        <li>Заведи пустую строку-накопитель.</li>
+        <li>Пройди циклом по приватному списку товаров.</li>
+        <li>Для каждого товара добавь к строке одну строку по шаблону, с переводом строки в конце.</li>
+        <li>Верни накопитель. Обрати внимание: у метода нет параметров, кроме <code class="inl">self</code>.</li>
+      </ol>
+
+      <p><b>Что проверить:</b> снаружи <code class="inl">category.products</code> вызывается без скобок; строки идут в том же порядке, что и товары; после последнего товара тоже есть перевод строки; пустая категория даёт пустую строку.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Тест-кейс (словами)</th><th>Ожидаемый результат</th></tr></thead>
+          <tbody>
+            <tr><td>категория с одним товаром</td><td>строка строго равна шаблону с данными товара</td></tr>
+            <tr><td>категория с двумя товарами</td><td>две строки, между ними перевод строки, в конце тоже</td></tr>
+            <tr><td>пустая категория</td><td>пустая строка</td></tr>
+            <tr><td>название, цена и остаток</td><td>совпадают с полями товара, без округлений и лишних пробелов</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <details class="answer">
+        <summary>Подсказка</summary>
+        <p>Собирай строку в цикле: заведи пустую строку и на каждом товаре прибавляй к ней готовую строку. Не возвращай сам список — критерий требует строку.</p>
+        <p>Перевод строки в конце каждого товара — часть шаблона. Удобно писать его прямо в f-строке. Числа бери из полей товара такими, какие они есть: цена — как хранится, остаток — как хранится.</p>
+        <p>Проверь геттер тестом на равенство строк, а не на «содержит название»: сравнивать надо целиком, иначе лишний пробел пройдёт незамеченным.</p>
+      </details>
+
+      <p class="small">#@property #методы_класса #публичные_методы</p>
+    </section>
+
+    <section class="section" id="task3">
+      <h2 class="h2"><span class="badge">3</span>Задание 3. Класс-метод new_product</h2>
+      <p>Товары удобно создавать из словаря: так данные приходят из файла, базы или запроса. Для этого — класс-метод <code class="inl">new_product</code>.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что создать</th><th>Требование</th></tr></thead>
+          <tbody>
+            <tr><td>метод <code class="inl">new_product</code></td><td>декоратор <code class="inl">@classmethod</code>, первым параметром <code class="inl">cls</code></td></tr>
+            <tr><td>аргумент</td><td>словарь с параметрами товара</td></tr>
+            <tr><td>результат</td><td>готовый экземпляр <code class="inl">Product</code> с полями из словаря</td></tr>
+            <tr><td>вызов</td><td>от класса, без создания категории или товара заранее</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p><b>Шаги:</b></p>
+      <ol>
+        <li>Добавь в <code class="inl">Product</code> метод <code class="inl">new_product</code> с декоратором <code class="inl">@classmethod</code>.</li>
+        <li>Первым параметром поставь <code class="inl">cls</code>, вторым — словарь с данными товара.</li>
+        <li>Достань из словаря название, описание, цену и количество по ключам.</li>
+        <li>Создай и верни экземпляр через <code class="inl">cls(...)</code>, передав значения в конструктор.</li>
+        <li>Вызови метод от класса: <code class="inl">Product.new_product({...})</code>.</li>
+      </ol>
+
+      <p><b>Что проверить:</b> метод работает, когда ни одного товара ещё нет; возвращает именно объект <code class="inl">Product</code>; каждое поле совпадает со значением из словаря; вызов идёт от класса, а не от объекта.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Тест-кейс (словами)</th><th>Ожидаемый результат</th></tr></thead>
+          <tbody>
+            <tr><td>словарь со всеми полями</td><td>у результата каждое поле равно значению из словаря</td></tr>
+            <tr><td>результат вызова</td><td>это объект <code class="inl">Product</code>, а не словарь и не строка</td></tr>
+            <tr><td>создание двух товаров разными словарями</td><td>данные не перепутались между объектами</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <details class="answer">
+        <summary>Подсказка</summary>
+        <p><code class="inl">cls</code> — это и есть класс <code class="inl">Product</code>, поэтому создание экземпляра через <code class="inl">cls</code> работает так же, как через имя класса. Значения из словаря достаются по ключам.</p>
+        <p>Не забудь вернуть созданный объект: без <code class="inl">return</code> метод отдаст <code class="inl">None</code>, и тест на поля упадёт. Ключи словаря придумываешь ты, но они должны совпадать с тем, что ты сам передаёшь в тестах.</p>
+      </details>
+
+      <p class="small">#класс-методы #__init__ #list</p>
+    </section>
+
+    <section class="section" id="extra3">
+      <h2 class="h2"><span class="badge">⭐</span>Доп. к заданию 3. Поиск дубля (необязательно)</h2>
+      <p>Это задание со звёздочкой: его можно не делать, на сдачу основных заданий оно не влияет. Если делаешь — покажи, что умеешь работать с циклом и условием.</p>
+
+      <p><b>Что нужно:</b> перед созданием товара проверь, нет ли в переданном списке товаров такого же по названию. Если есть — сложи количества, а при разных ценах оставь более высокую.</p>
+
+      <p><b>Шаги:</b></p>
+      <ol>
+        <li>Передай в <code class="inl">new_product</code> ещё и список товаров, среди которых ищем совпадение.</li>
+        <li>Пройди по списку циклом и сравни названия товаров.</li>
+        <li>Если название совпало — сложи количество, выбери максимальную цену, обнови данные и верни существующий товар.</li>
+        <li>Если совпадений нет — создай новый товар, как в основном задании.</li>
+      </ol>
+
+      <p><b>Что проверить:</b> дубль не создаётся второй раз; количество суммируется; при конфликте цен остаётся большая; новый товар создаётся, когда совпадений нет.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Тест-кейс (словами)</th><th>Ожидаемый результат</th></tr></thead>
+          <tbody>
+            <tr><td>товар с тем же названием уже в списке</td><td>количество сложилось, новой позиции не появилось</td></tr>
+            <tr><td>у старого и нового разная цена</td><td>в объекте осталась большая цена</td></tr>
+            <tr><td>названия разные</td><td>создан новый товар</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <details class="answer">
+        <summary>Подсказка</summary>
+        <p>Для поиска хватит обычного цикла <code class="inl">for</code> и условия <code class="inl">if</code>. Сравнивай названия как строки — регистр букв при сравнении лучше не менять, иначе «Ручка» и «ручка» станут разными товарами.</p>
+        <p>Максимальную цену удобно выбрать через <code class="inl">max</code> из двух значений. Не забудь, что при найденном дубле новый объект создавать не нужно.</p>
+      </details>
+
+      <p class="small">#класс-методы #if #for</p>
+    </section>
+
+    <section class="section" id="task4">
+      <h2 class="h2"><span class="badge">4</span>Задание 4. Цена под защитой</h2>
+      <p>Последний кусок — цена. Снаружи её читают через геттер, а меняют через сеттер с проверкой. Отрицательная цена или ноль — не цена товара.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что создать или изменить</th><th>Требование</th></tr></thead>
+          <tbody>
+            <tr><td>приватное поле</td><td><code class="inl">__price</code> вместо открытого <code class="inl">price</code></td></tr>
+            <tr><td>геттер</td><td><code class="inl">@property</code> с именем <code class="inl">price</code>, возвращает значение</td></tr>
+            <tr><td>сеттер</td><td><code class="inl">@price.setter</code>, принимает новое значение</td></tr>
+            <tr><td>проверка</td><td>если значение <code class="inl">&lt;= 0</code> — вывести сообщение и не присваивать</td></tr>
+            <tr><td>сообщение</td><td>дословно: «Цена не должна быть нулевая или отрицательная»</td></tr>
+            <tr><td>возврат</td><td>сеттер ничего не возвращает</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p><b>Шаги:</b></p>
+      <ol>
+        <li>В <code class="inl">__init__</code> сохрани цену в приватный <code class="inl">__price</code>.</li>
+        <li>Добавь геттер <code class="inl">price</code> с декоратором <code class="inl">@property</code>.</li>
+        <li>Ниже добавь сеттер с декоратором <code class="inl">@price.setter</code>.</li>
+        <li>Внутри сеттера сначала проверь значение, и только потом присваивай в приватное поле.</li>
+        <li>При неверной цене выведи сообщение и оставь старое значение.</li>
+        <li>Проверь: присваивание положительной цены работает, нулевой и отрицательной — нет.</li>
+      </ol>
+
+      <p><b>Что проверить:</b> снаружи <code class="inl">product.price</code> читается без скобок; положительная цена записывается; при неверном значении цена не меняется, а сообщение появляется в консоли; старые тесты, которые трогали цену, всё ещё проходят.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Тест-кейс (словами)</th><th>Ожидаемый результат</th></tr></thead>
+          <tbody>
+            <tr><td>прочитать цену после создания</td><td>значение равно переданному в конструктор</td></tr>
+            <tr><td>присвоить положительную цену</td><td>цена изменилась на новую</td></tr>
+            <tr><td>присвоить ноль</td><td>цена осталась прежней, в консоли сообщение</td></tr>
+            <tr><td>присвоить отрицательное число</td><td>цена осталась прежней, в консоли сообщение</td></tr>
+            <tr><td>старые тесты инициализации товара</td><td>проходят: конструктор по-прежнему заполняет все поля</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <details class="answer">
+        <summary>Подсказка</summary>
+        <p>Проверка стоит до присваивания. Если сначала записать значение, а потом ругаться, неверная цена уже окажется в объекте — критерий не выполнен.</p>
+        <p>Сообщение выводится через <code class="inl">print</code> и должно совпадать дословно. Ветку с ошибкой и ветку с нормальной записью разводи условием; после обработки сеттер молча заканчивается.</p>
+        <p>Учти: сеттер срабатывает при присваивании снаружи, а значение из конструктора сохраняется напрямую. Для этого задания так и нужно: проверка стоит на будущих изменениях цены, а не на создании объекта.</p>
+      </details>
+
+      <p class="small">#@property #setter #if</p>
+    </section>
+
+    <section class="section" id="extra4">
+      <h2 class="h2"><span class="badge">⭐</span>Доп. к заданию 4. Подтверждение y/n (необязательно)</h2>
+      <p>Ещё одно задание со звёздочкой. Делай, только если основные четыре уже готовы и проходят тесты.</p>
+
+      <p><b>Что нужно:</b> при понижении цены спрашивать подтверждение через <code class="inl">input</code>. Ответ <code class="inl">y</code> — согласие, любой другой ответ — отмена.</p>
+
+      <p><b>Шаги:</b></p>
+      <ol>
+        <li>В сеттере сравни новое значение с текущей ценой.</li>
+        <li>Если новое значение меньше — задай вопрос через <code class="inl">input</code>.</li>
+        <li>При ответе <code class="inl">y</code> присвой новую цену, при любом другом — оставь старую.</li>
+        <li>Если цена не понижается, подтверждение не спрашивай.</li>
+      </ol>
+
+      <p><b>Что проверить:</b> понижение без подтверждения не происходит; <code class="inl">y</code> разрешает запись; повышение и та же цена не задают вопрос; нулевая и отрицательная цена по-прежнему отсекаются.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Тест-кейс (словами)</th><th>Ожидаемый результат</th></tr></thead>
+          <tbody>
+            <tr><td>понижение цены, ответ <code class="inl">y</code></td><td>цена изменилась</td></tr>
+            <tr><td>понижение цены, ответ <code class="inl">n</code></td><td>цена осталась прежней</td></tr>
+            <tr><td>повышение цены</td><td>вопрос не задаётся, цена меняется</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <details class="answer">
+        <summary>Подсказка</summary>
+        <p><code class="inl">input</code> возвращает строку. Сравнивай её с <code class="inl">'y'</code> как есть: ответ пользователя — это не число.</p>
+        <p>Сначала отработай проверку на ноль и отрицательное значение, а подтверждение спрашивай только для положительной новой цены. Иначе получится, что пользователь подтверждает заведомо неверное значение.</p>
+      </details>
+
+      <p class="small">#input #if</p>
+    </section>
+
+    <section class="section" id="tests">
+      <h2 class="h2"><span class="badge">🧪</span>Тесты, покрытие и отчёт</h2>
+      <p>Каждое задание закрывается тестом. Проверяй поведение, а не факт «объект создался»: тест должен ловить ошибку, если сломать приватность или счётчик.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что проверяем</th><th>Как выглядит проверка словами</th></tr></thead>
+          <tbody>
+            <tr><td><b>Приватность</b></td><td>снаружи к <code class="inl">__products</code> не обратиться; внутри класса список работает</td></tr>
+            <tr><td><b>add_product</b></td><td>товар оказался в списке; результат вызова — <code class="inl">None</code>; счётчик вырос на 1</td></tr>
+            <tr><td><b>Геттер products</b></td><td>для одного товара строка равна шаблону; для двух — двум строкам с переводом строки</td></tr>
+            <tr><td><b>new_product</b></td><td>возвращается объект <code class="inl">Product</code>, каждое поле равно значению из словаря</td></tr>
+            <tr><td><b>Цена</b></td><td>геттер отдаёт значение; сеттер меняет положительную цену; при <code class="inl">0</code> и отрицательной цена остаётся прежней</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Тесты пиши в <code class="inl">tests/</code>, имена начинай с <code class="inl">test_</code>. Вот как устроен тест на уже знакомом классе <code class="inl">Employee</code>: подготовка, вызов, проверка. Свои тесты для <code class="inl">Product</code> и <code class="inl">Category</code> ты пишешь по тому же принципу.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">tests/test_employee.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">from main import Employee
+
+
+def test_init():
+    """Проверяет, что данные сохраняются в объекте."""
+    emp = Employee('Ivan', 'Ivanov', 50000)
+    assert emp.first == 'Ivan'
+    assert emp.last == 'Ivanov'
+    assert emp.pay == 50000
+
+
+def test_apply_raise():
+    """Проверяет повышение зарплаты на raise_amt."""
+    emp = Employee('Ivan', 'Ivanov', 50000)
+    emp.apply_raise()
+    assert emp.pay == 52000
+
+
+def test_from_string():
+    """Проверяет альтернативный конструктор."""
+    emp = Employee.from_string('Jon-Snow-70000')
+    assert emp.first == 'Jon'
+    assert emp.pay == '70000'</code></pre>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">✍️ Тренировочный пример</div>
+        <p>Файл с тестами <code class="inl">Employee</code> — не часть сдачи: в <code class="inl">shop-core</code> ты проверяешь <code class="inl">Product</code> и <code class="inl">Category</code>. Пример нужен, чтобы увидеть устройство теста и вывод pytest.</p>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">poetry run pytest -q</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>...                                                                      [100%]
+3 passed in 0.01s</code></pre>
+      </div>
+
+      <p>Теперь отчёт о покрытии. Его запускают из корня проекта, а результат сохраняют в репозиторий — это часть сдачи.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">poetry run pytest --cov=. --cov-report=term-missing -q</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Name                     Stmts   Miss  Cover   Missing
+------------------------------------------------------
+main.py                     26      5    81%   16, 23, 32-34
+tests/test_employee.py      14      0   100%
+------------------------------------------------------
+TOTAL                       40      5    88%
+3 passed in 0.02s</code></pre>
+      </div>
+
+      <p>У тебя будут другие файлы и цифры — ориентир один: строка <code class="inl">TOTAL</code>, колонка <code class="inl">Cover</code>. Если процент ниже 75, колонка <code class="inl">Miss</code> покажет, какие строки тесты не тронули, — дописывай тесты по ним.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Сообщение в консоли — глазами</div>
+        <p>Строку «Цена не должна быть нулевая или отрицательная» удобно проверить вручную в <code class="inl">main.py</code>: присвой нулевую цену и посмотри на консоль. В тестах проверяй главное — что цена не изменилась.</p>
+      </div>
+
+      <ul>
+        <li><b>flake8</b> — не больше 5 замечаний. Запускай <code class="inl">poetry run flake8 --count main.py tests</code> и правь по одному.</li>
+        <li><b>README</b> — пара строк о том, что теперь умеет проект: приватный список, добавление, геттер, класс-метод, цена с проверкой.</li>
+        <li><b>Запуск <code class="inl">main.py</code></b> — обязателен: демонстрационная часть не должна падать.</li>
+        <li><b>Старые тесты</b> — не удаляй их и не подгоняй под новое поведение без причины. Если тест сломался из-за переименования атрибута — обнови тест, а не прячь ошибку.</li>
+      </ul>
+      <p class="small">#pytest #assert</p>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три разминки перед сдачей. Они проверяют понимание требований: ответы — словами, без готового кода.</p>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · Разложи по полкам</div>
+        <h3>Что у объекта, а что у класса?</h3>
+        <p>Раздели на две группы: <code class="inl">__products</code>, <code class="inl">name</code>, <code class="inl">description</code>, <code class="inl">__price</code>, <code class="inl">quantity</code>, <code class="inl">category_count</code>, <code class="inl">product_count</code>.</p>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p><b>У объекта</b>, свои у каждого: <code class="inl">__products</code>, <code class="inl">name</code>, <code class="inl">description</code>, <code class="inl">__price</code>, <code class="inl">quantity</code>.</p>
+          <p><b>У класса</b>, общие для всех: <code class="inl">category_count</code>, <code class="inl">product_count</code>.</p>
+          <p>Подчёркивания не меняют место жительства атрибута — они меняют только доступ. Приватный список товаров всё равно принадлежит конкретной категории, а не классу целиком.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · Сформулируй тесты</div>
+        <h3>Четыре проверки для add_product</h3>
+        <p>Запиши тест-кейсы словами: что создаёшь, что вызываешь, какой результат считаешь правильным. Кода не нужно.</p>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <ul>
+            <li>Создать категорию и товар, вызвать <code class="inl">add_product</code> — товаров в категории стало на один больше.</li>
+            <li>Сохранить результат вызова — он равен <code class="inl">None</code>.</li>
+            <li>Запомнить <code class="inl">product_count</code>, добавить товар — счётчик вырос ровно на 1.</li>
+            <li>Добавить два товара — оба в списке, порядок совпадает с порядком вызовов.</li>
+          </ul>
+          <p>Хороший тест-кейс можно записать до написания кода: он описывает поведение, а не реализацию.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · Сеттер на бумаге</div>
+        <h3>Что произойдёт с ценой?</h3>
+        <p>У товара цена <code class="inl">100</code>. Сначала присвоили <code class="inl">0</code>, потом <code class="inl">120</code>. Что покажет <code class="inl">product.price</code> после каждого присваивания?</p>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>После <code class="inl">0</code> цена останется <code class="inl">100</code>, а в консоли появится «Цена не должна быть нулевая или отрицательная»: сеттер не пропустил значение.</p>
+          <p>После <code class="inl">120</code> цена станет <code class="inl">120</code>: значение положительное, проверка пройдена, запись выполнена.</p>
+          <p>Отсюда правило: сеттер — это фильтр на входе. Он не «исправляет» плохое значение, а не пускает его внутрь.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="checklist">
+      <h2 class="h2"><span class="badge">☑️</span>Чек-лист: двенадцать пунктов</h2>
+      <p>Отмечай по мере готовности. Галочки сохраняются в браузере — можно закрыть страницу и вернуться.</p>
+
+      <div class="note">
+        <div class="callout__title">🧮 Двенадцать пунктов — двенадцать требований</div>
+        <p>Пункты 7 и 10 — для дополнительных заданий, их можно не отмечать, если не делал. Последний пункт объединяет три вещи: flake8, README и запуск <code class="inl">main.py</code>.</p>
+      </div>
+
+      <div class="checklist">
+        <label class="check"><input type="checkbox" data-check="hw-01"><span><b>Есть ветка <code>homework</code> и PR в <code>develop</code>.</b> Где смотреть: вкладка Pull requests, у PR база — <code>develop</code>, а не <code>main</code>.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-02"><span><b>Список товаров у <code>Category</code> приватный.</b> Где смотреть: в <code>__init__</code> имя <code>__products</code>; снаружи обращение даёт <code>AttributeError</code>.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-03"><span><b><code>add_product</code> добавляет через <code>append</code> и ничего не возвращает.</b> Где смотреть: в методе нет <code>return</code> со значением; список не пересоздаётся.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-04"><span><b><code>add_product</code> прибавляет 1 к счётчику продуктов.</b> Где смотреть: <code>Category.product_count += 1</code> внутри метода; счётчик растёт на каждый вызов.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-05"><span><b>Геттер <code>products</code> возвращает строку по шаблону.</b> Где смотреть: <code>@property</code>, каждая строка «Название продукта, X руб. Остаток: X шт.» с переводом строки в конце.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-06"><span><b><code>new_product</code> — класс-метод и возвращает товар.</b> Где смотреть: <code>@classmethod</code>, первый параметр <code>cls</code>, вызов от класса, результат — объект <code>Product</code>.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-07"><span><b>Доп.: дубль по названию, сумма количеств и максимальная цена.</b> Где смотреть: повторный товар не создаётся, количество складывается, цена берётся больше. Можно не делать.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-08"><span><b>Цена приватная и читается через геттер <code>price</code>.</b> Где смотреть: <code>__price</code> в <code>__init__</code>, <code>@property</code> у геттера, чтение без скобок.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-09"><span><b>Сеттер проверяет цену и выводит сообщение.</b> Где смотреть: <code>@price.setter</code>, проверка <code>&lt;= 0</code>, текст «Цена не должна быть нулевая или отрицательная», старая цена сохраняется.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-10"><span><b>Доп.: подтверждение <code>y/n</code> при понижении цены.</b> Где смотреть: <code>input</code>, <code>y</code> разрешает запись, другой ответ отменяет. Можно не делать.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-11"><span><b>Тесты написаны, старые проходят, покрытие больше 75%.</b> Где смотреть: <code>poetry run pytest</code> зелёный; строка <code>TOTAL</code> в отчёте покрытия; отчёт лежит в репозитории.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-12"><span><b>README, запуск <code>main.py</code>, flake8 не больше 5.</b> Где смотреть: <code>poetry run flake8 --count main.py tests</code>; <code>python main.py</code> без ошибок; в README строка о функционале.</span></label>
+      </div>
+    </section>
+
+    <section class="section" id="reject">
+      <h2 class="h2"><span class="badge">🚫</span>Почему работу могут не принять</h2>
+      <p>Четыре причины, которые встречаются чаще всего. Проверь каждую до отправки ссылки на PR.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ Список остался доступным снаружи</div>
+          <div class="error-card__row"><b>Причина:</b> атрибут назван <code class="inl">products</code> без подчёркиваний или объявлен на уровне класса. Тогда кто угодно меняет склад в обход метода.</div>
+          <div class="error-card__row"><b>Лечение:</b> сделай его приватным и работай с ним только внутри класса: <code class="inl">__products</code>. Снаружи — только геттер.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ add_product возвращает список</div>
+          <div class="error-card__row"><b>Причина:</b> в конце метода стоит <code class="inl">return</code> со списком или товаром. Критерий требует «ничего не возвращает».</div>
+          <div class="error-card__row"><b>Лечение:</b> убери возврат. Метод меняет состояние, а не отдаёт результат; прочитать список можно через геттер.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Сеттер сначала пишет, потом проверяет</div>
+          <div class="error-card__row"><b>Причина:</b> присваивание стоит выше проверки. Неверная цена уже в объекте, сообщение в консоли есть, а смысла в нём нет.</div>
+          <div class="error-card__row"><b>Лечение:</b> проверка — первая, присваивание — только в ветке с корректным значением.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Геттер собирает строку не по шаблону</div>
+          <div class="error-card__row"><b>Причина:</b> пропущена запятая, слово «руб.» или перевод строки в конце. Тест сравнивает строку целиком и падает.</div>
+          <div class="error-card__row"><b>Лечение:</b> собери шаблон посимвольно и сверь с критерием: «Название продукта, X руб. Остаток: X шт.» плюс <code class="inl">\n</code>.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="pr">
+      <h2 class="h2"><span class="badge">🚀</span>Как сдать pull request</h2>
+      <p>Работа лежит в ветке <code class="inl">homework</code>. Осталось отправить её в репозиторий, открыть PR и приложить результаты проверок.</p>
+
+      <p><b>Перед отправкой прогони и запиши:</b></p>
+      <ul>
+        <li><code class="inl">python main.py</code> — запускается без ошибок;</li>
+        <li><code class="inl">poetry run pytest</code> — все тесты зелёные, старые тоже;</li>
+        <li><code class="inl">poetry run pytest --cov=. --cov-report=term-missing</code> — покрытие больше 75%, отчёт сохранён;</li>
+        <li><code class="inl">poetry run flake8 --count main.py tests</code> — не больше 5 замечаний.</li>
+      </ul>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">git status
+git add main.py tests README.md
+git commit -m "Add private products and price validation"
+git push -u origin homework</code></pre>
+      </div>
+
+      <p>Дальше на GitHub: кнопка Compare &amp; pull request, база — <code class="inl">develop</code>, сравнение — с <code class="inl">homework</code>. В описании достаточно пяти строк:</p>
+      <ul>
+        <li>что реализовано: приватный список, <code class="inl">add_product</code>, геттер, класс-метод, цена с проверкой;</li>
+        <li>какие тесты написаны и сколько их;</li>
+        <li>покрытие в процентах;</li>
+        <li>число замечаний flake8;</li>
+        <li>что <code class="inl">main.py</code> запускается без ошибок.</li>
+      </ul>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s22-pull-request.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s22-pull-request.webp" alt="GitHub: страница Compare changes, база develop, сравнение с веткой homework, кнопка Create pull request" width="1500" height="1134" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> Compare changes: база <code class="inl">develop</code>, сравнение с <code class="inl">homework</code>. Дальше — <b>Create pull request</b>.</figcaption>
+      </figure>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Проверь базу PR</div>
+        <p>Самая обидная ошибка — работа готова, а PR открыт в <code class="inl">main</code>. Нажми Edit рядом с base и убедись, что там <code class="inl">develop</code>. Заодно проверь <code class="inl">git status</code>: в коммит не должны попасть лишние файлы.</p>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="a">
+        <p class="quiz__q">Где хранить список товаров категории?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">В объекте категории, в приватном атрибуте <code>__products</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">В атрибуте класса, чтобы список был общим для всех категорий</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">В отдельном файле, чтобы не засорять класс</button>
+        </div>
+        <p class="quiz__why" hidden>У каждой категории свой набор товаров, поэтому список принадлежит объекту. Приватность означает, что снаружи он недоступен, а не то, что он общий.</p>
+      </div>
+
+      <div class="quiz" data-answer="v">
+        <p class="quiz__q">Что сделает сеттер цены при значении <code>0</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Запишет <code>0</code> и выведет предупреждение</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Удалит цену из объекта</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Выведет сообщение и оставит прежнюю цену</button>
+        </div>
+        <p class="quiz__why" hidden>Сеттер — фильтр на входе: значение <code>&lt;= 0</code> не проходит проверку и не присваивается. Старая цена остаётся, а в консоли появляется сообщение.</p>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Что ты теперь умеешь</div>
+      <ul>
+        <li>Готовить домашку по GitFlow: ветка <code class="inl">homework</code> от <code class="inl">develop</code>, PR обратно в <code class="inl">develop</code>.</li>
+        <li>Закрывать данные приватным атрибутом и открывать к ним управляемый доступ.</li>
+        <li>Добавлять товары методом: <code class="inl">append</code> без возврата и счётчик от имени класса.</li>
+        <li>Собирать строку по шаблону в геттере <code>products</code> и проверять её тестом целиком.</li>
+        <li>Создавать объект класс-методом из словаря, не имея готового экземпляра.</li>
+        <li>Проверять цену в сеттере и не пропускать ноль и отрицательные числа.</li>
+        <li>Писать тесты, читать отчёт о покрытии и добивать его выше 75%.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 20 · «Обёртки и замки»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

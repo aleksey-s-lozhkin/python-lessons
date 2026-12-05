@@ -1,0 +1,546 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>08 · Домашка по шагам — Урок 23</title>
+<meta name="description" content="Урок 23, домашка: ветка homework от develop, JWT и приложение users с регистрацией и профилем, группа «Модераторы» с фикстурой и IsModerator, поле owner в Course и Lesson, perform_create, IsOwner, get_queryset, Postman-сценарии, чек-лист из 12 пунктов и PR в develop.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="homework">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">23</span>
+      <span class="brand__title">Пропуска и охрана<small>Урок 23 · JWT и права доступа</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 8 · Домашка</div>
+      <h1>Домашка: <span class="accent">своя охрана school-api</span></h1>
+      <p class="hero__lead">Тот же <code class="inl">school-api</code>, но теперь с пропусками. Нужно подключить JWT, завести пользователей и группу модераторов, добавить владельцев курсам и урокам и доказать в Postman, что права работают. Готового кода нет — есть критерии, шаги, тест-кейсы и подсказки.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~120 минут</span>
+        <span class="chip">🔑 JWT</span>
+        <span class="chip">🧪 Postman</span>
+        <span class="chip">🏁 12 критериев</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/homework-guard.webp" alt="Охранник на кухонной стойке сверяет список пропусков и чек-лист" width="1200" height="800">
+      <figcaption>Домашка — смена, где охрана проверяет каждого гостя по списку.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>В уроке мы поставили охрану у входа и раздали браслеты. Теперь у каждого гостя свой столик, а у менеджера зала — значок, который открывает почти все двери, кроме служебных.</p>
+        <p>Домашка — собрать такую охрану в своём ресторане: раздать пропуска, записать, чей столик, и проверить, что чужой гость не сядет за чужой стол и не переставит мебель.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">JWT-пара</div>
+      <p>Два токена из одного запроса: короткий <b>access</b> для работы и долгий <b>refresh</b>, чтобы получить новый access без пароля.</p>
+      <p class="term__example">В заголовке передают access: <code class="inl">Authorization: Bearer …</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">IsModerator</div>
+      <p>Свой класс прав: проверяет, состоит ли пользователь в группе «Модераторы».</p>
+      <p class="term__example">Возвращает <code class="inl">True</code> или <code class="inl">False</code> из <code class="inl">has_permission</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">IsOwner</div>
+      <p>Право на объект: проверяет, что у объекта поле <code class="inl">owner</code> совпадает с текущим пользователем.</p>
+      <p class="term__example">Работает в <code class="inl">has_object_permission</code>, когда объект уже найден.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">perform_create</div>
+      <p>Метод контроллера, который вызывается при создании. В нём удобно дописать владельца перед сохранением.</p>
+      <p class="term__example">Клиент не присылает владельца — его ставит сервер по токену.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">get_queryset</div>
+      <p>Метод, который решает, какие объекты контроллер вообще видит. Через него каждому показывают своё меню.</p>
+      <p class="term__example">Модератору — всё, обычному пользователю — только его объекты.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Фикстура групп</div>
+      <p>JSON-файл с группами, который можно загрузить командой <code class="inl">loaddata</code>. Группу создают в админке, а потом сохраняют в файл.</p>
+      <p class="term__example">Нужна, чтобы «Модераторы» появлялись на любой машине без ручной настройки.</p>
+    </div>
+
+    <section class="section" id="what">
+      <h2 class="h2"><span class="badge">🎯</span>Что делаем в этом спринте</h2>
+      <p>Проект и права из урока уже работают в ветке <code class="inl">feature/permissions</code>. Домашка собирает похожий набор самостоятельно: с нуля в ветке <code class="inl">homework</code>. Подсматривать в готовую ветку урока не нужно и не полезно.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Задание</th><th>Что делаем</th><th>Как понять, что готово</th></tr></thead>
+          <tbody>
+            <tr><td><b>1. Пропуска</b></td><td>JWT и приложение <code class="inl">users</code>: регистрация и профиль</td><td>токен выдаётся, профиль виден только свой, рабочие эндпоинты закрыты</td></tr>
+            <tr><td><b>2. Модераторы</b></td><td>группа «Модераторы», фикстура, <code class="inl">IsModerator</code>, права по action</td><td>модератор видит и правит всё, но не создаёт и не удаляет</td></tr>
+            <tr><td><b>3. Владельцы</b></td><td><code class="inl">owner</code> в <code class="inl">Course</code> и <code class="inl">Lesson</code>, <code class="inl">perform_create</code>, <code class="inl">IsOwner</code>, <code class="inl">get_queryset</code></td><td>своё правится, чужое не видно и не меняется</td></tr>
+            <tr><td><b>4. Проверка</b></td><td>Postman-сценарии и README</td><td>все статусы из таблицы совпали, README описывает проверку</td></tr>
+            <tr><td><b>* Профили</b></td><td>чужой профиль только чтение и без чувствительных полей</td><td>чужой профиль без фамилии и email, править можно только свой</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <figure class="art">
+        <img src="assets/maps/homework-pipeline.svg" alt="Схема домашки: ветка homework, приложение users и JWT, группа Модераторы, поле owner, права, Postman и pull request" width="1040" height="340" loading="lazy">
+        <figcaption>Путь домашки: ветка → users и JWT → «Модераторы» → owner → права → Postman → PR.</figcaption>
+      </figure>
+
+      <div class="note">
+        <div class="callout__title">💡 Решений не будет</div>
+        <p>Модели, сериализаторы, контроллеры и маршруты пишешь ты. В тексте — требования, шаги проверки, тест-кейсы и подсказки под спойлерами. Сверяйся с критериями, а не с чужой веткой.</p>
+      </div>
+    </section>
+
+    <section class="section" id="criteria">
+      <h2 class="h2"><span class="badge">✅</span>Критерии приёмки</h2>
+      <p>Прочитай таблицу целиком до первой строки кода. Каждая строка — отдельное требование.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Группа</th><th>Что должно быть</th></tr></thead>
+          <tbody>
+            <tr><td><b>Ветка</b></td><td><code class="inl">homework</code> создана от <code class="inl">develop</code>; PR открыт в <code class="inl">develop</code></td></tr>
+            <tr><td><b>JWT</b></td><td><code class="inl">djangorestframework-simplejwt</code> установлен и настроен; <code class="inl">token/</code> и <code class="inl">token/refresh/</code> отвечают</td></tr>
+            <tr><td><b>Закрытие</b></td><td>все рабочие эндпоинты требуют авторизации; открыты только токены и регистрация</td></tr>
+            <tr><td><b>Регистрация</b></td><td><code class="inl">POST /api/users/register/</code> доступен анониму, создаёт пользователя через <code class="inl">create_user</code>, пароль не возвращает</td></tr>
+            <tr><td><b>Профиль</b></td><td><code class="inl">GET</code> и <code class="inl">PATCH /api/users/me/</code> работают только со своим профилем</td></tr>
+            <tr><td><b>Группа</b></td><td>группа «Модераторы» создана, для неё есть фикстура или команда</td></tr>
+            <tr><td><b>Права модератора</b></td><td><code class="inl">IsModerator</code> и <code class="inl">get_permissions()</code> по действию: без создания и удаления</td></tr>
+            <tr><td><b>Владелец</b></td><td><code class="inl">owner</code> есть в <code class="inl">Course</code> и <code class="inl">Lesson</code>, миграция применена</td></tr>
+            <tr><td><b>Создание</b></td><td><code class="inl">perform_create()</code> ставит владельцем текущего пользователя</td></tr>
+            <tr><td><b>Объектные права</b></td><td><code class="inl">IsOwner.has_object_permission()</code> и сужение <code class="inl">get_queryset()</code> работают</td></tr>
+            <tr><td><b>Проверка</b></td><td>сценарии Postman пройдены, статусы совпали с тест-кейсами, README дополнен</td></tr>
+            <tr><td><b>Сдача</b></td><td>сервер запускается, миграции применены, ссылка на PR приложена</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="gitflow">
+      <h2 class="h2"><span class="badge">🌿</span>Ветка homework по GitFlow</h2>
+      <p>Работа идёт в отдельной ветке от <code class="inl">develop</code>. В <code class="inl">main</code> и <code class="inl">develop</code> напрямую ничего не коммитим — возвращаемся через pull request.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">git switch develop
+git switch -c homework</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что покажет Git</div>
+        <pre><code>$ git switch develop
+Switched to branch 'develop'
+
+$ git switch -c homework
+Switched to a new branch 'homework'</code></pre>
+      </div>
+
+      <p>Звёздочка и сообщение Git подтверждают, что ветка создана и ты в ней. Дальше делай по одному коммиту на задание — так в PR видна история и легче откатиться.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s21-git-branch-hw.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s21-git-branch-hw.webp" width="1280" height="760" alt="PyCharm: в терминале выполнены git switch develop и git switch -c homework, Git сообщает о переключении на develop и создании ветки homework" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Терминал PyCharm: переключились на <code class="inl">develop</code> и создали ветку <code class="inl">homework</code>.</figcaption>
+      </figure>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Проверка перед стартом</div>
+        <p>Убедись, что <code class="inl">develop</code> подтянут, а рабочее дерево чистое: <code class="inl">git status</code> не должен показывать незакоммиченных правок из урока. Иначе домашка смешается с уроком в одном PR.</p>
+      </div>
+    </section>
+
+    <section class="section" id="task1">
+      <h2 class="h2"><span class="badge">1</span>Задание 1. JWT и пользователи</h2>
+      <p>Сначала пропуска: подключить JWT, выдать токены и завести двух пользователей с профилем. Рабочие эндпоинты при этом закрываются для анонимов.</p>
+
+      <p><b>Что сделать:</b></p>
+      <ol>
+        <li>Установи <code class="inl">djangorestframework-simplejwt</code>, добавь <code class="inl">rest_framework_simplejwt</code> в <code class="inl">INSTALLED_APPS</code>.</li>
+        <li>В настройках DRF укажи аутентификацию через <code class="inl">JWTAuthentication</code>, в <code class="inl">SIMPLE_JWT</code> задай время жизни access и refresh.</li>
+        <li>Добавь маршруты <code class="inl">api/token/</code> и <code class="inl">api/token/refresh/</code>.</li>
+        <li>Создай приложение <code class="inl">users</code>: регистрация <code class="inl">POST /api/users/register/</code> (<code class="inl">AllowAny</code>, пароль только на запись) и профиль <code class="inl">GET</code>/<code class="inl">PATCH /api/users/me/</code> (только свой).</li>
+        <li>Закрой все рабочие эндпоинты: права <code class="inl">IsAuthenticated</code> на уровне проекта или в каждом контроллере.</li>
+        <li>Открытыми оставь только получение токена, его обновление и регистрацию.</li>
+      </ol>
+
+      <p><b>Что проверить:</b> аноним получает 401 на всех рабочих адресах; токен выдаётся по логину и паролю; регистрация создаёт пользователя и не отдаёт пароль; <code class="inl">me</code> возвращает профиль того, чей токен.</p>
+
+      <p><b>Тест-кейсы:</b></p>
+      <ul>
+        <li><code class="inl">POST /api/token/</code> с верными данными — 200 и два токена.</li>
+        <li><code class="inl">POST /api/token/</code> с неверным паролем — 401.</li>
+        <li><code class="inl">POST /api/token/refresh/</code> со старым refresh — 200 и новый access.</li>
+        <li><code class="inl">GET /api/courses/</code> без заголовка — 401.</li>
+        <li><code class="inl">POST /api/users/register/</code> без токена — 201, в ответе нет <code class="inl">password</code>.</li>
+        <li><code class="inl">GET /api/users/me/</code> с токеном — 200 и только свой профиль.</li>
+      </ul>
+
+      <details class="answer">
+        <summary>Подсказка</summary>
+        <p>Пароль нельзя сохранять как обычную строку: у штатной модели пользователя есть менеджер <code class="inl">create_user</code>, который делает хеш. Поэтому в сериализаторе регистрации метод создания вызывает его, а не <code class="inl">create</code>.</p>
+        <p>Поле пароля объявляется с <code class="inl">write_only=True</code> — тогда оно принимается на вход и никогда не попадает в ответ. Длину можно ограничить сразу в поле.</p>
+        <p>Для профиля <code class="inl">me</code> не нужен номер пользователя в адресе: переопредели получение объекта так, чтобы контроллер брал текущего пользователя из запроса. Тогда чужой профиль через этот адрес не достать.</p>
+        <p>Глобальное закрытие делается настройкой прав по умолчанию, а открытые контроллеры переопределяют права явно. Так проще не забыть новый эндпоинт.</p>
+      </details>
+
+      <p class="small">#jwt #users #register #me</p>
+    </section>
+
+    <section class="section" id="task2">
+      <h2 class="h2"><span class="badge">2</span>Задание 2. Модераторы</h2>
+      <p>Модератор — не второй администратор. Он видит весь зал и может поправить чужое блюдо, но не открывает новых столов и не закрывает заведение.</p>
+
+      <p><b>Что сделать:</b></p>
+      <ol>
+        <li>Создай группу «Модераторы» в админке и добавь туда пользователя <code class="inl">moder</code>.</li>
+        <li>Сделай фикстуру групп через <code class="inl">dumpdata</code> или кастомную команду; проверь загрузку на чистой базе.</li>
+        <li>В <code class="inl">materials/permissions.py</code> опиши класс <code class="inl">IsModerator</code>: пользователь в группе «Модераторы».</li>
+        <li>В контроллерах настрой права по действию: модератор может <code class="inl">list</code>, <code class="inl">retrieve</code>, <code class="inl">update</code>, <code class="inl">partial_update</code>, но не <code class="inl">create</code> и <code class="inl">destroy</code>.</li>
+        <li>Проверь: создание и удаление под модератором отдают 403, правка чужого — 200.</li>
+      </ol>
+
+      <p><b>Что проверить:</b> группа создана и видна в админке; фикстура грузится на пустой базе; <code class="inl">IsModerator</code> возвращает <code class="inl">False</code> обычному пользователю; модератор не создаёт и не удаляет, но правит чужое.</p>
+
+      <p><b>Тест-кейсы:</b></p>
+      <ul>
+        <li><code class="inl">GET /api/courses/</code> под модератором — 200 и все курсы.</li>
+        <li><code class="inl">POST /api/courses/</code> под модератором — 403.</li>
+        <li><code class="inl">DELETE /api/courses/&lt;любой&gt;/</code> под модератором — 403.</li>
+        <li><code class="inl">PATCH /api/courses/&lt;чужой&gt;/</code> под модератором — 200.</li>
+        <li>Под обычным пользователем <code class="inl">POST /api/courses/</code> — 201.</li>
+        <li><code class="inl">python manage.py loaddata groups</code> — группа появляется в админке.</li>
+      </ul>
+
+      <details class="answer">
+        <summary>Подсказка</summary>
+        <p>Группа — обычная модель Django. Её удобно один раз создать руками в админке, а потом выгрузить в JSON командой <code class="inl">dumpdata auth.group --indent 2</code>. Файл положи в приложение, в папку <code class="inl">fixtures/</code>, и загружай <code class="inl">loaddata</code>.</p>
+        <p><code class="inl">IsModerator</code> проверяет не флаг пользователя, а его группы: <code class="inl">request.user.groups.filter(name="Модераторы").exists()</code>. Это возвращает <code class="inl">True</code> или <code class="inl">False</code>, больше ничего не нужно.</p>
+        <p>Права по действию удобно собирать в <code class="inl">get_permissions()</code>: посмотри на <code class="inl">self.action</code> и верни нужный список классов. Не забудь создать экземпляры классов — DRF ждёт список объектов, а не сами классы.</p>
+        <p>Комбинировать права можно через <code class="inl">&amp;</code>, <code class="inl">|</code> и <code class="inl">~</code>. Для запрета создания модератору достаточно «авторизован и не модератор».</p>
+      </details>
+
+      <p class="small">#moderators #groups #fixtures #get_permissions</p>
+    </section>
+
+    <section class="section" id="task3">
+      <h2 class="h2"><span class="badge">3</span>Задание 3. Владельцы курсов и уроков</h2>
+      <p>Теперь у каждого столика есть хозяин. Владелец проставляется при создании, а чужие объекты не видны и не меняются.</p>
+
+      <p><b>Что сделать:</b></p>
+      <ol>
+        <li>Добавь поле <code class="inl">owner</code> во внешние ключи на модель пользователя в <code class="inl">Course</code> и <code class="inl">Lesson</code>. Разреши пустое значение — в базе уже есть строки без владельца.</li>
+        <li>Создай и примени миграцию.</li>
+        <li>В <code class="inl">perform_create()</code> сохраняй объект с владельцем из запроса.</li>
+        <li>Опиши <code class="inl">IsOwner</code> с проверкой объекта: владелец совпадает с текущим пользователем.</li>
+        <li>В <code class="inl">get_queryset()</code> оставь модератору все объекты, остальным — только свои.</li>
+        <li>Проверь: свой объект правится, чужой — нет; в списке под обычным пользователем только его объекты.</li>
+      </ol>
+
+      <p><b>Что проверить:</b> миграция применяется на существующих данных; после создания объекта владелец не пустой; чужая правка не проходит; список сужен; модератор видит всё.</p>
+
+      <p><b>Тест-кейсы:</b></p>
+      <ul>
+        <li><code class="inl">POST /api/lessons/</code> под владельцем — 201, а владелец нового объекта записан: проверь в админке или в shell, в ответе сериализатора его может не быть.</li>
+        <li><code class="inl">PATCH /api/lessons/&lt;свой&gt;/</code> — 200.</li>
+        <li><code class="inl">PATCH /api/lessons/&lt;чужой&gt;/</code> — 403.</li>
+        <li><code class="inl">DELETE /api/courses/&lt;чужой&gt;/</code> — 403 или 404, но не 204.</li>
+        <li><code class="inl">GET /api/courses/</code> под владельцем — 200 и только его курсы.</li>
+        <li><code class="inl">GET /api/courses/</code> под модератором — 200 и все курсы.</li>
+      </ul>
+
+      <details class="answer">
+        <summary>Подсказка</summary>
+        <p>Владелец — это внешний ключ на модель пользователя проекта. Не импортируй конкретную модель пользователя: бери ссылку на неё из настроек, чтобы связь не сломалась при замене модели.</p>
+        <p>Пустое значение нужно по двум причинам: <code class="inl">null=True</code> разрешает пустое поле в базе, <code class="inl">blank=True</code> — в формах и админке. Миграция со строгим полем упадёт на уже существующих строках.</p>
+        <p>При создании клиент не должен присылать владельца. <code class="inl">perform_create()</code> получает сериализатор и сохраняет объект с владельцем из запроса. Это и есть «записать, чей заказ».</p>
+        <p>Проверка объекта вызывается только после того, как объект найден. Поэтому важно, что попадает в выборку: если <code class="inl">get_queryset()</code> сужен, чужой объект может дать 404 вместо 403 — это нормальная стратегия сокрытия.</p>
+      </details>
+
+      <p class="small">#owner #perform_create #has_object_permission #get_queryset</p>
+    </section>
+
+    <section class="section" id="task4">
+      <h2 class="h2"><span class="badge">4</span>Задание 4. Проверка и README</h2>
+      <p>Права нельзя сдать «на глаз». Нужен прогон Postman-сценариев и короткое описание проверки в README.</p>
+
+      <p><b>Что сделать:</b></p>
+      <ol>
+        <li>Собери коллекцию Postman с окружением для двух пользователей: владелец и модератор.</li>
+        <li>Пройди все строки тест-кейсов из таблицы ниже и сверь статусы.</li>
+        <li>Проверь не только статусы, но и состав ответов: чужих объектов быть не должно.</li>
+        <li>Добавь в README раздел «Проверка прав»: какие роли, какие запросы, какие ожидаемые статусы.</li>
+        <li>Сделай скриншоты ключевых ответов и приложи их к PR.</li>
+      </ol>
+
+      <p><b>Что проверить:</b> все сценарии пройдены под правильной ролью; 401 и 403 не перепутаны; чужое не видно и не правится; модератор не создаёт и не удаляет; README позволяет повторить проверку.</p>
+
+      <details class="answer">
+        <summary>Подсказка</summary>
+        <p>Держи два окружения Postman с токенами разных пользователей. Перед каждым запросом смотри, какое окружение выбрано, иначе получишь ложный 200 или 403.</p>
+        <p>В README опиши сценарий таблицей: роль, запрос, ожидание. Этого достаточно, чтобы следующий человек повторил проверку без переписки.</p>
+      </details>
+
+      <p class="small">#postman #readme #status-codes</p>
+    </section>
+
+    <section class="section" id="extra">
+      <h2 class="h2"><span class="badge">*</span>Дополнительное задание. Чужой профиль</h2>
+      <p>На приёмку основных работ не влияет. Смысл — увидеть, что права бывают не только «можно/нельзя», но и «можно, но не всё видеть».</p>
+
+      <p><b>Что сделать:</b> добавь чтение чужого профиля по номеру. Авторизованный пользователь видит общую информацию, а править может только свой профиль через <code class="inl">me</code>. Чувствительные поля (фамилия, email, история платежей) в чужой профиль не попадают.</p>
+
+      <p><b>Что проверить:</b> чужой профиль открывается только с токеном; в нём нет лишних полей; <code class="inl">PATCH</code> чужого профиля не проходит; свой профиль по-прежнему правится через <code class="inl">me</code>.</p>
+
+      <details class="answer">
+        <summary>Подсказка</summary>
+        <p>Сделай отдельный сериализатор «публичного» профиля с коротким списком полей и используй его в контроллере чтения. Свой профиль продолжает отдавать полный сериализатор.</p>
+        <p>Проверка «править только свой» — это объектное право или отдельный контроллер только на чтение. Второй вариант проще: чужой профиль доступен лишь методом <code class="inl">GET</code>.</p>
+      </details>
+
+      <p class="small">#public-profile #serializer #read-only</p>
+    </section>
+
+    <section class="section" id="cases">
+      <h2 class="h2"><span class="badge">🧪</span>Таблица тест-кейсов</h2>
+      <p>Адреса записаны от корня <code class="inl">/api/</code>. Для POST, PATCH и PUT нужен JSON в теле и заголовок <code class="inl">Content-Type: application/json</code>; для защищённых запросов — ещё и токен.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Запрос</th><th>Тело</th><th>Статус</th><th>Что проверить</th></tr></thead>
+          <tbody>
+            <tr><td><b>POST</b><br><code class="inl">token/</code></td><td>логин и пароль владельца</td><td>200</td><td>в ответе два токена: access и refresh</td></tr>
+            <tr><td><b>POST</b><br><code class="inl">token/</code></td><td>неверный пароль</td><td>401</td><td>токены не выданы, ошибка в теле</td></tr>
+            <tr><td><b>POST</b><br><code class="inl">token/refresh/</code></td><td>свежий refresh</td><td>200</td><td>в ответе новый access</td></tr>
+            <tr><td><b>GET</b><br><code class="inl">courses/</code></td><td>—</td><td>401</td><td>без заголовка список закрыт</td></tr>
+            <tr><td><b>GET</b><br><code class="inl">courses/</code></td><td>—</td><td>200</td><td>под владельцем только его курсы</td></tr>
+            <tr><td><b>GET</b><br><code class="inl">courses/</code></td><td>—</td><td>200</td><td>под модератором все курсы</td></tr>
+            <tr><td><b>PATCH</b><br><code class="inl">lessons/&lt;свой&gt;/</code></td><td>новое описание</td><td>200</td><td>ответ с обновлёнными данными</td></tr>
+            <tr><td><b>PATCH</b><br><code class="inl">lessons/&lt;чужой&gt;/</code></td><td>новое описание</td><td>403</td><td>данные чужого урока не изменились</td></tr>
+            <tr><td><b>POST</b><br><code class="inl">courses/</code></td><td>название и описание</td><td>403</td><td>под модератором курс не создан</td></tr>
+            <tr><td><b>DELETE</b><br><code class="inl">courses/&lt;любой&gt;/</code></td><td>—</td><td>403</td><td>под модератором курс не удалён</td></tr>
+            <tr><td><b>PATCH</b><br><code class="inl">courses/&lt;чужой&gt;/</code></td><td>новое название</td><td>200</td><td>под модератором правка прошла</td></tr>
+            <tr><td><b>POST</b><br><code class="inl">users/register/</code></td><td>логин, email, пароль</td><td>201</td><td>без токена; пароля в ответе нет</td></tr>
+            <tr><td><b>GET</b><br><code class="inl">users/me/</code></td><td>—</td><td>401 / 200</td><td>без токена 401, с токеном свой профиль</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Номера — условные</div>
+        <p>Номера объектов в твоей базе будут другими. Важен сценарий и ожидаемый статус: чужой объект берётся из списка второго пользователя.</p>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три разминки перед сдачей. Ответы — словами, без готового кода.</p>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · Разложи порядок</div>
+        <h3>С чего начать спринт</h3>
+        <p>Перед тобой пять шагов: права владельца и <code class="inl">get_queryset</code>, JWT и настройки DRF, группа «Модераторы» с фикстурой, проверка в Postman и README, приложение <code class="inl">users</code> с регистрацией. Расставь их по порядку и объясни зависимость.</p>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>Сначала JWT и настройки: без токенов нечего проверять. Потом <code class="inl">users</code> — регистрация и профиль дают пользователей. Дальше группа и <code class="inl">IsModerator</code>, затем владельцы и объектные права. В конце — Postman и README.</p>
+          <p>Порядок опирается на зависимости: права проверяются токенами, токены нужны пользователям, а владельцы — это те же пользователи.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · Определи статус</div>
+        <h3>Что ответит сервер</h3>
+        <p>Назови статусы: аноним запрашивает курсы; владелец правит свой урок; владелец правит чужой урок; модератор создаёт курс; модератор правит чужой курс.</p>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>Аноним — <b>401</b>. Свой урок — <b>200</b>. Чужой урок — <b>403</b> (или 404, если выборка сужена). Создание модератором — <b>403</b>. Правка чужого курса модератором — <b>200</b>.</p>
+          <p>Проверяй не только код, но и тело: после 403 данные должны остаться прежними.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · Проверь PR</div>
+        <h3>Что смотреть перед отправкой</h3>
+        <p>Ты открыл pull request. Назови пять вещей, которые стоит проверить в ветке и в самом PR до отправки ссылки.</p>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>База PR — <code class="inl">develop</code>. В коммиты не попали токены, окружение Postman и файл базы. Миграция с владельцами лежит в ветке. README описывает проверку прав. Сервер запускается, а все строки тест-кейсов пройдены.</p>
+          <p>Ещё одна мелочь: описание PR должно позволять понять, какие роли и какие сценарии проверены. Пяти строк хватает.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="checklist">
+      <h2 class="h2"><span class="badge">☑️</span>Чек-лист: двенадцать пунктов</h2>
+      <p>Отмечай по мере готовности. Галочки сохраняются в браузере — можно закрыть страницу и вернуться.</p>
+
+      <div class="checklist">
+        <label class="check"><input type="checkbox" data-check="hw-01"><span><b>Ветка <code class="inl">homework</code> и PR в <code class="inl">develop</code>.</b> Где смотреть: база PR — <code class="inl">develop</code>; ветка создана от неё.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-02"><span><b>simplejwt установлен и подключён.</b> Где смотреть: пакет в зависимостях, <code class="inl">rest_framework_simplejwt</code> в <code class="inl">INSTALLED_APPS</code>.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-03"><span><b>Аутентификация и время жизни токенов настроены.</b> Где смотреть: <code class="inl">DEFAULT_AUTHENTICATION_CLASSES</code> и блок <code class="inl">SIMPLE_JWT</code> с двумя сроками.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-04"><span><b>Токены выдаются и обновляются.</b> Где смотреть: <code class="inl">POST /api/token/</code> отдаёт пару, <code class="inl">POST /api/token/refresh/</code> — новый access.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-05"><span><b>Все рабочие эндпоинты закрыты.</b> Где смотреть: без заголовка каждый отвечает 401; открыты только токены и регистрация.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-06"><span><b>Регистрация через <code class="inl">create_user</code>.</b> Где смотреть: <code class="inl">POST /api/users/register/</code> доступен анониму, отдаёт 201 и не возвращает пароль.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-07"><span><b>Профиль только свой.</b> Где смотреть: <code class="inl">GET</code>/<code class="inl">PATCH /api/users/me/</code> работают с текущим пользователем, чужой профиль через этот адрес не достать.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-08"><span><b>Группа «Модераторы» и фикстура.</b> Где смотреть: группа в админке, файл фикстуры грузится на чистой базе.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-09"><span><b><code class="inl">IsModerator</code> и права по action.</b> Где смотреть: модератор не создаёт и не удаляет, но видит и правит чужое.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-10"><span><b><code class="inl">owner</code> в моделях и миграция.</b> Где смотреть: поле у <code class="inl">Course</code> и <code class="inl">Lesson</code>, миграция применена, у новых объектов владелец заполнен.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-11"><span><b>Объектные права и сужение выборки.</b> Где смотреть: <code class="inl">IsOwner</code> и <code class="inl">get_queryset()</code>; чужая правка не проходит, список только свой.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-12"><span><b>Postman-сценарии, README и PR.</b> Где смотреть: статусы совпали с таблицей, README дополнен, ссылка на PR приложена.</span></label>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">🧮 Как читать чек-лист</div>
+        <p>Пункты 2–5 — про пропуска и закрытие API, 6–7 — про пользователей, 8–9 — про модераторов, 10–11 — про владельцев, 12 — финальная проверка и сдача.</p>
+      </div>
+    </section>
+
+    <section class="section" id="reject">
+      <h2 class="h2"><span class="badge">🚫</span>Почему работу могут не принять</h2>
+      <p>Четыре причины, которые встречаются чаще всего. Проверь каждую до отправки ссылки на PR.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ PR открыт в main вместо develop</div>
+          <div class="error-card__row"><b>Причина:</b> GitHub по умолчанию предлагает основную ветку. Работа уедет мимо <code class="inl">develop</code>.</div>
+          <div class="error-card__row"><b>Лечение:</b> нажми Edit рядом с base и выбери <code class="inl">develop</code>. Сравнение — с веткой <code class="inl">homework</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Рабочие эндпоинты остались открытыми</div>
+          <div class="error-card__row"><b>Причина:</b> забыли права по умолчанию или в контроллере стоит <code class="inl">AllowAny</code>. Аноним читает курсы и уроки.</div>
+          <div class="error-card__row"><b>Лечение:</b> проверь каждый рабочий адрес без заголовка: должен быть 401. Открытыми оставь только токены и регистрацию.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Владелец не проставляется</div>
+          <div class="error-card__row"><b>Причина:</b> <code class="inl">perform_create()</code> не переопределён, поэтому у новых объектов <code class="inl">owner</code> пустой. Владелец не видит только что созданный объект.</div>
+          <div class="error-card__row"><b>Лечение:</b> создай объект и проверь в ответе и в админке, что владелец заполнен. Затем проверь список под этим пользователем.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Модератор может создавать и удалять</div>
+          <div class="error-card__row"><b>Причина:</b> права заданы одним списком для всех действий, поэтому модератор проходит туда, куда нельзя.</div>
+          <div class="error-card__row"><b>Лечение:</b> настрой права по действию и проверь <code class="inl">POST</code> и <code class="inl">DELETE</code> под модератором — оба должны дать 403.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="pr">
+      <h2 class="h2"><span class="badge">🚀</span>Как сдать pull request</h2>
+      <p>Работа лежит в ветке <code class="inl">homework</code>. Осталось отправить её в репозиторий, открыть PR и приложить результаты проверок.</p>
+
+      <p><b>Перед отправкой прогони и запиши:</b></p>
+      <ul>
+        <li><code class="inl">python manage.py runserver</code> — сервер стартует без ошибок;</li>
+        <li><code class="inl">python manage.py showmigrations</code> — все миграции применены;</li>
+        <li>тест-кейсы из таблицы — статусы и тела совпали;</li>
+        <li><code class="inl">git status</code> — в коммит не попали лишние файлы.</li>
+      </ul>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">git status
+git add users materials school_api README.md
+git commit -m "Add JWT auth, moderators and object permissions"
+git push -u origin homework</code></pre>
+      </div>
+
+      <p>Дальше на GitHub: кнопка Compare &amp; pull request, база — <code class="inl">develop</code>, сравнение — с <code class="inl">homework</code>. В описании достаточно пяти строк:</p>
+      <ul>
+        <li>что реализовано: JWT, регистрация и профиль, модераторы, владельцы;</li>
+        <li>где настраиваются права по умолчанию и где — по действию;</li>
+        <li>как создаётся группа «Модераторы» и откуда берётся фикстура;</li>
+        <li>какие сценарии проверены в Postman и какие статусы получены;</li>
+        <li>что сервер запускается, миграции применены, README дополнен.</li>
+      </ul>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s22-pull-request.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s22-pull-request.webp" width="1280" height="760" alt="GitHub: страница Compare changes, база develop, сравнение с веткой homework, изменённые файлы и кнопка Create pull request" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> Compare changes: база <code class="inl">develop</code>, сравнение с <code class="inl">homework</code>. Дальше — <b>Create pull request</b>.</figcaption>
+      </figure>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Проверь базу PR</div>
+        <p>Самая обидная ошибка — работа готова, а PR открыт в <code class="inl">main</code>. Нажми Edit рядом с base и убедись, что там <code class="inl">develop</code>. Заодно проверь <code class="inl">git status</code>: в коммит не должны попасть виртуальное окружение, файл базы и экспорт окружения Postman с токенами.</p>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Какой метод контроллера ставит владельца при создании объекта?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А"><code class="inl">has_object_permission</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б"><code class="inl">perform_create</code></button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В"><code class="inl">get_queryset</code></button>
+        </div>
+        <p class="quiz__why" hidden>Владельца записывают при сохранении нового объекта — в <code class="inl">perform_create</code>. Права проверяют доступ, а <code class="inl">get_queryset</code> сужает список.</p>
+      </div>
+
+      <div class="quiz" data-answer="a">
+        <p class="quiz__q">Что получит модератор при попытке удалить чужой курс?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">403 — действие запрещено для его роли</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">204 — модератору можно всё</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">401 — токен модератора не подходит</button>
+        </div>
+        <p class="quiz__why" hidden>Модератор авторизован, поэтому 401 не будет. Удаление запрещено настройкой прав по действию — значит, <b>403</b>.</p>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Что ты теперь умеешь</div>
+      <ul>
+        <li>Подключать JWT и настраивать время жизни access и refresh.</li>
+        <li>Закрывать рабочие эндпоинты и оставлять открытыми только токены и регистрацию.</li>
+        <li>Делать регистрацию через <code class="inl">create_user</code> и профиль, привязанный к токену.</li>
+        <li>Создавать группу модераторов и хранить её в фикстуре.</li>
+        <li>Настраивать свои права по действиям ViewSet.</li>
+        <li>Добавлять владельца, проставлять его при создании и проверять объектные права.</li>
+        <li>Проверять API по ролям и сдавать работу через PR в <code class="inl">develop</code>.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 23 · «Пропуска и охрана»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

@@ -1,0 +1,337 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>00 · Готовим проект shop-core — Урок 19</title>
+<meta name="description" content="Пошаговая настройка PyCharm на Windows: проект shop-core на Poetry, .gitignore и git init, ветки GitFlow, библиотеки через poetry add, pytest и первый запуск main.py.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="start">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">19</span>
+      <span class="brand__title">Объекты и их чертежи<small>Урок 19 · ООП</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 0 · Подготовка</div>
+      <h1>Готовим проект <span class="accent">shop-core</span></h1>
+      <p class="hero__lead">Пятнадцать минут настройки — и появится рабочее место для всего урока и домашки. Как перед готовкой: вымыть руки, достать продукты и включить плиту.</p>
+      <div class="meta">
+        <span class="chip">🪟 Windows</span>
+        <span class="chip">🧰 PyCharm</span>
+        <span class="chip">📦 Poetry</span>
+        <span class="chip">🐍 Python 3.12</span>
+      </div>
+    </div>
+    <figure class="hero__art">
+      <img src="assets/img/mascot-medyanka.webp" alt="Медянка — медная змейка" width="900" height="900">
+      <figcaption>Медянка — медная змейка. Она будет объяснять сложное простыми словами.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Представь, что ты собираешься готовить. Сначала моешь руки, достаёшь продукты и ставишь на стол доску. Никто не начинает с «посолить суп».</p>
+        <p>С кодом так же: сначала <b>проект</b>, <b>интерпретатор</b> и <b>библиотеки</b>, потом всё остальное. Пятнадцать минут подготовки экономят час путаницы.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Проект</div>
+      <p>Папка, в которой лежат код, тесты, данные и настройки. PyCharm помнит проект целиком: каким интерпретатором его запускать и какой файл открыть. Поэтому не храни код на рабочем столе «сам по себе» — у файлов есть общий дом.</p>
+      <p class="term__example">Проект — как кухня: посуда, продукты и рецепты в одном месте.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Интерпретатор</div>
+      <p>Программа Python, которая выполняет твой код. У проекта свой интерпретатор — отдельный, со своими библиотеками.</p>
+      <p class="term__example">Он виден в правом нижнем углу PyCharm: например, <code class="inl">Poetry (shop-core) Python 3.12</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Виртуальное окружение</div>
+      <p>Отдельная песочница с библиотеками для одного проекта: своя копия Python и свои пакеты. Так версии из разных проектов не конфликтуют.</p>
+      <p class="term__example">В нашем проекте его создаст Poetry. Вручную ничего настраивать не нужно — и трогать окружение тоже.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Poetry</div>
+      <p>Менеджер зависимостей: записывает библиотеки в <code class="inl">pyproject.toml</code>, создаёт для них отдельное окружение и умеет запускать код внутри него.</p>
+      <p class="term__example">В курсе Poetry — основной инструмент: <code class="inl">poetry add</code> ставит библиотеки, <code class="inl">poetry run</code> запускает код.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">GitFlow</div>
+      <p>Договорённость, как вести ветки в Git. У нас две постоянные ветки: <code class="inl">main</code> — стабильная версия, <code class="inl">develop</code> — рабочая. Задачи делаются в отдельных ветках и вливаются в <code class="inl">develop</code> через pull request.</p>
+      <p class="term__example">Как две полки: на одной — готовое блюдо (<code class="inl">main</code>), на другой — то, что ещё готовится (<code class="inl">develop</code>).</p>
+    </div>
+
+    <section class="section" id="new-project">
+      <h2 class="h2"><span class="badge">1</span>Шаг 1. Создаём проект</h2>
+      <p>Запусти PyCharm. Если проектов ещё нет, откроется окно Welcome: слева разделы, справа — недавние проекты, в центре — кнопки New Project, Open и Get from VCS.</p>
+      <p>Нажми <b>New Project</b>. Если PyCharm уже открыт — <b>File → New Project</b>.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s01-welcome.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s01-welcome.webp" alt="Окно Welcome в PyCharm: кнопка New Project и список недавних проектов" width="1152" height="504" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Окно Welcome. Кнопка <b>New Project</b> — вход в новый проект.</figcaption>
+      </figure>
+
+      <p>Открылся диалог New Project. Слева — шаблоны, справа — настройки. Нам нужен самый обычный шаблон — <b>Pure Python</b>. Django, Jupyter и остальные — для других задач.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s02-new-project.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s02-new-project.webp" alt="Диалог New Project: Pure Python, Custom environment → Poetry, путь к проекту shop-core" width="1452" height="683" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> Диалог New Project: Custom environment → Poetry. Обе галочки — Git repository и welcome script — сняты.</figcaption>
+      </figure>
+
+      <p>Заполни так:</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что в диалоге</th><th>Что выбрать</th></tr></thead>
+          <tbody>
+            <tr><td>Шаблон слева</td><td><b>Pure Python</b></td></tr>
+            <tr><td>Location</td><td><code>C:\Users\student\PycharmProjects\shop-core</code></td></tr>
+            <tr><td>Create Git repository</td><td>галочка <b>снята</b> — репозиторий сделаем после <code>.gitignore</code></td></tr>
+            <tr><td>Create a main.py welcome script</td><td>галочка <b>снята</b> — файл создадим сами</td></tr>
+            <tr><td>Interpreter type</td><td><b>Custom environment</b></td></tr>
+            <tr><td>Type</td><td><b>Poetry</b></td></tr>
+            <tr><td>Base Python</td><td>Python 3.12</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Зачем Poetry, а не обычный venv</div>
+        <p>В домашке понадобится <code class="inl">pyproject.toml</code> и повторяемая установка библиотек. Poetry делает это одной командой и сам создаёт окружение. Если Poetry ещё не установлен, PyCharm предложит его поставить — соглашайся или поставь по официальной инструкции.</p>
+      </div>
+    </section>
+
+    <section class="section" id="opened">
+      <h2 class="h2"><span class="badge">2</span>Шаг 2. Смотрим на проект</h2>
+      <p>PyCharm откроет проект: слева — дерево файлов, по центру — редактор, внизу — панели Run и Terminal. Пока в проекте почти пусто: есть <code class="inl">pyproject.toml</code>, виртуальное окружение и папка проекта.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s03-project-opened.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s03-project-opened.webp" alt="Открытый проект shop-core в PyCharm: в дереве .venv и pyproject.toml" width="1350" height="618" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 3.</b> Проект открыт. Слева — дерево, справа — редактор. Файл <code>main.py</code> создадим сами.</figcaption>
+      </figure>
+
+      <p>Создай в корне проекта файл <code class="inl">main.py</code> (правый клик по папке проекта → <b>New → Python File</b>). Пока напишем в нём одну строку — проверим, что всё работает:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">print("Проект shop-core готов к работе")</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Проект shop-core готов к работе</code></pre>
+      </div>
+
+      <p>Запусти файл: зелёный треугольник в правом верхнем углу или правый клик → <b>Run 'main'</b>.</p>
+    </section>
+
+    <section class="section" id="gitignore">
+      <h2 class="h2"><span class="badge">3</span>Шаг 3. .gitignore до git init</h2>
+      <p>Правило простое: <b>.gitignore создаётся первым</b>. Иначе можно случайно закоммитить виртуальное окружение и служебные файлы — и репозиторий распухнет.</p>
+      <p>Создай в корне проекта файл <code class="inl">.gitignore</code>:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">.gitignore</span><span class="codecard__badge">Git</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">.idea/
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.coverage
+htmlcov/
+dist/
+</code></pre>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Частая ошибка новичка</div>
+        <p>Сначала <code class="inl">git init</code>, потом вспомнили про <code>.gitignore</code>. Файлы, которые уже попали в индекс, сами не исчезнут. Проще всего сделать <code>.gitignore</code> до первого коммита.</p>
+      </div>
+    </section>
+
+    <section class="section" id="git">
+      <h2 class="h2"><span class="badge">4</span>Шаг 4. Git и ветки GitFlow</h2>
+      <p>Сначала создай на GitHub пустой репозиторий: кнопка <b>New repository</b>, имя <code class="inl">shop-core</code>, без README и без <code class="inl">.gitignore</code> (иначе будет конфликт при первом push). Скопируй адрес репозитория — он понадобится в команде <code class="inl">git remote add</code>.</p>
+      <p>Теперь открой терминал (<b>Alt+F12</b> или вкладка Terminal) и выполни команды по очереди:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">Git</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">git init
+git add .
+git commit -m "init: проект shop-core"
+git branch -M main
+git remote add origin https://github.com/<твой-логин>/shop-core.git
+git push -u origin main
+git checkout -b develop
+git push -u origin develop</code></pre>
+      </div>
+
+      <p>Что получилось: в репозитории две постоянные ветки. <code class="inl">main</code> — стабильная версия, <code class="inl">develop</code> — рабочая. Дальше каждая задача живёт в отдельной ветке, а вливается в <code class="inl">develop</code> через pull request. Для домашки создадим ветку <code class="inl">homework</code> — об этом в восьмой остановке.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Если Git ещё не установлен</div>
+        <p>Поставь Git for Windows с официального сайта и перезапусти PyCharm. Без Git можно пройти весь урок и написать код, но домашку не сдать — PR обязателен. Ветки не обязательны для практики, но обязательны для сдачи.</p>
+      </div>
+    </section>
+
+    <section class="section" id="libs">
+      <h2 class="h2"><span class="badge">5</span>Шаг 5. Ставим библиотеки</h2>
+      <p>Для урока и домашки нужны инструменты качества кода и тестов. Поставим их одной командой в терминале:</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s04-terminal-poetry.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s04-terminal-poetry.webp" alt="Терминал PowerShell в PyCharm: команда poetry add pytest pytest-cov flake8 black isort coverage" width="1545" height="749" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 4.</b> Терминал в PyCharm: Poetry ставит библиотеки и записывает их в <code>pyproject.toml</code>.</figcaption>
+      </figure>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">Poetry</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">poetry add pytest pytest-cov flake8 black isort coverage</code></pre>
+      </div>
+
+      <p>Проверь, что pytest на месте:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">pytest</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">poetry run pytest --version</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>pytest 9.2.0</code></pre>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">💡 Зачем каждая библиотека</div>
+        <p><code class="inl">pytest</code> — тесты. <code class="inl">flake8</code> — линтер, ищет ошибки стиля (PEP 8). <code class="inl">black</code> и <code class="inl">isort</code> — форматтеры, сами приводят код в порядок. <code class="inl">pytest-cov</code> — плагин, который снимает отчёт о покрытии прямо из pytest. <code class="inl">coverage</code> — сам движок покрытия. В домашке нужны все.</p>
+      </div>
+    </section>
+
+    <section class="section" id="structure">
+      <h2 class="h2"><span class="badge">6</span>Шаг 6. Структура проекта</h2>
+      <p>Договоримся, где что лежит. Так наставнику и тебе будет проще проверять домашку, а тестам — находить код.</p>
+
+      <figure class="art">
+        <img src="assets/maps/project-structure.svg" alt="Схема структуры проекта shop-core: main.py, tests, pyproject.toml, .gitignore и ветки GitFlow" width="1040" height="420" loading="lazy">
+        <figcaption>Структура проекта и две постоянные ветки GitFlow.</figcaption>
+      </figure>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">shop-core/</span><span class="codecard__badge">Дерево</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">shop-core/
+├── main.py            # код урока и домашки
+├── tests/
+│   └── test_main.py   # тесты
+├── .gitignore
+├── pyproject.toml     # зависимости и настройки Poetry
+└── README.md          # описание проекта</code></pre>
+      </div>
+
+      <p>Папку <code class="inl">tests</code> и файл <code class="inl">README.md</code> создай заранее — они понадобятся в домашке.</p>
+    </section>
+
+    <div class="try">
+      <div class="try__label">Попробуй сам</div>
+      <h3>Три вопроса на закрепление</h3>
+      <p>Ответь себе, не подглядывая: 1) чем <code class="inl">poetry add</code> отличается от <code class="inl">pip install</code>? 2) зачем <code class="inl">.gitignore</code> до <code class="inl">git init</code>? 3) какая ветка стабильная, а какая рабочая?</p>
+      <details class="answer">
+        <summary>Показать ответ</summary>
+        <p>1) <code>poetry add</code> ставит пакет и записывает его в <code>pyproject.toml</code> с версией — установку можно повторить. <code>pip install</code> просто ставит в текущее окружение. 2) Чтобы служебные файлы и окружение не попали в историю. 3) <code>main</code> — стабильная, <code>develop</code> — рабочая.</p>
+      </details>
+    </div>
+
+    <div class="quiz" data-answer="b">
+      <p class="quiz__q">Что делает команда <code>poetry add pytest</code>?</p>
+      <div class="quiz__opts">
+        <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Запускает тесты</button>
+        <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Ставит pytest и записывает зависимость в pyproject.toml</button>
+        <button class="quiz__opt" type="button" data-opt="c" data-letter="В">Удаляет pytest из проекта</button>
+      </div>
+      <p class="quiz__why" hidden><code>add</code> — добавить зависимость. Запуск тестов — <code>poetry run pytest</code>, а не установка.</p>
+    </div>
+
+    <div class="quiz" data-answer="a">
+      <p class="quiz__q">Зачем нужна ветка <code>develop</code>?</p>
+      <div class="quiz__opts">
+        <button class="quiz__opt" type="button" data-opt="a" data-letter="А">В ней собираются готовые задачи до попадания в стабильный main</button>
+        <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Она хранит виртуальное окружение</button>
+        <button class="quiz__opt" type="button" data-opt="c" data-letter="В">Она нужна только для домашки</button>
+      </div>
+      <p class="quiz__why" hidden><code>develop</code> — рабочая ветка: сюда вливаются задачи, а в <code>main</code> попадает только проверенное.</p>
+    </div>
+
+    <div class="errors">
+      <div class="error-card">
+        <div class="error-card__title">❌ «No Python interpreter configured for the project»</div>
+        <div class="error-card__row">PyCharm не знает, каким Python запускать код.</div>
+        <div class="error-card__row"><b>Лечение:</b> File → Settings → Project → Python Interpreter → выбрать <code class="inl">Poetry (shop-core)</code>. Если Poetry не настроен — пересоздать проект по шагам выше.</div>
+      </div>
+      <div class="error-card">
+        <div class="error-card__title">❌ «poetry: команда не распознана»</div>
+        <div class="error-card__row">PowerShell не видит Poetry (не установлен или не в PATH).</div>
+        <div class="error-card__row"><b>Лечение:</b> поставить Poetry по официальной инструкции, перезапустить PyCharm и терминал.</div>
+      </div>
+      <div class="error-card">
+        <div class="error-card__title">❌ «pytest не является внутренней или внешней командой»</div>
+        <div class="error-card__row">Запуск без <code>poetry run</code> — система ищет pytest вне окружения проекта.</div>
+        <div class="error-card__row"><b>Лечение:</b> <code class="inl">poetry run pytest</code>. Так команда выполняется внутри окружения проекта.</div>
+      </div>
+    </div>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li>Проект — дом для кода, тестов и настроек; у него свой интерпретатор.</li>
+        <li>Poetry создаёт окружение и записывает зависимости в <code>pyproject.toml</code>.</li>
+        <li><code>.gitignore</code> пишем до <code>git init</code>, иначе окружение попадёт в Git.</li>
+        <li>GitFlow: <code>main</code> — стабильная ветка, <code>develop</code> — рабочая, задачи — в отдельных ветках.</li>
+        <li>Библиотеки ставим одной командой, проверяем через <code>poetry run pytest --version</code>.</li>
+        <li>Структура: <code>main.py</code>, <code>tests/</code>, <code>README.md</code>.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 19 · «Объекты и их чертежи»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

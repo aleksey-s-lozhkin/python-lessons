@@ -1,0 +1,252 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Урок 8. Строки: кавычки, индексы и методы — берём символ по индексу и режем срезы</title>
+<meta name="description" content="Урок 8 серии «Python с нуля»: строки в Python — одинарные, двойные и тройные кавычки, экранирование, индексы и отрицательные индексы, срезы, len(), перебор циклом for, операторы in и not in, методы index, find, isdigit, isalpha и другие проверки. Семь остановок с реальным выводом Python 3.12+, демо-файлами и домашкой — проверка пароля для тренажёра английского.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="home" data-nopager="1">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">8</span>
+      <span class="brand__title">Строки: кавычки, индексы и методы<small>Урок 8 · строки</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="cover-hero">
+    <div class="cover-hero__grid">
+      <div>
+        <div class="hero__eyebrow">Урок 8 · восьмой урок серии · 7 остановок и домашка</div>
+        <h1>Строки:<span class="line2">кавычки, индексы и методы</span></h1>
+        <p class="cover-hero__lead">Строка — это последовательность символов: букв, пробелов, знаков. За ней скрыто гораздо больше, чем кажется: у каждого символа есть номер, у любой строки — длина, а ещё из неё можно вырезать кусок, перебрать по буквам и проверить, из чего она состоит. Научимся брать символ по индексу, резать срезы, мерить длину, перебирать строку циклом, искать подстроки и проверять текст методами вместо догадок.</p>
+        <div class="meta meta--top">
+          <span class="chip">⏱ ~2 часа</span>
+          <span class="chip">🪟 Windows</span>
+          <span class="chip">🧰 PyCharm</span>
+        </div>
+        <a class="continue-card" id="continue" hidden href="00-start.html"></a>
+      </div>
+      <div class="cover-hero__art">
+        <img src="assets/img/hero-strings.webp" alt="Стол с бумажными карточками-буквами, бумажными кавычками-ёлочками и лупой в тёплом свете" width="1536" height="864" loading="lazy">
+        <img class="cover-hero__mascot" src="assets/img/mascot-medyanka.webp" alt="Медянка — медная змейка" width="900" height="900" loading="lazy">
+        <div class="cover-hero__badge">С тобой будет Медянка<span>медная змейка и главный объяснятор</span></div>
+      </div>
+    </div>
+  </header>
+
+  <div class="narrow">
+
+    <section class="section" id="why">
+      <div class="kicker">Почему это важно</div>
+      <h2 class="h2"><span class="badge">🤔</span>Текст — это тоже данные</h2>
+      <p>До сих пор строки были для нас просто текстом в <code class="inl">print</code> и <code class="inl">input</code>. Но любая программа, которая разговаривает с человеком, работает именно со строками: имя из <code class="inl">input()</code>, пароль, ответ на вопрос, сообщение об ошибке. Пока строка короткая, её можно осмотреть глазами. В реальной программе она приходит неизвестно откуда — и проверять её приходится кодом.</p>
+      <p>Строка устроена честно и предсказуемо: символы стоят в ряд, у каждого есть номер, а все операции — это способы заглянуть в этот ряд или вырезать из него кусок. Понял устройство — и <code class="inl">len()</code> перестаёт быть магией, а <code class="inl">text[0]</code> читается как «первый символ».</p>
+      <p>Ещё это первый тип, который по-настоящему сопротивляется изменению: срез и методы не переписывают строку, а возвращают новую. Привычка «получил результат — положил в переменную» пригодится во всех следующих уроках.</p>
+
+      <div class="principles principles--2x2">
+        <div class="principle">
+          <div class="principle__icon">💬</div>
+          <h3>Кавычки и экранирование</h3>
+          <p>Одинарные, двойные и тройные кавычки — три способа упаковать текст. Кавычка внутри строки экранируется обратной косой чертой.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🔢</div>
+          <h3>Индексы и срезы</h3>
+          <p>У каждого символа есть номер с нуля, а у последнего — ещё и отрицательный. Срез берёт кусок от <code class="inl">start</code> до <code class="inl">stop</code>.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">📏</div>
+          <h3>len() и перебор</h3>
+          <p>Длина строки считает все символы, включая пробелы. <code class="inl">for</code> умеет идти по буквам или по номерам через <code class="inl">range(len())</code>.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🔎</div>
+          <h3>in и методы проверки</h3>
+          <p><code class="inl">in</code> отвечает «есть или нет», <code class="inl">index</code> и <code class="inl">find</code> дают позицию, а <code class="inl">isdigit</code> и <code class="inl">isalpha</code> — состав строки.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="map">
+      <div class="kicker">Маршрут</div>
+      <h2 class="h2"><span class="badge">🗺️</span>Остановки урока</h2>
+      <p>Урок разбит на маленькие остановки: одна тема — одна страница. Сначала кавычки, потом индекс символа, срезы, длина строки, перебор, поиск подстроки и методы. Восьмая остановка — домашка, в которой соберём проверку пароля для тренажёра английского.</p>
+
+      <figure class="art art--map">
+        <img src="assets/maps/map-lesson.svg" alt="Маршрут урока: семь остановок от кавычек и индекса до методов строк, а восьмая — домашка с проверкой пароля" width="1040" height="290" loading="lazy">
+        <figcaption>Маршрут урока: от первого символа по индексу до проверки пароля в домашке.</figcaption>
+      </figure>
+
+      <div class="stops-grid" id="stops"></div>
+
+      <div class="note">
+        <div class="callout__title">🧭 Как читать</div>
+        <p>Остановки 1–7 — теория с примерами и практикой, восьмая — домашка. На остановках 1–7 — три задачи и два квиза; на домашке — критерии и тест-кейсы. Вся теория собрана на одном листе в <a href="09-cheatsheet.html">шпаргалке</a>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="rules">
+      <div class="kicker">Правила игры</div>
+      <h2 class="h2"><span class="badge">🎮</span>Три правила, чтобы строки не путались</h2>
+      <div class="principles">
+        <div class="principle">
+          <div class="principle__icon">␣</div>
+          <h3>Символ — это и пробел тоже</h3>
+          <p>Пробел, запятая и восклицательный знак — такие же символы, как буквы. Они занимают индекс и входят в длину строки. Забыл — и <code class="inl">len()</code> покажет не то число, что ждал.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">✂️</div>
+          <h3>Срез не включает правую границу</h3>
+          <p><code class="inl">text[0:6]</code> берёт символы с 0 по 5, а символ с номером 6 остаётся снаружи. Думай так: «от метки и до метки, не доходя».</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🔍</div>
+          <h3>Проверяй методами, а не на глаз</h3>
+          <p>Не угадывай, из чего состоит строка: <code class="inl">isdigit()</code> и <code class="inl">isalpha()</code> скажут точно. А «есть ли подстрока» надёжнее спросить у <code class="inl">in</code>.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="skills">
+      <div class="kicker">Что добавится</div>
+      <h2 class="h2"><span class="badge">🧱</span>Семь новых инструментов</h2>
+      <p>Новых конструкций немного, и почти всё опирается на знакомое: переменные, <code class="inl">print</code>, <code class="inl">input</code>, <code class="inl">if</code>, <code class="inl">for</code> и <code class="inl">range</code> из уроков 2–7. Вот что появится именно для строк:</p>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Запись</th><th>Что делает</th><th>Остановка</th></tr></thead>
+          <tbody>
+            <tr><td><code>'текст'</code>, <code>"текст"</code>, <code>'''текст'''</code></td><td>Три способа взять текст в строку; тройные — для нескольких строк</td><td>1</td></tr>
+            <tr><td><code>text[0]</code>, <code>text[-1]</code></td><td>Символ по индексу: первый и последний</td><td>2</td></tr>
+            <tr><td><code>text[0:6]</code>, <code>text[::2]</code>, <code>text[::-1]</code></td><td>Срез: подстрока, шаг, переворот</td><td>3</td></tr>
+            <tr><td><code>len(text)</code></td><td>Длина строки в символах</td><td>4</td></tr>
+            <tr><td><code>for char in text:</code>, <code>for i in range(len(text)):</code></td><td>Перебор по символам и по индексам</td><td>5</td></tr>
+            <tr><td><code>"x" in text</code>, <code>"x" not in text</code></td><td>Есть ли подстрока</td><td>6</td></tr>
+            <tr><td><code>text.index()</code>, <code>text.find()</code>, <code>"1".isdigit()</code>, <code>"a".isalpha()</code></td><td>Позиция подстроки и проверки состава</td><td>7</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Всё остальное — уже знакомые инструменты. Например, счётчик и <code class="inl">for</code> из урока 6, только теперь они ходят не по списку, а по буквам строки.</p>
+    </section>
+
+    <section class="section" id="how">
+      <div class="kicker">Как устроен урок</div>
+      <h2 class="h2"><span class="badge">📖</span>Пять привычек, которые экономят время</h2>
+      <p>Урок 8 устроен так же, как уроки 2–7: одна страница — одна тема, в конце каждой страницы — практика и разбор ошибок. А ещё здесь много живого вывода: любой блок <code class="inl">.output</code> — это настоящий результат Python 3.12.9, а не пересказ. Значит, сверить свою программу можно построчно.</p>
+      <ol class="steps">
+        <li class="step">
+          <div class="step__title">Открой демо-файл остановки</div>
+          <p>Например, <code class="inl">demo/demo_index.py</code>. Имя файла подписано в шапке каждого блока с кодом — по нему всегда понятно, куда набирать пример.</p>
+        </li>
+        <li class="step">
+          <div class="step__title">Набери код руками</div>
+          <p>Не копируй из страницы: набирая, замечаешь кавычки, двоеточие и границы среза. В строках эти мелочи решают всё — одна лишняя кавычка ломает программу.</p>
+        </li>
+        <li class="step">
+          <div class="step__title">Запусти и сравни с уроком</div>
+          <p>Вывод должен совпасть построчно. Если строки другие — сначала проверь индексы и кавычки, а не пытайся угадать.</p>
+        </li>
+        <li class="step">
+          <div class="step__title">Поменяй значения</div>
+          <p>Самое полезное упражнение: измени строку и предскажи, что покажет <code class="inl">len()</code> или срез. Понял устройство — значит, запоминать примеры не нужно.</p>
+        </li>
+        <li class="step">
+          <div class="step__title">Вернись к шпаргалке</div>
+          <p>Если синтаксис вылетел из головы, не листай семь страниц: открой <a href="09-cheatsheet.html">шпаргалку</a> — там все операции и точные тексты ошибок в таблицах.</p>
+        </li>
+      </ol>
+
+      <div class="note">
+        <div class="callout__title">💡 Вывод — часть урока</div>
+        <p>Символы, числа и даже тексты ошибок в блоках вывода взяты из реального прогона. Поэтому если у тебя получилось иначе, это не «версия другая», а сигнал: где-то отличается код. Сверь его с примером символ в символ.</p>
+      </div>
+    </section>
+
+    <section class="section" id="mascot">
+      <div class="kicker">Медянка предупреждает</div>
+      <h2 class="h2"><span class="badge">🐍</span>Главная ловушка урока</h2>
+      <div class="analogy">
+        <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+        <div>
+          <div class="analogy__label">Медянка объясняет</div>
+          <p>Представь ряд театральных кресел. Первое кресло у самого прохода — но в программировании оно называется не «первое», а «нулевое». Если считать «как в жизни», с единицы, ты сядешь на соседнее место и будешь уверен, что ошибся зал.</p>
+          <p><b>Главная мысль:</b> индексы строки начинаются с нуля, а пробел и знак препинания — полноценные символы со своим номером. Не угадывай номер по внешнему виду строки: <code class="inl">len()</code> и <code class="inl">text[i]</code> покажут правду.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="need">
+      <div class="kicker">Подготовка</div>
+      <h2 class="h2"><span class="badge">🎒</span>Что понадобится</h2>
+      <div class="need">
+        <span class="need__item">🧰 PyCharm</span>
+        <span class="need__item">🐍 Python 3.12+</span>
+        <span class="need__item">📁 проект english-trainer</span>
+        <span class="need__item">🧠 20–25 минут на остановку</span>
+        <span class="need__item">🔁 цикл for из урока 6</span>
+      </div>
+      <p>Проект <code class="inl">english-trainer</code> уже создан в уроке 3 и живёт с тех пор. Сегодня добавим в папку <code class="inl">demo/</code> семь новых демо-файлов про строки. Если кавычки и индексы пока звучат непривычно — это нормально: через пару остановок строка станет такой же понятной, как список.</p>
+      <p>Специально готовиться не нужно. Открой проект, проверь, что запускается знакомый файл, и начинай с остановки 0 — там всё по шагам.</p>
+      <p>Если под рукой нет проекта или хочется освежить <code class="inl">for</code> — не страшно: подготовка займёт десять минут, а всё нужное из урока 6 коротко повторим по ходу.</p>
+    </section>
+
+    <section class="section" id="homework">
+      <div class="kicker">Финиш</div>
+      <h2 class="h2"><span class="badge">🏁</span>А в конце — проверка пароля для тренажёра</h2>
+      <p>Школа Skypro просит защитить тренажёр английского от простых паролей: программа спрашивает имя и пароль, проверяет длину, пробелы, наличие букв и цифр, смотрит на первую и последнюю букву и даёт не больше трёх попыток. Всё это — ровно то, что мы разберём: <code class="inl">len()</code>, срезы, <code class="inl">for</code> по строке, <code class="inl">in</code> и методы <code class="inl">isdigit()</code> с <code class="inl">isalpha()</code> в одном проекте.</p>
+      <p>Восьмая остановка — не готовое решение, а критерии, шаги, тест-кейсы и подсказки. Программу собираешь сам, а сверить результат можно по трём прогонам: Сергей, Алиса и Денис.</p>
+      <div class="tip">
+        <div class="callout__title">💡 Так проще</div>
+        <p>Не пытайся написать проверку пароля целиком за один заход. Сначала приветствие и имя, потом ввод пароля, потом одна проверка, потом счётчик проверок. После каждого шага запускай программу — так ошибка находится за секунды.</p>
+      </div>
+
+      <a class="big-cta" href="00-start.html">
+        <span>
+          <span class="big-cta__title">Поехали — остановка 0</span>
+          <span class="big-cta__sub">Добавим в english-trainer новые демо-файлы</span>
+        </span>
+        <span class="big-cta__arrow" aria-hidden="true">→</span>
+      </a>
+    </section>
+
+    <section class="section" id="next">
+      <div class="kicker">После урока</div>
+      <h2 class="h2"><span class="badge">➡️</span>Что будет дальше</h2>
+      <p>Строки — первый тип, который можно резать, мерить и перебирать, не меняя исходное значение. Когда индексы, срезы и проверки лягут в руки, код научится работать с любым текстом: сообщениями, именами, файлами. Дальше в серии на этом фундаменте строятся функции, обработка данных и маленькие проекты.</p>
+      <p>А пока — не торопись. Пройди остановки по порядку, выполни домашку и вернись к тем страницам, где было непонятно. Строки прощают ошибки, если запускать код и читать вывод: каждый пример показывает, что происходит на самом деле.</p>
+      <div class="note">
+        <div class="callout__title">🧭 Проверка перед стартом</div>
+        <p>Ты готов к уроку, если можешь без подсказки сказать, с какого номера начинается индекс строки и почему <code class="inl">len("привет")</code> — это шесть, а не пять. Если ответы не вспоминаются — не страшно: первые две остановки как раз об этом.</p>
+      </div>
+      <div class="tip">
+        <div class="callout__title">💡 Держи шпаргалку рядом</div>
+        <p>Синтаксис забывается быстрее, чем логика. Когда сомневаешься, входит ли правая граница в срез и чем <code class="inl">index</code> отличается от <code class="inl">find</code>, открой <a href="09-cheatsheet.html">шпаргалку</a>: там сравнение в таблицах и точные тексты ошибок Python 3.12.9.</p>
+      </div>
+    </section>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 8 · «Строки: кавычки, индексы и методы»</span>
+      <span><a href="01-quotes.html">Начать с кавычек</a> · <a href="09-cheatsheet.html">Шпаргалка</a> · <a href="08-homework.html">Домашка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

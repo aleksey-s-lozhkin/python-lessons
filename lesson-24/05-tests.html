@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>05 · Дегустация — Урок 24 «Контроль качества»</title>
+<meta name="description" content="Первые тесты DRF: APITestCase, APIClient, reverse, assertEqual, статусы 200/201/401/400; запуск python manage.py test и чтение traceback. Урок 24.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="tests">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">24</span>
+      <span class="brand__title">Контроль качества<small>Урок 24 · проверки, страницы, тесты</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 5 · Тесты</div>
+      <h1><span class="accent">Дегустация</span></h1>
+      <p class="hero__lead">Повар пробует блюдо до того, как его унесут гостю. Программист запускает тесты до того, как код уйдёт в работу. Сегодня напишем первые тесты для API и научимся читать их вывод — даже когда они падают.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~50 минут</span>
+        <span class="chip">🐍 Python 3.12+</span>
+        <span class="chip">🧰 PyCharm</span>
+        <span class="chip">🧪 unittest</span>
+      </div>
+    </div>
+    <figure class="hero__art">
+      <img src="assets/img/hero-tests.webp" alt="Повар пробует блюдо с ложки перед подачей, рядом список проверок на планшете" width="1200" height="800">
+      <figcaption>Тест — проба блюда до подачи: ошибка находится дома, а не у гостя.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>На кухне есть правило: перед подачей повар пробует каждое блюдо. Не потому что он не уверен, а потому что проверка занимает секунду и ловит ошибку до гостя.</p>
+        <p>Тест — та же проба. Он отправляет запрос, смотрит на статус и данные и сравнивает с ожиданием. Если всё совпало — тест зелёный, если нет — красный с точным местом ошибки.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">unittest</div>
+      <p>Стандартная библиотека Python для тестов. Django и DRF строят свои тесты на ней.</p>
+      <p class="term__example">Тесты — обычные методы класса, которые запускает <code class="inl">manage.py test</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">APITestCase</div>
+      <p>Класс тестов DRF с готовым клиентом для запросов к API.</p>
+      <p class="term__example">Наследники получают <code class="inl">self.client</code> и работают с JSON.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">APIClient</div>
+      <p>Клиент, который умеет делать запросы к API так же, как реальный клиент: с токеном, заголовками и JSON.</p>
+      <p class="term__example">В тестах доступен как <code class="inl">self.client</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">reverse</div>
+      <p>Функция Django, которая строит URL по имени маршрута.</p>
+      <p class="term__example"><code class="inl">reverse("lesson-list")</code> вместо ручной строки <code class="inl">/api/lessons/</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">assertEqual</div>
+      <p>Проверка из <code class="inl">unittest</code>: сравнивает два значения и падает, если они разные.</p>
+      <p class="term__example"><code class="inl">self.assertEqual(response.status_code, 200)</code></p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Статус-код в тесте</div>
+      <p>Главная проверка API: ответ вернул тот код, который ожидали.</p>
+      <p class="term__example">200, 201, 400, 401, 403, 404 — каждый значит своё.</p>
+    </div>
+
+    <section class="section" id="why">
+      <h2 class="h2"><span class="badge">🤔</span>Зачем писать тесты</h2>
+      <p>Пока API маленький, его можно проверить руками: открыть Postman, отправить запрос, посмотреть ответ. Но с каждой новой функцией таких ручных проверок становится больше, а память — хуже.</p>
+      <p>Тест записывает проверку один раз и повторяет её за секунды. Изменил код — запустил тесты — сразу видно, что сломалось. Это дешевле, чем узнавать о поломке от пользователя.</p>
+      <p>Есть и вторая выгода: тест фиксирует договор API. Если кто-то случайно поменяет формат ответа или статус, тест сразу покажет, что контракт сломан.</p>
+
+      <figure class="art">
+        <img src="assets/maps/tests-flow.svg" alt="Схема теста: тестовый клиент отправляет запрос в API, API отвечает, тест сравнивает статус и данные, результат зелёный или красный" width="1040" height="400" loading="lazy">
+        <figcaption>Тест — это запрос, ответ и сравнение с ожиданием. Ничего лишнего.</figcaption>
+      </figure>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что проверяем</th><th>Как выглядит в тесте</th></tr></thead>
+          <tbody>
+            <tr><td>доступ</td><td>без токена — 401, с токеном — 200</td></tr>
+            <tr><td>создание</td><td>валидные данные — 201 и новый объект</td></tr>
+            <tr><td>валидация</td><td>плохие данные — 400 и ключ поля в ответе</td></tr>
+            <tr><td>права</td><td>чужой объект — 403</td></tr>
+            <tr><td>пагинация</td><td>в ответе есть <code>count</code> и <code>results</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Тест — это тоже код</div>
+        <p>Тесты живут в файле <code class="inl">tests.py</code> рядом с приложением. Их пишут на том же Python, и их можно читать как документацию: вот как API должен себя вести.</p>
+      </div>
+    </section>
+
+    <section class="section" id="first">
+      <h2 class="h2"><span class="badge">🧪</span>Первый тест</h2>
+      <p>Начнём с доступа к списку уроков. Тестовый класс наследуется от <code class="inl">APITestCase</code>, а каждый тест — метод, имя которого начинается с <code class="inl">test_</code>.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">materials/tests.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">from django.contrib.auth.models import User
+from django.urls import reverse
+from rest_framework import status
+from rest_framework.test import APITestCase
+
+from materials.models import Course, Lesson
+
+
+class LessonAPITestCase(APITestCase):
+    def setUp(self):
+        self.user = User.objects.create_user(username="tester", password="test-pass-123")
+        self.course = Course.objects.create(title="Тестовый курс", owner=self.user)
+        self.lesson = Lesson.objects.create(
+            course=self.course, title="Тестовый урок", owner=self.user
+        )
+        self.list_url = reverse("lesson-list")
+
+    def test_list_without_token(self):
+        response = self.client.get(self.list_url)
+        self.assertEqual(response.status_code, status.HTTP_401_UNAUTHORIZED)
+
+    def test_list_with_token(self):
+        self.client.force_authenticate(user=self.user)
+        response = self.client.get(self.list_url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)
+        self.assertEqual(response.data["count"], 1)
+        self.assertEqual(len(response.data["results"]), 1)</code></pre>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s13-tests-file.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s13-tests-file.webp" alt="PyCharm: materials/tests.py, класс LessonAPITestCase с setUp и тестами доступа, создания и валидации" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> <code>tests.py</code>: тестовый класс и первые проверки доступа.</figcaption>
+      </figure>
+
+      <p>В каждом тесте три шага: подготовить данные, отправить запрос, сравнить результат. Подготовка живёт в <code class="inl">setUp</code> — о нём подробнее на следующей остановке.</p>
+
+      <p>Сначала тест выглядит как три строки кода, но за ними стоит весь путь запроса: URL из <code class="inl">reverse</code>, клиент с авторизацией, ответ и сравнение.</p>
+      <p>Обрати внимание: в <code class="inl">test_list_with_token</code> три проверки подряд. Если первая упадёт, остальные не выполнятся — тест остановится на первой проблеме. Так проще читать причину.</p>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Имя метода — это адрес</div>
+        <p><code class="inl">manage.py test</code> запускает только методы, которые начинаются с <code class="inl">test_</code>. Метод <code class="inl">check_list</code> не запустится, даже если он правильный.</p>
+      </div>
+    </section>
+
+    <section class="section" id="client">
+      <h2 class="h2"><span class="badge">📮</span>Клиент в тестах</h2>
+      <p>Внутри теста <code class="inl">self.client</code> — это <code class="inl">APIClient</code>. У него те же методы, что у HTTP: получить, создать, изменить, удалить.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Метод клиента</th><th>HTTP-запрос</th><th>Когда</th></tr></thead>
+          <tbody>
+            <tr><td><code>self.client.get(url)</code></td><td>GET</td><td>получить список или объект</td></tr>
+            <tr><td><code>self.client.post(url, data, format="json")</code></td><td>POST</td><td>создать объект</td></tr>
+            <tr><td><code>self.client.patch(url, data, format="json")</code></td><td>PATCH</td><td>изменить часть полей</td></tr>
+            <tr><td><code>self.client.delete(url)</code></td><td>DELETE</td><td>удалить объект</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">materials/tests.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">    def test_create_lesson(self):
+        self.client.force_authenticate(user=self.user)
+        payload = {"course": self.course.id, "title": "Новый урок"}
+        response = self.client.post(self.list_url, payload, format="json")
+        self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+        self.assertTrue(Lesson.objects.filter(title="Новый урок").exists())</code></pre>
+      </div>
+
+      <p>Параметр <code class="inl">format="json"</code> говорит клиенту отправить тело как JSON. Без него DRF попробует разобрать данные как форму, и результат может отличаться.</p>
+      <p>Данные для запроса удобно собирать в словарь <code class="inl">payload</code> и переиспользовать в нескольких тестах: один и тот же набор полей, меняется только одно значение.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ force_authenticate и реальный токен</div>
+        <p><code class="inl">force_authenticate</code> подменяет проверку токена: тест сразу действует от имени пользователя. Это удобно, но не проверяет сам JWT. Отдельным тестом проверяют, что без токена API отвечает 401 — у нас это <code class="inl">test_list_without_token</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="run">
+      <h2 class="h2"><span class="badge">▶️</span>Запускаем тесты</h2>
+      <p>Тесты запускает Django-команда <code class="inl">test</code>. Она сама создаёт временную базу, применяет миграции и удаляет её после прогона.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">терминал</span><span class="codecard__badge">Bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">python manage.py test</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Реальный прогон</div>
+        <pre><code>Found 6 test(s).
+System check identified no issues (0 silenced).
+Creating test database for alias 'default'...
+......
+----------------------------------------------------------------------
+Ran 6 tests in 1.812s
+
+OK
+Destroying test database for alias 'default'...</code></pre>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s14-manage-test-ok.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s14-manage-test-ok.webp" alt="Терминал: python manage.py test, шесть точек, Ran 6 tests and OK зелёным" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> Все тесты прошли: шесть точек и <code>OK</code> в конце.</figcaption>
+      </figure>
+
+      <p>Прочитаем вывод по строкам. <code class="inl">Found 6 test(s)</code> — сколько тестов нашла команда. Точки — по одной на успешный тест. <code class="inl">Ran 6 tests in 1.812s</code> — сколько времени это заняло. <code class="inl">OK</code> — всё прошло.</p>
+
+      <p>Если тестов много и подробности не нужны, запускают «тихий» режим. Он показывает только итог.</p>
+      <p>А ещё есть режим подробностей: <code class="inl">-v 2</code> печатает каждый тест отдельной строкой с пометкой <code class="inl">ok</code>. Удобно, когда ищешь медленный или нестабильный тест.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">терминал</span><span class="codecard__badge">Bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">python manage.py test -v 0</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Тихий прогон</div>
+        <pre><code>----------------------------------------------------------------------
+Ran 6 tests in 1.694s
+
+OK
+System check identified no issues (0 silenced).</code></pre>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Один тест вместо всех</div>
+        <p>Чтобы прогнать только один тест, укажи его путь: <code class="inl">python manage.py test materials.tests.LessonAPITestCase.test_list_with_token</code>. Это быстрее, чем ждать весь набор.</p>
+      </div>
+    </section>
+
+    <section class="section" id="fail">
+      <h2 class="h2"><span class="badge">🟥</span>Когда тест красный</h2>
+      <p>Красный тест — не поломка, а подсказка. Посмотрим, как выглядит падение, если в ожидании ошибка: тест ждёт 201, а сервер отдаёт 401.</p>
+
+      <div class="output">
+        <div class="output__label">Реальное падение теста</div>
+        <pre><code>Found 1 test(s).
+System check identified no issues (0 silenced).
+Creating test database for alias 'default'...
+F
+======================================================================
+FAIL: test_list_without_token (materials.tests.LessonAPITestCase.test_list_without_token)
+----------------------------------------------------------------------
+Traceback (most recent call last):
+  File "school-api\materials\tests.py", line 21, in test_list_without_token
+    self.assertEqual(response.status_code, status.HTTP_201_CREATED)
+AssertionError: 401 != 201
+
+----------------------------------------------------------------------
+Ran 1 test in 0.260s
+
+FAILED (failures=1)
+Destroying test database for alias 'default'...</code></pre>
+      </div>
+
+      <p>Читаем traceback: буква <code class="inl">F</code> — тест упал, дальше имя теста, файл и строка, где сработало сравнение, и самое важное — <code class="inl">AssertionError: 401 != 201</code>. Слева фактический ответ, справа ожидание теста.</p>
+      <p>Файл и номер строки ведут прямо к проверке. Не нужно искать её по всему <code class="inl">tests.py</code> — открой указанную строку. Путь в начале строки у тебя будет свой: он зависит от того, куда склонирован проект.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Что чинить</div>
+        <p>Если в traceback видно <code class="inl">AssertionError</code>, а не исключение из API, значит код отработал, но результат не совпал с ожиданием теста.</p>
+        <p>Если факт — 401, а ожидание — 201, ошибка в тесте: сервер прав. Если бы тест ждал 200, а получал 500, ошибка была бы в коде API. Traceback показывает, кто именно не сошёлся.</p>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Тестовая база удаляется</div>
+        <p>Тесты работают на временной базе и удаляют её после прогона. Данные из основной базы там не появятся, и наоборот — тесты не изменят твои реальные курсы.</p>
+      </div>
+    </section>
+
+    <div class="note">
+      <div class="callout__title">💡 Вывод тестов — это карта проверок</div>
+      <p>По выводу видно, сколько проверок в наборе и какие прошли. Если тестов неожиданно мало, скорее всего, часть методов названа без <code class="inl">test_</code>.</p>
+    </div>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три задачи по пятой остановке. Сначала реши сам, потом открывай ответ.</p>
+      <p>Задачи про то, что именно проверять: код ответа, данные и запись в базе. Хороший тест проверяет всё, что важно для действия.</p>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · первый тест</div>
+        <h3>Проверь 200</h3>
+        <p>Напиши тест, который проверяет, что авторизованный пользователь получает список уроков со статусом 200.</p>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">materials/tests.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">    def test_list_with_token(self):
+        self.client.force_authenticate(user=self.user)
+        response = self.client.get(self.list_url)
+        self.assertEqual(response.status_code, status.HTTP_200_OK)</code></pre>
+          </div>
+          <p>Имя метода начинается с <code class="inl">test_</code>, а сравнение — через <code class="inl">assertEqual</code>.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · статусы</div>
+        <h3>Разные коды</h3>
+        <p>Какие четыре статуса стоит проверять в тестах создания урока: без токена, с токеном и валидными данными, с плохим названием, с чужой ссылкой?</p>
+        <details class="answer">
+          <summary>Показать ответ</summary>
+          <p>Без токена — 401. С токеном и валидными данными — 201. С плохим названием — 400. Плохая ссылка тоже даёт 400, но с ключом <code class="inl">video_url</code>.</p>
+          <p>Каждый статус — отдельный тест: так видно, что именно сломалось, если проверка упадёт.</p>
+          <p>Четыре теста — четыре строки в выводе. Если все зелёные, доступ и валидация работают.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · что проверять</div>
+        <h3>Больше чем статус</h3>
+        <p>Тест получил 201. Достаточно ли этого, чтобы считать создание урока проверенным? Что ещё стоит проверить?</p>
+        <details class="answer">
+          <summary>Показать ответ</summary>
+          <p>Нет, мало. Стоит проверить, что урок появился в базе: <code class="inl">Lesson.objects.filter(title="Новый урок").exists()</code>. И что в ответе пришёл корректный объект с нужными полями.</p>
+          <p>Так тест поймает случай, когда API отвечает 201, но ничего не сохраняет.</p>
+          <p>Именно поэтому хороший тест смотрит не только на статус, но и на последствия запроса.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Что ломается</h2>
+      <p>Три ошибки, которые чаще всего встречаются в первых тестах: две мешают запуску и чтению, одна — надёжности.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ Тест не запускается</div>
+          <div class="error-card__row"><b>Причина:</b> имя метода не начинается с <code class="inl">test_</code>, или класс не наследует <code class="inl">APITestCase</code>.</div>
+          <div class="error-card__row"><b>Лечение:</b> проверь имя и наследование, затем посмотри в выводе <code class="inl">Found N test(s)</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Ожидание не совпало</div>
+          <div class="error-card__row"><b>Причина:</b> тест ждёт не тот код или не те данные. В traceback — <code class="inl">AssertionError: 401 != 201</code>.</div>
+          <div class="error-card__row"><b>Лечение:</b> реши, кто прав — тест или API, и правь того, кто ошибается.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Тест зависит от основной базы</div>
+          <div class="error-card__row"><b>Причина:</b> данные в тесте созданы один раз вручную, и тест рассчитывает на них. На чистой базе он падает.</div>
+          <div class="error-card__row"><b>Лечение:</b> все нужные объекты создавай в <code class="inl">setUp</code> — тест должен работать на пустой базе.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <p>Два вопроса: про имя тестового метода и про то, откуда тест отправляет запросы.</p>
+      <p>Если ответы пришли сразу — остановка закрыта, можно переходить к настоящим тест-кейсам.</p>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">С чего должно начинаться имя метода-теста?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">С <code>check_</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">С <code>test_</code></button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">С <code>assert_</code></button>
+        </div>
+        <p class="quiz__why" hidden>Команда <code>manage.py test</code> находит методы, имя которых начинается с <code>test_</code>. Остальные методы пропускаются.</p>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Подсказка к вопросу</div>
+        <p>Тесты не поднимают сервер и не открывают браузер: клиент вызывает обработчик напрямую, в том же процессе.</p>
+      </div>
+
+      <div class="quiz" data-answer="v">
+        <p class="quiz__q">Куда смотрит тест, чтобы отправить запрос к списку уроков?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">В браузер через Selenium</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">В реальный сервер на 8000</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">В <code>self.client</code> — тестовый клиент DRF</button>
+        </div>
+        <p class="quiz__why" hidden><code>APITestCase</code> даёт клиент, который обращается к API напрямую, без запуска сервера. Запросы идут в тестовом процессе.</p>
+      </div>
+    </section>
+
+    <div class="tip">
+      <div class="callout__title">🧰 Привычка на каждый запрос</div>
+      <p>Написал новый эндпоинт — напиши тест на успешный сценарий и на отказ. Два теста занимают десять минут и экономят часы отладки.</p>
+    </div>
+
+    <div class="note">
+      <div class="callout__title">💡 Что дальше</div>
+      <p>Тесты работают, но подготовка данных пока вручную. Следующая остановка — <code class="inl">setUp</code>, тесты прав и валидации, а ещё измерение покрытия.</p>
+    </div>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li>Тесты проверяют API автоматически и повторяются за секунды.</li>
+        <li>Тестовый класс наследуется от <code class="inl">APITestCase</code>, методы начинаются с <code class="inl">test_</code>.</li>
+        <li><code class="inl">self.client</code> — тестовый клиент: <code class="inl">get</code>, <code class="inl">post</code>, <code class="inl">patch</code>, <code class="inl">delete</code>.</li>
+        <li>Запуск — <code class="inl">python manage.py test</code>; точки в выводе означают пройденные тесты.</li>
+        <li><code class="inl">AssertionError: 401 != 201</code> показывает факт и ожидание.</li>
+        <li>Проверять нужно не только статус, но и данные и наличие объекта в базе.</li>
+        <li>Все данные для теста готовь в <code class="inl">setUp</code>, а не вручную в основной базе.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 24 · «Контроль качества»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

@@ -1,0 +1,463 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>07 · Когда кухня не нужна — Урок 26</title>
+<meta name="description" content="Когда Celery не нужна: быстрые операции, одна машина, отсутствие внешних сервисов. Цена инфраструктуры, связь задачи с контроллером и транзакцией, чек-лист внедрения и типичные случаи, где очередь только мешает.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="when">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">26</span>
+      <span class="brand__title">Фоновая кухня<small>Урок 26 · Celery и фоновые задачи</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 7 · Когда не нужна</div>
+      <h1>Когда кухня <span class="accent">не нужна</span></h1>
+      <p class="hero__lead">Фоновая обработка — это ещё один процесс, ещё одна база и ещё одно место, где что-то может сломаться. Для маленького проекта с быстрыми операциями очередь только добавит хлопот. Разберём, как честно решить: пора открывать кухню или хватит официанта.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~20 минут</span>
+        <span class="chip">🧭 решение</span>
+        <span class="chip">🧾 чек-лист</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/no-celery.webp" alt="Бумажный ресторан: маленькая кофейня без кухни, бариста сам делает кофе и не ждёт повара" width="1200" height="800">
+      <figcaption>Маленькой кофейне не нужна отдельная кухня: бариста справляется сам.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>В кофейне на углу нет повара, пневмопочты и толпы официантов. Бариста варит кофе и сам отдаёт его гостю — это быстро и не требует инфраструктуры.</p>
+        <p>Открывать кухню стоит, когда появляются блюда, которые сами не готовятся. Тот же принцип у Celery: очередь нужна там, где есть что готовить долго.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Цена инфраструктуры</div>
+      <p>Брокер, worker, backend, логи, деплой и мониторинг. Всё это нужно поднять, связать и потом сопровождать.</p>
+      <p class="term__example">Даже в учебном проекте это отдельный процесс worker и отдельный Redis.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Быстрая операция</div>
+      <p>Работа, которая занимает миллисекунды и не зависит от внешнего мира: взять объект, посчитать поле, отдать JSON.</p>
+      <p class="term__example">Список курсов, проверка токена, фильтрация.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Внешний сервис</div>
+      <p>Почта, платёжка, SMS, чужое API. У него своё время ответа и свои сбои — это главный аргумент за очередь.</p>
+      <p class="term__example">SMTP-сервер, который может не ответить.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">on_commit</div>
+      <p>Хук Django, который выполняет действие только после успешного коммита транзакции. Нужен, чтобы задача не ушла по «несохранённым» данным.</p>
+      <p class="term__example"><code class="inl">transaction.on_commit(lambda: task.delay(pk))</code></p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Очередь без потребителя</div>
+      <p>Сообщения в Redis есть, но worker не запущен — работа копится и «зависает». Это не способ «сделать потом».</p>
+      <p class="term__example">Контроллер отвечает 202, задачи не выполняются.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Чек-лист внедрения</div>
+      <p>Короткий список вопросов перед добавлением Celery: есть ли долгая работа, готов ли брокер, кто смотрит логи, что будет при сбое.</p>
+      <p class="term__example">Если на два вопроса нет ответа — очередь пока не нужна.</p>
+    </div>
+
+    <section class="section" id="cost">
+      <h2 class="h2"><span class="badge">💸</span>Сколько стоит кухня</h2>
+      <p>Когда говорят «добавим Celery», обычно думают про несколько строк кода. На деле появляется отдельная подсистема, и у неё есть стоимость. Хорошая новость: в учебном проекте она маленькая. Плохая: забыть про неё нельзя.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что появляется</th><th>Что с этим делать</th></tr></thead>
+          <tbody>
+            <tr><td>Брокер (Redis)</td><td>запустить, настроить, следить за доступностью</td></tr>
+            <tr><td>Worker</td><td>запускать отдельным процессом, перезапускать после деплоя</td></tr>
+            <tr><td>Beat</td><td>запустить ещё один процесс, если есть периодика</td></tr>
+            <tr><td>Backend результатов</td><td>настроить, иначе статусы не сохранятся</td></tr>
+            <tr><td>Логи и мониторинг</td><td>смотреть, чтобы задачи не терялись молча</td></tr>
+            <tr><td>Идемпотентность задач</td><td>продумать повторы и сбои</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>В учебном проекте это две команды в двух терминалах. В продакшене — ещё конфигурация, лимиты, алерты и дежурство. Поэтому очередь ставят под конкретную задачу, а не «на всякий случай».</p>
+    </section>
+
+    <section class="section" id="no">
+      <h2 class="h2"><span class="badge">🙅</span>Когда можно без Celery</h2>
+      <ul>
+        <li><b>Все операции быстрые.</b> Если контроллер отвечает за 20–100 мс, очередь не даст ничего, кроме лишнего процесса.</li>
+        <li><b>Нет внешних сервисов.</b> Работа только с собственной базой и памятью — поводов «ждать» нет.</li>
+        <li><b>Проект живёт на одной машине и без расписания.</b> Нет ночных рассылок и ежедневных отчётов.</li>
+        <li><b>Нет ресурсов сопровождать.</b> Очередь, за которой никто не смотрит, хуже синхронного кода: задачи теряются молча.</li>
+        <li><b>Система ещё не известна.</b> Пока непонятно, какие операции станут тяжёлыми, лучше не строить инфраструктуру наугад.</li>
+      </ul>
+
+      <figure class="art">
+        <img src="assets/maps/when-not-celery.svg" alt="Схема решения: быстрая операция без внешних сервисов — синхронно; долгая операция или внешний сервис или расписание — Celery" width="1040" height="340" loading="lazy">
+        <figcaption>Решение: смотрим на длительность, внешние сервисы и расписание.</figcaption>
+      </figure>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s19-no-celery-admin.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s19-no-celery-admin.webp" alt="Django admin: списки Users и Courses — обычное CRUD-приложение без фоновых задач" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Проект, которому фоновая обработка не нужна: обычные списки и формы в админке.</figcaption>
+      </figure>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s20-worker-empty.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s20-worker-empty.webp" alt="Терминал Windows: redis-cli -n 0 llen celery возвращает (integer) 0, ниже баннер worker со списком задач — очередь пуста" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> Очередь пуста: <code>llen celery</code> возвращает <code>0</code> (в интерактивном <code>redis-cli</code> — <code>(integer) 0</code>). Если так всегда — Celery в проекте, скорее всего, лишняя.</figcaption>
+      </figure>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">redis-cli -n 0 llen celery</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что покажет redis-cli (вывод одной командой)</div>
+        <pre><code>0</code></pre>
+      </div>
+
+      <p>Интерактивный <code class="inl">redis-cli</code> печатает то же число как <code class="inl">(integer) 0</code> — на кадре выше именно такой вид. В выводе одной командой остаётся <code class="inl">0</code>.</p>
+    </section>
+
+    <section class="section" id="django">
+      <h2 class="h2"><span class="badge">🔗</span>Как связать задачу с Django</h2>
+      <p>Даже когда очередь нужна, есть два места, где можно ошибиться: <b>что</b> передать в задачу и <b>когда</b> её вызвать.</p>
+
+      <p><b>Что передать.</b> Только простые значения: <code class="inl">id</code>, строки, числа. Внутри задачи данные достаются из базы заново. Объект модели в очередь не кладут.</p>
+
+      <p><b>Когда вызвать.</b> После успешного сохранения. Если отправить задачу до коммита, worker может взяться за неё раньше, чем данные появятся в базе — и упадёт или увидит старое состояние. В Django для этого есть <code class="inl">transaction.on_commit</code>.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">from django.db import transaction
+
+def update_course(self, request, pk):
+    serializer.save()
+    transaction.on_commit(
+        lambda: build_course_report.delay(pk)
+    )
+    return Response({"status": "задача в очереди"},
+                    status=status.HTTP_202_ACCEPTED)</code></pre>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">curl.exe -X POST http://127.0.0.1:8000/api/courses/1/report/ -H "Authorization: Bearer $env:ACCESS" -o NUL -w "%{http_code} за %{time_total} с"</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Ответ API при таком вызове</div>
+        <pre><code>{"task_id":"18faebca-5354-4d6d-b384-823ad9274142","status":"задача в очереди"}
+HTTP 202 за 0.055670 с</code></pre>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">💡 Сначала коммит, потом заказ</div>
+        <p>Правило короткое: данные должны быть в базе, когда worker начнёт их читать. <code class="inl">on_commit</code> гарантирует, что задача уйдёт уже после сохранения.</p>
+      </div>
+    </section>
+
+    <section class="section" id="checklist">
+      <h2 class="h2"><span class="badge">🧾</span>Чек-лист внедрения</h2>
+      <p>Перед тем как добавлять Celery в проект, ответь себе на шесть вопросов. Если больше двух «нет» — очередь подождёт.</p>
+      <ol class="steps">
+        <li class="step"><span class="step__title">Есть долгая или внешняя работа?</span>Письма, отчёты, картинки, чужое API. Если всё быстрое — не нужна.</li>
+        <li class="step"><span class="step__title">Есть чем запустить брокер?</span>Redis или RabbitMQ: локально, в контейнере, на сервере. Не «потом разберёмся».</li>
+        <li class="step"><span class="step__title">Кто запускает и перезапускает worker?</span>В учебном проекте — ты; в продакшене — деплой и мониторинг.</li>
+        <li class="step"><span class="step__title">Что будет при сбое?</span>Повтор, алерт, ручной разбор. Задача не должна исчезать молча.</li>
+        <li class="step"><span class="step__title">Задачи идемпотентны?</span>Повтор не должен создавать дубли писем и платежей.</li>
+        <li class="step"><span class="step__title">Нужно расписание?</span>Если да — рядом с worker появится beat, и это ещё один процесс.</li>
+      </ol>
+
+      <div class="note">
+        <div class="callout__title">🧠 Проверка на минимализм</div>
+        <p>Самый дешёвый вариант — сделать синхронно и замерить. Если время ответа устраивает, Celery не нужна. Если нет — тогда очередь, и уже осознанно.</p>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · Решение</div>
+        <h3>Нужна ли очередь</h3>
+        <p>Проект: блог с постами, комментариями и лайками. Всё работает с собственной базой. Нужна ли Celery? А если добавить рассылку дайджеста по подписчикам?</p>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>Без рассылки — не нужна: операции быстрые, внешних сервисов нет. С рассылкой — да: почта внешняя, работа может занимать время, а по расписанию нужен beat.</p>
+        </details>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">Проверка</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-bash">curl.exe -w "%{time_total}\n" -o NUL -s http://127.0.0.1:8000/api/courses/</code></pre>
+        </div>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · Транзакция</div>
+        <h3>Порядок вызова</h3>
+        <p>Код: <code class="inl">course.save()</code>, затем <code class="inl">send_email.delay(course.id)</code>. Чем это опасно и как исправить?</p>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>Задача может выполниться раньше коммита: worker не найдёт курс или увидит старые данные. Решение — <code class="inl">transaction.on_commit(lambda: send_email.delay(course.id))</code>.</p>
+        </details>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">transaction.on_commit(lambda: send_email.delay(course.id))</code></pre>
+        </div>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · Аргументы</div>
+        <h3>Что передать</h3>
+        <p>Задача должна отправить письмо автору курса. Что передать: объект <code class="inl">course</code> или <code class="inl">course_id</code> и <code class="inl">email</code>? Почему?</p>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>Только простые значения: <code class="inl">course_id</code>, <code class="inl">email</code>. Внутри worker достанет курс из базы. Объект модели не сериализуется в сообщение.</p>
+        </details>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">PowerShell · shell</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">send_course_update_email.delay(course_id, email)</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚫</span>Частые ошибки</h2>
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ Очередь вместо «потом»</div>
+          <div class="error-card__row"><b>Причина:</b> worker не запущен постоянно, задачи копятся и теряются.</div>
+          <div class="error-card__row"><b>Лечение:</b> очередь — не планировщик. Для «потом» есть beat или отдельный процесс, который всегда работает.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Задача до коммита</div>
+          <div class="error-card__row"><b>Причина:</b> <code class="inl">.delay()</code> вызван до сохранения; worker читает старые данные.</div>
+          <div class="error-card__row"><b>Лечение:</b> <code class="inl">transaction.on_commit</code>; передавать <code class="inl">id</code>, а не объект.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Celery ради моды</div>
+          <div class="error-card__row"><b>Причина:</b> очередь добавлена в проект, где все операции быстрые; появилась лишняя точка отказа.</div>
+          <div class="error-card__row"><b>Лечение:</b> убрать, если нет долгой работы; оставить, когда появится реальная причина.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Забыли про идемпотентность</div>
+          <div class="error-card__row"><b>Причина:</b> повтор после сбоя создаёт дубли.</div>
+          <div class="error-card__row"><b>Лечение:</b> проектировать задачи как «приведи к состоянию», а не «сделай ещё раз».</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Когда Celery скорее не нужна?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Когда задача шлёт письма подписчикам</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Когда все операции быстрые и работают с одной базой</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Когда нужна ежедневная рассылка</button>
+        </div>
+        <p class="quiz__why" hidden>Быстрые операции без внешних сервисов не дают причин открывать кухню: очередь добавит процессов и точек отказа.</p>
+      </div>
+
+      <div class="quiz" data-answer="a">
+        <p class="quiz__q">Зачем вызывать задачу через <code class="inl">transaction.on_commit</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Чтобы задача ушла после сохранения данных в базе</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Чтобы задача выполнилась быстрее</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Чтобы не платить за брокер</button>
+        </div>
+        <p class="quiz__why" hidden><code>on_commit</code> откладывает вызов до успешного коммита: worker точно увидит сохранённые данные.</p>
+      </div>
+    </section>
+
+
+    <section class="section" id="criteria">
+      <h2 class="h2"><span class="badge">📐</span>Критерии решения</h2>
+      <p>Проверка нужна не «потому что модно», а чтобы ответить на вопрос: станет ли проект лучше от лишнего процесса. Смотри на четыре числа и один риск.</p>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Число</th><th>Как измерить</th><th>Порог для решения</th></tr></thead>
+          <tbody>
+            <tr><td>Время ответа</td><td>заголовок времени в Postman или <code>curl -w</code></td><td>больше 1–2 секунд — кандидат</td></tr>
+            <tr><td>Внешние вызовы</td><td>почта, платёжка, чужое API в контроллере</td><td>любой — кандидат</td></tr>
+            <tr><td>Объём работы</td><td>сколько записей обрабатывает операция</td><td>тысячи — кандидат</td></tr>
+            <tr><td>Расписание</td><td>есть ли работа «каждый день»</td><td>есть — нужен beat</td></tr>
+            <tr><td>Риск</td><td>умеешь ли видеть и повторять задачи</td><td>нет — сначала научись</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Быстрая проверка на практике: сделай синхронно, замерь. Если ответ укладывается в сотни миллисекунд — Celery не даст выигрыша. Если пользователь ждёт секунды — пора открывать кухню.</p>
+
+      <div class="note">
+        <div class="callout__title">🧠 Очередь не бесплатна</div>
+        <p>Каждый процесс — это память, логи и точка отказа. Два лишних процесса на маленьком проекте дают больше проблем, чем пользы.</p>
+      </div>
+    </section>
+
+    <section class="section" id="case">
+      <h2 class="h2"><span class="badge">🛒</span>Мини-кейс: интернет-магазин</h2>
+      <p>Разберём типичный проект и решим, где очередь нужна, а где нет.</p>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Операция</th><th>Celery?</th><th>Почему</th></tr></thead>
+          <tbody>
+            <tr><td>показать каталог товаров</td><td>нет</td><td>быстрый запрос к своей базе</td></tr>
+            <tr><td>оформить заказ</td><td>нет</td><td>транзакция короткая, ответ нужен сразу</td></tr>
+            <tr><td>отправить письмо о заказе</td><td>да</td><td>внешний почтовый сервис</td></tr>
+            <tr><td>сгенерировать счёт PDF</td><td>да</td><td>долгая генерация</td></tr>
+            <tr><td>напомнить о брошенной корзине</td><td>да, с beat</td><td>работа по расписанию</td></tr>
+            <tr><td>проверить остатки на складе</td><td>зависит</td><td>если склад — внешнее API, то да</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Заметь: «создать заказ» остаётся синхронным. Пользователь должен сразу узнать, что заказ принят, а письмо и счёт подождут. Смешивать эти вещи в одну задачу не надо.</p>
+    </section>
+
+    <section class="section" id="migrate">
+      <h2 class="h2"><span class="badge">🧭</span>Если решил добавить</h2>
+      <ol class="steps">
+        <li class="step"><span class="step__title">Сформулируй задачу</span>Одна операция, одна задача. Не «сделать всё асинхронно», а «отправка письма при обновлении курса».</li>
+        <li class="step"><span class="step__title">Подними инфраструктуру</span>Redis, приложение Celery, настройки, worker. Проверь баннер.</li>
+        <li class="step"><span class="step__title">Перенеси работу</span>Код из контроллера в задачу, в контроллере — только <code class="inl">delay()</code> после сохранения.</li>
+        <li class="step"><span class="step__title">Добавь проверки</span>202 и <code class="inl">task_id</code>, лог worker, статус задачи, README с командами запуска.</li>
+        <li class="step"><span class="step__title">Только потом расписание</span>Beat — отдельный процесс, его добавляют, когда есть регулярная работа.</li>
+      </ol>
+      <p>Этот порядок экономит время: инфраструктура проверяется на пустой задаче, а не на боевой рассылке.</p>
+    </section>
+
+
+    <section class="section" id="questions">
+      <h2 class="h2"><span class="badge">❓</span>Пять вопросов перед стартом</h2>
+      <p>Если хотя бы на один нет ответа, очередь лучше отложить. Вопросы короткие, но экономят дни.</p>
+      <ul>
+        <li><b>Какая операция станет задачей?</b> Одна конкретная, с понятным входом и результатом.</li>
+        <li><b>Что случится, если задача не выполнится?</b> Кто это заметит и что сделает.</li>
+        <li><b>Можно ли выполнить задачу дважды?</b> Если нет — нужна защита от дублей.</li>
+        <li><b>Кто запускает worker?</b> Локально — ты, на сервере — деплой или супервизор.</li>
+        <li><b>Где смотреть статусы?</b> Лог, админка или отдельный экран.</li>
+      </ul>
+      <p>Ответы на эти вопросы — уже половина технического задания на фоновую обработку.</p>
+    </section>
+
+    <section class="section" id="compare">
+      <h2 class="h2"><span class="badge">⚖️</span>Сравнение подходов</h2>
+      <p>Бывает по-разному: задача выполняется в контроллере, в отдельном потоке или в Celery. Разница видна по отказоустойчивости.</p>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Подход</th><th>Ответ</th><th>Повтор после сбоя</th><th>Сопровождение</th></tr></thead>
+          <tbody>
+            <tr><td>в контроллере</td><td>ждёт всю работу</td><td>нет</td><td>без инфраструктуры</td></tr>
+            <tr><td>фоновый поток</td><td>быстрый</td><td>нет, поток умрёт вместе с процессом</td><td>незаметно для пользователя</td></tr>
+            <tr><td>Celery</td><td>быстрый</td><td>есть, с лимитом</td><td>нужны брокер, worker, логи</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Поток подходит для мелочей внутри процесса. Если работа должна пережить падение процесса и её нужно повторять — это Celery.</p>
+
+      <div class="note">
+        <div class="callout__title">🧠 Выбор не навсегда</div>
+        <p>Начать синхронно — нормальное решение. Когда появится медленная операция, добавить очередь не поздно: главное, чтобы контроллер и задача были разделены по смыслу.</p>
+      </div>
+    </section>
+
+
+    <section class="section" id="refuse">
+      <h2 class="h2"><span class="badge">🧨</span>Когда лучше не добавлять</h2>
+      <p>Иногда очередь просят добавить, хотя причина в другом. Три типичных случая.</p>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что просят</th><th>В чём настоящая проблема</th></tr></thead>
+          <tbody>
+            <tr><td>«Сайт медленный»</td><td>тяжёлые запросы к базе, лишние данные в сериализаторе</td></tr>
+            <tr><td>«Письма не успевают»</td><td>нет ограничения на объём или плохой почтовый сервис</td></tr>
+            <tr><td>«Нужно делать ночью»</td><td>достаточно расписания, а не отдельной очереди для всего</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Сначала измерь и упрости, потом добавляй инфраструктуру. Очередь не лечит медленные запросы, она только прячет ожидание от пользователя.</p>
+      <div class="tip">
+        <div class="callout__title">💡 Полезная привычка</div>
+        <p>Перед добавлением Celery ответь: «какую именно операцию я убираю из запроса?» Если ответа нет — очередь пока не нужна.</p>
+      </div>
+    </section>
+
+
+    <section class="section" id="summary-check">
+      <h2 class="h2"><span class="badge">📝</span>Итог по остановке</h2>
+      <p>Очередь — инструмент под задачу, а не украшение проекта. Если операция быстрая, внешних сервисов нет и расписание не нужно, синхронный код проще и надёжнее.</p>
+      <p>Когда решил добавить Celery, держи в голове три вещи: задача получает простые данные, вызывается после сохранения, а её судьбу видно в логах и статусах.</p>
+    </section>
+
+
+    <section class="section" id="final">
+      <h2 class="h2"><span class="badge">🧭</span>Коротко о решении</h2>
+      <p>Смотри на время ответа, внешние сервисы и расписание. Если хотя бы один пункт просит отдельного процесса — очередь оправдана.</p>
+      <p>Если нет — оставь синхронный код. Это тоже осознанное инженерное решение, а не «недоработка».</p>
+      <p>Проверяй решение практикой: замерь время ответа до и после. Числа убедительнее ощущений.</p>
+      <p>Отдельно про расписание: если работа нужна раз в сутки, это не повод переносить в очередь всё остальное.</p>
+      <p>И про команду: очередь должна кому-то принадлежать — кто-то запускает worker и смотрит логи. Эти пять вопросов и отмечают границу между «нам нужна кухня» и «пока хватит официанта».</p>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Что ты теперь умеешь</div>
+      <ul>
+        <li>Оценивать цену инфраструктуры и не добавлять очередь «на всякий случай».</li>
+        <li>Отличать быстрые операции от долгих и внешних.</li>
+        <li>Понимать, когда хватает синхронного контроллера.</li>
+        <li>Связывать задачу с сохранением через <code class="inl">transaction.on_commit</code>.</li>
+        <li>Передавать в задачи только простые данные.</li>
+        <li>Проходить чек-лист внедрения перед добавлением Celery.</li>
+        <li>Объяснять, почему очередь без worker — не «сделать потом».</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 26 · «Фоновая кухня»</span>
+      <span><a href="index.html">Обложка</a> · <a href="08-homework.html">Дальше: домашка</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

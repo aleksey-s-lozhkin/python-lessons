@@ -1,0 +1,567 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>00 · Готовим кухню: проект school-api — Урок 21</title>
+<meta name="description" content="Подготовка к уроку 21: создаём Django-проект school-api на Poetry, подключаем Django REST Framework, приложение materials, модели Course и Lesson, миграции и админку.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="start">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">21</span>
+      <span class="brand__title">Официанты и меню<small>Урок 21 · REST, DRF и контроллеры</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 0 · Подготовка</div>
+      <h1>Готовим <span class="accent">кухню</span></h1>
+      <p class="hero__lead">Перед уроком соберём рабочее место: новый проект <code class="inl">school-api</code> на Poetry, Django, Django REST Framework, приложение <code class="inl">materials</code> и две модели — курс и урок. Это единственная остановка, где мы знакомимся с Django: ровно тот минимум, без которого API не собрать.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~35 минут</span>
+        <span class="chip">🐍 Python 3.12</span>
+        <span class="chip">🧰 PyCharm</span>
+        <span class="chip">🍳 Django 6.1</span>
+      </div>
+    </div>
+    <figure class="hero__art">
+      <img src="assets/img/mascot-medyanka.webp" alt="Медянка — медная змейка" width="900" height="900">
+      <figcaption>Медянка — медная змейка. Она проведёт через весь урок.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Прежде чем открывать ресторан, нужно снять помещение, поставить плиту и разложить продукты. Никто не начинает с меню и официантов — сначала кухня.</p>
+        <p>У нас сегодня то же самое: ставим «плиту» (Django), «шкаф с инструментами» (DRF), приносим «продукты» (модели курса и урока) и проверяем, что админка открывается.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Django</div>
+      <p>Большой фреймворк для сайтов на Python. Он уже умеет работать с базой данных, формами, авторизацией и админкой. Мы берём его, потому что Django REST Framework — надстройка именно над Django.</p>
+      <p class="term__example">Django — это готовое здание с коммуникациями, а не палатка, которую надо собирать с нуля.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Проект и приложение</div>
+      <p><b>Проект</b> — весь сайт целиком: настройки, общие маршруты, запуск. <b>Приложение</b> — отдельная часть проекта со своей логикой: модели, контроллеры, админка. У нас будет проект <code class="inl">school_api</code> и приложение <code class="inl">materials</code> («учебные материалы»).</p>
+      <p class="term__example"><code>startproject</code> — построить здание, <code>startapp</code> — открыть в нём кухню.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Модель</div>
+      <p>Python-класс, который описывает таблицу в базе данных. Одно поле модели — один столбец таблицы. Django сам создаёт таблицы по моделям, руками SQL писать не нужно.</p>
+      <p class="term__example">Модель <code>Course</code> — это бланк: «название, описание, превью, дата создания». Из бланка Django делает таблицу.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Миграция</div>
+      <p>Инструкция для базы данных: «создай таблицу», «добавь столбец». Django генерирует миграции по моделям, а применяет их командой <code class="inl">migrate</code>. Миграции хранятся в коде, поэтому схему базы можно повторить на любой машине.</p>
+      <p class="term__example">Миграция — как рецепт, по которому на любой кухне получится то же блюдо.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Админка</div>
+      <p>Готовая веб-страница, где можно смотреть и редактировать записи из базы. Достаточно зарегистрировать модель — и Django нарисует таблицы и формы. Для API это удобная проверка: данные есть, значит модель и миграции работают.</p>
+      <p class="term__example">Адрес админки: <code class="inl">http://127.0.0.1:8000/admin/</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Poetry</div>
+      <p>Менеджер зависимостей, с которым мы работаем с урока 18. Он держит библиотеки в <code class="inl">pyproject.toml</code>, создаёт отдельное окружение и запускает команды внутри него: <code class="inl">poetry run …</code>.</p>
+      <p class="term__example">Всё, что относится к проекту, запускаем через <code class="inl">poetry run</code> — тогда используется правильный Python и правильные библиотеки.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Django REST Framework</div>
+      <p>Библиотека-надстройка над Django для API. Она берёт на себя сериализацию, маршрутизацию, готовые контроллеры и удобную страницу с формами для проверки запросов. Сокращённо — <b>DRF</b>.</p>
+      <p class="term__example">Ставится одной строкой: <code class="inl">poetry add djangorestframework</code>.</p>
+    </div>
+
+    <section class="section" id="project">
+      <h2 class="h2"><span class="badge">1</span>Шаг 1. Создаём проект school-api</h2>
+      <p>Открой PyCharm и создай новый проект: <b>File → New Project</b>. Имя — <code class="inl">school-api</code>, окружение — <b>Custom environment → Poetry</b>, Python 3.12. Все выводы в уроке сняты на Python 3.12.9 и Django 6.1.4; на Python 3.13 проект работает так же. Галочки «Create Git repository» и «Create a main.py welcome script» <b>снимаем</b>: репозиторий заведём сами, а <code class="inl">main.py</code> в Django-проекте не нужен.</p>
+
+      <p>В проекте сразу появится <code class="inl">pyproject.toml</code>. В терминале PyCharm (<b>Alt+F12</b>) добавь Django, DRF и Pillow — библиотеку для картинок, она нужна полю <code class="inl">ImageField</code>:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">Poetry</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">poetry add django djangorestframework pillow</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в терминале</div>
+        <pre><code>Using version ^6.1.4 for django
+Using version ^3.18.3 for djangorestframework
+Using version ^13.0.0 for pillow
+
+Updating dependencies
+Resolving dependencies...
+
+Package operations: 5 installs, 0 updates, 0 removals
+
+  - Installing asgiref (3.13.0)
+  - Installing sqlparse (0.6.1)
+  - Installing django (6.1.4)
+  - Installing djangorestframework (3.18.3)
+  - Installing pillow (13.0.0)
+
+Writing lock file</code></pre>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s02-poetry-add.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s02-poetry-add.webp" alt="Терминал PyCharm: вывод poetry add django djangorestframework pillow" width="1545" height="560" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Поставили Django, DRF и Pillow одной командой: Poetry подобрал версии и записал их в замок.</figcaption>
+      </figure>
+
+      <p>Теперь создаём сам Django-проект. Точка в конце команды важна: она говорит «создавай файлы в текущей папке», а не в новой вложенной.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">Django</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">poetry run django-admin startproject school_api .
+poetry run python manage.py startapp materials</code></pre>
+      </div>
+
+      <p>Первая команда создаёт проект (папку <code class="inl">school_api</code> с настройками и <code class="inl">manage.py</code>), вторая — приложение <code class="inl">materials</code> внутри проекта.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Почему school-api через дефис, а school_api через подчёркивание</div>
+        <p>Папку проекта принято называть через дефис: <code class="inl">school-api</code>. А Python-пакет внутри — через подчёркивание: <code class="inl">school_api</code>. Дефис в имени модуля нельзя: <code class="inl">import school-api</code> не сработает.</p>
+      </div>
+
+      <p>Добавь в <code class="inl">.gitignore</code> служебные файлы Django. База данных <code class="inl">db.sqlite3</code> и загруженные картинки в историю Git не попадают:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">.gitignore</span><span class="codecard__badge">Git</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">.idea/
+.venv/
+__pycache__/
+*.pyc
+db.sqlite3
+media/
+.env</code></pre>
+      </div>
+    </section>
+
+    <section class="section" id="structure">
+      <h2 class="h2"><span class="badge">2</span>Шаг 2. Что где лежит</h2>
+      <p>Дерево ниже — итоговое, каким оно станет к концу остановки: миграция и база появятся на шаге 5, <code class="inl">serializers.py</code> — на остановке 3, <code class="inl">urls.py</code> приложения — на остановке 2. На кадре под кодом — дерево после первых шагов: файлов сериализаторов и маршрутов в нём ещё нет. Найди глазами <code class="inl">settings.py</code> — туда мы добавим DRF и приложение; <code class="inl">models.py</code> — туда запишем модели; <code class="inl">urls.py</code> приложения — туда пойдут маршруты API.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">school-api/</span><span class="codecard__badge">Дерево</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">school-api/
+├── school_api/              # настройки всего проекта
+│   ├── settings.py          # INSTALLED_APPS, язык, база
+│   ├── urls.py              # общие маршруты
+│   ├── asgi.py
+│   └── wsgi.py
+├── materials/               # наше приложение
+│   ├── migrations/          # история изменений базы
+│   ├── admin.py             # регистрация моделей в админке
+│   ├── models.py            # модели Course и Lesson
+│   ├── views.py             # контроллеры API
+│   ├── serializers.py       # дополним на остановке 3
+│   └── urls.py              # дополним на остановке 4
+├── manage.py                # входная точка команд Django
+├── pyproject.toml           # зависимости Poetry
+├── poetry.lock
+├── .gitignore
+└── db.sqlite3               # база (создастся миграциями)</code></pre>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s01-project-opened.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s01-project-opened.webp" alt="PyCharm: дерево проекта school-api с папками school_api и materials, открыт файл models.py" width="1350" height="1341" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> Проект <code>school-api</code> в PyCharm к концу остановки: два пакета — настройки проекта и приложение <code>materials</code>.</figcaption>
+      </figure>
+
+      <figure class="art">
+        <img src="assets/maps/project-structure.svg" alt="Схема проекта school-api: manage.py, school_api с settings.py и urls.py, materials с models.py, views.py и admin.py, ветки develop и feature/drf" width="1040" height="420" loading="lazy">
+        <figcaption>Структура <code>school-api</code> и постоянные ветки GitFlow.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="settings">
+      <h2 class="h2"><span class="badge">3</span>Шаг 3. Подключаем приложение и DRF</h2>
+      <p>Django не видит приложение, пока оно не перечислено в <code class="inl">INSTALLED_APPS</code>. Открой <code class="inl">school_api/settings.py</code> и добавь в конец списка две строки: <code class="inl">rest_framework</code> и <code class="inl">materials</code>.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">school_api/settings.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">INSTALLED_APPS = [
+    "django.contrib.admin",
+    "django.contrib.auth",
+    "django.contrib.contenttypes",
+    "django.contrib.sessions",
+    "django.contrib.messages",
+    "django.contrib.staticfiles",
+    "rest_framework",
+    "materials",
+]</code></pre>
+      </div>
+
+      <p>Там же, в конце файла, добавь настройки для картинок — превью курсов и уроков:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">school_api/settings.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"</code></pre>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Без rest_framework DRF не включится</div>
+        <p><code>INSTALLED_APPS</code> — это список «что подключено к проекту». Если забыть <code>rest_framework</code>, импорт <code>from rest_framework... </code> может даже сработать, а вот страницы API и сериализаторы — нет. Ошибка будет выглядеть загадочно, поэтому проверяй список сразу после установки.</p>
+      </div>
+    </section>
+
+    <section class="section" id="models">
+      <h2 class="h2"><span class="badge">4</span>Шаг 4. Модели Course и Lesson</h2>
+      <p>Наша платформа — как ресторан: есть <b>курс</b> (большое меню) и <b>уроки</b> внутри него (отдельные блюда). Один курс — много уроков, это связь «один ко многим» через <code class="inl">ForeignKey</code>.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">materials/models.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">from django.db import models
+
+
+class Course(models.Model):
+    title = models.CharField(max_length=100, verbose_name="название")
+    description = models.TextField(blank=True, verbose_name="описание")
+    preview = models.ImageField(upload_to="courses/", blank=True, null=True, verbose_name="превью")
+    created_at = models.DateTimeField(auto_now_add=True, verbose_name="создан")
+
+    class Meta:
+        verbose_name = "курс"
+        verbose_name_plural = "курсы"
+
+    def __str__(self):
+        return self.title
+
+
+class Lesson(models.Model):
+    course = models.ForeignKey(
+        Course, on_delete=models.CASCADE, related_name="lessons", verbose_name="курс"
+    )
+    title = models.CharField(max_length=100, verbose_name="название")
+    description = models.TextField(blank=True, verbose_name="описание")
+    preview = models.ImageField(upload_to="lessons/", blank=True, null=True, verbose_name="превью")
+    video_url = models.URLField(blank=True, verbose_name="ссылка на видео")
+
+    class Meta:
+        verbose_name = "урок"
+        verbose_name_plural = "уроки"
+
+    def __str__(self):
+        return self.title</code></pre>
+      </div>
+
+      <p>Разберём поля по-человечески:</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Поле</th><th>Тип</th><th>Что значит</th></tr></thead>
+          <tbody>
+            <tr><td><code>title</code></td><td><code>CharField</code></td><td>короткая строка, максимум 100 символов</td></tr>
+            <tr><td><code>description</code></td><td><code>TextField</code></td><td>длинный текст; <code>blank=True</code> — можно оставить пустым</td></tr>
+            <tr><td><code>preview</code></td><td><code>ImageField</code></td><td>картинка-превью, грузится в папку <code>media/courses/</code></td></tr>
+            <tr><td><code>created_at</code></td><td><code>DateTimeField</code></td><td>дата создания; <code>auto_now_add=True</code> ставит её сама</td></tr>
+            <tr><td><code>course</code></td><td><code>ForeignKey</code></td><td>ссылка урока на курс; <code>related_name="lessons"</code> — обратное имя</td></tr>
+            <tr><td><code>video_url</code></td><td><code>URLField</code></td><td>ссылка на видео, проверяется как URL</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">💡 Зачем related_name</div>
+        <p><code>related_name="lessons"</code> даёт удобное обратное обращение: у объекта курса появится <code class="inl">course.lessons.all()</code> — все его уроки. Без этого Django предложил бы имя <code class="inl">lesson_set</code>, которое читается хуже.</p>
+      </div>
+    </section>
+
+    <section class="section" id="migrate">
+      <h2 class="h2"><span class="badge">5</span>Шаг 5. Миграции и админка</h2>
+      <p>Модели описаны, но таблиц в базе ещё нет. Сначала Django генерирует миграцию по нашим моделям, потом применяет её к базе.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">Django</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">poetry run python manage.py makemigrations materials
+poetry run python manage.py migrate</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь после makemigrations</div>
+        <pre><code>Migrations for 'materials':
+  materials/migrations/0001_initial.py
+    + Create model Course
+    + Create model Lesson</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь после migrate (вывод сокращён: между строками — остальные миграции Django)</div>
+        <pre><code>Operations to perform:
+  Apply all migrations: admin, auth, contenttypes, materials, sessions
+Running migrations:
+  Applying contenttypes.0001_initial... OK
+  Applying auth.0001_initial... OK
+  Applying admin.0001_initial... OK
+  Applying auth.0012_alter_user_first_name_max_length... OK
+  Applying materials.0001_initial... OK
+  Applying sessions.0001_initial... OK</code></pre>
+      </div>
+
+      <p>Строк много, потому что свои миграции есть не только у нас: Django применяет таблицы пользователей, прав, сессий. Наша — <code class="inl">materials.0001_initial</code>, в ней первые таблицы курсов и уроков.</p>
+
+      <p>Теперь зарегистрируем модели в админке, чтобы увидеть их в браузере:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">materials/admin.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">from django.contrib import admin
+
+from materials.models import Course, Lesson
+
+
+@admin.register(Course)
+class CourseAdmin(admin.ModelAdmin):
+    list_display = ("id", "title", "created_at")
+    search_fields = ("title",)
+
+
+@admin.register(Lesson)
+class LessonAdmin(admin.ModelAdmin):
+    list_display = ("id", "title", "course")
+    list_filter = ("course",)</code></pre>
+      </div>
+
+      <p>Создай суперпользователя — это твой вход в админку. Логин и пароль придумай сам, почту можно пропустить.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">Django</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">poetry run python manage.py createsuperuser</code></pre>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s04-admin-course.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s04-admin-course.webp" alt="Браузер: админка Django, раздел Courses со списком курсов и кнопкой Add course" width="1500" height="717" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 3.</b> Админка Django: раздел <code>Courses</code> появился сам, как только мы зарегистрировали модель. Рядом в меню — <code>Lessons</code>.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="run">
+      <h2 class="h2"><span class="badge">6</span>Шаг 6. Запускаем сервер и ветку</h2>
+      <p>Проверим, что всё живо. Запусти сервер разработки и открой в браузере <code class="inl">http://127.0.0.1:8000/admin/</code>.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">Django</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">poetry run python manage.py runserver</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в терминале</div>
+        <pre><code>Watching for file changes with StatReloader
+Performing system checks...
+
+System check identified no issues (0 silenced).
+December 04, 2026 - 22:07:00
+Django version 6.1.4, using settings 'school_api.settings'
+Starting development server at http://127.0.0.1:8000/
+Quit the server with CTRL-BREAK.</code></pre>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s03-runserver.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s03-runserver.webp" alt="PyCharm: панель Run с запущенным Django-сервером и адресом http://127.0.0.1:8000/" width="1350" height="1061" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 4.</b> Сервер запущен: <code>System check identified no issues</code> — Django не нашёл проблем в проекте.</figcaption>
+      </figure>
+
+      <p>Пока сервер работает, наведём порядок в Git. Сначала создай на GitHub <b>пустой</b> репозиторий <code class="inl">school-api</code> — без README, <code class="inl">.gitignore</code> и лицензии: они у нас уже есть локально. Скопируй адрес репозитория (кнопка <b>Code → HTTPS</b>).</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">Git</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">git init
+git add .
+git commit -m "Проект school-api: Django, DRF, модели курса и урока"
+git branch -M main
+git remote add origin https://github.com/твой-логин/school-api.git
+git push -u origin main</code></pre>
+      </div>
+
+      <p>Теперь на GitHub есть основная ветка <code class="inl">main</code>, а <code class="inl">origin</code> — это адрес твоего репозитория. Дальше по GitFlow: заводим рабочую ветку <code class="inl">develop</code> и от неё — ветку урока <code class="inl">feature/drf</code>.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">Git</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">git checkout -b develop
+git push -u origin develop
+git checkout -b feature/drf</code></pre>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Не коммить db.sqlite3 и media</div>
+        <p>База данных и загруженные картинки — локальные артефакты. Они должны быть в <code>.gitignore</code> до первого коммита, иначе попадут в историю и будут мешать коллегам. Проверь <code class="inl">git status</code>: этих файлов быть не должно.</p>
+      </div>
+    </section>
+
+    <section class="section" id="plan">
+      <h2 class="h2"><span class="badge">7</span>Что будет дальше</h2>
+      <p>Кухня готова. Дальше — сам ресторан: правила обмена запросами, первый API, сериализаторы и два способа управлять всей столовой.</p>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Остановка</th><th>О чём</th><th>Что появится в проекте</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>Правила ресторана (REST)</td><td>понимание методов и статусов</td></tr>
+            <tr><td>2</td><td>Готовая кухня (DRF)</td><td><code>views.py</code> с первым <code>APIView</code></td></tr>
+            <tr><td>3</td><td>Переводчик заказов</td><td><code>serializers.py</code> с <code>ModelSerializer</code></td></tr>
+            <tr><td>4</td><td>Официант-универсал</td><td><code>ViewSet</code> и <code>urls.py</code> с роутером</td></tr>
+            <tr><td>5</td><td>Готовые блюда</td><td>Generic-классы для уроков</td></tr>
+            <tr><td>6</td><td>Проверка заказа</td><td>Postman и статусы ответов</td></tr>
+            <tr><td>7</td><td>CRUD по шагам</td><td>весь API собран целиком</td></tr>
+            <tr><td>8</td><td>Домашка</td><td>свой CRUD и pull request</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <div class="try">
+      <div class="try__label">Попробуй сам</div>
+      <h3>Расставь команды по порядку</h3>
+      <p>Ты только что создал пустой проект в PyCharm. Нужно получить работающий сайт с моделями и админкой. Пять команд перемешаны — расставь их по смыслу.</p>
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">Django</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">poetry run python manage.py migrate
+poetry run django-admin startproject school_api .
+poetry run python manage.py startapp materials
+poetry add django djangorestframework pillow
+poetry run python manage.py makemigrations materials</code></pre>
+      </div>
+      <details class="answer">
+        <summary>Показать ответ</summary>
+        <p>Сначала библиотеки, потом проект, потом приложение, потом миграции: <code>poetry add …</code> → <code>django-admin startproject school_api .</code> → <code>python manage.py startapp materials</code> → <code>makemigrations materials</code> → <code>migrate</code>.</p>
+        <p>Почему так: без установленного Django <code>django-admin</code> не существует; <code>startapp</code> работает только внутри проекта; <code>migrate</code> без предварительной генерации миграций ничего нового не применит.</p>
+      </details>
+    </div>
+
+    <div class="try">
+      <div class="try__label">Попробуй сам</div>
+      <h3>Прочитай вывод makemigrations</h3>
+      <p>Смотри на вывод ниже. Ответь: сколько моделей попало в миграцию, как называется файл и что будет, если запустить <code class="inl">makemigrations</code> ещё раз без изменений в моделях?</p>
+      <div class="output">
+        <div class="output__label">Вывод команды</div>
+        <pre><code>Migrations for 'materials':
+  materials/migrations/0001_initial.py
+    + Create model Course
+    + Create model Lesson</code></pre>
+      </div>
+      <details class="answer">
+        <summary>Показать ответ</summary>
+        <p>Две модели: <code>Course</code> и <code>Lesson</code>. Файл — <code>materials/migrations/0001_initial.py</code>. Повторный запуск без изменений ответит <code>No changes detected</code>: Django сравнивает модели с прошлыми миграциями и видит, что всё уже описано.</p>
+        <p>А если поменять поле в модели и запустить снова — появится <code>0002_…</code> с операцией <code>AlterField</code> или <code>AddField</code>. Поэтому миграции — это история изменений, а не «один файл на проект».</p>
+      </details>
+    </div>
+
+    <div class="try">
+      <div class="try__label">Попробуй сам</div>
+      <h3>Проверь связь курса и урока</h3>
+      <p>В админке создай курс «Python с нуля» и урок «Первый урок» этого курса. Потом открой консоль Django и выведи все уроки курса через обратное имя из <code class="inl">related_name</code>.</p>
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">Django shell</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">poetry run python manage.py shell</code></pre>
+      </div>
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Python shell</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">from materials.models import Course
+
+course = Course.objects.get(title="Python с нуля")
+print(course.lessons.all())</code></pre>
+      </div>
+      <details class="answer">
+        <summary>Показать ответ</summary>
+        <p>В консоли увидишь <code>&lt;QuerySet [&lt;Lesson: Первый урок&gt;]&gt;</code> — то есть уроки, привязанные к этому курсу. Магия в <code>related_name="lessons"</code>: Django добавил к модели курса обратную связь.</p>
+        <p>Если имя не задать, работало бы <code>course.lesson_set.all()</code>. Оба варианта верны, но <code>lessons</code> читается как обычный английский: «уроки курса».</p>
+      </details>
+    </div>
+
+    <div class="quiz" data-answer="b">
+      <p class="quiz__q">Что создаёт команда <code>startapp materials</code>?</p>
+      <div class="quiz__opts">
+        <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Новый сайт целиком: настройки, базу и сервер</button>
+        <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Приложение внутри проекта: папку с <code>models.py</code>, <code>views.py</code>, <code>admin.py</code></button>
+        <button class="quiz__opt" type="button" data-opt="c" data-letter="В">Таблицы в базе данных по уже описанным моделям</button>
+      </div>
+      <p class="quiz__why" hidden>Проект создаёт <code>startproject</code>, приложение — <code>startapp</code>, таблицы — <code>migrate</code>. Приложение — это отдельная часть сайта, у нас «учебные материалы».</p>
+    </div>
+
+    <div class="quiz" data-answer="c">
+      <p class="quiz__q">Почему команды Django запускают через <code>poetry run</code>?</p>
+      <div class="quiz__opts">
+        <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Иначе Django не найдёт файл <code>manage.py</code></button>
+        <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Поэзия нужна только для форматирования кода</button>
+        <button class="quiz__opt" type="button" data-opt="c" data-letter="В">Чтобы команда работала в окружении проекта с его версиями библиотек</button>
+      </div>
+      <p class="quiz__why" hidden><code>poetry run</code> запускает команду внутри виртуального окружения проекта. Там лежат именно те версии Django и DRF, что записаны в <code>pyproject.toml</code>, — а не случайные из системы.</p>
+    </div>
+
+    <div class="errors">
+      <div class="error-card">
+        <div class="error-card__title">❌ <code>ModuleNotFoundError: No module named 'django'</code></div>
+        <div class="error-card__row">Команда запущена не в окружении проекта: либо терминал открыт в другой папке, либо забыт префикс <code>poetry run</code>.</div>
+        <div class="error-card__row"><b>Лечение:</b> открой терминал внутри PyCharm (<b>Alt+F12</b>) и запускай любую команду Django как <code class="inl">poetry run python manage.py …</code>. Проверка: <code class="inl">poetry run python -c "import django; print(django.get_version())"</code>.</div>
+      </div>
+      <div class="error-card">
+        <div class="error-card__title">❌ <code>You have N unapplied migration(s). Your project may not work properly…</code></div>
+        <div class="error-card__row">Это не ошибка запуска, а предупреждение: в базе нет таблиц, которые описаны миграциями. Ты пропустил <code>migrate</code> или поменял модели после миграций.</div>
+        <div class="error-card__row"><b>Лечение:</b> останови сервер, выполни <code class="inl">poetry run python manage.py makemigrations materials</code>, затем <code class="inl">poetry run python manage.py migrate</code> и запусти сервер заново.</div>
+      </div>
+      <div class="error-card">
+        <div class="error-card__title">❌ <code>django.db.utils.OperationalError: no such table: materials_course</code></div>
+        <div class="error-card__row">Код уже обращается к таблице курсов, а таблицы нет: миграции не применены к этой базе. Бывает, если удалить <code>db.sqlite3</code> и забыть <code>migrate</code>.</div>
+        <div class="error-card__row"><b>Лечение:</b> <code class="inl">poetry run python manage.py migrate</code>. Если база нужна с нуля — удали <code>db.sqlite3</code>, примени миграции и создай суперпользователя заново.</div>
+      </div>
+    </div>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li>Django — фреймворк, DRF — его надстройка для API; ставим <code>poetry add django djangorestframework pillow</code>.</li>
+        <li><code>startproject</code> создаёт проект, <code>startapp</code> — приложение внутри него.</li>
+        <li>Приложение и DRF подключаются в <code>INSTALLED_APPS</code> в <code>settings.py</code>.</li>
+        <li>Модель описывает таблицу; <code>makemigrations</code> готовит миграцию, <code>migrate</code> применяет её к базе.</li>
+        <li><code>ForeignKey</code> связывает урок с курсом, <code>related_name="lessons"</code> даёт <code>course.lessons.all()</code>.</li>
+        <li>Все команды Django запускаем через <code>poetry run</code>; сервер — <code>poetry run python manage.py runserver</code>.</li>
+        <li>Ветка урока — <code>feature/drf</code> от <code>develop</code>; <code>db.sqlite3</code> и <code>media/</code> в Git не попадают.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 21 · «Официанты и меню»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

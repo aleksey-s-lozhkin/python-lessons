@@ -1,0 +1,220 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Остановка 0. Новая смена — ветка feature/serializers и django-filter · Урок 22</title>
+<meta name="description" content="Готовим school-api к уроку 22: проверяем API из урока 21, создаём ветку feature/serializers, ставим django-filter и смотрим, где в проекте живут сериализаторы.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="start">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">22</span>
+      <span class="brand__title">Блюда с начинкой<small>Урок 22 · Сериализаторы и фильтры</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+  <div class="narrow">
+    <div class="crumbs"><a href="index.html">← Обложка урока</a><span class="crumbs__sep">·</span><span>Остановка 0</span></div>
+
+    <header class="hero">
+      <div>
+        <div class="hero__eyebrow">Остановка 0 · Подготовка</div>
+        <h1>Новая смена</h1>
+        <p class="hero__lead">Кухня после урока 21 работает: курсы и уроки отдаются по API. Сегодня новая смена — выходим на неё в отдельной ветке и завозим один новый инструмент, <b>django-filter</b>. Он понадобится в конце урока, когда будем фильтровать списки.</p>
+        <div class="meta meta--top">
+          <span class="chip">⏱ ~10 минут</span>
+          <span class="chip">🌿 GitHub</span>
+          <span class="chip">📦 Poetry</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Перед сменой официант проверяет зал: чисто ли, на месте ли меню. Мы тоже сначала убедимся, что API из прошлого урока отвечает, — а уже потом начнём что-то менять.</p>
+        <p>Новая смена — новая ветка. В <code class="inl">develop</code> уже лежит работа двадцать первого урока; от неё отводим <code class="inl">feature/serializers</code>. Так домашка и урок не смешаются, и в pull request будет видно только новое.</p>
+      </div>
+    </div>
+
+    <section class="section" id="check-api">
+      <h2 class="h2"><span class="badge">1</span>Шаг 1. Проверяем, что API живо</h2>
+      <p>Открой папку <code class="inl">school-api</code> в PyCharm. Сначала переключись на <code class="inl">develop</code> и подтяни свежие изменения с GitHub.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">Git</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">git switch develop
+git pull</code></pre>
+      </div>
+
+      <p>Запусти сервер и открой в браузере <code class="inl">http://127.0.0.1:8000/api/courses/</code>. Должен появиться JSON со списком курсов — это Browsable API из урока 21. Если видишь курсы, Django и DRF настроены, база на месте.</p>
+
+      <div class="tip">
+        <div class="callout__title">💡 Пустой список — не ошибка</div>
+        <p>Ответ <code class="inl">[]</code> значит, что API работает: в базе нет курсов. Добавь пару через админку <code class="inl">/admin/</code>: они понадобятся для проверки вложенности и фильтров.</p>
+      </div>
+    </section>
+
+    <section class="section" id="branch">
+      <h2 class="h2"><span class="badge">2</span>Шаг 2. Ветка новой смены</h2>
+      <p>От <code class="inl">develop</code> создаём ветку урока. Проверяем, что переключились:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">Git</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">git switch -c feature/serializers
+git branch</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что покажет git branch</div>
+        <pre><code>  develop
+* feature/serializers
+  main</code></pre>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Не работай в develop</div>
+        <p>Если остаться в <code class="inl">develop</code>, правки урока попадут в общую ветку. Тогда домашка не сможет ответвиться от чистого состояния, а ты — сравнить её с уроком.</p>
+      </div>
+    </section>
+
+    <section class="section" id="filter-install">
+      <h2 class="h2"><span class="badge">3</span>Шаг 3. Завозим django-filter</h2>
+      <p>Стандартные фильтры DRF умеют поиск и сортировку, но не умеют «покажи уроки только этого курса». Это умеет пакет <code class="inl">django-filter</code>. Ставим его через Poetry, как когда-то ставили DRF.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">Poetry</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">poetry add django-filter</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в терминале</div>
+        <pre><code>Using version ^26.2 for django-filter
+
+Updating dependencies
+Resolving dependencies...
+
+Package operations: 1 install, 0 updates, 0 removals
+
+  - Installing django-filter (26.2)
+
+Writing lock file</code></pre>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s02-poetry-add-filter.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s02-poetry-add-filter.webp" alt="Терминал PowerShell: команда poetry add django-filter и установка пакета версии 26.2" width="1545" height="398" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> <code>poetry add django-filter</code>: Poetry сам подобрал версию <code>^26.2</code> и записал её в <code>poetry.lock</code>.</figcaption>
+      </figure>
+
+      <p>Проверим, что пакет виден проекту:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">poetry run python -c "import django_filters; print(django_filters.__version__)"</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в терминале</div>
+        <pre><code>26.2</code></pre>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Пакет поставили — включим позже</div>
+        <p>В <code class="inl">INSTALLED_APPS</code> и в настройку <code class="inl">REST_FRAMEWORK</code> пакет попадёт на остановке 7. Так наглядно: сначала надо понять, зачем фильтр, и только потом настраивать.</p>
+      </div>
+    </section>
+
+    <section class="section" id="structure">
+      <h2 class="h2"><span class="badge">4</span>Шаг 4. Что где лежит</h2>
+      <p>Структура проекта не менялась: работаем в приложении <code class="inl">materials</code>. Но файл <code class="inl">serializers.py</code> за урок вырастет в три этапа: сначала один класс на модель, потом у него появится вычисляемое поле, потом — вложенные уроки.</p>
+
+      <figure class="art">
+        <img src="assets/maps/project-structure.svg" alt="Схема проекта school-api: school_api с настройками, materials с models, serializers, views, urls; приложение payments появится в домашке" width="1040" height="420" loading="lazy">
+        <figcaption>Куда пойдут правки урока: <code>serializers.py</code> и <code>views.py</code> приложения <code>materials</code>.</figcaption>
+      </figure>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s01-project-opened.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s01-project-opened.webp" alt="PyCharm: дерево проекта school-api, открыт файл materials/serializers.py" width="1350" height="930" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> Проект <code>school-api</code> в PyCharm: приложение <code>materials</code> и открытый <code>serializers.py</code> — сюда добавим новые классы.</figcaption>
+      </figure>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Файл</th><th>Что там будет</th></tr></thead>
+          <tbody>
+            <tr><td><code>materials/serializers.py</code></td><td>ручной <code>LessonSerializer</code>, затем <code>ModelSerializer</code>, <code>lessons_count</code>, вложенные уроки и <code>CourseWithLessonsSerializer</code></td></tr>
+            <tr><td><code>materials/views.py</code></td><td><code>CourseViewSet</code> с поиском и сортировкой, <code>LessonListCreateAPIView</code> с фильтром по курсу</td></tr>
+            <tr><td><code>school_api/settings.py</code></td><td>приложение <code>django_filters</code> и настройка <code>REST_FRAMEWORK</code> — на остановке 7</td></tr>
+            <tr><td><code>materials/urls.py</code></td><td>не меняется: маршруты из урока 21 подходят</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="ready">
+      <h2 class="h2"><span class="badge">5</span>Готов к уроку, если…</h2>
+      <div class="principles principles--2x2">
+        <div class="principle">
+          <div class="principle__icon">✅</div>
+          <h3>API отвечает</h3>
+          <p><code class="inl">/api/courses/</code> открывается в браузере и возвращает JSON со списком курсов.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🌿</div>
+          <h3>Ветка на месте</h3>
+          <p><code class="inl">git branch</code> показывает звёздочку у <code class="inl">feature/serializers</code>, а изменения урока не попадают в <code class="inl">develop</code>.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">📦</div>
+          <h3>django-filter стоит</h3>
+          <p>Команда проверки печатает <code class="inl">26.2</code>, а <code class="inl">poetry.lock</code> обновился.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">📝</div>
+          <h3>Файл найден</h3>
+          <p>Открывается <code class="inl">materials/serializers.py</code> — в нём пока два простых сериализатора из прошлого урока.</p>
+        </div>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">🧭 Что дальше</div>
+        <p>Первая остановка — про ручной <code class="inl">serializers.Serializer</code>. Именно его мы сознательно пропустили в уроке 21, чтобы сразу попробовать <code class="inl">ModelSerializer</code>. Теперь посмотрим, что модель делает за нас.</p>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">💡 Проверка перед каждой остановкой</div>
+        <p>Сервер запущен, ветка правильная, в терминале нет красных ошибок — можно идти дальше. Если после правок сервер не поднимается, читай последнюю строку ошибки: обычно там файл и строка.</p>
+      </div>
+    </section>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 22 · «Блюда с начинкой»</span>
+      <span><a href="index.html">Обложка</a> · <a href="01-serializer.html">Дальше: Serializer</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>03 · Методы класса — Урок 19</title>
+<meta name="description" content="Методы в Python: функция внутри класса, self, вызов через точку, метод fullname, apply_raise и docstring. Урок 19 — ООП с нуля, с примерами и запуском в PyCharm.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="methods">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">19</span>
+      <span class="brand__title">Объекты и их чертежи<small>Урок 19 · ООП</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 3 · Методы</div>
+      <h1>Методы: <span class="accent">что объект умеет</span> делать</h1>
+      <p class="hero__lead">У сотрудника уже есть имя, фамилия и зарплата. Теперь научим объект действиям: собирать полное имя и поднимать зарплату. А заодно разберёмся, кто такой <code class="inl">self</code>.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~25 минут</span>
+        <span class="chip">🐍 Python 3.12</span>
+        <span class="chip">🧰 PyCharm</span>
+      </div>
+    </div>
+    <figure class="hero__art">
+      <img src="assets/img/method-action.webp" alt="Дружелюбный механизм с кнопками и рычагами, которые запускают действия" width="1200" height="800">
+      <figcaption>Метод — кнопка на объекте: нажимаешь, и действие выполняется с его данными.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Представь игрушечный экскаватор. У него есть ковш, гусеницы и кнопка «высыпать песок». Нажимаешь кнопку — работает именно этот экскаватор, а не соседний на полке.</p>
+        <p><b>Метод</b> — это такая кнопка на объекте. Функция живёт внутри класса, а при вызове сама понимает, с какими данными работать. За это отвечает <code class="inl">self</code>.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Метод</div>
+      <p>Функция, объявленная внутри класса. Синтаксис тот же, что у обычной функции: <code class="inl">def</code>, имя, параметры, <code class="inl">return</code>.</p>
+      <p class="term__example">Отличие в месте: метод лежит в классе и первым параметром получает <code class="inl">self</code> — ссылку на конкретный объект.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">self</div>
+      <p>Первый параметр метода. Это ссылка на тот объект, у которого вызвали метод.</p>
+      <p class="term__example">В <code class="inl">emp_1.fullname()</code> внутри метода <code class="inl">self</code> — это сам <code class="inl">emp_1</code>. В <code class="inl">emp_2.fullname()</code> — уже <code class="inl">emp_2</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Вызов метода</div>
+      <p>Через точку, как атрибут, но обязательно со скобками: <code class="inl">emp_1.fullname()</code>.</p>
+      <p class="term__example">Скобки означают «выполни». Без них ты получаешь саму функцию, а не её результат.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">docstring</div>
+      <p>Строка в тройных кавычках сразу после <code class="inl">def</code> или <code class="inl">class</code>. Коротко объясняет, что делает метод.</p>
+      <p class="term__example">В отличие от комментария, docstring остаётся в справке: его показывает <code class="inl">help()</code> и подсказка PyCharm.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Состояние объекта</div>
+      <p>Набор значений его атрибутов в данный момент: имя, фамилия, зарплата.</p>
+      <p class="term__example">Метод может не только читать состояние, но и менять его: например, поднять зарплату.</p>
+    </div>
+
+    <section class="section" id="fn-to-method">
+      <h2 class="h2"><span class="badge">🎬</span>От функции к методу</h2>
+      <p>Полное имя можно собрать вручную: взять <code class="inl">first</code> и <code class="inl">last</code> у объекта и склеить строку. Для одного сотрудника это просто. А если сотрудников сто?</p>
+      <p>Тогда пишут функцию внутри класса. Такая функция называется <b>методом</b>. Она берёт данные объекта автоматически — ей не надо передавать имя и фамилию отдельными аргументами.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class Employee:
+    """Класс для представления сотрудника."""
+
+    def __init__(self, first, last, pay):
+        """Метод для инициализации экземпляра класса. Задаем значения атрибутам экземпляра."""
+        self.first = first
+        self.last = last
+        self.pay = pay
+        self.email = f'{first}.{last}@email.com'
+
+    def fullname(self):
+        """Метод, который возвращает полное имя сотрудника."""
+        return f'{self.first} {self.last}'
+
+
+emp_1 = Employee('Ivan', 'Ivanov', 50000)
+emp_2 = Employee('Petr', 'Petrov', 60000)
+
+print(emp_1.fullname())
+print(emp_2.fullname())</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Ivan Ivanov
+Petr Petrov</code></pre>
+      </div>
+
+      <p>Смотри: у метода нет параметров <code class="inl">first</code> и <code class="inl">last</code> в скобках. Он берёт их из <code class="inl">self</code> — то есть из того объекта, к которому его применили. Один код метода обслуживает всех сотрудников.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Метод — это не «функция рядом с классом»</div>
+        <p>Метод объявлен <b>внутри</b> класса, с отступом под <code class="inl">class</code>. Если написать его на уровне файла, это будет обычная функция, и <code class="inl">emp_1.fullname()</code> её не найдёт.</p>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s09-method.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s09-method.webp" alt="Редактор PyCharm: класс Employee с методом fullname и docstring" width="1350" height="711" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Метод <code>fullname</code> в <code>main.py</code>: объявлен внутри класса, первым параметром получает <code>self</code>, а возвращает строку с именем и фамилией.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="self">
+      <h2 class="h2"><span class="badge">🫱</span>self: кто именно действует</h2>
+      <p>Метод один на весь класс, а сотрудников — много. Как он понимает, чьё имя вернуть? Ответ — <code class="inl">self</code>.</p>
+      <p>Когда ты пишешь <code class="inl">emp_1.fullname()</code>, Python сам подставляет <code class="inl">emp_1</code> в параметр <code class="inl">self</code>. Для второго объекта подставится <code class="inl">emp_2</code>. Поэтому <code class="inl">self.first</code> внутри метода — это всегда <code class="inl">first</code> того объекта, у которого метод вызвали.</p>
+
+      <figure class="art">
+        <img src="assets/maps/method-map.svg" alt="Схема: вызов emp_1.fullname() передаёт объект в self, метод читает его атрибуты и возвращает результат" width="1040" height="340" loading="lazy">
+        <figcaption>Вызов метода → <code>self</code> указывает на конкретный объект → метод читает данные именно этого объекта.</figcaption>
+      </figure>
+
+      <p>Имя <code class="inl">self</code> не случайное: по-английски это «сам». По договорённости все пишут именно так, чтобы код понимали другие люди.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Забыть self — самая частая ошибка</div>
+        <p>Если метод использует атрибуты объекта, первым параметром ему нужен <code class="inl">self</code>. Без него Python не знает, чьи данные брать, и падает с <code class="inl">TypeError</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="call">
+      <h2 class="h2"><span class="badge">📞</span>Как вызвать метод</h2>
+      <p>Вызов похож на обращение к атрибуту, но добавляются скобки. Слева — объект, точка, имя метода, скобки:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">name_1 = emp_1.fullname()
+name_2 = emp_2.fullname()
+
+print(name_1, name_2)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Ivan Ivanov Petr Petrov</code></pre>
+      </div>
+
+      <p>Удобно и то, что результат можно сохранить в переменную, передать другой функции или вывести через <code class="inl">print</code>. Метод ведёт себя как обычная функция — просто данные приходят из объекта.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s10-run-method.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s10-run-method.webp" alt="Консоль PyCharm с результатом запуска: Ivan Ivanov и Petr Petrov" width="1350" height="936" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> Запуск: каждый вызов <code>fullname()</code> вернул имя своего сотрудника. Один метод — два разных результата.</figcaption>
+      </figure>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Подсказка в PyCharm</div>
+        <p>Набери <code class="inl">emp_1.</code> — PyCharm покажет список того, что есть у объекта: атрибуты и методы. Так можно проверить, правильно ли ты назвал метод.</p>
+      </div>
+    </section>
+
+    <section class="section" id="change">
+      <h2 class="h2"><span class="badge">📈</span>Метод, который меняет данные</h2>
+      <p>Методы умеют не только читать. Сотруднику можно поднять зарплату — и это изменение останется в объекте. Коэффициент надбавки хранится в атрибуте <code class="inl">raise_amount</code> на уровне класса. Подробно такие атрибуты разберём на следующей остановке, а сейчас — сам метод.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class Employee:
+    raise_amount = 1.04
+
+    def __init__(self, first, last, pay):
+        self.first = first
+        self.last = last
+        self.pay = pay
+
+    def apply_raise(self):
+        self.pay = self.pay * self.raise_amount
+
+
+emp_1 = Employee('Ivan', 'Ivanov', 50000)
+emp_2 = Employee('Petr', 'Petrov', 60000)
+
+emp_1.apply_raise()
+
+print(emp_1.pay)
+print(emp_2.pay)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>52000.0
+60000</code></pre>
+      </div>
+
+      <p>Внутри метода строка <code class="inl">self.pay = self.pay * self.raise_amount</code> читает старую зарплату, умножает на коэффициент и записывает результат обратно в объект. У <code class="inl">emp_2</code> зарплата осталась прежней: метод работал только с тем объектом, у которого его вызвали.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Читать и записывать — разные операции</div>
+        <p><code class="inl">self.pay</code> справа от двойного равно — читаем. <code class="inl">self.pay</code> слева — записываем в объект. Поэтому после вызова метода состояние объекта меняется.</p>
+      </div>
+    </section>
+
+    <section class="section" id="docstring">
+      <h2 class="h2"><span class="badge">📖</span>docstring метода</h2>
+      <p>Docstring — это первая строка внутри метода в тройных кавычках. Она объясняет смысл: что метод делает и что возвращает. В коде выше у <code class="inl">fullname</code> такой docstring уже есть.</p>
+      <p>Проверить его можно встроенной справкой:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">help(Employee.fullname)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Help on function fullname in module __main__:
+
+fullname(self)
+    Метод, который возвращает полное имя сотрудника.</code></pre>
+      </div>
+
+      <p>Docstring нужен не Python, а тебе и тем, кто будет читать код. Через месяц ты забудешь, что именно возвращает метод, — и справка ответит за тебя.</p>
+      <p>Ещё docstring видно в PyCharm: наведи курсор на вызов метода или нажми <b>Ctrl+Q</b>. IDE покажет то же описание, что и <code class="inl">help()</code>.</p>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три задачи: две с кодом и одна на поиск ошибки. Сначала попробуй сам, потом открывай ответ.</p>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · greeting</div>
+        <h3>Научи сотрудника здороваться</h3>
+        <p>В классе <code class="inl">Employee</code> уже есть <code class="inl">__init__</code> и <code class="inl">email</code>. Добавь метод <code class="inl">greeting</code>, который возвращает строку «Привет, Имя!», и вызови его для <code class="inl">emp_1</code>.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">class Employee:
+    def __init__(self, first, last, pay):
+        self.first = first
+        self.last = last
+        self.pay = pay
+        self.email = f'{first}.{last}@email.com'
+
+
+emp_1 = Employee('Ivan', 'Ivanov', 50000)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">class Employee:
+    def __init__(self, first, last, pay):
+        self.first = first
+        self.last = last
+        self.pay = pay
+        self.email = f'{first}.{last}@email.com'
+
+    def greeting(self):
+        """Возвращает приветствие сотрудника."""
+        return f'Привет, {self.first}!'
+
+
+emp_1 = Employee('Ivan', 'Ivanov', 50000)
+print(emp_1.greeting())</code></pre>
+          </div>
+          <p>В консоли будет:</p>
+          <div class="output">
+            <div class="output__label">Проверь себя</div>
+            <pre><code>Привет, Ivan!</code></pre>
+          </div>
+          <p>Здесь важно, что <code class="inl">self.first</code> берётся из <code class="inl">emp_1</code>: для другого сотрудника метод вернёт другое имя.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · apply_raise</div>
+        <h3>Подними зарплату одному</h3>
+        <p>Добавь в класс метод <code class="inl">apply_raise</code>, который увеличивает <code class="inl">self.pay</code> на коэффициент <code class="inl">raise_amount</code>. Создай двух сотрудников, подними зарплату первому и выведи зарплаты обоих.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">class Employee:
+    raise_amount = 1.04
+
+    def __init__(self, first, last, pay):
+        self.first = first
+        self.last = last
+        self.pay = pay</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">class Employee:
+    raise_amount = 1.04
+
+    def __init__(self, first, last, pay):
+        self.first = first
+        self.last = last
+        self.pay = pay
+
+    def apply_raise(self):
+        self.pay = self.pay * self.raise_amount
+
+
+emp_1 = Employee('Ivan', 'Ivanov', 50000)
+emp_2 = Employee('Petr', 'Petrov', 60000)
+
+emp_1.apply_raise()
+
+print(emp_1.pay)
+print(emp_2.pay)</code></pre>
+          </div>
+          <p>В консоли будет:</p>
+          <div class="output">
+            <div class="output__label">Проверь себя</div>
+            <pre><code>52000.0
+60000</code></pre>
+          </div>
+          <p>Второй сотрудник не изменился: метод вызвали только у первого. Это и есть главное свойство методов — они работают с данными своего объекта.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · найди ошибку</div>
+        <h3>Почему метод не сработал?</h3>
+        <p>Метод <code class="inl">fullname</code> должен вернуть имя и фамилию. Но при запуске программа падает. Найди ошибку до запуска.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">class Employee:
+    def __init__(self, first, last):
+        self.first = first
+        self.last = last
+
+    def fullname():
+        return f'{self.first} {self.last}'
+
+
+emp_1 = Employee('Ivan', 'Ivanov')
+print(emp_1.fullname())</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать ответ</summary>
+          <p>В объявлении метода не хватает <code class="inl">self</code>: написано <code class="inl">def fullname():</code>, а внутри используется <code class="inl">self.first</code>. Python передаёт объект первым аргументом, а метод не готов его принять.</p>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">Как правильно</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">    def fullname(self):
+        return f'{self.first} {self.last}'</code></pre>
+          </div>
+          <p>Вот настоящая ошибка из консоли:</p>
+          <div class="output">
+            <div class="output__label">Traceback</div>
+            <pre><code>TypeError: Employee.fullname() takes 0 positional arguments but 1 was given</code></pre>
+          </div>
+          <p>Ошибка говорит буквально: метод ждёт 0 аргументов, а получил 1. Этот «лишний» аргумент — объект, который Python подставляет в <code class="inl">self</code>.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Что ломается в методах</h2>
+      <p>Методы похожи на функции, поэтому ошибки тоже знакомые. Но есть три ловушки именно из-за <code class="inl">self</code> и вызова через точку.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ Забыл self в объявлении</div>
+          <div class="error-card__row"><b>Причина:</b> метод объявлен как <code class="inl">def fullname():</code>, без первого параметра. Python всё равно передаёт объект, и вызов падает.</div>
+          <div class="error-card__row"><b>Лечение:</b> добавь <code class="inl">self</code> первым параметром: <code class="inl">def fullname(self):</code>. Внутри метода обращайся к данным через <code class="inl">self.first</code>, а не через голое <code class="inl">first</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Забыл скобки при вызове</div>
+          <div class="error-card__row"><b>Причина:</b> написано <code class="inl">print(emp_1.fullname)</code> без круглых скобок. В консоль попадёт не имя, а описание метода вида <code class="inl">&lt;bound method Employee.fullname ...&gt;</code>.</div>
+          <div class="error-card__row"><b>Лечение:</b> добавь скобки: <code class="inl">print(emp_1.fullname())</code>. Скобки означают «вызови и верни результат».</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Забыл return</div>
+          <div class="error-card__row"><b>Причина:</b> метод печатает имя через <code class="inl">print</code> или просто вычисляет строку, но ничего не возвращает. В результате <code class="inl">print(emp_1.fullname())</code> выводит <code class="inl">None</code>.</div>
+          <div class="error-card__row"><b>Лечение:</b> верни значение словом <code class="inl">return</code>: <code class="inl">return f'{self.first} {self.last}'</code>. Тогда результат можно сохранить в переменную и использовать дальше.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Что такое <code>self</code> в методе?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Имя класса, внутри которого объявлен метод</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Ссылка на объект, у которого вызвали метод</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Глобальная переменная Python с настройками</button>
+        </div>
+        <p class="quiz__why" hidden>При вызове <code>emp_1.fullname()</code> Python подставляет в <code>self</code> именно <code>emp_1</code>. Поэтому метод читает данные своего объекта, а не соседнего.</p>
+      </div>
+
+      <div class="quiz" data-answer="v">
+        <p class="quiz__q">Чем метод отличается от обычной функции?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Метод не может возвращать значение</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Метод можно вызывать только один раз</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Метод объявлен внутри класса и получает self</button>
+        </div>
+        <p class="quiz__why" hidden>Синтаксис тот же, что у функции. Разница в месте объявления и в том, что первым параметром метод получает объект — <code>self</code>.</p>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li>Метод — функция внутри класса; вызывается через точку: <code class="inl">emp_1.fullname()</code>.</li>
+        <li><code class="inl">self</code> — ссылка на конкретный объект; Python передаёт его сам, вручную писать не нужно.</li>
+        <li>Внутри метода данные объекта доступны через <code class="inl">self.атрибут</code>.</li>
+        <li>Метод может менять состояние объекта: <code class="inl">self.pay = self.pay * self.raise_amount</code>.</li>
+        <li>Вызов без скобок возвращает саму функцию, а не результат; забыл <code class="inl">self</code> — получишь <code class="inl">TypeError</code>.</li>
+        <li>Docstring сразу после <code class="inl">def</code> объясняет метод и виден в <code class="inl">help()</code> и PyCharm.</li>
+        <li>Один метод обслуживает все объекты класса: результат зависит от того, у кого его вызвали.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 19 · «Объекты и их чертежи»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

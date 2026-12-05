@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01 · Декораторы — Урок 20</title>
+<meta name="description" content="Декоратор в Python: зачем оборачивать функцию, как работают printing и inner, *args и **kwargs, запись add_one = printing(add_one) и синтаксис @printing. Урок 20 — Обёртки и замки.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="decorators">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">20</span>
+      <span class="brand__title">Обёртки и замки<small>Урок 20 · декораторы и доступ</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 1 · Декораторы</div>
+      <h1>Обёртка, которая <span class="accent">не меняет функцию</span></h1>
+      <p class="hero__lead">Функция уже считает правильно. Хочется видеть её результат при каждом вызове — и при этом не переписывать саму функцию. Для этого есть декоратор: слой, который надевается снаружи.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~30 минут</span>
+        <span class="chip">🐍 Python 3.12</span>
+        <span class="chip">🧰 PyCharm</span>
+      </div>
+    </div>
+    <figure class="hero__art">
+      <img src="assets/img/decor-wrap.webp" alt="Дружелюбная обёрточная бумага с лентой укутывает коробку с подарком" width="1200" height="800">
+      <figcaption>Декоратор — обёртка: внутри остаётся та же функция, снаружи появляется новое поведение.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Представь подарок: внутри — книга, снаружи — обёрточная бумага и лента. Книга не изменилась, но вручают её теперь иначе: с бантом, подписью и сюрпризом.</p>
+        <p><b>Декоратор</b> — такая обёртка для функции. Тело функции остаётся прежним, а вызов обрастает новым поведением: печатью, проверкой, подсчётом. Захотел — снял обёртку, внутри всё тот же подарок.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Декоратор</div>
+      <p>Функция, которая принимает другую функцию и возвращает её изменённую версию. Код декорируемой функции при этом не переписывают.</p>
+      <p class="term__example">Запись <code class="inl">@printing</code> над функцией — не комментарий и не украшение, а настоящая операция оборачивания.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Обёртка (inner)</div>
+      <p>Внутренняя функция, которую возвращает декоратор. Именно она выполняется, когда ты вызываешь декорированную функцию.</p>
+      <p class="term__example">В примере ниже <code class="inl">printing</code> возвращает <code class="inl">inner</code>, и имя <code class="inl">add_one</code> начинает указывать на него.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Функция как значение</div>
+      <p>Имя функции в Python — ссылка на объект. Её можно передать в другую функцию как обычный аргумент, без круглых скобок.</p>
+      <p class="term__example"><code class="inl">printing(add_one)</code> передаёт саму функцию. <code class="inl">printing(add_one(10))</code> передал бы уже число 11 — и обёртка сломалась бы.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">*args</div>
+      <p>Собирает все позиционные аргументы в кортеж. Внутри обёртки это способ принять любое количество значений по порядку.</p>
+      <p class="term__example">Вызов <code class="inl">add(2, 3)</code> даст внутри <code class="inl">inner</code> кортеж <code class="inl">(2, 3)</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">**kwargs</div>
+      <p>Собирает все именованные аргументы в словарь. Вместе с <code class="inl">*args</code> получается «всеядная» обёртка.</p>
+      <p class="term__example">Вызов <code class="inl">greeting(name='Денис', word='Здравствуй')</code> даст словарь <code class="inl">{'name': 'Денис', 'word': 'Здравствуй'}</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Синтаксис @</div>
+      <p>Короткая запись оборачивания: имя декоратора пишут строкой выше заголовка функции, начиная с символа <code class="inl">@</code>.</p>
+      <p class="term__example"><code class="inl">@printing</code> над <code class="inl">def add_one</code> означает ровно то же, что <code class="inl">add_one = printing(add_one)</code> после объявления.</p>
+    </div>
+
+    <section class="section" id="why">
+      <h2 class="h2"><span class="badge">🎬</span>Зачем оборачивать функцию</h2>
+      <p>Начнём с простого: функция прибавляет единицу. Она работает, и трогать её не хочется.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">def add_one(x):
+    return x + 1
+
+
+y = add_one(10)
+print(y)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>11</code></pre>
+      </div>
+
+      <p>Теперь представь, что результат нужно печатать при каждом вызове. Можно добавить <code class="inl">print</code> внутрь функции — но тогда меняется её тело. А если таких функций пять и печатать надо у всех?</p>
+      <p>Копировать <code class="inl">print</code> в каждую функцию — дублирование. Декоратор решает это иначе: оставляет функцию как есть и добавляет поведение снаружи.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Зачем вообще обёртка</div>
+        <p>Один и тот же код нужен нескольким функциям. Вместо копирования пишут одну функцию-обёртку и «надевают» её на нужные функции. Тело каждой функции при этом не трогают.</p>
+      </div>
+    </section>
+
+    <section class="section" id="wrap">
+      <h2 class="h2"><span class="badge">🎁</span>Обёртка printing и внутренняя inner</h2>
+      <p>Декоратор — это обычная функция. Она принимает <code class="inl">function</code> и внутри объявляет ещё одну функцию, <code class="inl">inner</code>. Работает <code class="inl">inner</code> так:</p>
+      <p>вызывает переданную функцию, печатает её результат и возвращает этот результат наружу. Последняя строка декоратора возвращает <code class="inl">inner</code> — именно она станет новой версией функции.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">def printing(function):
+    def inner(*args, **kwargs):
+        result = function(*args, **kwargs)
+        print('result =', result)
+        return result
+    return inner
+
+
+def add_one(x):
+    return x + 1
+
+
+add_one = printing(add_one)
+y = add_one(10)
+print(y)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>result = 11
+11</code></pre>
+      </div>
+
+      <p>Смотри, что произошло. Сначала <code class="inl">add_one</code> была обычной функцией. Потом имя <code class="inl">add_one</code> стало указывать на <code class="inl">inner</code>. Внутри <code class="inl">inner</code> хранится ссылка на старую функцию — она вызывается через <code class="inl">function(*args, **kwargs)</code>.</p>
+      <p>Строка <code class="inl">print('result =', result)</code> печатает результат. Строка <code class="inl">return result</code> отдаёт его дальше, поэтому <code class="inl">y</code> равно 11, а не <code class="inl">None</code>.</p>
+
+      <figure class="art">
+        <img src="assets/maps/decorator-flow.svg" alt="Схема: функция add_one передаётся в printing, printing возвращает inner, и вызов add_one идёт через обёртку" width="1040" height="380" loading="lazy">
+        <figcaption>Функция → декоратор <code>printing</code> → обёртка <code>inner</code>: вызов идёт через дополнительный слой.</figcaption>
+      </figure>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Круглые скобки меняют всё</div>
+        <p><code class="inl">printing(add_one)</code> — передаём функцию. <code class="inl">printing(add_one(10))</code> — сначала вызываем <code class="inl">add_one</code>, получаем 11 и пытаемся обернуть число. Обёртка рассчитана на функцию, поэтому без скобок.</p>
+      </div>
+    </section>
+
+    <section class="section" id="args">
+      <h2 class="h2"><span class="badge">🧺</span>*args и **kwargs: принять любые аргументы</h2>
+      <p>У разных функций разное число аргументов. <code class="inl">add</code> ждёт два, <code class="inl">greeting</code> — имя и необязательное слово. Одна обёртка должна подойти обеим.</p>
+      <p>Поэтому в <code class="inl">inner</code> пишут <code class="inl">*args, **kwargs</code>. Первое собирает позиционные аргументы, второе — именованные. При объявлении звёздочки означают «собери всё лишнее», при вызове — «разложи обратно».</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">def printing(function):
+    def inner(*args, **kwargs):
+        print('args =', args)
+        print('kwargs =', kwargs)
+        return function(*args, **kwargs)
+    return inner
+
+
+def add(a, b):
+    return a + b
+
+
+def greeting(name, word='Привет'):
+    return f'{word}, {name}!'
+
+
+add = printing(add)
+greeting = printing(greeting)
+
+print(add(2, 3))
+print(greeting('Алиса'))
+print(greeting(name='Денис', word='Здравствуй'))</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>args = (2, 3)
+kwargs = {}
+5
+args = ('Алиса',)
+kwargs = {}
+Привет, Алиса!
+args = ()
+kwargs = {'name': 'Денис', 'word': 'Здравствуй'}
+Здравствуй, Денис!</code></pre>
+      </div>
+
+      <p>В первых двух вызовах аргументы пришли по позиции — они попали в <code class="inl">args</code>, а <code class="inl">kwargs</code> остался пустым словарём. В третьем вызове оба аргумента именованные, поэтому <code class="inl">args</code> пустой, а <code class="inl">kwargs</code> содержит пару ключей.</p>
+      <p>Дальше <code class="inl">function(*args, **kwargs)</code> раскладывает всё обратно: <code class="inl">add</code> получает 2 и 3, <code class="inl">greeting</code> — имя и слово. Обёртка не знает их имён и ей это не нужно.</p>
+
+      <figure class="art art--narrow">
+        <img src="assets/img/args-kwargs.webp" alt="Две корзины-приёмника: в одной шарики по порядку, в другой коробочки с ярлыками" width="1200" height="800" loading="lazy">
+        <figcaption><code>*args</code> — корзина по порядку, <code>**kwargs</code> — коробочки с ярлыками-ключами.</figcaption>
+      </figure>
+
+      <figure class="art">
+        <img src="assets/maps/args-kwargs.svg" alt="Схема: позиционные аргументы попадают в args, именованные — в kwargs, затем раскладываются обратно при вызове функции" width="1040" height="340" loading="lazy">
+        <figcaption>Снаружи аргументы собираются в <code>args</code> и <code>kwargs</code>, внутри — снова раскладываются по параметрам функции.</figcaption>
+      </figure>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Подсказка</div>
+        <p>Если обёртка написана для одной конкретной функции, можно обойтись её параметрами. Но <code class="inl">*args, **kwargs</code> делают декоратор универсальным — его получится надеть на любую функцию.</p>
+      </div>
+    </section>
+
+    <section class="section" id="syntax">
+      <h2 class="h2"><span class="badge">⚡</span>Синтаксис @printing</h2>
+      <p>Каждый раз писать <code class="inl">add_one = printing(add_one)</code> неудобно. Python даёт короткую запись: имя декоратора ставят строкой выше заголовка функции и начинают с <code class="inl">@</code>.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">def printing(function):
+    def inner(*args, **kwargs):
+        result = function(*args, **kwargs)
+        print('result =', result)
+        return result
+    return inner
+
+
+@printing
+def add_one(x):
+    return x + 1
+
+
+y = add_one(10)
+print(y)</code></pre>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s04-decorator-code.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s04-decorator-code.webp" alt="PyCharm: файл main.py с функциями printing и inner, декоратором @printing над add_one" width="1350" height="561" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> В <code>main.py</code> рядом живут декоратор <code>printing</code> с обёрткой <code>inner</code> и функция <code>add_one</code>, над которой стоит <code>@printing</code>.</figcaption>
+      </figure>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>result = 11
+11</code></pre>
+      </div>
+
+      <p>Результат тот же. <code class="inl">@printing</code> — это не отдельная магия, а та же самая операция: после объявления функции Python оборачивает её в <code class="inl">printing</code>. Отдельная строка с присваиванием больше не нужна.</p>
+      <p>Читается запись сверху вниз: «функция <code class="inl">add_one</code>, обёрнутая в <code class="inl">printing</code>». Имя декоратора должно быть объявлено раньше — иначе Python не найдёт, чем оборачивать.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s05-run-decorator.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s05-run-decorator.webp" alt="Окно Run в PyCharm: строки result = 11 и 11" width="1350" height="786" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> Запуск: обёртка напечатала <code>result = 11</code>, а внешний <code>print</code> вывел то же число второй раз.</figcaption>
+      </figure>
+
+      <div class="note">
+        <div class="callout__title">💡 Обёрнутая функция не равна исходной</div>
+        <p>После оборачивания <code class="inl">add_one</code> — это уже <code class="inl">inner</code>. Старая функция никуда не делась: она вызывается внутри. Но снаружи ты работаешь с обёрткой, и именно она печатает результат.</p>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три задачи: две с кодом и одна на поиск ошибки. Сначала попробуй сам, потом открывай ответ.</p>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · оберни multiply</div>
+        <h3>Добавь печать результата умножения</h3>
+        <p>Декоратор <code class="inl">printing</code> уже написан. Оберни им функцию <code class="inl">multiply</code> так, чтобы при вызове печатался результат, и выведи его ещё раз через <code class="inl">print</code>.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">def printing(function):
+    def inner(*args, **kwargs):
+        result = function(*args, **kwargs)
+        print('result =', result)
+        return result
+    return inner
+
+
+def multiply(a, b):
+    return a * b
+
+
+# оберни multiply и вызови его с аргументами 3 и 4</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">def printing(function):
+    def inner(*args, **kwargs):
+        result = function(*args, **kwargs)
+        print('result =', result)
+        return result
+    return inner
+
+
+@printing
+def multiply(a, b):
+    return a * b
+
+
+print(multiply(3, 4))</code></pre>
+          </div>
+          <p>В консоли будет:</p>
+          <div class="output">
+            <div class="output__label">Проверь себя</div>
+            <pre><code>result = 12
+12</code></pre>
+          </div>
+          <p>Сначала <code class="inl">inner</code> вызывает <code class="inl">multiply(3, 4)</code> и печатает 12. Потом возвращает результат, и внешний <code class="inl">print</code> выводит его второй раз.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · декоратор loud</div>
+        <h3>Скажи «Начинаем» и «Готово»</h3>
+        <p>Напиши декоратор <code class="inl">loud</code>, который перед вызовом функции печатает «Начинаем...», а после — «Готово!». Оберни им функцию <code class="inl">make_greeting(name)</code>, которая возвращает приветствие.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">def make_greeting(name):
+    return f'Привет, {name}!'
+</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">def loud(function):
+    def inner(*args, **kwargs):
+        print('Начинаем...')
+        result = function(*args, **kwargs)
+        print('Готово!')
+        return result
+    return inner
+
+
+@loud
+def make_greeting(name):
+    return f'Привет, {name}!'
+
+
+print(make_greeting('Алиса'))</code></pre>
+          </div>
+          <p>В консоли будет:</p>
+          <div class="output">
+            <div class="output__label">Проверь себя</div>
+            <pre><code>Начинаем...
+Готово!
+Привет, Алиса!</code></pre>
+          </div>
+          <p>Порядок важен: строка «Готово!» печатается после вызова <code class="inl">function</code>, а <code class="inl">return result</code> отдаёт строку приветствия наружу. Если поставить <code class="inl">return</code> раньше печати, хвост обёртки не выполнится.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · найди ошибку</div>
+        <h3>Почему add_one перестал вызываться?</h3>
+        <p>Программа должна напечатать результат и само число. Но при запуске падает. Найди ошибку до запуска.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">def printing(function):
+    def inner(*args, **kwargs):
+        result = function(*args, **kwargs)
+        print('result =', result)
+        return result
+
+
+def add_one(x):
+    return x + 1
+
+
+add_one = printing(add_one)
+y = add_one(10)
+print(y)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать ответ</summary>
+          <p>В функции <code class="inl">printing</code> нет строки <code class="inl">return inner</code>. Она создаёт <code class="inl">inner</code>, но наружу ничего не возвращает — значит, возвращает <code class="inl">None</code>. После присваивания имя <code class="inl">add_one</code> указывает на <code class="inl">None</code>, а вызвать <code class="inl">None</code> нельзя.</p>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">Как правильно</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">def printing(function):
+    def inner(*args, **kwargs):
+        result = function(*args, **kwargs)
+        print('result =', result)
+        return result
+    return inner</code></pre>
+          </div>
+          <p>Вот настоящая ошибка из консоли:</p>
+          <div class="output">
+            <div class="output__label">Traceback</div>
+            <pre><code>TypeError: 'NoneType' object is not callable</code></pre>
+          </div>
+          <p>Ошибка говорит буквально: объект <code class="inl">None</code> нельзя вызвать. Декоратор обязан вернуть функцию-обёртку — иначе оборачивать нечего.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Что ломается в декораторах</h2>
+      <p>Три ловушки, на которых спотыкаются чаще всего. Все они про то, что обёртка — тоже функция: у неё есть параметры и возвращаемое значение.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ Забыл вернуть inner</div>
+          <div class="error-card__row"><b>Причина:</b> в <code class="inl">printing</code> объявлен <code class="inl">inner</code>, но нет <code class="inl">return inner</code>. Декоратор возвращает <code class="inl">None</code>, и декорированная функция перестаёт быть функцией.</div>
+          <div class="error-card__row"><b>Лечение:</b> добавь последней строкой <code class="inl">return inner</code>. Тогда имя функции будет указывать на обёртку, и вызов сработает.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ inner не возвращает результат</div>
+          <div class="error-card__row"><b>Причина:</b> внутри <code class="inl">inner</code> есть <code class="inl">print</code>, но нет <code class="inl">return result</code>. Функция напечатала значение, а наружу отдала <code class="inl">None</code>.</div>
+          <div class="error-card__row"><b>Лечение:</b> сохрани результат вызова в переменную и верни её: <code class="inl">result = function(*args, **kwargs)</code>, затем <code class="inl">return result</code>. Иначе <code class="inl">print(y)</code> покажет <code class="inl">None</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ inner без *args и **kwargs</div>
+          <div class="error-card__row"><b>Причина:</b> обёртка объявлена как <code class="inl">def inner():</code>, а декорированную функцию вызывают с аргументом. Обёртка не готова принять ни одного значения.</div>
+          <div class="error-card__row"><b>Лечение:</b> добавь <code class="inl">def inner(*args, **kwargs):</code> и передай их дальше через <code class="inl">function(*args, **kwargs)</code>. Тогда обёртка подойдёт функции с любыми параметрами.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Что делает декоратор?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Переписывает тело декорируемой функции</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Принимает функцию и возвращает новую версию с обёрткой</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Запускает функцию в момент объявления</button>
+        </div>
+        <p class="quiz__why" hidden>Декоратор получает функцию как аргумент и возвращает <code>inner</code>. Тело исходной функции не трогают — меняется только вызов.</p>
+      </div>
+
+      <div class="quiz" data-answer="v">
+        <p class="quiz__q">Что окажется в имени <code>add_one</code> после <code>add_one = printing(add_one)</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Число 11 — результат последнего вызова</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Исходная функция без обёртки</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Функция <code>inner</code> — обёртка вокруг исходной</button>
+        </div>
+        <p class="quiz__why" hidden><code>printing</code> возвращает <code>inner</code>, а присваивание заменяет имя. Исходная функция остаётся доступной только внутри <code>inner</code>.</p>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li>Декоратор — функция, которая принимает другую функцию и возвращает её обёрнутую версию.</li>
+        <li>Обёртка <code class="inl">inner</code> вызывает исходную функцию, добавляет поведение и возвращает результат.</li>
+        <li>Функцию передают без скобок: <code class="inl">printing(add_one)</code>, а не <code class="inl">printing(add_one(10))</code>.</li>
+        <li><code class="inl">*args</code> собирает позиционные аргументы, <code class="inl">**kwargs</code> — именованные; вместе они делают обёртку универсальной.</li>
+        <li><code class="inl">@printing</code> над функцией — короткая запись строки <code class="inl">add_one = printing(add_one)</code>.</li>
+        <li>Декоратор обязан вернуть <code class="inl">inner</code>, иначе декорированная функция станет <code class="inl">None</code>.</li>
+        <li>Обёртка не меняет код функции: исходное тело остаётся прежним, меняется только вызов.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 20 · «Обёртки и замки»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

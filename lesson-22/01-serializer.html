@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01 · Бланк заказа — Урок 22</title>
+<meta name="description" content="Ручной Serializer в DRF: зачем описывать поля вручную, IntegerField с read_only, PrimaryKeyRelatedField, CharField(max_length=100), URLField(required=False, allow_blank=True), create() и update(), is_valid(), validated_data и save(). Урок 22 — Блюда с начинкой.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="serializer">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">22</span>
+      <span class="brand__title">Блюда с начинкой<small>Урок 22 · сериализаторы</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 1 · Ручной Serializer</div>
+      <h1>Бланк, который <span class="accent">пишешь сам</span></h1>
+      <p class="hero__lead">В уроке 21 модельный сериализатор собирал бланк за нас. Сегодня сделаем бланк руками: каждое поле опишем отдельно, а создание и обновление напишем сами. Так видно, что именно происходит внутри.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~45 минут</span>
+        <span class="chip">🐍 Python 3.12+</span>
+        <span class="chip">🧰 PyCharm</span>
+        <span class="chip">📋 DRF</span>
+      </div>
+    </div>
+    <figure class="hero__art">
+      <img src="assets/img/manual-form.webp" alt="Бумажный бланк заказа, который заполняют вручную перьевой ручкой" width="1200" height="800">
+      <figcaption>Ручной сериализатор — бланк, который чертят под конкретную задачу, а не берут готовым.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>В уроке 21 мы взяли готовый бланк из карточки блюда: <code class="inl">ModelSerializer</code> сам выписал все поля. Но иногда бланк нужен свой — с другими названиями строк, с полями не из модели и с проверками под рукой.</p>
+        <p><b>Ручной сериализатор</b> — это чистый бланк. Ты сам решаешь, какие строки в нём будут, какого они типа и что делать при сохранении. Плата за свободу — всё описывать руками, включая <code class="inl">create</code> и <code class="inl">update</code>.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Ручной Serializer</div>
+      <p>Класс на основе <code class="inl">serializers.Serializer</code>, где каждое поле объявлено явно. Модель он не читает: структуру бланка задаёт программист.</p>
+      <p class="term__example">Наследование от <code class="inl">serializers.Serializer</code> — сигнал: «поля и методы сохранения пишу я».</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Поле сериализатора</div>
+      <p>Объявление строки бланка: имя поля и его тип. Тип задаёт проверку и преобразование приходящих данных.</p>
+      <p class="term__example"><code class="inl">CharField(max_length=100)</code> — строка не длиннее 100 символов; <code class="inl">PrimaryKeyRelatedField</code> — ссылка на объект по номеру.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">read_only</div>
+      <p>Пометка «показывать можно, принимать и менять — нельзя». Поле попадает в ответ, но не в проверяемые входящие данные.</p>
+      <p class="term__example"><code class="inl">id = serializers.IntegerField(read_only=True)</code> — номер объекта выдаёт база, клиенту его не назначать.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">required и allow_blank</div>
+      <p><code class="inl">required=False</code> делает поле необязательным: без него проверка всё равно пройдёт. <code class="inl">allow_blank=True</code> разрешает пустую строку.</p>
+      <p class="term__example">Описание и ссылка на видео могут отсутствовать — для них ставят оба флага сразу.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">validated_data</div>
+      <p>Словарь проверенных данных. Появляется после успешного <code class="inl">is_valid()</code> и содержит уже приведённые к нужным типам значения.</p>
+      <p class="term__example">Вместо номера курса <code class="inl">2</code> в нём лежит объект <code class="inl">&lt;Course: Django REST Framework&gt;</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">create() и update()</div>
+      <p>Два метода, которые ручной сериализатор обязан реализовать. <code class="inl">create()</code> создаёт объект, <code class="inl">update()</code> меняет существующий.</p>
+      <p class="term__example"><code class="inl">serializer.save()</code> сам выбирает, какой из них вызвать: новый объект — <code class="inl">create</code>, переданный в сериализатор — <code class="inl">update</code>.</p>
+    </div>
+
+    <section class="section" id="why">
+      <h2 class="h2"><span class="badge">📋</span>Зачем бланк руками</h2>
+      <p>Готовый бланк из урока 21 удобен, пока API повторяет модель поле в поле. Но так бывает не всегда. Иногда клиенту нужно другое имя поля, иногда — поле, которого в модели нет, иногда — только часть полей на запись.</p>
+      <p>В таких случаях бланк чертят вручную. Это дольше, зато видно каждую строку: что принимаем, что проверяем и что сохраняем.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что нужно</th><th>ModelSerializer</th><th>Ручной Serializer</th></tr></thead>
+          <tbody>
+            <tr><td>Поля как в модели</td><td>сам выпишет</td><td>перечисляешь вручную</td></tr>
+            <tr><td>Свои названия полей</td><td>через настройки</td><td>объявляешь в классе</td></tr>
+            <tr><td>create() и update()</td><td>готовы</td><td>пишешь сам</td></tr>
+            <tr><td>Понять, как всё устроено</td><td>скрыто внутри</td><td>видно на каждой строке</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Сегодня бланк — для урока. Нам нужны номер, курс, название, описание и ссылка на видео. Номер выдаёт база, курс приходит номером, а описание и ссылка могут быть пустыми. Опишем ровно это.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Бланк не копирует модель</div>
+        <p>В модели у урока есть поле <code class="inl">preview</code> для картинки. В бланк мы его не включаем: клиенту курса картинка урока пока не нужна. Сериализатор показывает то, что решил программист, а не всё подряд.</p>
+      </div>
+
+      <figure class="art">
+        <img src="assets/maps/serializer-manual.svg" alt="Схема ручного сериализатора: объявленные поля проходят проверку is_valid, затем данные попадают в validated_data, create или update сохраняют объект" width="1040" height="380" loading="lazy">
+        <figcaption>Поля → <code>is_valid()</code> → <code>validated_data</code> → <code>create()</code>/<code>update()</code> → JSON.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="fields">
+      <h2 class="h2"><span class="badge">✍️</span>Поля бланка LessonSerializer</h2>
+      <p>Создай файл <code class="inl">materials/serializers_manual.py</code>. Класс наследуй от <code class="inl">serializers.Serializer</code> и объяви поля как атрибуты класса: слева имя, справа тип с настройками.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">materials/serializers_manual.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">from rest_framework import serializers
+
+from materials.models import Course, Lesson
+
+
+class LessonSerializer(serializers.Serializer):
+    id = serializers.IntegerField(read_only=True)
+    course = serializers.PrimaryKeyRelatedField(queryset=Course.objects.all())
+    title = serializers.CharField(max_length=100)
+    description = serializers.CharField(required=False, allow_blank=True)
+    video_url = serializers.URLField(required=False, allow_blank=True)</code></pre>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s03-manual-serializer-code.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s03-manual-serializer-code.webp" alt="PyCharm: файл serializers_manual.py с LessonSerializer на serializers.Serializer, объявленными полями, create и update" width="1350" height="771" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> <code>LessonSerializer</code> на <code>serializers.Serializer</code>: поля объявлены вручную, ниже — свои <code>create</code> и <code>update</code>.</figcaption>
+      </figure>
+
+      <p>Разберём строки. <code class="inl">id</code> — целое число и только для чтения: его присваивает база при создании. <code class="inl">course</code> — это <code class="inl">PrimaryKeyRelatedField</code>, поле-ссылка: клиент присылает номер, а DRF находит курс в базе и превращает номер в объект модели.</p>
+      <p>Именно поэтому в <code class="inl">validated_data</code> курс окажется объектом, а не числом. В ответе, наоборот, объект снова станет номером — клиенту удобнее работать с числом.</p>
+      <p><code class="inl">title</code> — строка с ограничением длины. <code class="inl">description</code> и <code class="inl">video_url</code> — необязательные и могут быть пустыми: в модели эти поля тоже допускают пустоту.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Поле</th><th>Тип</th><th>Что делает</th></tr></thead>
+          <tbody>
+            <tr><td><code>id</code></td><td><code>IntegerField(read_only=True)</code></td><td>показывает номер, но не принимает его в запросе</td></tr>
+            <tr><td><code>course</code></td><td><code>PrimaryKeyRelatedField</code></td><td>по номеру находит курс в базе</td></tr>
+            <tr><td><code>title</code></td><td><code>CharField(max_length=100)</code></td><td>обязательная строка не длиннее 100 символов</td></tr>
+            <tr><td><code>description</code></td><td><code>CharField(required=False, allow_blank=True)</code></td><td>необязательное описание, пустая строка разрешена</td></tr>
+            <tr><td><code>video_url</code></td><td><code>URLField(required=False, allow_blank=True)</code></td><td>необязательная ссылка, проверяется как URL</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Флаги работают вместе</div>
+        <p><code class="inl">required=False</code> разрешает не присылать поле совсем. <code class="inl">allow_blank=True</code> разрешает прислать пустую строку. Для описания и ссылки нужны оба: клиент может и не заполнить их, и заполнить пустотой.</p>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Тип поля — это и проверка</div>
+        <p>Если в <code class="inl">title</code> придут сто один символ, <code class="inl">is_valid()</code> вернёт <code class="inl">False</code>. Если в <code class="inl">video_url</code> придёт «обычный текст», проверка URL тоже не пройдёт. Ручной бланк проверяет данные по объявленным типам.</p>
+      </div>
+    </section>
+
+    <section class="section" id="create-update">
+      <h2 class="h2"><span class="badge">🔨</span>create() и update() руками</h2>
+      <p>Поля описаны, но ручной сериализатор пока не умеет сохранять. Нужны два метода: <code class="inl">create()</code> получает проверенные данные и создаёт новый объект, <code class="inl">update()</code> берёт существующий объект и меняет в нём поля.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">materials/serializers_manual.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">    def create(self, validated_data):
+        return Lesson.objects.create(**validated_data)
+
+    def update(self, instance, validated_data):
+        instance.course = validated_data.get("course", instance.course)
+        instance.title = validated_data.get("title", instance.title)
+        instance.description = validated_data.get("description", instance.description)
+        instance.video_url = validated_data.get("video_url", instance.video_url)
+        instance.save()
+        return instance</code></pre>
+      </div>
+
+      <p>В <code class="inl">create()</code> всё коротко: проверенные данные раскладываются в конструктор модели. <code class="inl">**validated_data</code> означает «передай каждую пару ключ-значение отдельным аргументом» — ровно так создаётся объект.</p>
+      <p><code class="inl">update()</code> устроен слово в слово. Для каждого поля берём новое значение, а если его не пришли — оставляем старое. Затем <code class="inl">instance.save()</code> записывает изменения в базу.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 save() выбирает метод</div>
+        <p>Сериализатор, созданный с <code class="inl">data=</code> и без объекта, при <code class="inl">save()</code> вызовет <code class="inl">create()</code>. Сериализатор с переданным объектом — <code class="inl">update()</code>. Тебе не нужно выбирать вручную.</p>
+      </div>
+
+      <p>Имена полей в <code class="inl">validated_data.get(...)</code> должны совпадать с именами в бланке. Опечатка приведёт к тому, что поле останется старым, и ошибку будет трудно заметить.</p>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Зачем get, а не квадратные скобки</div>
+        <p><code class="inl">validated_data["title"]</code> упадёт с ошибкой, если поля нет. <code class="inl">validated_data.get("title", instance.title)</code> вернёт текущее значение — поэтому частичное обновление работает без лишних проверок.</p>
+      </div>
+
+      <p>Такой <code class="inl">update()</code> умеет и полное, и частичное обновление. Если клиент прислал только название, остальные поля останутся прежними: их не тронут, потому что новых значений нет.</p>
+    </section>
+
+    <section class="section" id="shell">
+      <h2 class="h2"><span class="badge">🖥️</span>Проверка в консоли</h2>
+      <p>Запусти <code class="inl">python manage.py shell</code>. Создадим урок через сериализатор: передадим словарь с номером курса и названием, а дальше — по шагам.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">python manage.py shell</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">from materials.models import Course, Lesson
+from materials.serializers_manual import LessonSerializer
+
+data = {"course": 2, "title": "Тесты и качество", "description": "Пишем первые тесты"}
+serializer = LessonSerializer(data=data)
+print(serializer.is_valid())
+print(serializer.validated_data)
+lesson = serializer.save()
+print(lesson)
+print(LessonSerializer(lesson).data)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в shell</div>
+        <pre><code>True
+{'course': &lt;Course: Django REST Framework&gt;, 'title': 'Тесты и качество', 'description': 'Пишем первые тесты'}
+&lt;Lesson: Тесты и качество&gt;
+{'id': 6, 'course': 2, 'title': 'Тесты и качество', 'description': 'Пишем первые тесты', 'video_url': ''}</code></pre>
+      </div>
+
+      <p>Смотри, что произошло. <code class="inl">is_valid()</code> вернул <code class="inl">True</code>: все обязательные поля на месте, типы подходят. В <code class="inl">validated_data</code> курс уже не число 2, а объект модели — <code class="inl">PrimaryKeyRelatedField</code> нашёл его в базе.</p>
+      <p><code class="inl">save()</code> вызвал <code class="inl">create()</code> и вернул урок. В конце <code class="inl">LessonSerializer(lesson).data</code> собрал ответ: номер появился, пустая ссылка на видео стала пустой строкой.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s04-shell-manual-serializer.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s04-shell-manual-serializer.webp" alt="Python Console в PyCharm: is_valid, validated_data, save и data ручного LessonSerializer" width="1545" height="561" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> В консоли: проверка <code>is_valid()</code>, словарь <code>validated_data</code>, сохранение и готовые данные урока.</figcaption>
+      </figure>
+
+      <p>Теперь обновим урок. Передадим в сериализатор уже созданный объект и новые данные — <code class="inl">save()</code> вызовет <code class="inl">update()</code>.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">python manage.py shell</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">update_serializer = LessonSerializer(lesson, data={"course": 2, "title": "Тесты и качество API"})
+print(update_serializer.is_valid())
+print(update_serializer.save())</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в shell</div>
+        <pre><code>True
+&lt;Lesson: Тесты и качество API&gt;</code></pre>
+      </div>
+
+      <p>Название изменилось, объект остался тем же — <code class="inl">update()</code> не создаёт новый урок, а правит существующий. Если бы в запросе не было <code class="inl">description</code>, метод оставил бы старое описание.</p>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Проверяй и на ошибках</div>
+        <p>Попробуй прислать данные без <code class="inl">course</code> и посмотри на <code class="inl">serializer.errors</code>. Так ты увидишь, как проверка находит пропущенное обязательное поле, — и поймёшь, что вернёт клиенту контроллер.</p>
+      </div>
+    </section>
+
+    <section class="section" id="when">
+      <h2 class="h2"><span class="badge">⚖️</span>Когда ручной бланк лучше</h2>
+      <p>Ручной сериализатор выбирают не из любви к ручной работе. У него есть ясные случаи.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Случай</th><th>Почему ручной</th></tr></thead>
+          <tbody>
+            <tr><td>Данные не из одной модели</td><td>можно собрать поля из разных источников</td></tr>
+            <tr><td>Нужны свои имена и типы</td><td>бланк не обязан повторять модель</td></tr>
+            <tr><td>Нужна одна-две операции</td><td>не тащить лишние поля модели</td></tr>
+            <tr><td>Учебная задача — понять механику</td><td>видно, как работает проверка и сохранение</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Для обычного CRUD по модели ручной бланк — лишняя работа. Именно поэтому на следующей остановке вернёмся к <code class="inl">ModelSerializer</code>: он возьмёт поля из модели и не потребует писать <code class="inl">create</code> и <code class="inl">update</code>.</p>
+
+      <p>Ещё один случай — несколько ответов на одну модель. Короткий бланк для списка и подробный для карточки удобнее описать двумя классами, чем подстраивать один модельный под разные экраны.</p>
+      <p>Ручной бланк пригодится и для проверок, которых нет у модели: например, «название не должно быть пустым» или «ссылка ведёт только на разрешённый сайт». Поля и методы остаются у тебя под рукой.</p>
+      <p>Но чем больше проверок, тем важнее не забыть про <code class="inl">create</code> и <code class="inl">update</code>: без них бланк проверяет данные, но не сохраняет их.</p>
+      <p>Начни с короткого бланка урока, а когда убедишься, что он работает, добавляй свои правила.</p>
+      <p>Главное — не превращать ручной бланк в привычку. Если структура полностью повторяет модель, ручное описание только добавляет работы и шанс на опечатку.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Бланк — не модель</div>
+        <p>Сериализатор описывает, что клиент видит и присылает, а не то, как данные лежат в базе. Один и тот же урок можно показать в двух разных бланках — например, коротком для списка и подробном для карточки.</p>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три задачи на ручной сериализатор. Сначала реши сам, потом открывай ответ.</p>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · бланк для курса</div>
+        <h3>Опиши поля Course</h3>
+        <p>По образцу <code class="inl">LessonSerializer</code> опиши ручной <code class="inl">CourseSerializer</code>: номер только для чтения, название до 100 символов, необязательное описание и дата создания только для чтения.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">materials/serializers_manual.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">class CourseSerializer(serializers.Serializer):
+    # объяви поля курса
+    pass</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">materials/serializers_manual.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">class CourseSerializer(serializers.Serializer):
+    id = serializers.IntegerField(read_only=True)
+    title = serializers.CharField(max_length=100)
+    description = serializers.CharField(required=False, allow_blank=True)
+    created_at = serializers.DateTimeField(read_only=True)</code></pre>
+          </div>
+          <p>Номер и дата создания — только для чтения: их выставляет база. Название обязательно, описание можно не присылать. Дальше для этого бланка понадобятся свои <code class="inl">create()</code> и <code class="inl">update()</code> — ровно как у урока.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · предскажи validated_data</div>
+        <h3>Что окажется в проверенных данных</h3>
+        <p>Прочитай код и скажи, что напечатают две строки. Обрати внимание: курс приходит числом.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">python manage.py shell</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">data = {"course": 2, "title": "Тесты и качество", "description": "Пишем первые тесты"}
+serializer = LessonSerializer(data=data)
+print(serializer.is_valid())
+print(serializer.validated_data)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <p>Данные проходят проверку: обязательный курс и название есть, описание допустимо. А в <code class="inl">validated_data</code> число 2 превращается в объект курса.</p>
+          <div class="output">
+            <div class="output__label">Что увидишь в shell</div>
+            <pre><code>True
+{'course': &lt;Course: Django REST Framework&gt;, 'title': 'Тесты и качество', 'description': 'Пишем первые тесты'}</code></pre>
+          </div>
+          <p>Так работает <code class="inl">PrimaryKeyRelatedField</code>: он принимает номер, ищет объект в базе и кладёт в проверенные данные уже его. Поэтому курс нельзя передать «как попало» — несуществующий номер не пройдёт проверку.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · зачем read_only</div>
+        <h3>Почему id нельзя принимать</h3>
+        <p>В бланке стоит <code class="inl">id = serializers.IntegerField(read_only=True)</code>. Что случится, если убрать <code class="inl">read_only=True</code>?</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">фрагмент бланка</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">class LessonSerializer(serializers.Serializer):
+    id = serializers.IntegerField(read_only=True)
+    title = serializers.CharField(max_length=100)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать ответ</summary>
+          <p>Поле станет обычным: клиент сможет прислать любой номер, и он попадёт в <code class="inl">validated_data</code>. Дальше <code class="inl">create()</code> передаст его в модель, и можно случайно занять чужой номер или получить ошибку базы.</p>
+          <p><code class="inl">read_only=True</code> убирает поле из входящих данных и оставляет только в ответе. Номер — не дело клиента: его выдаёт база при создании объекта.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Что ломается в ручном бланке</h2>
+      <p>Четыре ошибки, которые встречаются чаще всего. Все они про то, что ручной сериализатор ничего не делает «сам».</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ Забыл create()</div>
+          <div class="error-card__row"><b>Причина:</b> поля описаны, проверка проходит, но <code class="inl">save()</code> не знает, как создать объект. У ручного сериализатора нет готового метода создания.</div>
+          <div class="error-card__row"><b>Лечение:</b> добавь <code class="inl">def create(self, validated_data):</code> и верни результат <code class="inl">Lesson.objects.create(**validated_data)</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ read_only на обязательном поле</div>
+          <div class="error-card__row"><b>Причина:</b> у <code class="inl">title</code> случайно поставили <code class="inl">read_only=True</code>. Клиент не может прислать название, поле выпадает из проверки.</div>
+          <div class="error-card__row"><b>Лечение:</b> <code class="inl">read_only</code> оставь только служебным полям — <code class="inl">id</code>, датам создания. Поля, которые клиент заполняет, должны приниматься.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ save() без is_valid()</div>
+          <div class="error-card__row"><b>Причина:</b> <code class="inl">save()</code> вызвали сразу после создания сериализатора. Данные ещё не проверены, <code class="inl">validated_data</code> нет.</div>
+          <div class="error-card__row"><b>Лечение:</b> сначала <code class="inl">if serializer.is_valid():</code>, и только потом <code class="inl">serializer.save()</code>. Иначе DRF остановит вызов.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Забыл required=False</div>
+          <div class="error-card__row"><b>Причина:</b> у необязательного описания не поставили <code class="inl">required=False</code>. Клиент не прислал поле — проверка вернула ошибку «поле обязательно».</div>
+          <div class="error-card__row"><b>Лечение:</b> поставь <code class="inl">required=False</code>, а если поле может быть пустой строкой — ещё и <code class="inl">allow_blank=True</code>.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Что делает <code>read_only=True</code> у поля сериализатора?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Удаляет поле из ответа API</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Показывает поле в ответе, но не принимает его в запросе</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Делает поле обязательным для клиента</button>
+        </div>
+        <p class="quiz__why" hidden><code>read_only</code> оставляет поле только на чтение: оно попадает в данные ответа, но не участвует в проверке входящего запроса. Обязательность задаёт <code>required</code>.</p>
+      </div>
+
+      <div class="quiz" data-answer="v">
+        <p class="quiz__q">Что вызовет <code>serializer.save()</code> у сериализатора, которому передали готовый объект?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Всегда <code>create()</code> — создастся второй объект</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Ничего, пока не вызовешь <code>is_valid()</code> повторно</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В"><code>update()</code> — изменится переданный объект</button>
+        </div>
+        <p class="quiz__why" hidden>Сериализатор смотрит, есть ли у него объект. Объект передан — вызывается <code>update()</code>. Объекта нет — <code>create()</code>. Выбирать вручную не нужно.</p>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li>Ручной сериализатор наследуют от <code class="inl">serializers.Serializer</code> и объявляют в нём каждое поле.</li>
+        <li>Тип поля задаёт проверку: <code class="inl">CharField</code>, <code class="inl">IntegerField</code>, <code class="inl">URLField</code>, <code class="inl">PrimaryKeyRelatedField</code>.</li>
+        <li><code class="inl">read_only=True</code> — только показывать; <code class="inl">required=False</code> — можно не присылать; <code class="inl">allow_blank=True</code> — можно пустую строку.</li>
+        <li><code class="inl">create()</code> и <code class="inl">update()</code> в ручном сериализаторе пишут руками: готовых нет.</li>
+        <li><code class="inl">is_valid()</code> проверяет данные, <code class="inl">validated_data</code> отдаёт проверенные, <code class="inl">save()</code> вызывает нужный метод.</li>
+        <li><code class="inl">PrimaryKeyRelatedField</code> превращает номер в объект модели ещё на этапе проверки.</li>
+        <li>Ручной бланк оправдан для нестандартных полей и учебной механики; для обычного CRUD удобнее модельный.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 22 · «Блюда с начинкой»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

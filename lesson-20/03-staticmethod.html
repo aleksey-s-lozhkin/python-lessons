@@ -1,0 +1,458 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>03 · Статик-методы — Урок 20</title>
+<meta name="description" content="@staticmethod в Python: метод без self и cls, is_workday, datetime.date и weekday(), вызов от класса и объекта, когда выбирать статик-метод. Урок 20 — Обёртки и замки.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="staticmethod">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">20</span>
+      <span class="brand__title">Обёртки и замки<small>Урок 20 · декораторы и доступ</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 3 · Статик-методы</div>
+      <h1>Инструмент, который <span class="accent">живёт в мастерской</span></h1>
+      <p class="hero__lead">Бывает функция, которая логически относится к классу, но не использует ни объект, ни его атрибуты. Ей не нужен <code class="inl">self</code>. Для этого есть <code class="inl">@staticmethod</code>.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~25 минут</span>
+        <span class="chip">🐍 Python 3.12</span>
+        <span class="chip">🧰 PyCharm</span>
+      </div>
+    </div>
+    <figure class="hero__art">
+      <img src="assets/img/staticmethod.webp" alt="Отдельный инструмент лежит на полке внутри мастерской" width="1200" height="800">
+      <figcaption>Статик-метод — инструмент на полке класса: он здесь нужен, но ни к одному объекту не привязан.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>В мастерской на полке лежит молоток. Он не принадлежит ни одному станку и не зависит от того, кто сегодня работает. Но лежит именно здесь, потому что нужен для работы мастерской.</p>
+        <p><b>Статик-метод</b> — такой инструмент. Это обычная функция, объявленная внутри класса: она не получает ни <code class="inl">self</code>, ни <code class="inl">cls</code>, но по смыслу принадлежит этому классу.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">@staticmethod</div>
+      <p>Декоратор, который делает метод статическим: Python не передаёт ему автоматически ни экземпляр, ни класс.</p>
+      <p class="term__example">Параметры у такого метода только те, что ты написал сам. <code class="inl">day</code> в <code class="inl">is_workday</code> — обычный аргумент, а не <code class="inl">self</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">is_workday</div>
+      <p>Статик-метод, который отвечает на вопрос «этот день рабочий?». Возвращает <code class="inl">True</code> для будней и <code class="inl">False</code> для субботы и воскресенья.</p>
+      <p class="term__example">Он не читает зарплату и имя сотрудника — ему нужна только дата. Значит, объект ему не нужен.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">datetime.date</div>
+      <p>Тип даты из модуля <code class="inl">datetime</code>. Создаётся тремя числами: год, месяц, день.</p>
+      <p class="term__example"><code class="inl">datetime.date(2023, 1, 31)</code> — тридцать первое января 2023 года. Модуль подключают строкой <code class="inl">import datetime</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">weekday()</div>
+      <p>Метод даты, который возвращает номер дня недели числом. Счёт начинается с нуля: у понедельника 0, у воскресенья 6.</p>
+      <p class="term__example">Будни — это 0, 1, 2, 3, 4. Выходные — 5 (суббота) и 6 (воскресенье).</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Когда выбирать static</div>
+      <p>Функционал логически относится к классу, но не задействует ни данные объекта, ни данные класса.</p>
+      <p class="term__example">Проверка «рабочий ли день» нужна магазину, но не зависит от конкретного сотрудника. Самое место для <code class="inl">@staticmethod</code>.</p>
+    </div>
+
+    <section class="section" id="why">
+      <h2 class="h2"><span class="badge">🔧</span>Функция, которой не нужен объект</h2>
+      <p>У магазина есть сотрудники. Но вопрос «рабочий ли это день» не про конкретного сотрудника: он про календарь. Ответ одинаков для всех — и для директора, и для продавца.</p>
+      <p>Функцию можно написать и снаружи класса. Но она явно относится к теме сотрудников и пригодится тем, кто работает с <code class="inl">Employee</code>. Поэтому её кладут внутрь класса и помечают <code class="inl">@staticmethod</code>.</p>
+
+      <figure class="art">
+        <img src="assets/maps/static-toolbox.svg" alt="Схема: статик-метод — инструмент на полке класса, не привязанный ни к объекту, ни к атрибутам класса" width="1040" height="340" loading="lazy">
+        <figcaption>Статик-метод лежит в классе как инструмент на полке: доступен, но ни к чему не привязан.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="date">
+      <h2 class="h2"><span class="badge">📅</span>datetime.date и weekday()</h2>
+      <p>Прежде чем проверять день, нужно его создать. Модуль <code class="inl">datetime</code> даёт тип <code class="inl">date</code>: дата без времени. У неё есть метод <code class="inl">weekday()</code> — он и подскажет день недели.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">import datetime
+
+my_date = datetime.date(2023, 1, 31)
+
+print(my_date)
+print(my_date.weekday())</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>2023-01-31
+1</code></pre>
+      </div>
+
+      <p>Дата напечаталась в формате год-месяц-день, а <code class="inl">weekday()</code> вернул 1. Это вторник: понедельник — 0, вторник — 1. Значит, день рабочий.</p>
+      <p>Запомни границы: 5 — суббота, 6 — воскресенье. Всё, что меньше пяти, — будни. На этой арифметике и строится <code class="inl">is_workday</code>.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Счёт с нуля</div>
+        <p>Нумерация дней недели начинается с нуля, а не с единицы. Поэтому проверка выглядит как «равно 5 или равно 6», а не «больше пяти»: у воскресенья номер 6, но у понедельника — 0.</p>
+      </div>
+    </section>
+
+    <section class="section" id="is-workday">
+      <h2 class="h2"><span class="badge">🗓️</span>is_workday: проверка дня</h2>
+      <p>Теперь сам метод. Он принимает дату, смотрит на номер дня недели и возвращает <code class="inl">False</code>, если это суббота или воскресенье. Во всех остальных случаях — <code class="inl">True</code>.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">import datetime
+
+
+class Employee:
+    @staticmethod
+    def is_workday(day):
+        if day.weekday() == 5 or day.weekday() == 6:
+            return False
+        return True
+
+
+my_date = datetime.date(2023, 1, 31)
+print(Employee.is_workday(my_date))</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>True</code></pre>
+      </div>
+
+      <p>Внутри метода нет ни <code class="inl">self</code>, ни <code class="inl">cls</code>. Он не знает ни про какого сотрудника — только про дату, которую ему передали. Это и есть статик-метод: обычная функция, которая лежит в классе.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s09-staticmethod-code.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s09-staticmethod-code.webp" alt="PyCharm: файл main.py с методом is_workday и созданием даты через datetime.date" width="1350" height="561" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> <code>is_workday</code> в <code>main.py</code>: декоратор <code>@staticmethod</code>, параметр <code>day</code> и проверка через <code>weekday()</code>.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="weekend">
+      <h2 class="h2"><span class="badge">🏖️</span>Проверяем выходные</h2>
+      <p>Один вызов мало что доказывает. Проверим три даты подряд: субботу, воскресенье и понедельник. Первые две должны дать <code class="inl">False</code>, последняя — <code class="inl">True</code>.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">import datetime
+
+
+class Employee:
+    @staticmethod
+    def is_workday(day):
+        if day.weekday() == 5 or day.weekday() == 6:
+            return False
+        return True
+
+
+print(Employee.is_workday(datetime.date(2023, 2, 4)))
+print(Employee.is_workday(datetime.date(2023, 2, 5)))
+print(Employee.is_workday(datetime.date(2023, 2, 6)))</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>False
+False
+True</code></pre>
+      </div>
+
+      <p>Четвёртое и пятое февраля 2023 года — суббота и воскресенье, поэтому <code class="inl">False</code>. Шестое — понедельник, значит, рабочий день. Метод одинаково работает для любой переданной даты.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s10-run-staticmethod.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s10-run-staticmethod.webp" alt="Окно Run в PyCharm: True для 31 января и False для 4 февраля" width="1350" height="846" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> Отдельный запуск на двух датах: 31 января — будний день, <code>True</code>; 4 февраля — суббота, <code>False</code>.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="call">
+      <h2 class="h2"><span class="badge">📞</span>Вызов от класса и от объекта</h2>
+      <p>Статик-метод не требует объекта. Его вызывают прямо от класса: <code class="inl">Employee.is_workday(...)</code>. PyCharm подсказывает его так же, как обычный метод.</p>
+      <p>Если объект уже есть, вызвать через него тоже можно — Python не станет подставлять <code class="inl">self</code>. Но смысла в этом нет: метод не использует данные объекта.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">import datetime
+
+
+class Employee:
+    @staticmethod
+    def is_workday(day):
+        if day.weekday() == 5 or day.weekday() == 6:
+            return False
+        return True
+
+
+emp_1 = Employee()
+print(emp_1.is_workday(datetime.date(2023, 1, 31)))</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>True</code></pre>
+      </div>
+
+      <p>Результат тот же, что и при вызове от класса. Разница только в записи. В коде проекта чаще выбирают вызов от класса: так сразу видно, что метод не зависит от конкретного сотрудника.</p>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Как выбрать метод</div>
+        <p>Нужны данные объекта — обычный метод с <code class="inl">self</code>. Нужны данные класса — <code class="inl">@classmethod</code>. Не нужны ни объект, ни класс — <code class="inl">@staticmethod</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="choose">
+      <h2 class="h2"><span class="badge">🧭</span>Три вопроса перед выбором</h2>
+      <p>Декоратор не выбирают «на всякий случай». Сначала ответь, чьи данные нужны методу. Ответ сразу подскажет тип.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Вопрос</th><th>Что выбрать</th></tr></thead>
+          <tbody>
+            <tr><td>Методу нужны данные конкретного объекта — имя, зарплата?</td><td>Обычный метод, первый параметр <code>self</code></td></tr>
+            <tr><td>Нужны общие данные класса, например <code>raise_amt</code>?</td><td><code>@classmethod</code>, первый параметр <code>cls</code></td></tr>
+            <tr><td>Нужна только логика по теме класса, без данных?</td><td><code>@staticmethod</code>, только свои параметры</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p><code class="inl">is_workday</code> отвечает на третий вопрос: дата приходит аргументом, а имя и зарплата не нужны. Поэтому здесь <code class="inl">@staticmethod</code>.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Статик — не «метод по умолчанию»</div>
+        <p>Если внутри нужны <code class="inl">self</code> или <code class="inl">cls</code>, статик-метод не подойдёт: он их не получит. И не стоит делать статическими все методы подряд — тогда класс превращается в набор функций.</p>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три задачи: две с кодом и одна на поиск ошибки. Сначала попробуй сам, потом открывай ответ.</p>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · is_weekend</div>
+        <h3>Отдельная проверка на выходной</h3>
+        <p>Добавь в класс статик-метод <code class="inl">is_weekend(day)</code>, который возвращает <code class="inl">True</code> только для субботы и воскресенья. Проверь его на субботе 4 февраля 2023 года и на вторнике 31 января.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">import datetime
+
+
+class Employee:
+    # добавь статик-метод is_weekend
+
+
+print(Employee.is_weekend(datetime.date(2023, 2, 4)))
+print(Employee.is_weekend(datetime.date(2023, 1, 31)))</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">import datetime
+
+
+class Employee:
+    @staticmethod
+    def is_weekend(day):
+        return day.weekday() == 5 or day.weekday() == 6
+
+
+print(Employee.is_weekend(datetime.date(2023, 2, 4)))
+print(Employee.is_weekend(datetime.date(2023, 1, 31)))</code></pre>
+          </div>
+          <p>В консоли будет:</p>
+          <div class="output">
+            <div class="output__label">Проверь себя</div>
+            <pre><code>True
+False</code></pre>
+          </div>
+          <p>Четвёртое февраля — суббота, поэтому <code class="inl">True</code>. Тридцать первое января — вторник, значит, <code class="inl">False</code>. Возвращать значение можно сразу, без <code class="inl">if</code>: сравнение само даёт <code class="inl">True</code> или <code class="inl">False</code>.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · is_friday</div>
+        <h3>Пятница — тоже день недели</h3>
+        <p>Напиши статик-метод <code class="inl">is_friday(day)</code>, который возвращает <code class="inl">True</code>, если это пятница. Проверь на 3 февраля 2023 года и на 4 февраля.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">import datetime
+
+
+class Employee:
+    # добавь статик-метод is_friday
+
+
+print(Employee.is_friday(datetime.date(2023, 2, 3)))
+print(Employee.is_friday(datetime.date(2023, 2, 4)))</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">import datetime
+
+
+class Employee:
+    @staticmethod
+    def is_friday(day):
+        return day.weekday() == 4
+
+
+print(Employee.is_friday(datetime.date(2023, 2, 3)))
+print(Employee.is_friday(datetime.date(2023, 2, 4)))</code></pre>
+          </div>
+          <p>В консоли будет:</p>
+          <div class="output">
+            <div class="output__label">Проверь себя</div>
+            <pre><code>True
+False</code></pre>
+          </div>
+          <p>Пятница — пятый день недели, но счёт идёт с нуля, поэтому её номер 4. Суббота даёт <code class="inl">False</code>: её номер 5.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · найди ошибку</div>
+        <h3>Почему программа не видит дату?</h3>
+        <p>Метод <code class="inl">is_workday</code> написан правильно, но при запуске программа падает. Найди ошибку до запуска.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">class Employee:
+    @staticmethod
+    def is_workday(day):
+        if day.weekday() == 5 or day.weekday() == 6:
+            return False
+        return True
+
+
+my_date = datetime.date(2023, 1, 31)
+print(Employee.is_workday(my_date))</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать ответ</summary>
+          <p>В начале файла нет строки <code class="inl">import datetime</code>. Python не знает, что такое <code class="inl">datetime</code>, и падает ещё до вызова метода.</p>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">Как правильно</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">import datetime
+
+
+class Employee:</code></pre>
+          </div>
+          <p>Вот настоящая ошибка из консоли:</p>
+          <div class="output">
+            <div class="output__label">Traceback</div>
+            <pre><code>NameError: name 'datetime' is not defined. Did you forget to import 'datetime'?</code></pre>
+          </div>
+          <p>Подсказка в конце сообщения не случайна: модуль надо импортировать до первого использования. Строка <code class="inl">import datetime</code> обычно стоит в самом верху файла.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Что ломается в статик-методах</h2>
+      <p>Ошибки здесь в основном про декоратор и про номера дней. Разберём три частые.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ Забыл @staticmethod</div>
+          <div class="error-card__row"><b>Причина:</b> метод объявлен как обычный, с одним параметром <code class="inl">day</code>. При вызове через объект Python подставит <code class="inl">self</code> первым аргументом, и даты в параметре не хватит.</div>
+          <div class="error-card__row"><b>Лечение:</b> добавь <code class="inl">@staticmethod</code> строкой выше <code class="inl">def</code>. Тогда Python не будет подставлять ни объект, ни класс.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Путаница с номерами дней</div>
+          <div class="error-card__row"><b>Причина:</b> проверка написана как <code class="inl">== 6 or == 0</code> — «воскресенье или понедельник». Выходными окажутся воскресенье и понедельник, а суббота станет рабочей.</div>
+          <div class="error-card__row"><b>Лечение:</b> помни, что <code class="inl">weekday()</code> считает с нуля: суббота — 5, воскресенье — 6. Правильная проверка: <code class="inl">== 5 or == 6</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Забыл import datetime</div>
+          <div class="error-card__row"><b>Причина:</b> код использует <code class="inl">datetime.date(...)</code>, но модуль не подключён. Имя <code class="inl">datetime</code> в файле не определено.</div>
+          <div class="error-card__row"><b>Лечение:</b> добавь <code class="inl">import datetime</code> в начало файла. В PyCharm неподключённое имя обычно подчёркнуто — это подсказка ещё до запуска.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="v">
+        <p class="quiz__q">Что получает статик-метод автоматически?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Ссылку на объект — <code>self</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Ссылку на класс — <code>cls</code></button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Ничего: только те аргументы, что написал сам</button>
+        </div>
+        <p class="quiz__why" hidden><code>@staticmethod</code> отключает автоматическую передачу <code>self</code> и <code>cls</code>. Метод ведёт себя как обычная функция внутри класса.</p>
+      </div>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Когда стоит выбрать <code>@staticmethod</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Когда метод меняет зарплату конкретного сотрудника</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Когда функционал относится к классу, но не использует ни объект, ни данные класса</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Когда метод должен менять атрибут класса для всех объектов</button>
+        </div>
+        <p class="quiz__why" hidden>Если нужны данные объекта — обычный метод, если данные класса — <code>@classmethod</code>. Когда не нужны ни те, ни другие, подходит <code>@staticmethod</code>.</p>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li><code class="inl">@staticmethod</code> — метод внутри класса, который не получает ни <code class="inl">self</code>, ни <code class="inl">cls</code>.</li>
+        <li>Статик-метод ведёт себя как обычная функция, но по смыслу принадлежит классу.</li>
+        <li>Вызывать его можно от класса: <code class="inl">Employee.is_workday(my_date)</code>.</li>
+        <li><code class="inl">datetime.date(год, месяц, день)</code> создаёт дату, а <code class="inl">weekday()</code> даёт номер дня недели.</li>
+        <li><code class="inl">weekday()</code> считает с нуля: 0 — понедельник, 5 — суббота, 6 — воскресенье.</li>
+        <li>Проверка <code class="inl">is_workday</code> возвращает <code class="inl">False</code> для 5 и 6, для остальных дней — <code class="inl">True</code>.</li>
+        <li>Выбирай static, когда функционал связан с темой класса, но не зависит от объекта и атрибутов класса.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 20 · «Обёртки и замки»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

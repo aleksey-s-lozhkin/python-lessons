@@ -1,0 +1,455 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02 · Витрина Swagger — Урок 25</title>
+<meta name="description" content="OpenAPI, Swagger UI и ReDoc: drf-spectacular, /api/schema/, /api/docs/ и /api/redoc/, manage.py spectacular --file schema.yml, публичный доступ к схеме. Урок 25.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="swagger">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">25</span>
+      <span class="brand__title">Документация под ключ<small>Урок 25 · документирование и безопасность API</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+  <div class="narrow">
+    <div class="crumbs"><a href="index.html">← Обложка урока</a><span class="crumbs__sep">·</span><span>Остановка 2</span></div>
+
+    <header class="hero">
+      <div>
+        <div class="hero__eyebrow">Остановка 2 · OpenAPI и Swagger UI</div>
+        <h1>Витрина,<span class="accent"> где всё видно</span></h1>
+        <p class="hero__lead">Описания в коде — это сырьё. Чтобы человек увидел API, нужна витрина: страница с эндпоинтами, полями и формой «Попробовать». Сегодня подключаем <b>drf-spectacular</b> и получаем из кода настоящую OpenAPI-схему, Swagger UI и ReDoc.</p>
+        <div class="meta">
+          <span class="chip">⏱ ~45 минут</span>
+          <span class="chip">🐍 Python 3.12+</span>
+          <span class="chip">📄 OpenAPI 3</span>
+          <span class="chip">🧾 Swagger UI</span>
+        </div>
+      </div>
+      <figure class="hero__art">
+        <img src="assets/img/swagger-screen.webp" alt="Витрина ресторана со схемой блюд: интерактивное меню, где можно нажать на блюдо и посмотреть состав" width="1200" height="800">
+        <figcaption>Swagger UI — витрина: схему API можно не только прочитать, но и потрогать.</figcaption>
+      </figure>
+    </header>
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Представь, что меню в ресторане — не бумажка, а витрина. Нажимаешь на блюдо и видишь состав, вес и цену. А ещё можно нажать «Заказать» и посмотреть, что принесут. Swagger UI делает с API то же самое: показывает эндпоинты и даёт отправить пробный запрос.</p>
+        <p>Но витрина не придумывает блюда. Она показывает то, что записано в <b>OpenAPI-схеме</b>. Схему собирает генератор из нашего кода, а витрина всего лишь рисует её красиво.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">OpenAPI</div>
+      <p>Стандарт описания REST API в формате JSON или YAML. Не зависит от языка программирования.</p>
+      <p class="term__example">Одна спецификация — и по ней можно построить документацию, клиент и проверки.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Swagger</div>
+      <p>Набор инструментов вокруг OpenAPI: редактор, витрина, генераторы кода.</p>
+      <p class="term__example">«Swagger» и «OpenAPI» часто говорят как синонимы, но Swagger — это инструменты, а OpenAPI — стандарт.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Swagger UI</div>
+      <p>Интерактивная страница с документацией: список операций, поля, кнопка «Try it out».</p>
+      <p class="term__example">Позволяет отправить реальный запрос прямо из браузера.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">ReDoc</div>
+      <p>Другой вариант отображения той же схемы: более строгий, «книжный», без отправки запросов.</p>
+      <p class="term__example">Удобно, когда нужна читаемая документация, а не песочница.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">drf-spectacular</div>
+      <p>Генератор OpenAPI-схемы для Django REST Framework. Читает сериализаторы, контроллеры и маршруты.</p>
+      <p class="term__example">Заменяет ручное описание: большую часть схемы собирает сам.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Эндпоинт схемы</div>
+      <p>Адрес, по которому API отдаёт свою спецификацию: <code class="inl">/api/schema/</code>.</p>
+      <p class="term__example">Из него Swagger UI и ReDoc берут данные, а команда <code class="inl">manage.py spectacular</code> сохраняет его в файл.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">YAML</div>
+      <p>Текстовый формат с отступами. В нём удобно читать и хранить OpenAPI-схему.</p>
+      <p class="term__example">Файл <code class="inl">schema.yml</code> из этого урока — обычный YAML.</p>
+    </div>
+
+    <section class="section" id="problem">
+      <h2 class="h2"><span class="badge">📚</span>Почему руками не пишут</h2>
+      <p>Можно взять и написать документацию вручную: страница, таблицы, примеры. На маленьком API это даже работает. Проблема начинается, когда эндпоинтов становится больше десятка.</p>
+      <p>Любая правка кода требует синхронной правки текста. Забыл — документация соврала. Через месяц уже не помнишь, какие поля обязательны, и начинаешь подсматривать в код вместо документации. В этот момент она умирает.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th></th><th>Руками</th><th>Генератор</th></tr></thead>
+          <tbody>
+            <tr><td>Источник</td><td>отдельный документ</td><td>код: сериализаторы и контроллеры</td></tr>
+            <tr><td>Синхронизация</td><td>вручную</td><td>при каждой генерации</td></tr>
+            <tr><td>Формат</td><td>как договорились</td><td>стандартный OpenAPI</td></tr>
+            <tr><td>Проверка</td><td>глазами</td><td>можно автоматически</td></tr>
+            <tr><td>Цена ошибки</td><td>высокая</td><td>видно по предупреждениям</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Генератор не отменяет ручную работу. Он собирает каркас из того, что и так известно: поля, типы, адреса. А руками дописываем то, чего в коде нет: бизнес-правила, примеры и нестандартные параметры.</p>
+    </section>
+
+    <section class="section" id="openapi">
+      <h2 class="h2"><span class="badge">🧾</span>Что внутри OpenAPI</h2>
+      <p>OpenAPI-документ устроен незатейливо: <code class="inl">info</code> с названием и версией, <code class="inl">paths</code> с эндпоинтами и <code class="inl">components</code> с описаниями моделей. По этим трём частям можно понять почти весь API.</p>
+
+      <figure class="art">
+        <img src="assets/maps/openapi-parts.svg" alt="Схема OpenAPI-документа: блок info, paths с операциями и components со схемами данных" width="1040" height="380" loading="lazy">
+        <figcaption>Три части OpenAPI: общие сведения, адреса и модели данных.</figcaption>
+      </figure>
+
+      <p>Наш проект отдаёт такую спецификацию по адресу <code class="inl">/api/schema/</code>. Вот первые строки ответа:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">curl</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">curl http://127.0.0.1:8000/api/schema/</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Ответ сервера</div>
+        <pre><code>openapi: 3.0.3
+info:
+  title: School API
+  version: 1.0.0
+  description: 'Учебный API школы: курсы, уроки, пользователи.'
+paths:
+  /api/courses/:
+    get:
+      operationId: courses_list
+      description: Модератор видит все курсы, остальные — только свои.
+      summary: Список курсов</code></pre>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Схема открыта без токена</div>
+        <p><code class="inl">/api/schema/</code> отдаётся без авторизации: документация нужна и тем, кто ещё не вошёл. Сами данные при этом закрыты — схема показывает структуру, а не содержимое базы.</p>
+      </div>
+    </section>
+
+    <section class="section" id="settings">
+      <h2 class="h2"><span class="badge">⚙️</span>Настройка drf-spectacular</h2>
+      <p>Пакет уже стоит с остановки 0. Осталось сказать DRF, каким генератором собирать схему, и заполнить общие сведения о проекте.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">school_api/settings.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">REST_FRAMEWORK = {
+    # ...
+    "DEFAULT_SCHEMA_CLASS": "drf_spectacular.openapi.AutoSchema",
+}
+
+SPECTACULAR_SETTINGS = {
+    "TITLE": "School API",
+    "DESCRIPTION": "Учебный API школы: курсы, уроки, пользователи.",
+    "VERSION": "1.0.0",
+    "SERVE_INCLUDE_SCHEMA": False,
+}</code></pre>
+      </div>
+
+      <p><code class="inl">TITLE</code>, <code class="inl">DESCRIPTION</code> и <code class="inl">VERSION</code> попадают в блок <code class="inl">info</code> — тот самый, что мы видели в ответе. <code class="inl">SERVE_INCLUDE_SCHEMA: False</code> убирает сам эндпоинт схемы из списка операций: документация не должна документировать саму себя.</p>
+
+      <figure class="shot">
+        <a href="assets/shots/s05-urls-schema.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s05-urls-schema.webp" alt="PyCharm: school_api/urls.py с маршрутами api/schema/, api/docs/ и api/redoc/" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Маршруты документации в <code>urls.py</code>: схема, Swagger UI и ReDoc.</figcaption>
+      </figure>
+
+      <p>Маршруты подключаем в <code class="inl">school_api/urls.py</code>. Три пути: сама схема и две витрины.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">school_api/urls.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">from drf_spectacular.views import (
+    SpectacularAPIView,
+    SpectacularRedocView,
+    SpectacularSwaggerView,
+)
+
+urlpatterns = [
+    # ...
+    path("api/schema/", SpectacularAPIView.as_view(), name="schema"),
+    path("api/docs/", SpectacularSwaggerView.as_view(url_name="schema"), name="swagger-ui"),
+    path("api/redoc/", SpectacularRedocView.as_view(url_name="schema"), name="redoc"),
+]</code></pre>
+      </div>
+    </section>
+
+    <section class="section" id="docs">
+      <h2 class="h2"><span class="badge">🖥️</span>Открываем витрину</h2>
+      <p>Запусти сервер и открой <code class="inl">http://127.0.0.1:8000/api/docs/</code>. Ты увидишь Swagger UI: список операций, сгруппированный по тегам, и кнопку «Try it out» у каждой.</p>
+
+      <div class="output">
+        <div class="output__label">Заголовки ответа /api/docs/</div>
+        <pre><code>HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+&lt;title&gt;School API&lt;/title&gt;</code></pre>
+      </div>
+
+      <figure class="shot">
+        <a href="assets/shots/s06-browser-swagger.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s06-browser-swagger.webp" alt="Браузер: Swagger UI по адресу /api/docs/, список курсов с операциями и кнопкой Try it out" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> Swagger UI: операции сгруппированы по тегам, у каждой есть форма пробного запроса.</figcaption>
+      </figure>
+
+      <p>ReDoc показывает ту же схему иначе: без песочницы, зато с удобной навигацией по разделам. Он открывается по адресу <code class="inl">/api/redoc/</code>.</p>
+
+      <div class="output">
+        <div class="output__label">Заголовки ответа /api/redoc/</div>
+        <pre><code>HTTP/1.1 200 OK
+Content-Type: text/html; charset=utf-8
+&lt;title&gt;School API&lt;/title&gt;</code></pre>
+      </div>
+
+      <figure class="shot">
+        <a href="assets/shots/s07-browser-redoc.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s07-browser-redoc.webp" alt="Браузер: ReDoc по адресу /api/redoc/, оглавление слева и описание операций справа" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 3.</b> ReDoc: та же схема, но в виде справочника.</figcaption>
+      </figure>
+
+      <div class="tip">
+        <div class="callout__title">💡 Проверь без браузера</div>
+        <p>Swagger UI — это обычный HTML, который загружает схему. Если страница пустая, открой <code class="inl">/api/schema/</code> напрямую: скорее всего, проблема в схеме, а не в витрине.</p>
+      </div>
+    </section>
+
+    <section class="section" id="file">
+      <h2 class="h2"><span class="badge">💾</span>Схема в файле</h2>
+      <p>Иногда схему нужно сохранить: положить в репозиторий, отдать фронтенду или проверить на код-ревью. Для этого у drf-spectacular есть команда.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">python manage.py spectacular --file schema.yml</code></pre>
+      </div>
+
+      <p>Если в коде остались места без типов, команда выведет предупреждения — их разберём на остановке 4. Когда таких мест нет, команда молчит, и можно смотреть файл.</p>
+
+      <div class="output">
+        <div class="output__label">Первые строки schema.yml</div>
+        <pre><code>openapi: 3.0.3
+info:
+  title: School API
+  version: 1.0.0
+  description: 'Учебный API школы: курсы, уроки, пользователи.'
+paths:
+  /api/courses/:
+    get:
+      operationId: courses_list</code></pre>
+      </div>
+
+      <figure class="shot">
+        <a href="assets/shots/s08-schema-curl.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s08-schema-curl.webp" alt="Терминал: curl на /api/schema/ выводит YAML-спецификацию OpenAPI с блоками info и paths" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 4.</b> Схема по <code>/api/schema/</code>: обычный YAML, который можно читать и хранить в git.</figcaption>
+      </figure>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Файл — не источник правды</div>
+        <p><code class="inl">schema.yml</code> — снимок. Если код изменился, а файл не перегенерирован, файл врёт. Либо генерируй его перед коммитом, либо не храни в репозитории вовсе.</p>
+      </div>
+    </section>
+
+
+    <section class="section" id="read-ui">
+      <h2 class="h2"><span class="badge">🔭</span>Как читать Swagger UI</h2>
+      <p>Первый раз страница выглядит как список непонятных блоков. На самом деле порядок всегда один и тот же: тег, операция, параметры, тело запроса, ответы.</p>
+
+      <div class="steps">
+        <div class="step"><div class="step__title">Тег</div><p>Группа операций: «Курсы», «Уроки». Теги задаются в <code class="inl">@extend_schema</code> или берутся из имени контроллера.</p></div>
+        <div class="step"><div class="step__title">Операция</div><p><code class="inl">GET /api/courses/</code> и её <code class="inl">summary</code> — короткое название действия.</p></div>
+        <div class="step"><div class="step__title">Параметры</div><p>Path, query и заголовки. У каждого типа и признак обязательности.</p></div>
+        <div class="step"><div class="step__title">Тело запроса</div><p>Схема JSON: какие поля принимает <code class="inl">POST</code> или <code class="inl">PATCH</code>.</p></div>
+        <div class="step"><div class="step__title">Ответы</div><p>Коды <code class="inl">200</code>, <code class="inl">201</code>, <code class="inl">400</code>, <code class="inl">401</code>, <code class="inl">403</code> и схема тела ответа.</p></div>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Блок</th><th>Откуда берётся</th></tr></thead>
+          <tbody>
+            <tr><td>Название и описание проекта</td><td><code>SPECTACULAR_SETTINGS</code></td></tr>
+            <tr><td>Список операций</td><td>маршруты и контроллеры</td></tr>
+            <tr><td>Поля тела</td><td>сериализатор</td></tr>
+            <tr><td>Теги и описания</td><td><code>@extend_schema</code> и docstring</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Документация — не тест</div>
+        <p>Кнопка «Try it out» удобна, но не заменяет проверку сценариев. Она отправляет один запрос и не помнит, что до этого ты вошёл под другим пользователем.</p>
+      </div>
+    </section>
+
+      <p>Ещё одна деталь: схема генерируется тем же кодом, что обслуживает запросы. Если эндпоинт сломан, документация всё равно соберётся — она описывает контракт, а не проверяет его исполнение.</p>
+      <p>Схема — это контракт. Пока контракт не менялся, фронтенд может работать спокойно, даже если внутри контроллера переписали запросы. Поэтому схему полезно хранить в репозитории и сравнивать диффом.</p>
+    <p>Схема доступна и без авторизации: это нормально, если в ней нет секретов. Прятать структуру API бессмысленно — её видно по запросам.</p>
+
+    <section class="section" id="try">
+      <h2 class="h2"><span class="badge">🛠️</span>Пробуем сами</h2>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · проверка схемы</div>
+        <h3>Открой схему и найди уроки</h3>
+        <p>Открой <code class="inl">http://127.0.0.1:8000/api/schema/</code> в браузере. Найди путь <code class="inl">/api/lessons/</code> и ответь: какой тег у операции списка и какие параметры она принимает?</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">curl</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-bash">curl -s http://127.0.0.1:8000/api/schema/ | Select-String -Pattern "lessons" -Context 2,2</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>Тег — <code class="inl">Уроки</code>. Параметр — <code class="inl">course</code> в query, тип integer, описание «id курса, чьи уроки нужны». Эти данные мы задали вручную на остановке 1 и 3.</p>
+          <p>Если параметра нет, проверь, что <code class="inl">@extend_schema_view</code> стоит над нужным классом, а не над соседним.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · ReDoc</div>
+        <h3>Сравни две витрины</h3>
+        <p>Открой <code class="inl">/api/docs/</code> и <code class="inl">/api/redoc/</code>. Найди три отличия в подаче материала и реши, какую страницу ты дал бы фронтендеру.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">Адреса</span><span class="codecard__badge">URL</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-bash">http://127.0.0.1:8000/api/docs/
+http://127.0.0.1:8000/api/redoc/</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>Swagger UI даёт «Try it out» и сворачиваемые операции. ReDoc — оглавление слева, ровный текст, без отправки запросов. Для проверки API удобнее Swagger UI, для чтения и печати — ReDoc.</p>
+          <p>Обе страницы читают один и тот же <code class="inl">/api/schema/</code>. Поэтому расхождений в данных быть не может.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · файл схемы</div>
+        <h3>Сохрани и проверь схему</h3>
+        <p>Выполни <code class="inl">python manage.py spectacular --file schema.yml</code> и посчитай, сколько строк в файле. Затем проверь, что тот же размер отдаёт эндпоинт.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-bash">python manage.py spectacular --file schema.yml
+(Get-Content schema.yml).Count</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>В нашем проекте получается 688 строк. Если число другое — это нормально: добавились поля или операции.</p>
+          <p>Главное — сравнить с <code class="inl">curl -s http://127.0.0.1:8000/api/schema/ | Measure-Object -Line</code>: числа должны совпасть. Если нет, файл сгенерирован из другой версии кода.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚧</span>Частые ошибки</h2>
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">/api/docs/ открывается, но пустой</div>
+          <p>Витрина загрузилась, а схема — нет. Причина обычно в 404 на <code class="inl">/api/schema/</code> или в неверном <code class="inl">url_name</code>.</p>
+          <p><b>Как поймать:</b> открыть <code class="inl">/api/schema/</code> напрямую и посмотреть консоль браузера.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">В Swagger UI нет ни одной операции</div>
+          <p>DRF не знает про генератор: забыт <code class="inl">DEFAULT_SCHEMA_CLASS</code> или пакет не добавлен в <code class="inl">INSTALLED_APPS</code>.</p>
+          <p><b>Как поймать:</b> <code class="inl">manage.py check</code> и наличие <code class="inl">drf_spectacular</code> в настройках.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">Схема есть, но одна операция</div>
+          <p>Обычно это значит, что в маршрутах подключён только один контроллер или <code class="inl">router</code> не зарегистрирован.</p>
+          <p><b>Как поймать:</b> сравнить список <code class="inl">paths</code> в схеме с <code class="inl">urls.py</code>.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="a">
+        <div class="quiz__q">Что такое OpenAPI?</div>
+        <div class="quiz__opts">
+          <div class="quiz__opt" data-opt="a">Стандарт описания REST API</div>
+          <div class="quiz__opt" data-opt="b">Библиотека для отправки HTTP-запросов</div>
+          <div class="quiz__opt" data-opt="c">Настройка CORS в Django</div>
+        </div>
+        <div class="quiz__why" hidden>OpenAPI — стандарт спецификации. Запросы отправляет requests, а CORS настраивает отдельный пакет.</div>
+      </div>
+
+      <div class="quiz" data-answer="b">
+        <div class="quiz__q">Где Swagger UI берёт данные для страницы?</div>
+        <div class="quiz__opts">
+          <div class="quiz__opt" data-opt="a">Из базы данных проекта</div>
+          <div class="quiz__opt" data-opt="b">Из OpenAPI-схемы по адресу /api/schema/</div>
+          <div class="quiz__opt" data-opt="c">Из файла settings.py напрямую</div>
+        </div>
+        <div class="quiz__why" hidden>Swagger UI — статическая страница, которая загружает схему. Поэтому если схема пустая, витрина тоже будет пустой.</div>
+      </div>
+    </section>
+
+    <section class="section" id="offline">
+      <h2 class="h2"><span class="badge">🌐</span>Что грузится из сети</h2>
+      <p><code class="inl">drf-spectacular</code> приносит HTML-шаблоны витрин, но JavaScript и CSS Swagger UI и ReDoc по умолчанию берутся с CDN. В версии 0.30.0 настройки <code class="inl">SWAGGER_UI_DIST</code> и <code class="inl">REDOC_DIST</code> указывают на jsDelivr: <code class="inl">https://cdn.jsdelivr.net/npm/swagger-ui-dist@latest</code> и <code class="inl">https://cdn.jsdelivr.net/npm/redoc@latest</code>.</p>
+      <p>Практическое следствие: сама схема <code class="inl">/api/schema/</code> отдаётся локально, а вот страницы <code class="inl">/api/docs/</code> и <code class="inl">/api/redoc/</code> без интернета не откроются. Для учебного проекта это нормально: пакеты мы тоже ставим из сети.</p>
+      <div class="note">
+        <div class="callout__title">💡 Если нужен офлайн</div>
+        <p>Есть два пути: поставить <code class="inl">drf-spectacular-sidecar</code> — он кладёт статику витрин в проект, — или указать <code class="inl">SWAGGER_UI_DIST</code> и <code class="inl">REDOC_DIST</code> на свои локальные файлы. В этом уроке мы так не делаем.</p>
+      </div>
+      <p>Сайт самого урока — отдельная история: он статический и открывается двойным щелчком без сети.</p>
+    </section>
+
+    <section class="section" id="summary">
+      <div class="summary">
+        <div class="summary__title">Итоги остановки</div>
+        <ul>
+          <li>OpenAPI — стандарт описания API; Swagger UI и ReDoc — способы показать его человеку.</li>
+          <li><code class="inl">drf-spectacular</code> собирает схему из сериализаторов, контроллеров и маршрутов.</li>
+          <li><code class="inl">/api/schema/</code> отдаёт спецификацию, <code class="inl">/api/docs/</code> и <code class="inl">/api/redoc/</code> — витрины.</li>
+          <li>Схема доступна без токена: она показывает структуру, а не данные.</li>
+          <li><code class="inl">manage.py spectacular --file schema.yml</code> сохраняет снимок схемы в файл.</li>
+          <li>Файл схемы — снимок, а не источник правды: его надо перегенерировать.</li>
+        </ul>
+      </div>
+    </section>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 25 · «Документация под ключ»</span>
+      <span><a href="01-docs.html">Назад: документация</a> · <a href="03-drf-docs.html">Дальше: ручное описание</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+
+
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

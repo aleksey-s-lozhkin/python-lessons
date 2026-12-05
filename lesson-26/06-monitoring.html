@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>06 · Кухня под контролем — Урок 26</title>
+<meta name="description" content="Мониторинг Celery: логи worker со строками received, succeeded, retry и ERROR, статусы AsyncResult, redis-cli и ключи celery-task-meta, Flower, что делать при падении worker и ошибке Connection refused к брокеру.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="monitoring">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">26</span>
+      <span class="brand__title">Фоновая кухня<small>Урок 26 · Celery и фоновые задачи</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 6 · Мониторинг и ошибки</div>
+      <h1>Кухня под контролем: <span class="accent">логи и статусы</span></h1>
+      <p class="hero__lead">Асинхронность прячет работу: пользователь получил 202 и не знает, что дальше. Значит, смотреть надо не в браузер, а в логи worker и в статусы задач. Разберём, где искать ошибки, что означает каждая строка и почему «Connection refused» встречается чаще всего.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~25 минут</span>
+        <span class="chip">📜 логи</span>
+        <span class="chip">🔍 диагностика</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/worker-monitor.webp" alt="Бумажный ресторан: над кухней висит табло со статусами заказов, повар сверяется с ним" width="1200" height="800">
+      <figcaption>Табло заказов: что принято, что готовится, что сорвалось.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>В ресторане есть табло: заказ принят, готовится, готов, отменён. Если повар ушёл и не вернулся, это видно по табло — заказ висит в одном статусе слишком долго.</p>
+        <p>У Celery табло — это логи worker и статусы в Redis. Научимся их читать, чтобы не гадать «почему письмо не ушло».</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Логи worker</div>
+      <p>Главный источник правды: что worker получил, что выполнил, что упало. По умолчанию печатаются в терминал.</p>
+      <p class="term__example"><code class="inl">Task materials.tasks.add_numbers[...] succeeded in ...s: 10</code></p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">received</div>
+      <p>Строка «задача получена»: worker забрал сообщение из очереди. Если received есть, а succeeded нет — задача выполняется или висит.</p>
+      <p class="term__example"><code class="inl">Task ... received</code></p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">succeeded</div>
+      <p>Задача выполнена успешно, в конце — возвращённое значение и время работы.</p>
+      <p class="term__example"><code class="inl">succeeded in 0.001s: 10</code></p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">FAILURE</div>
+      <p>Статус упавшей задачи. В логе будет traceback, в результате — текст исключения.</p>
+      <p class="term__example"><code class="inl">result.status == "FAILURE"</code></p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Flower</div>
+      <p>Веб-панель для Celery: очереди, задачи, worker'ы, графики. В учебном проекте не обязательна, но удобна.</p>
+      <p class="term__example"><code class="inl">celery -A school_api flower</code></p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Connection refused</div>
+      <p>Ошибка подключения к брокеру: Redis не запущен или адрес неверный. Worker повторяет попытки.</p>
+      <p class="term__example"><code class="inl">consumer: Cannot connect to redis://...</code></p>
+    </div>
+
+    <section class="section" id="log">
+      <h2 class="h2"><span class="badge">📜</span>Читаем лог worker</h2>
+      <p>Лог worker довольно однообразный, и это хорошо: несколько типов строк покрывают почти всё. Вот реальный фрагмент из демо после трёх задач.</p>
+
+      <div class="output">
+        <div class="output__label">Рабочий лог: задача выполнена и письмо отправлено</div>
+        <pre><code>[2026-12-05 10:57:39,923: INFO/MainProcess] Task materials.tasks.add_numbers[22e81cab-93d3-4cc3-883a-6e98d89679f6] received
+[2026-12-05 10:57:39,924: INFO/MainProcess] Task materials.tasks.add_numbers[22e81cab-93d3-4cc3-883a-6e98d89679f6] succeeded in 0.0011691250838339329s: 10
+[2026-12-05 10:57:39,925: INFO/MainProcess] Task materials.tasks.send_course_update_email[92fcfa31-82c5-43bf-92fb-f9a538e22e31] received
+[2026-12-05 10:57:39,935: INFO/MainProcess] Task materials.tasks.send_course_update_email[92fcfa31-82c5-43bf-92fb-f9a538e22e31] succeeded in 0.010296958032995462s: 'письмо отправлено на author@example.com'</code></pre>
+      </div>
+
+      <p>Как читать:</p>
+      <ul>
+        <li><b>время</b> — когда произошло событие;</li>
+        <li><b>Task + имя задачи</b> — что именно выполнялось;</li>
+        <li><b>id в квадратных скобках</b> — тот самый <code class="inl">task_id</code>;</li>
+        <li><b>received / succeeded / retry / ERROR</b> — что произошло.</li>
+      </ul>
+
+      <div class="output">
+        <div class="output__label">Лог с повтором</div>
+        <pre><code>[2026-12-05 10:57:55,943: INFO/MainProcess] Task materials.tasks.build_course_report[f62e679d-f7c5-4cbf-b0b7-578615a44e6e] retry: Retry in 5s
+[2026-12-05 10:57:55,944: INFO/MainProcess] Task materials.tasks.build_course_report[f62e679d-f7c5-4cbf-b0b7-578615a44e6e] received</code></pre>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s18-worker-log.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s18-worker-log.webp" alt="Терминал worker: строки received, succeeded и retry для разных задач Celery" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Обычный рабочий лог: <code>received</code>, <code>succeeded</code> и <code>retry</code> — по этим строкам видно путь каждой задачи.</figcaption>
+      </figure>
+
+      <div class="tip">
+        <div class="callout__title">💡 Сохраняй лог в файл</div>
+        <p>На занятии удобно перенаправить вывод: <code class="inl">celery -A school_api worker -l info -P solo &gt; worker.log</code>. Тогда после падения задачи можно спокойно найти traceback, а не листать терминал.</p>
+      </div>
+    </section>
+
+    <section class="section" id="status">
+      <h2 class="h2"><span class="badge">🔢</span>Статус по номерку</h2>
+      <p>Лог показывает события, а <code class="inl">AsyncResult</code> — состояние конкретной задачи. Если у тебя есть <code class="inl">task_id</code>, можно проверить, где она.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Статус</th><th>Что значит</th><th>Что делать</th></tr></thead>
+          <tbody>
+            <tr><td><code>PENDING</code></td><td>задачи нет в очереди и она не начиналась</td><td>проверить, что worker запущен и задача ушла в ту же очередь</td></tr>
+            <tr><td><code>STARTED</code></td><td>worker взял задачу в работу</td><td>подождать или посмотреть лог</td></tr>
+            <tr><td><code>SUCCESS</code></td><td>выполнена успешно</td><td>забрать результат из <code>get()</code></td></tr>
+            <tr><td><code>FAILURE</code></td><td>упала</td><td>смотреть traceback в логе и <code>result.traceback</code></td></tr>
+            <tr><td><code>RETRY</code></td><td>ждёт повторной попытки</td><td>проверить причину в логе, не бесконечны ли повторы</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell · shell</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">from materials.tasks import add_numbers
+
+result = add_numbers.delay(4, 6)
+print("status:", result.status)
+print("result:", result.get(timeout=10))</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что покажет shell</div>
+        <pre><code>status: PENDING
+result: 10</code></pre>
+      </div>
+
+      <p>Сразу после вызова статус <code class="inl">PENDING</code>, а <code class="inl">get()</code> дождался результата <code class="inl">10</code>: worker уже выполнил задачу. Важно: <code class="inl">PENDING</code> — коварный статус. Он означает и «ещё не начинали», и «задача потерялась». Если задача висит в <code class="inl">PENDING</code> дольше пары минут, ищи причину в worker и брокере.</p>
+    </section>
+
+    <section class="section" id="redis">
+      <h2 class="h2"><span class="badge">📮</span>Смотрим в Redis</h2>
+      <p>Redis — не чёрный ящик. Через <code class="inl">redis-cli</code> видно, что лежит в очереди и какие результаты сохранились. Это быстрый способ понять, дошло ли сообщение до брокера.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">redis-cli ping
+redis-cli -n 0 keys "_kombu*"
+redis-cli -n 1 keys "celery-task-meta-*"</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что покажет redis-cli</div>
+        <pre><code>PONG
+_kombu.binding.celery.pidbox
+_kombu.binding.celery
+_kombu.binding.celeryev
+_kombu.binding_deadlines
+_kombu.binding_permanent.celery
+celery-task-meta-6c49e8f0-fcc0-4da4-9f13-a243dace8223
+celery-task-meta-92fcfa31-82c5-43bf-92fb-f9a538e22e31
+celery-task-meta-33c1bc77-bd3f-4429-a713-c465b5d244f8</code></pre>
+      </div>
+
+      <p>Первые ключи — служебные очереди Celery, дальше — результаты задач. Если в backend-базе нет ни одного <code class="inl">celery-task-meta-*</code>, значит, результаты не сохраняются: проверь <code class="inl">CELERY_RESULT_BACKEND</code>.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s17-redis-cli.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s17-redis-cli.webp" alt="Терминал: redis-cli ping отвечает PONG, затем ключи celery-task-meta и JSON статуса задачи" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> <code>redis-cli</code>: брокер отвечает, ключи задач на месте, у одного из них виден JSON со статусом.</figcaption>
+      </figure>
+
+      <div class="note">
+        <div class="callout__title">🧠 Очередь и результаты — разные базы</div>
+        <p>В настройках урока очередь лежит в базе <code class="inl">/0</code>, результаты — в <code class="inl">/1</code>. Поэтому <code class="inl">redis-cli -n 0</code> показывает служебные ключи очереди, а <code class="inl">-n 1</code> — результаты задач.</p>
+      </div>
+    </section>
+
+    <section class="section" id="broken">
+      <h2 class="h2"><span class="badge">🚨</span>Когда всё сломалось</h2>
+      <p>Самая частая ошибка новичка — worker не может подключиться к брокеру. В логе это выглядит так:</p>
+
+      <div class="output">
+        <div class="output__label">Реальный лог при недоступном Redis</div>
+        <pre><code>[2026-12-05 11:00:43,532: ERROR/MainProcess] consumer: Cannot connect to redis://:**@127.0.0.1:6399/0: Error 61 connecting to 127.0.0.1:6399. Connection refused..
+Trying again in 2.00 seconds... (1/100)
+[2026-12-05 11:00:45,542: ERROR/MainProcess] consumer: Cannot connect to redis://:**@127.0.0.1:6399/0: Error 61 connecting to 127.0.0.1:6399. Connection refused..
+Trying again in 4.00 seconds... (2/100)</code></pre>
+      </div>
+
+      <p>Здесь всё честно: worker нашёл настройку, попробовал подключиться и печатает причину. Действия по шагам:</p>
+      <ol class="steps">
+        <li class="step"><span class="step__title">Проверь Redis</span><code class="inl">redis-cli ping</code> должен ответить <code class="inl">PONG</code>. Если команда не найдена — Redis не установлен; если нет ответа — не запущен.</li>
+        <li class="step"><span class="step__title">Сверь адрес</span>В ошибке видно, куда worker ломится. Сравни с <code class="inl">CELERY_BROKER_URL</code>; возможно, в команде случайно указан другой порт.</li>
+        <li class="step"><span class="step__title">Проверь базу Redis</span>Не тот номер базы (<code class="inl">/0</code> против <code class="inl">/1</code>) — и очередь будет «пустой» при живом Redis.</li>
+        <li class="step"><span class="step__title">Перезапусти worker</span>После правки настроек worker нужно остановить и запустить снова.</li>
+      </ol>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s16-worker-error.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s16-worker-error.webp" alt="Терминал worker: красные строки ERROR Cannot connect to redis, Connection refused и сообщения Trying again in 2.00 seconds" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 3.</b> Worker не может подключиться: <code>Connection refused</code> и повторные попытки — типичная ошибка «Redis не запущен».</figcaption>
+      </figure>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Worker упал посреди задачи</div>
+        <p>По умолчанию Celery подтверждает сообщение до выполнения (<code class="inl">task_acks_late=False</code>), поэтому при падении worker задача может потеряться, а не вернуться в очередь. Возврат включают настройками <code class="inl">CELERY_TASK_ACKS_LATE = True</code> и <code class="inl">CELERY_TASK_REJECT_ON_WORKER_LOST = True</code>. Это ещё одна причина делать задачи идемпотентными: повтор после падения — норма, а не исключение.</p>
+      </div>
+    </section>
+
+    <section class="section" id="flower">
+      <h2 class="h2"><span class="badge">🌸</span>Flower и что ещё посмотреть</h2>
+      <p>Flower — отдельный пакет, который поднимает веб-панель: очередь, активные задачи, история, worker'ы. В учебном проекте хватает логов, но знать про Flower полезно: на работе ты встретишь его или аналог.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">pip install flower
+celery -A school_api flower</code></pre>
+      </div>
+
+      <p>Полезные команды без Flower:</p>
+      <ul>
+        <li><code class="inl">celery -A school_api inspect ping</code> — жив ли worker;</li>
+        <li><code class="inl">celery -A school_api inspect active</code> — что выполняется прямо сейчас;</li>
+        <li><code class="inl">celery -A school_api inspect registered</code> — какие задачи worker знает;</li>
+        <li><code class="inl">celery -A school_api inspect stats</code> — счётчики и настройки.</li>
+      </ul>
+
+      <p>Начни с логов и статусов. Если задача «потерялась», проверяй по порядку: дошло ли сообщение до Redis, запущен ли worker, совпадает ли очередь, есть ли traceback.</p>
+
+      <figure class="art">
+        <img src="assets/maps/worker-logs.svg" alt="Схема диагностики: контроллер, очередь в Redis, worker, backend и лог; где смотреть на каждом шаге" width="1040" height="380" loading="lazy">
+        <figcaption>Маршрут диагностики: от ответа 202 до строки в логе worker.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · Симптом</div>
+        <h3>Задача висит в PENDING</h3>
+        <p>Контроллер вернул 202, а задача сутки в статусе <code class="inl">PENDING</code>. Назови три проверки по порядку.</p>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>Проверь worker (запущен ли и слушает ли ту же очередь), Redis (<code class="inl">keys "_kombu*"</code> и длину очереди), настройки (адрес брокера и база). Если worker жив, а сообщений в очереди нет — возможно, задача так и не отправилась.</p>
+        </details>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-bash">redis-cli -n 0 llen celery</code></pre>
+        </div>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · Чтение лога</div>
+        <h3>Что случилось с задачей</h3>
+        <p>В логе есть <code class="inl">received</code>, затем <code class="inl">retry: Retry in 5s</code>, затем снова <code class="inl">received</code>. Опиши, что происходит, и что проверить в коде задачи.</p>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>Задача получена, попытка упала и попросила повтор, worker взял её снова. Проверь причину падения: для <code class="inl">build_course_report</code> это могло быть пустое описание или ошибка в базе. Ищи traceback и логику <code class="inl">self.retry</code>.</p>
+        </details>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-bash">celery -A school_api inspect active</code></pre>
+        </div>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · Брокер</div>
+        <h3>Connection refused</h3>
+        <p>Worker пишет <code class="inl">Cannot connect to redis://127.0.0.1:6379/0</code>. Перечисли шаги диагностики и что проверить в каждом.</p>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>1) <code class="inl">redis-cli ping</code> — запущен ли Redis. 2) Порт и хост в <code class="inl">CELERY_BROKER_URL</code>. 3) Номер базы. 4) Перезапуск worker после правок. 5) Если Redis в WSL или контейнере — доступен ли порт с хоста.</p>
+        </details>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-bash">redis-cli -p 6379 ping</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚫</span>Частые ошибки</h2>
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ Ищут ошибку в браузере</div>
+          <div class="error-card__row"><b>Причина:</b> контроллер ответил 202, ошибка произошла позже и в другом процессе.</div>
+          <div class="error-card__row"><b>Лечение:</b> смотреть лог worker и статус задачи по <code class="inl">task_id</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ PENDING считают «ещё не началось»</div>
+          <div class="error-card__row"><b>Причина:</b> тот же статус бывает у потерянной задачи.</div>
+          <div class="error-card__row"><b>Лечение:</b> сравнить время создания и настоящее; проверить очередь и worker.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Backend не настроен</div>
+          <div class="error-card__row"><b>Причина:</b> нет <code class="inl">CELERY_RESULT_BACKEND</code>, поэтому статус всегда PENDING.</div>
+          <div class="error-card__row"><b>Лечение:</b> задать backend и проверить ключи <code class="inl">celery-task-meta-*</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Два worker на одну очередь</div>
+          <div class="error-card__row"><b>Причина:</b> несколько worker'ов — это нормально, но при отладке можно запутаться, кто выполнил задачу.</div>
+          <div class="error-card__row"><b>Лечение:</b> на время отладки оставить одного; смотреть имя worker в логе.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="a">
+        <p class="quiz__q">Где искать traceback упавшей задачи?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">В логе worker</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">В ответе контроллера</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">В консоли браузера</button>
+        </div>
+        <p class="quiz__why" hidden>Задача выполняется в worker, поэтому traceback пишется в его лог. Контроллер уже отдал 202 и к ошибке отношения не имеет.</p>
+      </div>
+
+      <div class="quiz" data-answer="v">
+        <p class="quiz__q">Что делать, если worker пишет Connection refused?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Удалить очередь</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Переустановить Celery</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Проверить, что Redis запущен и адрес верный</button>
+        </div>
+        <p class="quiz__why" hidden>Ошибка подключения — это про брокер. Первым делом <code>redis-cli ping</code> и сверка адреса; переустановка ничего не изменит.</p>
+      </div>
+    </section>
+
+
+    <section class="section" id="levels">
+      <h2 class="h2"><span class="badge">🎚</span>Уровни логов</h2>
+      <p>Worker печатает не только результат. Уровень <code class="inl">-l info</code> — рабочий по умолчанию: видно начало и конец задач. Для отладки ставят <code class="inl">debug</code>, но он очень шумный.</p>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Уровень</th><th>Что увидишь</th><th>Когда включать</th></tr></thead>
+          <tbody>
+            <tr><td><code>info</code></td><td>получение, выполнение, повторы, ошибки</td><td>обычная работа и урок</td></tr>
+            <tr><td><code>debug</code></td><td>подробности протокола и очередей</td><td>когда непонятно, куда ушло сообщение</td></tr>
+            <tr><td><code>warning</code></td><td>только предупреждения</td><td>тихий режим</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Совет: <code class="inl">-l info</code> достаточно в 90% случаев. Если задача «исчезла», сначала проверь очередь и имя задачи, а уже потом поднимай уровень логов.</p>
+
+      <div class="tip">
+        <div class="callout__title">💡 Лог в файл</div>
+        <p>Для длинной сессии перенаправь вывод: <code class="inl">celery -A school_api worker -l info -P solo &gt; worker.log</code>. Тогда traceback упавшей задачи не потеряется при прокрутке.</p>
+      </div>
+    </section>
+
+
+    <section class="section" id="inspect">
+      <h2 class="h2"><span class="badge">🔧</span>Быстрые команды диагностики</h2>
+      <p>Иногда нужно посмотреть на worker без Flower. Четыре команды покрывают основные вопросы.</p>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Команда</th><th>Ответ на вопрос</th></tr></thead>
+          <tbody>
+            <tr><td><code>celery -A school_api inspect ping</code></td><td>работает ли worker и слышит ли брокер</td></tr>
+            <tr><td><code>celery -A school_api inspect active</code></td><td>что выполняется прямо сейчас</td></tr>
+            <tr><td><code>celery -A school_api inspect registered</code></td><td>какие задачи зарегистрированы</td></tr>
+            <tr><td><code>celery -A school_api inspect stats</code></td><td>счётчики, лимиты, параметры worker</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Если <code class="inl">inspect</code> не отвечает, проверь ту же связку, что и в ошибке <code class="inl">Connection refused</code>: Redis, адрес, база. Без брокера команда не сможет найти worker.</p>
+      <div class="note">
+        <div class="callout__title">🧠 Начни с главного</div>
+        <p>Логи и статусы решают почти все вопросы. <code class="inl">inspect</code> и Flower — следующий шаг, когда нужно посмотреть на worker «сверху».</p>
+      </div>
+    </section>
+
+    <section class="section" id="postmortem">
+      <h2 class="h2"><span class="badge">🧯</span>Разбор после сбоя</h2>
+      <p>Когда задача упала, полезно пройти по короткому чек-листу и записать вывод. Это экономит время в следующий раз.</p>
+      <ol class="steps">
+        <li class="step"><span class="step__title">Найди задачу</span>В логе worker найди строку с её именем и <code class="inl">task_id</code>.</li>
+        <li class="step"><span class="step__title">Прочитай начало и конец</span>В traceback важны последняя строка (тип ошибки) и место в коде.</li>
+        <li class="step"><span class="step__title">Проверь данные</span>Часто причина — объект, которого уже нет, или неверный аргумент.</li>
+        <li class="step"><span class="step__title">Реши: повторять или нет</span>Если ошибка временная — retry, если постоянная — исправление кода.</li>
+        <li class="step"><span class="step__title">Запиши вывод</span>Причина, исправление и проверка — в описание PR или задачу.</li>
+      </ol>
+      <p>Такой разбор занимает минуты, а не часы, и не превращается в «оно само заработало».</p>
+    </section>
+
+
+    <section class="section" id="silent">
+      <h2 class="h2"><span class="badge">🤫</span>«Тихие» задачи</h2>
+      <p>Самая неприятная ситуация — задача не упала, но и не сделала то, что нужно. Например, письмо «отправлено», а в ящике пусто: в коде забыли вызвать отправку и вернули строку. Поэтому в задаче важен не только статус, но и проверяемый побочный эффект.</p>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Что ты теперь умеешь</div>
+      <ul>
+        <li>Читать лог worker и различать <code class="inl">received</code>, <code class="inl">succeeded</code>, <code class="inl">retry</code>, <code class="inl">ERROR</code>.</li>
+        <li>Проверять задачу по <code class="inl">AsyncResult</code> и <code class="inl">task_id</code>.</li>
+        <li>Смотреть очередь и результаты через <code class="inl">redis-cli</code>.</li>
+        <li>Понимать, что <code class="inl">PENDING</code> — не всегда «ещё не начали».</li>
+        <li>Диагностировать <code class="inl">Connection refused</code> по шагам.</li>
+        <li>Знать, зачем нужен Flower и <code class="inl">celery inspect</code>.</li>
+        <li>Понимать, почему после падения worker задача может выполниться повторно.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 26 · «Фоновая кухня»</span>
+      <span><a href="index.html">Обложка</a> · <a href="07-when.html">Дальше: когда Celery не нужна</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

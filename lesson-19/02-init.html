@@ -1,0 +1,470 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02 · Конструктор __init__ — Урок 19</title>
+<meta name="description" content="Конструктор __init__ в Python: зачем нужен, как пишется, что такое self, как инициализировать атрибуты при создании объекта и зачем нужен docstring. Урок 19 — с примерами, реальным выводом и разбором ошибок.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="init">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">19</span>
+      <span class="brand__title">Объекты и их чертежи<small>Урок 19 · ООП</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 2 · Конструктор</div>
+      <h1>Конструктор: объект <span class="accent">собирается сам</span></h1>
+      <p class="hero__lead">Вручную заполнять атрибуты долго и опасно: одна опечатка — и объект сломан. Научимся передавать данные прямо в момент создания объекта и разберёмся, что такое <code class="inl">self</code>.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~25 минут</span>
+        <span class="chip">🐍 Python 3.12</span>
+        <span class="chip">🧰 PyCharm</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/init-kit.webp" alt="Набор для сборки: детали, коробка и инструкция рядом" width="1200" height="800">
+      <figcaption>Конструктор — инструкция, по которой детали превращаются в готовый объект.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Помнишь домики из конструктора? В прошлый раз мы собирали их по чертежу, а потом вручную доклеивали окна и двери: подошёл к каждому и прикрепил.</p>
+        <p>Конструктор — это заводская инструкция. Ты подаёшь детали на вход, и на выходе сразу получаешь готовый домик: стены уже на месте, окна вставлены, крыша прикручена.</p>
+        <p>В Python такую инструкцию пишет метод <b>__init__</b>. Он срабатывает в момент создания объекта и сам раскладывает переданные данные по атрибутам.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Конструктор</div>
+      <p>Специальный метод, который автоматически выполняется при создании объекта. Его задача — заполнить атрибуты начальными значениями.</p>
+      <p class="term__example">В Python конструктор называется <code class="inl">__init__</code>. Вручную вызывать его обычно не нужно.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">__init__</div>
+      <p>Имя метода-инициализатора. Два подчёркивания с каждой стороны — часть имени, а не украшение.</p>
+      <p class="term__example">Пишется внутри класса обычным <code class="inl">def</code>. Python сам вызывает его, когда ты пишешь <code class="inl">Employee(...)</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">self</div>
+      <p>Ссылка на конкретный объект, для которого вызван метод. Через <code class="inl">self</code> метод понимает, чьи данные ему менять.</p>
+      <p class="term__example">Методы внутри класса получают <code class="inl">self</code> автоматически и неявно. Первым параметром он пишется в скобках.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Инициализация</div>
+      <p>Заполнение атрибутов объекта при его создании. Не путать с «создать»: объект уже существует, а инициализация даёт ему начальные данные.</p>
+      <p class="term__example">Именно этим занимается <code class="inl">__init__</code>: получает аргументы и раскладывает их по <code class="inl">self.…</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Docstring</div>
+      <p>Описание в тройных кавычках сразу после объявления класса или метода. Это документация, а не обычный комментарий.</p>
+      <p class="term__example">PyCharm показывает docstring во всплывающей подсказке, а Python — в справке. Поэтому его пишут для людей, а не для себя.</p>
+    </div>
+
+    <section class="section" id="why">
+      <h2 class="h2"><span class="badge">🤔</span>Почему вручную — плохо</h2>
+      <p>На прошлой остановке мы заполняли атрибуты так: создали объект, а потом отдельными строками прописали <code class="inl">first</code>, <code class="inl">last</code>, <code class="inl">email</code> и <code class="inl">pay</code>. Для одного сотрудника — четыре строки. Для двадцати — восемьдесят.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class Employee:
+    pass
+
+emp_1 = Employee()
+emp_1.first = 'Ivan'
+emp_1.last = 'Ivanov'
+emp_1.email = 'Ivan.Ivanov@email.com'
+emp_1.pay = 50000
+
+emp_2 = Employee()
+emp_2.first = 'Petr'
+emp_2.last = 'Petrov'
+emp_2.email = 'Petr.Petrov@email.com'
+emp_2.pay = 60000</code></pre>
+      </div>
+
+      <p>Кода много, а ошибок ещё больше. Забыл строку — у объекта нет атрибута. Опечатался в имени — появился новый атрибут, а старый остался пустым. Перепутал сотрудников — данные уехали не туда.</p>
+      <p>Хочется, чтобы все атрибуты заполнялись <b>в момент создания</b> и по одному правилу. Для этого внутри класса пишут специальный метод — инициализатор, или конструктор, <code class="inl">__init__</code>.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Один раз описал — дальше работает само</div>
+        <p>Правило заполнения записывается в классе один раз. Сколько бы объектов ты ни создал, каждый получит атрибуты по этому правилу — без ручной работы.</p>
+      </div>
+    </section>
+
+    <section class="section" id="syntax">
+      <h2 class="h2"><span class="badge">🛠️</span>Синтаксис __init__</h2>
+      <p>Выглядит как обычный <code class="inl">def</code> внутри класса. В скобках первым идёт <code class="inl">self</code>, дальше — параметры, из которых соберутся атрибуты: <code class="inl">def __init__(self, first, last, pay):</code>. Ниже с отступом — тело метода.</p>
+
+      <figure class="art">
+        <img src="assets/maps/init-flow.svg" alt="Схема: вызов Employee с аргументами попадает в __init__, а оттуда значения раскладываются по атрибутам объекта" width="1040" height="340" loading="lazy">
+        <figcaption><b>Рис. 1.</b> Вызов <code>Employee('Ivan', 'Ivanov', 50000)</code> запускает <code>__init__</code>, и значения становятся атрибутами нового объекта.</figcaption>
+      </figure>
+
+      <p>Вот класс сотрудника с конструктором. Кроме трёх параметров, он сам собирает email из имени и фамилии:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class Employee:
+    """Класс для представления сотрудника."""
+
+    def __init__(self, first, last, pay):
+        """Метод для инициализации экземпляра класса. Задаем значения атрибутам экземпляра."""
+        self.first = first   # эквивалентно emp_1.first = 'Ivan'
+        self.last = last     # эквивалентно emp_1.last = 'Ivanov'
+        self.pay = pay       # эквивалентно emp_1.pay = 50000
+        self.email = f'{first}.{last}@email.com'  # собираем почту из имени и фамилии</code></pre>
+      </div>
+
+      <p>Разберём по строчкам:</p>
+      <ul>
+        <li><code class="inl">def __init__(self, first, last, pay):</code> — объявление метода. Три параметра после <code class="inl">self</code> — это данные, которые нужно передать при создании.</li>
+        <li><code class="inl">self.first = first</code> — берём аргумент <code class="inl">first</code> и кладём его в атрибут <code class="inl">first</code> конкретного объекта.</li>
+        <li><code class="inl">self.email = f'…'</code> — атрибут можно не только передать, но и вычислить на месте.</li>
+      </ul>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Два подчёркивания — с двух сторон</div>
+        <p>Имя именно <code class="inl">__init__</code>: по два подчёркивания до и после <code class="inl">init</code>. Если написать <code class="inl">_init_</code> или <code class="inl">init</code>, Python не узнает конструктор — и при создании объекта с аргументами выдаст ошибку.</p>
+      </div>
+    </section>
+
+    <section class="section" id="run">
+      <h2 class="h2"><span class="badge">▶️</span>Инициализация при создании</h2>
+      <p>Теперь создадим двух сотрудников. Данные передаются прямо в скобках, в том же порядке, что и параметры метода:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python"># Создаем 1-й экземпляр и передаем параметры для инициализации
+emp_1 = Employee('Ivan', 'Ivanov', 50000)
+# Создаем 2-й экземпляр и передаем параметры для инициализации
+emp_2 = Employee('Petr', 'Petrov', 60000)
+
+print(emp_1.email)
+print(emp_2.email)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Ivan.Ivanov@email.com
+Petr.Petrov@email.com</code></pre>
+      </div>
+
+      <p>Обрати внимание: <code class="inl">__init__</code> мы нигде не вызывали. Python сделал это сам в момент выполнения строки <code class="inl">Employee('Ivan', 'Ivanov', 50000)</code>. Аргументы попали в параметры <code class="inl">first</code>, <code class="inl">last</code> и <code class="inl">pay</code>, а <code class="inl">self</code> — это новый, ещё пустой объект.</p>
+      <p>Порядок важен. Если перепутать местами фамилию и имя, email соберётся неправильно: <code class="inl">Petr.Ivanov@email.com</code>. Python не знает, что ты имел в виду, — он просто подставляет args по позициям.</p>
+
+      <p>Проверим, что данные легли по своим местам:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">check.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">print(emp_1.first, emp_1.pay)
+print(emp_2.first, emp_2.pay)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Ivan 50000
+Petr 60000</code></pre>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s07-init.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s07-init.webp" alt="PyCharm: класс Employee с конструктором __init__, self и docstring" width="1350" height="651" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> Класс с конструктором в PyCharm. <code>self</code> набран синим, docstring выделен как строка — редактор не считает его обычным комментарием.</figcaption>
+      </figure>
+
+      <p>А вот результат запуска: два объекта, у каждого своя почта.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s08-run-init.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s08-run-init.webp" alt="PyCharm: окно Run с почтами двух сотрудников Ivan.Ivanov и Petr.Petrov" width="1350" height="876" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 3.</b> Запуск программы: конструктор сработал дважды, и каждый объект получил свои данные.</figcaption>
+      </figure>
+
+      <div class="tip">
+        <div class="callout__title">🧰 В PyCharm</div>
+        <p>Если навести курсор на <code class="inl">Employee(</code> в вызове, PyCharm покажет подсказку: какие аргументы ждёт конструктор. Это работает благодаря именам параметров, а не магии.</p>
+      </div>
+    </section>
+
+    <section class="section" id="steps">
+      <h2 class="h2"><span class="badge">🧭</span>Что происходит по шагам</h2>
+      <p>Когда Python встречает строку <code class="inl">Employee('Ivan', 'Ivanov', 50000)</code>, он делает четыре вещи подряд:</p>
+      <ol>
+        <li>Создаёт новый пустой объект класса <code class="inl">Employee</code>.</li>
+        <li>Вызывает у этого объекта <code class="inl">__init__</code> и подставляет объект на место <code class="inl">self</code>.</li>
+        <li>Передаёт аргументы <code class="inl">'Ivan'</code>, <code class="inl">'Ivanov'</code>, <code class="inl">50000</code> в параметры <code class="inl">first</code>, <code class="inl">last</code>, <code class="inl">pay</code>.</li>
+        <li>Возвращает готовый объект — его мы и кладём в переменную <code class="inl">emp_1</code>.</li>
+      </ol>
+      <p>Сравни два подхода к заполнению атрибутов. Данные одни и те же, но кода и риска ошибиться — по-разному:</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что делаем</th><th>Вручную</th><th>Через __init__</th></tr></thead>
+          <tbody>
+            <tr><td>Создание объекта</td><td><code>emp = Employee()</code></td><td><code>emp = Employee('Ivan', 'Ivanov', 50000)</code></td></tr>
+            <tr><td>Заполнение атрибутов</td><td>отдельная строка на каждый атрибут</td><td>всё внутри класса, один раз</td></tr>
+            <tr><td>Не забыть поле</td><td>легко пропустить строку</td><td>обязательные аргументы не пропустишь — будет <code>TypeError</code></td></tr>
+            <tr><td>Новый сотрудник</td><td>снова четыре строки</td><td>одна строка с данными</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Конструктор — не «создать», а «настроить»</div>
+        <p>Сам объект появляется до вызова <code class="inl">__init__</code>. Конструктор лишь получает уже созданный объект и заполняет его атрибуты начальными значениями — инициализирует.</p>
+      </div>
+    </section>
+
+    <section class="section" id="self">
+      <h2 class="h2"><span class="badge">👉</span>Что такое self</h2>
+      <p>Самое непонятное место в теме. Методы внутри класса автоматически и неявно получают входной параметр <code class="inl">self</code>. Он ссылается на конкретный экземпляр класса, который создаётся и далее инициализируется.</p>
+      <p>Проще говоря, <code class="inl">self</code> — это «я сам». Когда ты пишешь <code class="inl">emp_1.email</code>, Python берёт объект <code class="inl">emp_1</code> и подставляет его на место <code class="inl">self</code> в методе. Для <code class="inl">emp_2</code> — подставит <code class="inl">emp_2</code>.</p>
+
+      <figure class="art">
+        <img src="assets/maps/self-map.svg" alt="Схема: self в методе __init__ ссылается на конкретный созданный объект" width="1040" height="380" loading="lazy">
+        <figcaption><b>Рис. 4.</b> <code>self</code> — не класс и не переменная с данными, а ссылка на тот объект, для которого сейчас работает метод.</figcaption>
+      </figure>
+
+      <p>Поэтому в определении метода <code class="inl">self</code> стоит первым, а при вызове <code class="inl">Employee(...)</code> ты его не передаёшь. Python добавляет его сам — это и есть то самое «неявно».</p>
+
+      <figure class="art art--narrow">
+        <img src="assets/img/self-pointer.webp" alt="Стрелка-указатель от коробки к её ярлыку с именем" width="1200" height="800" loading="lazy">
+        <figcaption><b>Рис. 5.</b> <code>self</code> указывает, с какой именно коробкой сейчас работают.</figcaption>
+      </figure>
+
+      <div class="note">
+        <div class="callout__title">💡 Имя self — договорённость</div>
+        <p>Python не требует именно слово <code class="inl">self</code>: технически там может быть любое имя. Но так пишут все, и PyCharm ожидает то же самое. Не выдумывай — пиши <code class="inl">self</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="docstring">
+      <h2 class="h2"><span class="badge">📖</span>Docstring — инструкция к классу</h2>
+      <p>В коде выше после <code class="inl">class Employee:</code> стоит строка в тройных кавычках, и такая же — после <code class="inl">def __init__</code>. Это <b>docstring</b>: документация части кода.</p>
+      <p>В отличие от однострочного комментария с <code class="inl">#</code>, многострочный текст в <code class="inl">"""…"""</code> сразу после объявления класса или функции выводится в консоль со справочной информацией. То есть это не заметка «для себя», а описание, которое видят другие инструменты.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class Employee:
+    """Класс для представления сотрудника."""
+
+    def __init__(self, first, last, pay):
+        """Метод для инициализации экземпляра класса. Задаем значения атрибутам экземпляра."""
+        self.first = first
+        self.last = last
+        self.pay = pay
+        self.email = f'{first}.{last}@email.com'</code></pre>
+      </div>
+
+      <p>Зачем это нужно на практике:</p>
+      <ul>
+        <li>PyCharm показывает docstring во всплывающей подсказке, когда ты наводишь на класс или метод.</li>
+        <li>По описанию сразу понятно, что делает метод и какие данные ждёт, — без чтения тела.</li>
+        <li>Это часть профессии: код читают чаще, чем пишут.</li>
+      </ul>
+      <p>Правило простое: первая строка в тройных кавычках — сразу после <code class="inl">class</code> или <code class="inl">def</code>. Одна короткая фраза, которая отвечает на вопрос «что это?».</p>
+
+      <div class="tip">
+        <div class="callout__title">🧰 В PyCharm</div>
+        <p>Пустой docstring PyCharm подсвечивает как незаполненный. Не оставляй <code class="inl">"""…"""</code> с многоточием: либо напиши описание, либо не ставь кавычки вовсе.</p>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Четыре ошибки с __init__</h2>
+      <p>Почти все они сводятся к одному: класс и вызов не договорились о параметрах.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ TypeError: Employee() takes no arguments</div>
+          <div class="error-card__row"><b>Причина:</b> в классе нет <code class="inl">__init__</code> или в имени опечатка (<code class="inl">_init_</code>, <code class="inl">init</code>). Тогда объект не принимает аргументов, а ты их передаёшь.</div>
+          <div class="error-card__row"><b>Лечение:</b> проверь, что метод называется точно <code class="inl">__init__</code> — по два подчёркивания с каждой стороны — и лежит внутри класса с отступом.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ TypeError: missing 1 required positional argument: 'pay'</div>
+          <div class="error-card__row"><b>Причина:</b> в вызове передано меньше аргументов, чем параметров в <code class="inl">__init__</code>. Например, создаёшь <code class="inl">Employee('Ivan', 'Ivanov')</code>, а конструктор ждёт ещё и <code class="inl">pay</code>.</div>
+          <div class="error-card__row"><b>Лечение:</b> передай все три значения в правильном порядке. Сверься со строкой <code class="inl">def __init__(...)</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ TypeError: takes 3 positional arguments but 4 were given</div>
+          <div class="error-card__row"><b>Причина:</b> в определении метода забыли <code class="inl">self</code>: <code class="inl">def __init__(first, last, pay)</code>. Python считает первым аргументом сам объект и путается.</div>
+          <div class="error-card__row"><b>Лечение:</b> первым параметром всегда пиши <code class="inl">self</code>: <code class="inl">def __init__(self, first, last, pay)</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ AttributeError: 'Employee' object has no attribute 'email'</div>
+          <div class="error-card__row"><b>Причина:</b> в <code class="inl">__init__</code> не присвоили атрибут <code class="inl">email</code> либо опечатались в имени при чтении.</div>
+          <div class="error-card__row"><b>Лечение:</b> сверь имена в <code class="inl">self.… = …</code> и в обращении. Атрибут появляется только после присваивания.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три задачи. Сначала сам, потом открывай ответ.</p>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · первый конструктор</div>
+        <h3>Книга в одну строку</h3>
+        <p>Напиши класс <code class="inl">Book</code> с конструктором, который принимает <code class="inl">title</code>, <code class="inl">author</code> и <code class="inl">year</code>. Создай один объект и выведи все три атрибута.</p>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">task1.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">class Book:
+    """Класс для представления книги."""
+
+    def __init__(self, title, author, year):
+        self.title = title
+        self.author = author
+        self.year = year
+
+book = Book('Мастер и Маргарита', 'Булгаков', 1967)
+
+print(book.title)
+print(book.author)
+print(book.year)</code></pre>
+          </div>
+          <p>Порядок аргументов при вызове должен совпадать с порядком параметров. Иначе год окажется в авторе, и ошибки не будет — просто неверные данные.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · два сотрудника</div>
+        <h3>Собери сотрудников</h3>
+        <p>Возьми класс <code class="inl">Employee</code> с конструктором из урока. Создай двух сотрудников с любыми данными и выведи их email.</p>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">task2.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">class Employee:
+    """Класс для представления сотрудника."""
+
+    def __init__(self, first, last, pay):
+        self.first = first
+        self.last = last
+        self.pay = pay
+        self.email = f'{first}.{last}@email.com'
+
+emp_1 = Employee('Ivan', 'Ivanov', 50000)
+emp_2 = Employee('Petr', 'Petrov', 60000)
+
+print(emp_1.email)
+print(emp_2.email)</code></pre>
+          </div>
+          <p>Конструктор выполнится дважды — по разу на каждый объект. У <code class="inl">emp_1</code> свой <code class="inl">self</code>, у <code class="inl">emp_2</code> свой.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · найди ошибку</div>
+        <h3>Почему не создаётся объект</h3>
+        <p>Код ниже падает. Найди причину и исправь её.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">broken.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">class Employee:
+    """Класс для представления сотрудника."""
+
+    def __init__(self, first, last):
+        self.first = first
+        self.last = last
+
+emp_1 = Employee('Ivan', 'Ivanov', 50000)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <p>В вызове три аргумента, а конструктор принимает только два после <code class="inl">self</code>. Отсюда <code class="inl">TypeError: Employee.__init__() takes 3 positional arguments but 4 were given</code> — третьим аргументом Python считает сам объект.</p>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">fixed.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">class Employee:
+    """Класс для представления сотрудника."""
+
+    def __init__(self, first, last, pay):
+        self.first = first
+        self.last = last
+        self.pay = pay
+
+emp_1 = Employee('Ivan', 'Ivanov', 50000)</code></pre>
+          </div>
+          <p>Правило: сколько аргументов передаёшь в скобках при создании — столько параметров должно быть в <code class="inl">__init__</code> после <code class="inl">self</code>.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Когда выполняется <code>__init__</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Когда сам вызовешь <code>Employee.__init__()</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Автоматически в момент создания объекта</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Только когда у объекта появляется первый атрибут</button>
+        </div>
+        <p class="quiz__why" hidden>Конструктор запускается при вызове <code>Employee(...)</code>. Вручную его обычно не зовут.</p>
+      </div>
+
+      <div class="quiz" data-answer="v">
+        <p class="quiz__q">На что ссылается <code>self</code> внутри <code>__init__</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">На класс Employee</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">На первый созданный объект этого класса</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">На тот объект, который сейчас создаётся и инициализируется</button>
+        </div>
+        <p class="quiz__why" hidden><code>self</code> — «я сам». Для второго объекта это уже другой экземпляр, и его данные ложатся отдельно.</p>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li>Ручное заполнение атрибутов раздувает код и повышает шанс ошибки.</li>
+        <li><code>__init__</code> — конструктор: срабатывает сам при создании объекта и заполняет атрибуты.</li>
+        <li>Синтаксис: <code>def __init__(self, аргументы):</code>, внутри — <code>self.атрибут = значение</code>.</li>
+        <li><code>self</code> — ссылка на конкретный экземпляр; методы получают его автоматически и неявно.</li>
+        <li>Данные передаются при создании: <code>emp_1 = Employee('Ivan', 'Ivanov', 50000)</code>.</li>
+        <li>Docstring в тройных кавычках сразу после <code>class</code> или <code>def</code> — документация, которую видит PyCharm.</li>
+        <li>Ошибки <code>TypeError</code> и <code>AttributeError</code> почти всегда означают рассинхрон параметров или пропущенный атрибут.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 19 · «Объекты и их чертежи»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

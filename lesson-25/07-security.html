@@ -1,0 +1,515 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>07 · Сейф и охрана — безопасность API — Урок 25</title>
+<meta name="description" content="Безопасность API: секреты в .env и python-dotenv, HTTPS, права доступа, лимиты запросов, обработка ошибок и чек-лист перед сдачей проекта. Урок 25.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="security">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">25</span>
+      <span class="brand__title">Документация под ключ<small>Урок 25 · документирование и безопасность API</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+  <div class="narrow">
+    <div class="crumbs"><a href="index.html">← Обложка урока</a><span class="crumbs__sep">·</span><span>Остановка 7</span></div>
+
+    <header class="hero">
+      <div>
+        <div class="hero__eyebrow">Остановка 7 · Безопасность API</div>
+        <h1>Сейф<span class="accent"> и охрана</span></h1>
+        <p class="hero__lead">Документация показывает API людям, но она же подсказывает, где что лежит. Значит, пора проверить замки: секреты в <code class="inl">.env</code>, <code class="inl">DEBUG</code> выключен, HTTPS включён, права на месте, а лимиты запросов не дают положить сервер одним скриптом.</p>
+        <div class="meta">
+          <span class="chip">⏱ ~40 минут</span>
+          <span class="chip">🔐 Безопасность</span>
+          <span class="chip">🧰 Django</span>
+          <span class="chip">📋 Чек-лист</span>
+        </div>
+      </div>
+      <figure class="hero__art">
+        <img src="assets/img/security-vault.webp" alt="Ресторанный сейф с ключами и замками, рядом табличка с правилами безопасности" width="1200" height="800">
+        <figcaption>Безопасность API — сейф: ключи отдельно, права проверены, лишнего не видно.</figcaption>
+      </figure>
+    </header>
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>В ресторане не держат выручку в открытом ящике у входа. Ключи от сейфа есть у двоих, код знает только управляющий, а камеры пишут, кто заходил. С API так же: секреты живут отдельно от кода, доступ проверяется на каждом шаге, а подозрительные действия видны.</p>
+        <p>И главное: безопасность — это не одна настройка. Это набор привычек: не коммитить <code class="inl">.env</code>, не включать <code class="inl">DEBUG</code> в бою, не разрешать CORS всем подряд, ставить лимиты и проверять права.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">.env</div>
+      <p>Файл с переменными окружения: секретные ключи, пароли, настройки для конкретной машины.</p>
+      <p class="term__example">В git не попадает; рядом обычно кладут <code class="inl">.env.example</code> без значений.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">python-dotenv</div>
+      <p>Библиотека, которая читает <code class="inl">.env</code> и подставляет значения в окружение при старте.</p>
+      <p class="term__example">В коде остаётся <code class="inl">os.environ.get("DJANGO_SECRET_KEY")</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">SECRET_KEY</div>
+      <p>Секрет Django: им подписываются токены, сессии и служебные данные.</p>
+      <p class="term__example">Утёк ключ — чужие люди смогут подделать токен.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">DEBUG</div>
+      <p>Режим разработки: подробные ошибки, отладочные страницы, лишняя информация.</p>
+      <p class="term__example">В бою <code class="inl">DEBUG = False</code>, иначе traceback увидят пользователи.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">HTTPS</div>
+      <p>Шифрованное соединение. Пароли и токены не идут по сети открытым текстом.</p>
+      <p class="term__example">На учебном <code class="inl">127.0.0.1</code> HTTP допустим, в интернете — нет.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Throttling</div>
+      <p>Ограничение частоты запросов: сколько раз можно обратиться за минуту или час.</p>
+      <p class="term__example">Защищает от перебора паролей и от перегрузки сервера.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Права доступа</div>
+      <p>Классы <code class="inl">permissions</code> из урока 23: кто может вызывать действие и трогать объект.</p>
+      <p class="term__example">Документация не заменяет проверку прав: она только описывает правила.</p>
+    </div>
+
+    <section class="section" id="secrets">
+      <h2 class="h2"><span class="badge">🔑</span>Секреты — в .env</h2>
+      <p>Первое правило: в коде не должно быть ключей и паролей. Даже учебный <code class="inl">SECRET_KEY</code> из настроек — плохая привычка: однажды проект скопируют в публичный репозиторий вместе с ним.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">.env</span><span class="codecard__badge">env</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">DJANGO_SECRET_KEY=dev-only-secret-change-me
+DJANGO_DEBUG=True</code></pre>
+      </div>
+
+      <p>Значения читаются в настройках через <code class="inl">os.environ</code>. <code class="inl">load_dotenv()</code> подхватывает файл при запуске — пакет <code class="inl">python-dotenv</code> мы поставили ещё на остановке 0. В коде не остаётся ни одного секрета: только имя переменной.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">school_api/settings.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">import os
+
+from dotenv import load_dotenv
+
+load_dotenv()
+
+SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]
+
+DEBUG = os.environ.get("DJANGO_DEBUG", "True").lower() == "true"</code></pre>
+      </div>
+
+      <p>Квадратные скобки — намеренно: если переменной нет, проект упадёт при старте с понятной ошибкой. Это лучше, чем тихо работать с чужим ключом из кода. У <code class="inl">DEBUG</code> запасное значение для разработки допустимо, но в бою переменную задают в панели хостинга и выключают отладку.</p>
+
+      <div class="output">
+        <div class="output__label">Проверка настроек</div>
+        <pre><code>DEBUG = True
+SECRET_KEY from .env = True</code></pre>
+      </div>
+
+      <p>После переноса секретов проект должен запускаться как раньше. Проверяем настройки и версии, с которыми работаем:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">python manage.py check</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Проверка проекта</div>
+        <pre><code>System check identified no issues (0 silenced).</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Версии окружения</div>
+        <pre><code>Python 3.12.9
+Django 6.1.4
+DRF 3.18.3
+drf-spectacular 0.30.0
+django-cors-headers 4.9.0
+python-dotenv 1.2.4
+requests 2.34.2</code></pre>
+      </div>
+
+      <figure class="shot">
+        <a href="assets/shots/s20-security-env.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s20-security-env.webp" alt="PyCharm: файл .env с DJANGO_SECRET_KEY и DJANGO_DEBUG и настройки, читающие эти переменные через os.environ" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Секреты в <code>.env</code>, а в <code>settings.py</code> — только чтение переменных.</figcaption>
+      </figure>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ .env в .gitignore</div>
+        <p>Проверь, что <code class="inl">.env</code> есть в <code class="inl">.gitignore</code> и никогда не попадал в историю. Если попал — одного удаления файла мало: ключи надо менять.</p>
+      </div>
+    </section>
+
+    <section class="section" id="debug">
+      <h2 class="h2"><span class="badge">🚨</span>DEBUG и честные ошибки</h2>
+      <p>При <code class="inl">DEBUG = True</code> Django показывает отладочную страницу с путями, настройками и фрагментами кода. Удобно в разработке — и опасно в интернете.</p>
+      <p>DRF при этом отдаёт клиенту стандартные JSON-ошибки, но сама страница ошибки Django может раскрыть лишнее. Проверяй, что в бою <code class="inl">DEBUG = False</code>, а <code class="inl">ALLOWED_HOSTS</code> ограничен реальным доменом.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Настройка</th><th>Разработка</th><th>Бой</th></tr></thead>
+          <tbody>
+            <tr><td><code>DEBUG</code></td><td><code>True</code></td><td><code>False</code></td></tr>
+            <tr><td><code>ALLOWED_HOSTS</code></td><td><code>["127.0.0.1", "localhost"]</code></td><td>только реальные домены</td></tr>
+            <tr><td><code>SECRET_KEY</code></td><td>из <code>.env</code></td><td>из секретов хостинга</td></tr>
+            <tr><td>HTTPS</td><td>не обязателен</td><td>обязателен</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Документация тоже раскрывает</div>
+        <p>Схема открыта без токена — это нормально, если в ней нет секретов. Следи, чтобы в <code class="inl">examples</code> не оказались реальные ключи и адреса внутренних сервисов.</p>
+      </div>
+    </section>
+
+    <section class="section" id="limits">
+      <h2 class="h2"><span class="badge">🚦</span>Права и лимиты</h2>
+      <p>Права из урока 23 отвечают на вопрос «кому можно». Лимиты — на вопрос «как часто». Это разные замки, и нужны оба.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">school_api/settings.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">REST_FRAMEWORK = {
+    # ...
+    "DEFAULT_THROTTLE_CLASSES": [
+        "rest_framework.throttling.AnonRateThrottle",
+        "rest_framework.throttling.UserRateThrottle",
+    ],
+    "DEFAULT_THROTTLE_RATES": {
+        "anon": "20/min",
+        "user": "100/min",
+    },
+}</code></pre>
+      </div>
+
+      <p>Анониму хватит 20 запросов в минуту, авторизованному — 100. Если превысить лимит, DRF ответит <code class="inl">429 Too Many Requests</code>. Это лучше, чем упавший сервер.</p>
+
+      <div class="principles principles--2x2">
+        <div class="principle">
+          <div class="principle__icon">🔑</div>
+          <h3>Секреты</h3>
+          <p>Ни одного ключа в коде и в git. Только <code class="inl">.env</code> и переменные окружения.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🚪</div>
+          <h3>Права</h3>
+          <p><code class="inl">IsAuthenticated</code>, свои классы и проверка владельца — как в уроке 23.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🚦</div>
+          <h3>Лимиты</h3>
+          <p>Throttling спасает от перебора и случайной перегрузки.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🔒</div>
+          <h3>Транспорт</h3>
+          <p>HTTPS и ограниченный <code class="inl">ALLOWED_HOSTS</code> в бою.</p>
+        </div>
+      </div>
+
+      <figure class="shot">
+        <a href="assets/shots/s08-schema-curl.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s08-schema-curl.webp" alt="Терминал: схема OpenAPI открыта без токена — структура API видна, но данные закрыты" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 2.</b> Открытая схема — это нормально: она показывает структуру, а не данные.</figcaption>
+      </figure>
+    </section>
+
+      <figure class="art">
+        <img src="assets/maps/security-checklist.svg" alt="Схема чек-листа безопасности API: секреты, отладка, HTTPS, права, лимиты и логи" width="1040" height="420" loading="lazy">
+        <figcaption>Шесть зон проверки: от ключей до логов.</figcaption>
+      </figure>
+
+    <section class="section" id="checklist">
+      <h2 class="h2"><span class="badge">📋</span>Чек-лист безопасности</h2>
+      <div class="checklist">
+        <label class="check"><input type="checkbox"> <code>.env</code> в <code>.gitignore</code>, ключей в коде нет</label>
+        <label class="check"><input type="checkbox"> <code>DEBUG = False</code> в бою</label>
+        <label class="check"><input type="checkbox"> <code>ALLOWED_HOSTS</code> ограничен доменами проекта</label>
+        <label class="check"><input type="checkbox"> HTTPS включён, HTTP перенаправляется</label>
+        <label class="check"><input type="checkbox"> Закрытые эндпоинты требуют токен</label>
+        <label class="check"><input type="checkbox"> Права проверяют и действие, и объект</label>
+        <label class="check"><input type="checkbox"> CORS — явный список Origin</label>
+        <label class="check"><input type="checkbox"> Лимиты запросов включены</label>
+        <label class="check"><input type="checkbox"> В логах нет токенов и паролей</label>
+        <label class="check"><input type="checkbox"> Схема не раскрывает секретов и внутренних адресов</label>
+      </div>
+    </section>
+
+
+    <section class="section" id="https">
+      <h2 class="h2"><span class="badge">🔒</span>HTTPS и заголовки ответа</h2>
+      <p>Локально мы ходим по <code class="inl">http://127.0.0.1:8000</code>, и это нормально: трафик не выходит за пределы машины. В интернете так нельзя — токен в заголовке <code class="inl">Authorization</code> по HTTP виден любому, кто слушает сеть.</p>
+      <p>На учебном проекте HTTPS не настраиваем, но полезно знать, из чего состоит защита: сертификат на домене, перенаправление с HTTP на HTTPS и несколько настроек Django, которые включают только в бою.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Настройка</th><th>Зачем</th><th>Где включать</th></tr></thead>
+          <tbody>
+            <tr><td><code>SECURE_SSL_REDIRECT</code></td><td>перенаправление на HTTPS</td><td>боевой <code>settings.py</code></td></tr>
+            <tr><td><code>SESSION_COOKIE_SECURE</code></td><td>куки только по HTTPS</td><td>если используешь сессии</td></tr>
+            <tr><td><code>CSRF_COOKIE_SECURE</code></td><td>CSRF-куки только по HTTPS</td><td>если используешь сессии</td></tr>
+            <tr><td><code>SECURE_HSTS_SECONDS</code></td><td>браузер запоминает HTTPS</td><td>после проверки домена</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Заголовки вроде <code class="inl">X-Content-Type-Options</code> и <code class="inl">Referrer-Policy</code> Django ставит сам, если включён <code class="inl">SecurityMiddleware</code>. Они не заменяют права и лимиты, но закрывают часть типовых атак.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 HTTP в учебном проекте</div>
+        <p>Не тащи локальный <code class="inl">DEBUG</code> и HTTP в продакшен. Но и не настраивай HTTPS на <code class="inl">127.0.0.1</code> — для учебных запросов это только усложнит жизнь.</p>
+      </div>
+    </section>
+
+    <section class="section" id="statuses">
+      <h2 class="h2"><span class="badge">🚥</span>Что означают ответы</h2>
+      <p>Безопасность видна и по кодам ответов. Если API на закрытый адрес отвечает <code class="inl">200</code> анониму, что-то не так. Сверяй ожидания с реальностью.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Код</th><th>Когда</th><th>Что это значит</th></tr></thead>
+          <tbody>
+            <tr><td><code>200</code></td><td>успешный запрос</td><td>права пройдены</td></tr>
+            <tr><td><code>201</code></td><td>объект создан</td><td>права на создание есть</td></tr>
+            <tr><td><code>401</code></td><td>нет или протух токен</td><td>нужен вход</td></tr>
+            <tr><td><code>403</code></td><td>токен есть, прав нет</td><td>действие запрещено</td></tr>
+            <tr><td><code>404</code></td><td>объект не найден</td><td>может скрывать чужой объект</td></tr>
+            <tr><td><code>429</code></td><td>лимит запросов</td><td>слишком часто</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Отдельная привычка — не отдавать лишнего в тексте ошибки. Сообщение «пользователь с таким email уже есть» на регистрации подсказывает, какие адреса заведены. Для учебного проекта это мелочь, для боевого — утечка.</p>
+    </section>
+
+
+    <section class="section" id="audit">
+      <h2 class="h2"><span class="badge">🔎</span>Мини-аудит за десять минут</h2>
+      <p>Не обязательно ждать сдачи, чтобы проверить безопасность. Пройди пять шагов на текущем проекте — они занимают минуты и находят самые частые промахи.</p>
+
+      <div class="steps">
+        <div class="step"><div class="step__title">1. Поиск секретов</div><p><code class="inl">Get-ChildItem -Recurse -File | Select-String -Pattern "sk_", "SECRET_KEY ="</code> не должен находить значений в коде.</p></div>
+        <div class="step"><div class="step__title">2. Проверка .gitignore</div><p>Убедись, что <code class="inl">.env</code> в списке; проверь историю на случай старых коммитов.</p></div>
+        <div class="step"><div class="step__title">3. Ответ без токена</div><p>Запрос к закрытому эндпоинту должен вернуть <code class="inl">401</code>, а не данные.</p></div>
+        <div class="step"><div class="step__title">4. Отладка</div><p>Открой несуществующий адрес: в бою не должно быть traceback и списка настроек.</p></div>
+        <div class="step"><div class="step__title">5. Лимиты</div><p>Проверь, что throttling включён и <code class="inl">429</code> действительно приходит.</p></div>
+      </div>
+
+      <p>Аудит не заменяет полноценную проверку, но ловит то, что забывают чаще всего: ключ в настройках, <code class="inl">DEBUG</code> в бою и отсутствие прав на новом эндпоинте.</p>
+    </section>
+      <div class="tip">
+        <div class="callout__title">💡 Проверяй до пуша, а не после</div>
+        <p>Секреты и отладка — самые обидные ошибки, потому что исправить их постфактум сложно: ключи меняют, историю чистят. Прогон мини-аудита перед коммитом дешевле.</p>
+      </div>
+    <section class="section" id="recap">
+      <h2 class="h2"><span class="badge">📌</span>Коротко о главном</h2>
+      <p>Безопасность — это привычки, а не одна настройка: секреты, отладка, транспорт, права, лимиты и логи.</p>
+      <p>Секреты живут в <code class="inl">.env</code>; файл не попадает в git, а ключи при утечке меняют.</p>
+      <p><code class="inl">DEBUG = False</code> и ограниченный <code class="inl">ALLOWED_HOSTS</code> — обязательные настройки боя.</p>
+      <p>Throttling отвечает на вопрос «как часто», permissions — «кому можно». Нужны оба.</p>
+      <p>Прогоняй мини-аудит перед каждым коммитом: поиск секретов, ответ без токена, отсутствие traceback.</p>
+    </section>
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    <section class="section" id="try">
+      <h2 class="h2"><span class="badge">🛠️</span>Пробуем сами</h2>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · секрет</div>
+        <h3>Убери ключ из кода</h3>
+        <p>Перенеси <code class="inl">SECRET_KEY</code> в <code class="inl">.env</code>, а в настройках оставь чтение переменной. Проверь, что проект запускается.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">school_api/settings.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">SECRET_KEY = os.environ["DJANGO_SECRET_KEY"]</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>Запись через квадратные скобки упадёт, если переменной нет: это лучше, чем тихо работать со значением по умолчанию в бою. Для разработки удобнее <code class="inl">os.environ.get</code> с запасным значением.</p>
+          <p>После смены ключа старые токены станут недействительны: их подпись не сойдётся.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · DEBUG</div>
+        <h3>Выключи отладку</h3>
+        <p>Поставь в <code class="inl">.env</code> строку <code class="inl">DJANGO_DEBUG=False</code> и перезапусти сервер. Что изменится в ответе на несуществующий адрес?</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-bash">curl http://127.0.0.1:8000/api/nothing/</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>С выключенным <code class="inl">DEBUG</code> вместо отладочной страницы придёт обычный ответ <code class="inl">404</code>. Детали traceback больше не показываются.</p>
+          <p>В разработке <code class="inl">True</code> удобнее, но перед сдачей проекта проверь, что настройка читается из окружения, а не зашита в код.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · лимит</div>
+        <h3>Проверь 429</h3>
+        <p>Включи throttling с лимитом <code class="inl">2/min</code> для анонимов и отправь три запроса подряд. Какой код у третьего?</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-bash">1..3 | ForEach-Object { curl -s -o NUL -w "%{http_code} " http://127.0.0.1:8000/api/courses/ }</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>Первые два запроса уйдут, третий получит <code class="inl">429</code>. В теле будет сообщение о том, что лимит превышен.</p>
+          <p>Лимиты считаются по IP для анонимов и по пользователю для авторизованных. Для теста удобно поставить маленькое значение, а перед сдачей вернуть разумное.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚧</span>Частые промахи</h2>
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">.env попал в git</div>
+          <p>Файл закоммитили до того, как добавили в <code class="inl">.gitignore</code>. Удалить его новым коммитом недостаточно — история хранит значение.</p>
+          <p><b>Что делать:</b> сменить ключи и почистить историю.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">DEBUG остался включён</div>
+          <p>Удобно в разработке, опасно в бою: пользователи увидят внутренности проекта.</p>
+          <p><b>Как поймать:</b> открыть несуществующий адрес и посмотреть на ответ.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">Токен в логах</div>
+          <p>Полный запрос с заголовком <code class="inl">Authorization</code> попал в файл логов или в вывод отладки.</p>
+          <p><b>Как поймать:</b> поискать <code class="inl">Bearer</code> в логах; логировать только адрес и код ответа.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="a">
+        <div class="quiz__q">Где должны храниться секреты проекта?</div>
+        <div class="quiz__opts">
+          <div class="quiz__opt" data-opt="a">В переменных окружения и .env, которого нет в git</div>
+          <div class="quiz__opt" data-opt="b">В settings.py рядом с остальными настройками</div>
+          <div class="quiz__opt" data-opt="c">В README, чтобы вся команда видела</div>
+        </div>
+        <div class="quiz__why" hidden>Код попадает в git, а секреты — нет. <code>.env</code> остаётся на машине, а в репозиторий кладут только пример без значений.</div>
+      </div>
+
+      <div class="quiz" data-answer="c">
+        <div class="quiz__q">Что означает ответ <code class="inl">429</code>?</div>
+        <div class="quiz__opts">
+          <div class="quiz__opt" data-opt="a">Пользователь не авторизован</div>
+          <div class="quiz__opt" data-opt="b">Объект не найден</div>
+          <div class="quiz__opt" data-opt="c">Превышен лимит запросов</div>
+        </div>
+        <div class="quiz__why" hidden><code>429 Too Many Requests</code> — сработал throttling. 401 — нет токена, 404 — нет объекта.</div>
+      </div>
+    </section>
+
+    <section class="section" id="summary">
+      <div class="summary">
+        <div class="summary__title">Итоги остановки</div>
+        <ul>
+          <li>Секреты живут в <code class="inl">.env</code> и переменных окружения, а не в коде.</li>
+          <li><code class="inl">DEBUG</code> в бою выключают, <code class="inl">ALLOWED_HOSTS</code> ограничивают.</li>
+          <li>HTTPS обязателен для реального трафика: токены не должны идти открытым текстом.</li>
+          <li>Права и лимиты — разные замки: один про «кому», другой про «как часто».</li>
+          <li>Логи не должны содержать токены и пароли.</li>
+          <li>Безопасность проверяют по чек-листу перед каждой сдачей.</li>
+        </ul>
+      </div>
+    </section>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 25 · «Документация под ключ»</span>
+      <span><a href="06-integrations.html">Назад: интеграции</a> · <a href="08-homework.html">Дальше: домашка</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

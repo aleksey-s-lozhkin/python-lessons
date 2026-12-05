@@ -1,0 +1,820 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>09 · Шпаргалка — Урок 20</title>
+<meta name="description" content="Шпаргалка по уроку 20: декоратор-функция и синтаксис @, *args и **kwargs, @classmethod и @staticmethod, режимы доступа и name mangling, @property с геттером, сеттером и делитером, валидация цены, частые ошибки и словарь терминов.">
+<link rel="stylesheet" href="assets/style.css">
+<style>
+  /* Шпаргалка: длинные примеры кода переносятся, чтобы таблица и квиз влезали по ширине. */
+  body[data-page="cheatsheet"] td code { white-space: normal; overflow-wrap: anywhere; }
+  body[data-page="cheatsheet"] .quiz__opt code { white-space: normal; overflow-wrap: anywhere; }
+</style>
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="cheatsheet">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">20</span>
+      <span class="brand__title">Обёртки и замки<small>Урок 20 · декораторы и доступ</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Все остановки · Всё вместе</div>
+      <h1>Шпаргалка: <span class="accent">обёртки и замки</span></h1>
+      <p class="hero__lead">Декораторы, методы классов, режимы доступа и <code class="inl">@property</code> — весь синтаксис урока в таблицах. Все выводы сняты запуском на Python 3.12, так что цифры в примерах можно сверять со своей консолью.</p>
+      <div class="meta">
+        <span class="chip">📌 13 таблиц</span>
+        <span class="chip">🖨 Можно печатать</span>
+        <span class="chip">🐍 Python 3.12+</span>
+        <span class="chip">⏱ ~20 минут</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/cheatsheet-cards.webp" alt="Карточки-шпаргалки с лупой и карандашами на бумажном фоне" width="1200" height="800">
+      <figcaption>Шпаргалка — не для зубрёжки, а чтобы быстро найти нужную строку.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="note">
+      <div class="callout__title">💡 Как пользоваться</div>
+      <p>Не читай шпаргалку подряд. Сначала попробуй вспомнить сам, потом найди нужную таблицу и сверься. Так запоминается лучше, чем при перечитывании. Перед домашкой вернись к разделам про режимы доступа и <code class="inl">@property</code> — на них держится задание.</p>
+    </div>
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Шпаргалка — это ярлыки на банках в мастерской. Ты не читаешь их каждый день, но когда нужен винт с мелкой резьбой, глаза сами находят полку.</p>
+        <p>Пробеги таблицы глазами сейчас, а перед домашкой открой нужную. Три-четыре возвращения — и конструкции запомнятся без зубрёжки.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Декоратор</div>
+      <p>Функция, которая принимает другую функцию и возвращает новую — с дополнительным поведением. Исходную функцию она не переписывает.</p>
+      <p class="term__example"><code class="inl">@printing</code> над функцией — это короткая запись для <code class="inl">add_one = printing(add_one)</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Classmethod</div>
+      <p>Метод класса: первым аргументом получает <code class="inl">cls</code> — ссылку на класс, а не на объект. Умеет работать только с атрибутами класса.</p>
+      <p class="term__example"><code class="inl">Employee.set_raise_amt(1.05)</code> — вызывается от класса, объект не нужен.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Staticmethod</div>
+      <p>Статический метод: не получает ни <code class="inl">self</code>, ни <code class="inl">cls</code>. Это обычная функция, которая лежит внутри класса, потому что логически связана с его темой.</p>
+      <p class="term__example"><code class="inl">Employee.is_workday(my_date)</code> — проверка даты, к объектам отношения не имеет.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Property</div>
+      <p>Декоратор, который позволяет обращаться к методу как к атрибуту — без круглых скобок. Так делают геттер, сеттер и делитер.</p>
+      <p class="term__example"><code class="inl">emp_1.fullname</code> без скобок — за этой записью стоит вызов метода.</p>
+    </div>
+
+    <section class="section" id="decorator">
+      <h2 class="h2"><span class="badge">🎁</span>Декоратор-функция: шаблон</h2>
+      <p>Декоратор — это обёртка. Внутри него живёт новая функция, которая получает все аргументы, вызывает исходную и добавляет своё поведение до или после. Шаблон запоминается целиком: четыре части и <code class="inl">return inner</code> в конце.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">шаблон</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">def printing(function):
+    def inner(*args, **kwargs):
+        result = function(*args, **kwargs)
+        print('result =', result)
+        return result
+    return inner</code></pre>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Часть</th><th>Строка</th><th>Что делает</th></tr></thead>
+          <tbody>
+            <tr><td>Внешняя функция</td><td><code>def printing(function):</code></td><td>принимает функцию как ссылку, без круглых скобок</td></tr>
+            <tr><td>Внутренняя функция</td><td><code>def inner(*args, **kwargs):</code></td><td>новая функция, которая потом заменит исходную</td></tr>
+            <tr><td>Вызов исходной</td><td><code>result = function(*args, **kwargs)</code></td><td>пробрасывает все аргументы дальше</td></tr>
+            <tr><td>Добавка</td><td><code>print('result =', result)</code></td><td>то, ради чего функцию обернули</td></tr>
+            <tr><td>Возврат</td><td><code>return inner</code></td><td>декоратор отдаёт новую функцию, а не результат вызова</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Главная тонкость</div>
+        <p><code class="inl">printing</code> возвращает не число и не строку, а <b>функцию</b> <code class="inl">inner</code>. Поэтому декоратор и пишется без скобок: <code class="inl">@printing</code> отдаёт <code class="inl">printing(add_one)</code> — новую функцию. Результат вызова появится только тогда, когда декорированную функцию вызовут.</p>
+      </div>
+    </section>
+
+    <section class="section" id="at">
+      <h2 class="h2"><span class="badge">@</span>Синтаксис <code>@</code></h2>
+      <p>Строка <code class="inl">@имя</code> стоит выше заголовка функции. Python читает её так: «возьми следующую функцию и заверни её в декоратор». Ручное <code class="inl">add_one = printing(add_one)</code> после этого не нужно.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Запись</th><th>Что означает</th></tr></thead>
+          <tbody>
+            <tr><td><code>@printing</code> над <code>def add_one(x):</code></td><td><code>add_one = printing(add_one)</code> — имя привязывается к новой функции</td></tr>
+            <tr><td><code>add_one = printing(add_one)</code></td><td>то же самое вручную; результат нужно сохранить в переменную</td></tr>
+            <tr><td><code>@printing</code> без скобок</td><td>правильно: передаём саму функцию</td></tr>
+            <tr><td><code>@printing()</code></td><td>ошибка: скобки вызывают <code>printing</code> без аргумента</td></tr>
+            <tr><td>Имя декоратора</td><td>строкой выше <code>def</code>, до имени функции; отступ как у функции</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">def printing(function):
+    def inner(*args, **kwargs):
+        result = function(*args, **kwargs)
+        print('result =', result)
+        return result
+    return inner
+
+@printing
+def add_one(x):
+    return x + 1
+
+y = add_one(10)
+print(y)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>result = 11
+11</code></pre>
+      </div>
+
+      <p>Первая строка — добавка декоратора, вторая — значение, которое вернула сама <code class="inl">add_one</code>. Декоратор не изменил результат: <code class="inl">10 + 1</code> осталось <code class="inl">11</code>. Он только напечатал его по пути.</p>
+    </section>
+
+    <section class="section" id="args">
+      <h2 class="h2"><span class="badge">🧺</span><code>*args</code> и <code>**kwargs</code></h2>
+      <p>Внутри <code class="inl">inner</code> заранее неизвестно, с какими аргументами вызовут функцию. Поэтому в шаблоне стоят <code class="inl">*args</code> и <code class="inl">**kwargs</code>: они собирают любые аргументы и пробрасывают их дальше без потерь.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Запись</th><th>Что означает</th><th>Пример</th></tr></thead>
+          <tbody>
+            <tr><td><code>*args</code></td><td>все позиционные аргументы как кортеж</td><td><code>add_one(10)</code> → <code>args = (10,)</code></td></tr>
+            <tr><td><code>**kwargs</code></td><td>все именованные аргументы как словарь</td><td><code>f(e=4, d=5)</code> → <code>{'e': 4, 'd': 5}</code></td></tr>
+            <tr><td><code>*args</code> при вызове</td><td>распаковать кортеж в позиционные аргументы</td><td><code>function(*args)</code></td></tr>
+            <tr><td><code>**kwargs</code> при вызове</td><td>распаковать словарь в именованные аргументы</td><td><code>function(**kwargs)</code></td></tr>
+            <tr><td>пустой вызов</td><td>оба контейнера пустые, но существуют</td><td><code>args = ()</code>, <code>kwargs = {}</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">def printing(function):
+    def inner(*args, **kwargs):
+        print('args =', args)
+        print('kwargs =', kwargs)
+        result = function(*args, **kwargs)
+        print('result =', result)
+        return result
+    return inner
+
+@printing
+def add_one(x):
+    return x + 1
+
+add_one(10)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>args = (10,)
+kwargs = {}
+result = 11</code></pre>
+      </div>
+
+      <p>Аргумент попал в <code class="inl">args</code> кортежем из одного элемента, а <code class="inl">kwargs</code> остался пустым словарём. Когда функция вызовет <code class="inl">function(*args, **kwargs)</code>, скобки «распакуют» их обратно: <code class="inl">add_one(10)</code> получит свой <code class="inl">x</code>.</p>
+    </section>
+
+    <section class="section" id="types">
+      <h2 class="h2"><span class="badge">🔀</span>Три типа методов</h2>
+      <p>У метода в классе есть первый аргумент, который Python подставляет сам. Какой именно — зависит от декоратора. Отсюда и разница в том, к чему метод имеет доступ.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Свойство</th><th>Обычный метод</th><th><code>@classmethod</code></th><th><code>@staticmethod</code></th></tr></thead>
+          <tbody>
+            <tr><td>Первый аргумент</td><td><code>self</code></td><td><code>cls</code></td><td>нет</td></tr>
+            <tr><td>Что получает</td><td>ссылка на объект</td><td>ссылка на класс</td><td>ничего</td></tr>
+            <tr><td>Доступ</td><td>атрибуты объекта и класса</td><td>только атрибуты класса</td><td>ни объект, ни класс</td></tr>
+            <tr><td>Как вызывают</td><td><code>emp.method()</code></td><td><code>Employee.method()</code></td><td><code>Employee.method()</code></td></tr>
+            <tr><td>Для чего</td><td>работа с данными объекта</td><td>настройки класса, альтернативный конструктор</td><td>утилита рядом с темой класса</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class Employee:
+
+    raise_amt = 1.04
+
+    def fullname(self):                 # обычный метод: нужен объект
+        return f'{self.first} {self.last}'
+
+    @classmethod
+    def set_raise_amt(cls, amount):     # метод класса: получает cls
+        cls.raise_amt = amount
+
+    @staticmethod
+    def is_workday(day):                # статический: только свои аргументы
+        if day.weekday() == 5 or day.weekday() == 6:
+            return False
+        return True</code></pre>
+      </div>
+
+      <p>Первая строка каждого метода — подсказка. Видишь <code class="inl">self</code> — это обычный метод. Видишь <code class="inl">cls</code> — метод класса. Ни того ни другого — статический.</p>
+    </section>
+
+    <section class="section" id="choose">
+      <h2 class="h2"><span class="badge">🧭</span>Алгоритм выбора типа метода</h2>
+      <p>Вопросы идут по порядку. Первое «да» определяет вид метода, дальше можно не идти.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Шаг</th><th>Вопрос</th><th>Ответ «да»</th></tr></thead>
+          <tbody>
+            <tr><td><b>1</b></td><td>Метод использует данные конкретного объекта (<code>self.attr</code>)?</td><td>обычный метод</td></tr>
+            <tr><td><b>2</b></td><td>Метод меняет общие настройки класса или создаёт новый объект своего класса?</td><td><code>@classmethod</code></td></tr>
+            <tr><td><b>3</b></td><td>Метод логически относится к классу, но не нужны ни объект, ни класс?</td><td><code>@staticmethod</code></td></tr>
+            <tr><td><b>4</b></td><td>Ничего из перечисленного не подошло?</td><td>обычная функция вне класса</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">💡 Проверка на запах</div>
+        <p>Если у метода есть <code class="inl">self</code>, но он ни разу не используется в теле, — скорее всего, методу нужен другой декоратор. То же с <code class="inl">cls</code>: если он не упоминается, <code class="inl">@classmethod</code> не нужен.</p>
+      </div>
+    </section>
+
+    <section class="section" id="classmethod">
+      <h2 class="h2"><span class="badge">🏛️</span><code>@classmethod</code> на практике</h2>
+      <p>Метод класса видит только уровень класса: атрибуты вроде <code class="inl">raise_amt</code> и сам класс <code class="inl">cls</code>. Этого хватает, чтобы менять общие настройки и собирать объекты из «сырых» данных.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class Employee:
+
+    raise_amt = 1.04
+
+    def __init__(self, first, last, pay):
+        self.first = first
+        self.last = last
+        self.email = first + '.' + last + '@email.com'
+        self.pay = pay
+
+    @classmethod
+    def set_raise_amt(cls, amount):
+        cls.raise_amt = amount
+
+    @classmethod
+    def from_string(cls, emp_str):
+        first, last, pay = emp_str.split('-')
+        return cls(first, last, pay)
+
+
+emp_1 = Employee('Jon', 'Snow', 50000)
+emp_2 = Employee('Ivan', 'Ivanov', 60000)
+
+Employee.set_raise_amt(1.05)
+
+print(Employee.raise_amt)
+print(emp_1.raise_amt)
+print(emp_2.raise_amt)
+
+new_emp_1 = Employee.from_string('Jon-Snow-70000')
+print(new_emp_1.email)
+print(new_emp_1.pay)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>1.05
+1.05
+1.05
+Jon.Snow@email.com
+70000</code></pre>
+      </div>
+
+      <p><code class="inl">set_raise_amt</code> поменял атрибут класса, поэтому новое значение видно и через класс, и через оба объекта. <code class="inl">from_string</code> — альтернативный конструктор: разбирает строку и возвращает готовый объект через <code class="inl">cls(...)</code>.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Факт о <code>@classmethod</code></th><th>Что это значит</th></tr></thead>
+          <tbody>
+            <tr><td>Первый аргумент — <code>cls</code></td><td>имя не обязательное, но так принято: это ссылка на класс</td></tr>
+            <tr><td>Объект не нужен</td><td>вызов идёт от класса: <code>Employee.set_raise_amt(1.05)</code></td></tr>
+            <tr><td>Атрибуты объекта недоступны</td><td>внутри нельзя обратиться к <code>self.pay</code> — объекта здесь нет</td></tr>
+            <tr><td>Может создавать объекты</td><td><code>return cls(...)</code> — так работает альтернативный конструктор</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="staticmethod">
+      <h2 class="h2"><span class="badge">🧷</span><code>@staticmethod</code> на практике</h2>
+      <p>Статический метод — обычная функция, которую положили внутрь класса. Она не получает ни <code class="inl">self</code>, ни <code class="inl">cls</code> и работает только со своими аргументами. Нужна, чтобы не тащить утилиту в отдельный файл.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">import datetime
+
+class Employee:
+
+    @staticmethod
+    def is_workday(day):
+        if day.weekday() == 5 or day.weekday() == 6:
+            return False
+        return True
+
+
+my_date = datetime.date(2023, 1, 31)
+print(Employee.is_workday(my_date))
+print(Employee.is_workday(datetime.date(2023, 2, 4)))</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>True
+False</code></pre>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Дата</th><th><code>weekday()</code></th><th>День</th><th>Результат</th></tr></thead>
+          <tbody>
+            <tr><td><code>2023-01-31</code></td><td><code>1</code></td><td>вторник</td><td><code>True</code></td></tr>
+            <tr><td><code>2023-02-04</code></td><td><code>5</code></td><td>суббота</td><td><code>False</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p><code class="inl">weekday()</code> считает дни с нуля: понедельник — <code class="inl">0</code>, воскресенье — <code class="inl">6</code>. Выходные — это <code class="inl">5</code> и <code class="inl">6</code>. Методу не нужны ни сотрудник, ни класс — только дата.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Забыл <code>@staticmethod</code></div>
+        <p>Метод без декоратора тоже объявлен внутри класса, но Python считает его обычным: при вызове через объект он подставит <code class="inl">self</code> первым аргументом. Тогда <code class="inl">emp.is_workday(my_date)</code> получит два аргумента и упадёт с <code class="inl">TypeError</code>. Вызов от класса при этом случайно сработает — ошибку легко не заметить.</p>
+      </div>
+    </section>
+
+    <section class="section" id="access">
+      <h2 class="h2"><span class="badge">🔒</span>Режимы доступа</h2>
+      <p>Режим задаётся подчёркиваниями в имени атрибута. Это не запрет на уровне языка, а договорённость: сколько подчёркиваний — столько доверия снаружи.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Режим</th><th>Запись</th><th>Откуда видно</th><th>Что будет снаружи</th></tr></thead>
+          <tbody>
+            <tr><td>Публичный</td><td><code>self.pay</code></td><td>везде: внутри класса, в наследниках, снаружи</td><td>доступ открыт</td></tr>
+            <tr><td>Защищённый</td><td><code>self._email</code></td><td>внутри класса и в дочерних классах</td><td>формально доступен, но трогать не принято</td></tr>
+            <tr><td>Приватный</td><td><code>self.__first</code></td><td>только внутри своего класса</td><td><code>AttributeError</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class Employee:
+
+    def __init__(self, first, last, pay):
+        self.__first = first      # приватный
+        self.__last = last        # приватный
+        self._email = f'{first}.{last}@email.com'   # защищённый
+        self.pay = pay            # публичный</code></pre>
+      </div>
+
+      <p>Одно подчёркивание — предостережение: «это внутреннее, снаружи может перестать существовать». Два подчёркивания — прямая попытка закрыть доступ.</p>
+
+      <div class="tip">
+        <div class="callout__title">💡 Что выбирать</div>
+        <p>Снаружи нужно читать и менять — публичный. Работа внутри класса и наследников — защищённый. Только внутри этого класса — приватный. Начинай с публичного: закрывать стоит тогда, когда снаружи значение менять нельзя.</p>
+      </div>
+    </section>
+
+    <section class="section" id="mangling">
+      <h2 class="h2"><span class="badge">🕵️</span>Name mangling</h2>
+      <p>Приватные атрибуты не исчезают: Python переименовывает их при создании класса. К имени добавляется <code class="inl">_ИмяКласса</code>, и в таком виде атрибут существует в памяти объекта.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что написал в классе</th><th>Что реально создалось</th><th>Комментарий</th></tr></thead>
+          <tbody>
+            <tr><td><code>self.__first</code></td><td><code>self._Employee__first</code></td><td>видно в <code>dir(emp)</code></td></tr>
+            <tr><td><code>emp.__first</code> снаружи</td><td>—</td><td><code>AttributeError</code>: такого имени нет</td></tr>
+            <tr><td><code>emp._Employee__first</code></td><td>значение доступно</td><td>работает, но так делать не нужно</td></tr>
+            <tr><td><code>self.__send_mail()</code></td><td><code>self._Employee__send_mail()</code></td><td>то же правило для методов</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class Employee:
+
+    def __init__(self, first, last):
+        self.__first = first
+        self.__last = last
+
+
+emp = Employee('Jon', 'Snow')
+print(emp._Employee__first)
+print([name for name in dir(emp) if 'first' in name])</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Jon
+['_Employee__first']</code></pre>
+      </div>
+
+      <p>Снаружи <code class="inl">emp.__first</code> упадёт с <code class="inl">AttributeError: 'Employee' object has no attribute '__first'</code>. А через <code class="inl">_Employee__first</code> значение достать можно — язык не ставит замок, он только переименовывает. Пользоваться этим не стоит: ты обходишь договорённость, которую сам же объявил.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Зачем это знать</div>
+        <p>На собеседовании спрашивают, почему <code class="inl">__first</code> «не находится» снаружи и откуда в <code class="inl">dir()</code> берётся <code class="inl">_Employee__first</code>. Ответ один: name mangling — переименование при создании класса, а не настоящее сокрытие.</p>
+      </div>
+    </section>
+
+    <section class="section" id="property">
+      <h2 class="h2"><span class="badge">🪟</span><code>@property</code>: геттер, сеттер, делитер</h2>
+      <p>Свойство выглядит как атрибут, но за каждой операцией стоит метод: чтение вызывает геттер, запись — сеттер, удаление — делитер. У всех трёх одно имя, и <code class="inl">@property</code> ставится только над первым.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что делаем</th><th>Синтаксис</th><th>Как выглядит снаружи</th></tr></thead>
+          <tbody>
+            <tr><td>Геттер: получить значение</td><td><code>@property</code> над <code>def email(self):</code></td><td><code>emp_1.email</code></td></tr>
+            <tr><td>Сеттер: записать значение</td><td><code>@email.setter</code> над тем же именем</td><td><code>emp_1.email = 'new@email.com'</code></td></tr>
+            <tr><td>Делитер: удалить значение</td><td><code>@email.deleter</code> над тем же именем</td><td><code>del emp_1.email</code></td></tr>
+            <tr><td>Только чтение</td><td>есть только геттер</td><td>запись → <code>AttributeError: ... has no setter</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class Employee:
+
+    def __init__(self, first, last):
+        self.first = first
+        self.last = last
+
+    @property
+    def email(self):
+        return f'{self.first}.{self.last}@email.com'
+
+    @property
+    def fullname(self):
+        return f'{self.first} {self.last}'
+
+    @fullname.setter
+    def fullname(self, name):
+        first, last = name.split(' ')
+        self.first = first
+        self.last = last
+
+    @fullname.deleter
+    def fullname(self):
+        print('Delete Name!')
+        self.first = None
+        self.last = None
+
+
+emp_1 = Employee('Test', 'Test')
+emp_1.fullname = 'Jon Snow'
+print(emp_1.first)
+
+del emp_1.fullname
+print(emp_1.fullname)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Jon
+Delete Name!
+None None</code></pre>
+      </div>
+
+      <p>Запись <code class="inl">emp_1.fullname = 'Jon Snow'</code> вызвала сеттер: он разобрал строку и записал <code class="inl">first</code> и <code class="inl">last</code>. <code class="inl">del</code> вызвал делитер, тот напечатал сообщение и обнулил оба поля. Геттер <code class="inl">email</code> каждый раз собирает строку заново, поэтому после смены имени он не устаревает.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Частая путаница</div>
+        <p>Внутри сеттера и делитера <code class="inl">@property</code> уже не пишется: только <code class="inl">@имя.setter</code> и <code class="inl">@имя.deleter</code>. Имя в декораторе — имя геттера. Методы с одинаковым именем в одном классе работают потому, что каждое новое объявление заменяет предыдущее и уточняет поведение свойства.</p>
+      </div>
+    </section>
+
+    <section class="section" id="validate">
+      <h2 class="h2"><span class="badge">🛡️</span>Валидация в сеттере</h2>
+      <p>Главная польза сеттера — проверка. Значение можно принять, а можно отклонить: условие стоит между присваиванием и приватным атрибутом.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class Item:
+
+    def __init__(self, price):
+        self.__price = price
+
+    @property
+    def price(self):
+        return self.__price
+
+    @price.setter
+    def price(self, value):
+        if value &lt;= 0:
+            print('Цена не должна быть нулевая или отрицательная')
+        else:
+            self.__price = value
+
+
+item = Item(1500)
+print(item.price)
+item.price = -10
+print(item.price)
+item.price = 1200
+print(item.price)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>1500
+Цена не должна быть нулевая или отрицательная
+1500
+1200</code></pre>
+      </div>
+
+      <p>После попытки записать <code class="inl">-10</code> цена осталась прежней: сеттер напечатал сообщение и не тронул <code class="inl">__price</code>. Корректное значение <code class="inl">1200</code> прошло проверку и записалось.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что проверяем</th><th>Код</th><th>Что делаем</th></tr></thead>
+          <tbody>
+            <tr><td>Некорректное значение</td><td><code>if value &lt;= 0:</code></td><td>печатаем сообщение, ничего не присваиваем</td></tr>
+            <tr><td>Корректное значение</td><td><code>else:</code></td><td>пишем в приватный атрибут <code>self.__price</code></td></tr>
+            <tr><td>Возврат из сеттера</td><td><code>return</code> не нужен</td><td>сеттер ничего не возвращает</td></tr>
+            <tr><td>Чтение цены</td><td><code>@property</code> над <code>def price(self):</code></td><td>отдаём <code>self.__price</code> без скобок</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Почему не просто <code>if</code> в <code>__init__</code></div>
+        <p>Проверка в конструкторе сработает один раз при создании. Сеттер проверяет <b>каждое</b> присваивание: и в конструкторе, и позже, когда кто-то меняет цену снаружи. Поэтому приватный атрибут и сеттер — пара.</p>
+      </div>
+    </section>
+
+    <div class="try">
+      <div class="try__label">Попробуй сам</div>
+      <h3>Предскажи вывод</h3>
+      <p>Что напечатает этот код? Сначала ответь себе, потом запусти в <code class="inl">main.py</code> и сверься.</p>
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">def printing(function):
+    def inner(*args, **kwargs):
+        result = function(*args, **kwargs)
+        print('result =', result)
+        return result
+    return inner
+
+@printing
+def square(x):
+    return x * x
+
+print(square(5))</code></pre>
+      </div>
+      <details class="answer">
+        <summary>Показать ответ</summary>
+        <div class="output">
+          <div class="output__label">Что увидишь в консоли</div>
+          <pre><code>result = 25
+25</code></pre>
+        </div>
+        <p>Сначала срабатывает декоратор: он вызывает <code>square(5)</code>, получает <code>25</code> и печатает <code>result = 25</code>. Потом <code>return result</code> отдаёт это же число наружу, и внешний <code>print</code> печатает <code>25</code> второй раз. Декоратор добавил строку, но результат функции не изменил.</p>
+      </details>
+    </div>
+
+    <div class="try">
+      <div class="try__label">Попробуй сам</div>
+      <h3>Какой декоратор добавить</h3>
+      <p>Метод проверяет дату и не использует ни данные объекта, ни данные класса. Какой декоратор ему нужен и что произойдёт, если его не поставить и вызвать метод через объект?</p>
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">import datetime
+
+class Employee:
+
+    def is_workday(day):
+        if day.weekday() == 5 or day.weekday() == 6:
+            return False
+        return True
+
+
+my_date = datetime.date(2023, 2, 4)
+print(Employee.is_workday(my_date))
+print(Employee().is_workday(my_date))</code></pre>
+      </div>
+      <details class="answer">
+        <summary>Показать ответ</summary>
+        <p>Нужен <code>@staticmethod</code>: метод не обращается ни к <code>self</code>, ни к <code>cls</code>. С декоратором оба вызова вернут <code>False</code> — <code>2023-02-04</code> это суббота.</p>
+        <p>Без декоратора вызов от класса случайно сработает: <code>my_date</code> попадёт в параметр <code>day</code>. А вызов через объект Python попробует подставить <code>self</code> и получит <code>TypeError: Employee.is_workday() takes 1 positional argument but 2 were given</code>. Поэтому <code>@staticmethod</code> — не формальность: он убирает неявный первый аргумент.</p>
+      </details>
+    </div>
+
+    <div class="try">
+      <div class="try__label">Попробуй сам</div>
+      <h3>Найди ошибку в сеттере</h3>
+      <p>Сеттер задуман так, чтобы можно было написать <code class="inl">emp.fullname = 'Petr Petrov'</code>. Запусти код: он упадёт. Найди причину и исправь одной строкой.</p>
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class Employee:
+
+    def __init__(self, first, last):
+        self.first = first
+        self.last = last
+
+    @property
+    def fullname(self):
+        return f'{self.first} {self.last}'
+
+    @fullname.setter
+    def fullname(self):
+        first, last = name.split(' ')
+        self.first = first
+        self.last = last
+
+
+emp = Employee('Jon', 'Snow')
+emp.fullname = 'Petr Petrov'
+print(emp.fullname)</code></pre>
+      </div>
+      <details class="answer">
+        <summary>Показать ответ</summary>
+        <div class="output">
+          <div class="output__label">Что увидишь в консоли</div>
+          <pre><code>TypeError: Employee.fullname() takes 1 positional argument but 2 were given</code></pre>
+        </div>
+        <p>В сеттере пропущен параметр для нового значения. Python передаёт методу два аргумента — <code>self</code> и <code>'Petr Petrov'</code>, — а сигнатура принимает только один.</p>
+        <p><b>Исправление:</b> <code>def fullname(self, name):</code>. После этого код не только не упадёт, но и напечатает <code>Petr Petrov</code>: сеттер разложит строку на <code>first</code> и <code>last</code>.</p>
+      </details>
+    </div>
+
+    <div class="quiz" data-answer="b">
+      <p class="quiz__q">Что делает декоратор функции?</p>
+      <div class="quiz__opts">
+        <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Переписывает код исходной функции изнутри</button>
+        <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Принимает функцию и возвращает новую, которая оборачивает её вызов</button>
+        <button class="quiz__opt" type="button" data-opt="c" data-letter="В">Вызывает функцию сразу при объявлении</button>
+      </div>
+      <p class="quiz__why" hidden>Декоратор не меняет исходную функцию: он возвращает <code>inner</code>, которая вызывает её и добавляет своё поведение. Исходная функция остаётся прежней.</p>
+    </div>
+
+    <div class="quiz" data-answer="a">
+      <p class="quiz__q">Чем <code>@staticmethod</code> отличается от <code>@classmethod</code>?</p>
+      <div class="quiz__opts">
+        <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Статический не получает ни <code>self</code>, ни <code>cls</code>, а класс-метод получает <code>cls</code></button>
+        <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Статический получает <code>self</code>, а класс-метод — <code>cls</code></button>
+        <button class="quiz__opt" type="button" data-opt="c" data-letter="В">Разницы нет: оба получают <code>self</code></button>
+      </div>
+      <p class="quiz__why" hidden><code>@staticmethod</code> убирает неявный первый аргумент полностью. <code>@classmethod</code> подставляет <code>cls</code> — ссылку на класс, поэтому метод видит атрибуты класса.</p>
+    </div>
+
+    <div class="errors">
+      <div class="error-card">
+        <div class="error-card__title">❌ <code>AttributeError: 'Employee' object has no attribute '__first'</code></div>
+        <div class="error-card__row">Ты обращаешься к приватному атрибуту снаружи класса. Python переименовал его в <code class="inl">_Employee__first</code>, и имени <code class="inl">__first</code> у объекта нет.</div>
+        <div class="error-card__row"><b>Лечение:</b> читай значение через публичный метод или <code class="inl">@property</code>. Прямой доступ к <code class="inl">_Employee__first</code> работает, но нарушает договорённость — так не делай.</div>
+      </div>
+      <div class="error-card">
+        <div class="error-card__title">❌ <code>AttributeError: property 'email' of 'Employee' object has no setter</code></div>
+        <div class="error-card__row">Свойство объявлено только с геттером, а ты пытаешься присвоить ему значение: <code class="inl">emp.email = 'new@email.com'</code>.</div>
+        <div class="error-card__row"><b>Лечение:</b> добавить сеттер <code class="inl">@email.setter</code> с параметром <code class="inl">self, value</code>. Если менять значение нельзя — не присваивай, а меняй исходные поля: <code class="inl">emp.first = 'Tim'</code>.</div>
+      </div>
+      <div class="error-card">
+        <div class="error-card__title">❌ <code>TypeError: printing() missing 1 required positional argument: 'function'</code></div>
+        <div class="error-card__row">Декоратор написан со скобками: <code class="inl">@printing()</code>. Скобки вызывают <code class="inl">printing</code> сразу и без функции.</div>
+        <div class="error-card__row"><b>Лечение:</b> убрать скобки — <code class="inl">@printing</code>. Декоратор получает саму функцию как ссылку, без вызова.</div>
+      </div>
+      <div class="error-card">
+        <div class="error-card__title">❌ <code>TypeError: Employee.is_workday() takes 1 positional argument but 2 were given</code></div>
+        <div class="error-card__row">Метод вызван через объект, но объявлен без <code class="inl">@staticmethod</code>. Python подставил <code class="inl">self</code> первым аргументом, и аргументов стало два.</div>
+        <div class="error-card__row"><b>Лечение:</b> поставить <code class="inl">@staticmethod</code>, если метод не работает с объектом. Если работает — добавить <code class="inl">self</code> в сигнатуру.</div>
+      </div>
+    </div>
+
+    <section class="section" id="commands">
+      <h2 class="h2"><span class="badge">⌨️</span>Команды проекта</h2>
+      <p>Проект тот же — <code class="inl">shop-core</code>. Ветка урока — <code class="inl">feature/decorators</code>, домашка — отдельная ветка <code class="inl">homework</code> от <code class="inl">develop</code>.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Команда</th><th>Зачем</th></tr></thead>
+          <tbody>
+            <tr><td><code>git status</code></td><td>текущая ветка и изменённые файлы</td></tr>
+            <tr><td><code>git branch</code></td><td>список веток, звёздочка — текущая</td></tr>
+            <tr><td><code>poetry run pytest</code></td><td>запустить все тесты</td></tr>
+            <tr><td><code>poetry run pytest --cov=.</code></td><td>отчёт о покрытии тестами</td></tr>
+            <tr><td><code>poetry run flake8 --count main.py tests</code></td><td>проверка стиля; число в конце — замечания</td></tr>
+            <tr><td><code>git checkout -b homework</code></td><td>создать ветку для домашки и перейти в неё</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="vocab">
+      <h2 class="h2"><span class="badge">📖</span>Словарь терминов</h2>
+      <p>Двадцать восемь слов, которые теперь должны звучать знакомо.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Термин</th><th>Значение</th></tr></thead>
+          <tbody>
+            <tr><td><b>Декоратор</b></td><td>функция, которая принимает другую функцию и возвращает новую с дополнительным поведением</td></tr>
+            <tr><td><b>Обёртка</b></td><td>новая функция <code>inner</code>, которая вызывается вместо исходной</td></tr>
+            <tr><td><b><code>inner</code></b></td><td>внутренняя функция декоратора; именно она возвращается наружу</td></tr>
+            <tr><td><b>Функция высшего порядка</b></td><td>функция, которая принимает или возвращает другую функцию</td></tr>
+            <tr><td><b>Ссылка на функцию</b></td><td>имя функции без круглых скобок: <code>add_one</code>, а не <code>add_one()</code></td></tr>
+            <tr><td><b>Позиционный аргумент</b></td><td>аргумент, который передаётся по порядку: <code>add_one(10)</code></td></tr>
+            <tr><td><b>Именованный аргумент</b></td><td>аргумент с ярлыком: <code>some_func(e=4)</code></td></tr>
+            <tr><td><b><code>*args</code></b></td><td>все позиционные аргументы, собранные в кортеж</td></tr>
+            <tr><td><b><code>**kwargs</code></b></td><td>все именованные аргументы, собранные в словарь</td></tr>
+            <tr><td><b>Распаковка</b></td><td>передача <code>*args</code> и <code>**kwargs</code> дальше по одному аргументу</td></tr>
+            <tr><td><b>Синтаксис <code>@</code></b></td><td>запись декоратора строкой выше функции</td></tr>
+            <tr><td><b>Метод</b></td><td>функция, объявленная внутри класса</td></tr>
+            <tr><td><b><code>self</code></b></td><td>ссылка на объект внутри обычного метода</td></tr>
+            <tr><td><b><code>cls</code></b></td><td>ссылка на класс внутри метода класса</td></tr>
+            <tr><td><b>Classmethod</b></td><td>метод с <code>@classmethod</code>, получает <code>cls</code> вместо <code>self</code></td></tr>
+            <tr><td><b>Staticmethod</b></td><td>метод с <code>@staticmethod</code>, не получает ни <code>self</code>, ни <code>cls</code></td></tr>
+            <tr><td><b>Альтернативный конструктор</b></td><td>classmethod, который создаёт объект из данных другого формата</td></tr>
+            <tr><td><b>Публичный атрибут</b></td><td>имя без подчёркиваний; доступен отовсюду</td></tr>
+            <tr><td><b>Защищённый атрибут</b></td><td>имя с одним подчёркиванием; для класса и наследников</td></tr>
+            <tr><td><b>Приватный атрибут</b></td><td>имя с двумя подчёркиваниями; только внутри своего класса</td></tr>
+            <tr><td><b>Режим доступа</b></td><td>правило, кто может читать и менять атрибут</td></tr>
+            <tr><td><b>Name mangling</b></td><td>переименование <code>__first</code> в <code>_Employee__first</code> при создании класса</td></tr>
+            <tr><td><b>Property</b></td><td>свойство: метод, к которому обращаются как к атрибуту</td></tr>
+            <tr><td><b>Геттер</b></td><td>метод для получения значения; объявляется через <code>@property</code></td></tr>
+            <tr><td><b>Сеттер</b></td><td>метод для записи значения; объявляется через <code>@имя.setter</code></td></tr>
+            <tr><td><b>Делитер</b></td><td>метод для удаления значения; объявляется через <code>@имя.deleter</code></td></tr>
+            <tr><td><b>Валидация</b></td><td>проверка значения перед записью; живёт в сеттере</td></tr>
+            <tr><td><b>Приватный атрибут в свойстве</b></td><td>пара «<code>__price</code> + сеттер <code>price</code>»: снаружи только через свойство</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="print">
+      <h2 class="h2"><span class="badge">🖨</span>Печать</h2>
+      <p>Нажми кнопку — откроется окно печати. Выбери «Сохранить как PDF», и шпаргалка будет с собой. Меню, переходы и кнопки при печати исчезают: остаются текст, таблицы и код.</p>
+      <p><button class="copy" type="button" data-print>🖨 Распечатать</button></p>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li>Декоратор принимает функцию и возвращает <code>inner</code>: исходная функция не меняется, добавляется поведение вокруг вызова.</li>
+        <li><code>@printing</code> — сокращение для <code>add_one = printing(add_one)</code>; вызывать декоратор со скобками не нужно.</li>
+        <li><code>*args</code> собирает позиционные аргументы в кортеж, <code>**kwargs</code> — именованные в словарь; вместе они делают обёртку всеядной.</li>
+        <li><code>@classmethod</code> получает <code>cls</code>, <code>@staticmethod</code> — ничего; обычный метод получает <code>self</code>.</li>
+        <li>Два подчёркивания включают name mangling: <code>__first</code> становится <code>_Employee__first</code>, снаружи — <code>AttributeError</code>.</li>
+        <li><code>@property</code> делает из метода атрибут; <code>@имя.setter</code> добавляет запись, <code>@имя.deleter</code> — удаление.</li>
+        <li>Проверку значения ставь в сеттер: он срабатывает при каждом присваивании, а не только в конструкторе.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 20 · «Обёртки и замки»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="08-homework.html">Домашка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

@@ -1,0 +1,490 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>06 · Сеттеры и делитеры — Урок 20</title>
+<meta name="description" content="Сеттер и делитер в Python: @fullname.setter и @fullname.deleter, del emp.fullname, проверка значения в сеттере, валидация цены и сообщение при некорректном значении. Урок 20 — ООП.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+</head>
+<body data-page="setter">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">20</span>
+      <span class="brand__title">Обёртки и замки<small>Урок 20 · декораторы и доступ</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 6 · Сеттеры и делитеры</div>
+      <h1>Свойство, которое <span class="accent">можно менять и удалять</span></h1>
+      <p class="hero__lead">Читать вычисляемое значение — половина дела. Иногда его нужно ещё и записать: сменить фамилию, обнулить имя, поправить цену. На этой остановке свойство получает сеттер, делитер и проверку данных.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~30 минут</span>
+        <span class="chip">🐍 Python 3.12</span>
+        <span class="chip">🧰 PyCharm</span>
+      </div>
+    </div>
+    <figure class="hero__art">
+      <img src="assets/img/setter-dial.webp" alt="Регулятор-кран у механизма и рядом страж с планшетом" width="1200" height="800">
+      <figcaption>Сеттер — это регулятор: значение не записывается напрямую, а проходит через проверку.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Представь кран с горячей водой. Повернуть ручку может каждый, но внутри стоит клапан: слишком сильный напор он не пропустит. Снаружи — обычная ручка, внутри — проверка.</p>
+        <p><b>Сеттер</b> — такой клапан при записи значения. А <b>делитер</b> — корзина, куда убирают ярлык с именем: само имя «None None», но ярлык удалён аккуратно, с записью в журнале.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Сеттер</div>
+      <p>Метод для изменения значения свойства. Вызывается сам, когда свойству присваивают новое значение.</p>
+      <p class="term__example">После <code class="inl">emp.fullname = 'Jon Snow'</code> срабатывает сеттер и раскладывает строку на имя и фамилию.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Декоратор @имя.setter</div>
+      <p>Декоратор, которым помечают сеттер. Имя в нём — имя уже объявленного свойства.</p>
+      <p class="term__example">Если геттер называется <code class="inl">fullname</code>, сеттер декорируют строкой <code class="inl">@fullname.setter</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Делитер</div>
+      <p>Метод для удаления значения свойства. Вызывается командой <code class="inl">del</code>.</p>
+      <p class="term__example"><code class="inl">del emp.fullname</code> запускает делитер, а не стирает поле напрямую.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Декоратор @имя.deleter</div>
+      <p>Декоратор, которым помечают делитер: <code class="inl">@fullname.deleter</code>.</p>
+      <p class="term__example">Геттер объявляют с <code class="inl">@property</code>, а сеттер и делитер — с именем свойства и точкой.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Валидация</div>
+      <p>Проверка значения перед записью: подходит ли оно по правилам класса.</p>
+      <p class="term__example">Цена не должна быть нулевая или отрицательная — сеттер проверяет это до присваивания.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">del</div>
+      <p>Команда удаления. Для свойства она вызывает делитер, если он объявлен.</p>
+      <p class="term__example"><code class="inl">del emp.fullname</code> — не удаление объекта, а сигнал свойству «убери значение».</p>
+    </div>
+
+    <section class="section" id="setter">
+      <h2 class="h2"><span class="badge">🎛️</span>Сеттер: запись через свойство</h2>
+      <p>Геттер мы уже умеем: <code class="inl">@property</code> над методом. Сеттер объявляют отдельным методом с тем же именем и декоратором <code class="inl">@fullname.setter</code>.</p>
+      <p>Когда свойству присваивают значение, Python вызывает этот метод. Внутри можно разложить строку на части и записать их в обычные поля.</p>
+
+      <figure class="art">
+        <img src="assets/maps/setter-flow.svg" alt="Схема: присваивание свойству ведёт в сеттер, там проверка, затем запись в приватный атрибут" width="1040" height="360" loading="lazy">
+        <figcaption><b>Рис. 1.</b> Присваивание свойству идёт не напрямую в поле, а через сеттер.</figcaption>
+      </figure>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class Employee:
+
+    def __init__(self, first, last):
+        self.first = first
+        self.last = last
+
+    @property
+    def fullname(self):
+        return f'{self.first} {self.last}'
+
+    @fullname.setter
+    def fullname(self, name):
+        first, last = name.split(' ')
+        self.first = first
+        self.last = last
+
+
+emp_1 = Employee('Test', 'Test')
+
+emp_1.fullname = 'Petr Petrov'
+print(emp_1.fullname)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Petr Petrov</code></pre>
+      </div>
+
+      <p>Строка <code class="inl">emp_1.fullname = 'Petr Petrov'</code> выглядит как обычное присваивание, но вызывает сеттер. Тот делит строку по пробелу и записывает <code class="inl">Petr</code> в <code class="inl">first</code>, а <code class="inl">Petrov</code> — в <code class="inl">last</code>.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 @property — только у геттера</div>
+        <p>Декоратор <code class="inl">@property</code> ставят один раз, над геттером. Сеттер и делитер помечают именем этого свойства: <code class="inl">@fullname.setter</code> и <code class="inl">@fullname.deleter</code>. Все три метода называются одинаково — <code class="inl">fullname</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="deleter">
+      <h2 class="h2"><span class="badge">🧺</span>Делитер: del срабатывает как метод</h2>
+      <p>Иногда значение нужно не поменять, а убрать. Для этого есть делитер — метод с декоратором <code class="inl">@fullname.deleter</code>. Он запускается командой <code class="inl">del</code>.</p>
+      <p>Внутри мы сами решаем, что значит «удалить»: например, обнулить имя и фамилию и напечатать отметку в консоли.</p>
+
+      <figure class="art">
+        <img src="assets/img/deleter-basket.webp" alt="Корзина, в которую убирают бумажные ярлыки с именами" width="1200" height="800" loading="lazy">
+        <figcaption><b>Рис. 2.</b> Делитер убирает значение аккуратно — так, как решил класс, а не стирает поле напрямую.</figcaption>
+      </figure>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class Employee:
+
+    def __init__(self, first, last):
+        self.first = first
+        self.last = last
+
+    @property
+    def fullname(self):
+        return f'{self.first} {self.last}'
+
+    @fullname.setter
+    def fullname(self, name):
+        first, last = name.split(' ')
+        self.first = first
+        self.last = last
+
+    @fullname.deleter
+    def fullname(self):
+        print('Delete Name!')
+        self.first = None
+        self.last = None
+
+
+emp_1 = Employee('Test', 'Test')
+
+emp_1.fullname = 'Jon Snow'
+print(emp_1.first)
+
+del emp_1.fullname
+print(emp_1.first, emp_1.last)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Jon
+Delete Name!
+None None</code></pre>
+      </div>
+
+      <p>После присваивания <code class="inl">first</code> стал <code class="inl">Jon</code> — сеттер разложил строку. Команда <code class="inl">del emp_1.fullname</code> вызвала делитер: он напечатал <code class="inl">Delete Name!</code> и обнулил оба поля. Поэтому вместо имени теперь <code class="inl">None None</code> — и <code class="inl">fullname</code> вернул бы то же самое.</p>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s17-run-setter.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s17-run-setter.webp" alt="Окно Run в PyCharm: строки Jon, Delete Name! и None None после удаления свойства" width="1350" height="1146" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 3.</b> Запуск: сеттер записал имя, делитер напечатал <code>Delete Name!</code> и обнулил поля.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="price">
+      <h2 class="h2"><span class="badge">💸</span>Проверка значения в сеттере</h2>
+      <p>Главная польза сеттера — не записать что попало. Пока значение задавалось в <code class="inl">__init__</code>, проверить его можно было один раз. С сеттером проверка срабатывает при каждой попытке записи.</p>
+      <p>Пусть у товара есть цена. Отрицательную или нулевую цену записывать нельзя: сеттер печатает сообщение и оставляет старое значение.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class Item:
+
+    def __init__(self, price):
+        self.__price = price
+
+    @property
+    def price(self):
+        return self.__price
+
+    @price.setter
+    def price(self, value):
+        if value &lt;= 0:
+            print('Цена не должна быть нулевая или отрицательная')
+        else:
+            self.__price = value
+
+
+item = Item(100)
+item.price = -5
+print(item.price)
+
+item.price = 150
+print(item.price)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>Цена не должна быть нулевая или отрицательная
+100
+150</code></pre>
+      </div>
+
+      <p>Разберём строки. Присваиваем <code class="inl">-5</code>: сеттер видит, что цена не больше нуля, печатает сообщение и <b>ничего не записывает</b> — в поле остаётся прежнее 100. И только <code class="inl">150</code> проходит проверку и записывается.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Сначала проверь, потом записывай</div>
+        <p>В сеттере важен порядок: <code class="inl">if</code> с проверкой стоит <b>до</b> присваивания <code class="inl">self.__price = value</code>. Если записать значение, а потом проверять, плохое значение уже попадёт в объект, и проверка станет бесполезной.</p>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s18-run-price.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s18-run-price.webp" alt="Окно Run в PyCharm: сообщение о некорректной цене и старое значение 100" width="1350" height="936" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 4.</b> Некорректная цена отсекается сообщением, а в объекте остаётся прежнее значение.</figcaption>
+      </figure>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Куда это дальше растёт</div>
+        <p>На проверке цена не заканчивается: в домашке будет дополнительное задание — при понижении цены спрашивать подтверждение через <code class="inl">input</code> с ответом <code class="inl">y</code> или <code class="inl">n</code>. Это необязательная часть, но идея та же: сеттер решает, пускать значение или нет.</p>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s16-setter-code.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s16-setter-code.webp" alt="Редактор PyCharm: main.py с @fullname.setter, @fullname.deleter и сеттером цены с проверкой" width="1350" height="1191" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 5.</b> В одном файле: сеттер и делитер для <code>fullname</code>, а ниже — сеттер <code>price</code> с проверкой значения.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <p>Три задачи: добавить сеттер, добавить делитер и защитить цену проверкой. Сначала попробуй сам, потом открывай ответ.</p>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · сеттер</div>
+        <h3>Запиши полное имя</h3>
+        <p>У свойства <code class="inl">fullname</code> пока только геттер. Добавь сеттер, который принимает строку вида <code class="inl">Имя Фамилия</code>, делит её по пробелу и записывает части в <code class="inl">first</code> и <code class="inl">last</code>.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">class Employee:
+    def __init__(self, first, last):
+        self.first = first
+        self.last = last
+
+    @property
+    def fullname(self):
+        return f'{self.first} {self.last}'
+
+
+emp = Employee('Test', 'Test')
+emp.fullname = 'Petr Petrov'
+print(emp.fullname)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">class Employee:
+    def __init__(self, first, last):
+        self.first = first
+        self.last = last
+
+    @property
+    def fullname(self):
+        return f'{self.first} {self.last}'
+
+    @fullname.setter
+    def fullname(self, name):
+        first, last = name.split(' ')
+        self.first = first
+        self.last = last
+
+
+emp = Employee('Test', 'Test')
+emp.fullname = 'Petr Petrov'
+print(emp.fullname)</code></pre>
+          </div>
+          <p>В консоли будет:</p>
+          <div class="output">
+            <div class="output__label">Проверь себя</div>
+            <pre><code>Petr Petrov</code></pre>
+          </div>
+          <p>Имя метода то же — <code class="inl">fullname</code>. Декоратор <code class="inl">@fullname.setter</code> привязывает его к уже объявленному свойству, поэтому присваивание вызывает именно его.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · делитер</div>
+        <h3>Убери имя аккуратно</h3>
+        <p>Добавь делитер <code class="inl">fullname</code>, который печатает <code class="inl">Delete Name!</code> и обнуляет <code class="inl">first</code> и <code class="inl">last</code>. Удали имя командой <code class="inl">del</code> и выведи <code class="inl">fullname</code>.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">class Employee:
+    def __init__(self, first, last):
+        self.first = first
+        self.last = last
+
+    @property
+    def fullname(self):
+        return f'{self.first} {self.last}'
+
+    @fullname.setter
+    def fullname(self, name):
+        first, last = name.split(' ')
+        self.first = first
+        self.last = last
+
+
+emp = Employee('Jon', 'Snow')
+del emp.fullname
+print(emp.fullname)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">    @fullname.deleter
+    def fullname(self):
+        print('Delete Name!')
+        self.first = None
+        self.last = None</code></pre>
+          </div>
+          <p>В консоли будет:</p>
+          <div class="output">
+            <div class="output__label">Проверь себя</div>
+            <pre><code>Delete Name!
+None None</code></pre>
+          </div>
+          <p><code class="inl">del</code> не стирает свойство — он вызывает делитер. А что именно происходит при удалении, решает класс: здесь это обнуление полей и отметка в консоли.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · валидация</div>
+        <h3>Не пускай плохую цену</h3>
+        <p>У товара есть приватная цена и геттер <code class="inl">price</code>. Без сеттера присваивание падает. Добавь <code class="inl">@price.setter</code>: если значение меньше или равно нулю, печатай сообщение <code class="inl">Цена не должна быть нулевая или отрицательная</code> и ничего не записывай.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">class Item:
+    def __init__(self, price):
+        self.__price = price
+
+    @property
+    def price(self):
+        return self.__price
+
+
+item = Item(100)
+item.price = -5
+print(item.price)</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">main.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">    @price.setter
+    def price(self, value):
+        if value &lt;= 0:
+            print('Цена не должна быть нулевая или отрицательная')
+        else:
+            self.__price = value</code></pre>
+          </div>
+          <p>В консоли будет:</p>
+          <div class="output">
+            <div class="output__label">Проверь себя</div>
+            <pre><code>Цена не должна быть нулевая или отрицательная
+100</code></pre>
+          </div>
+          <p>Сообщение напечаталось, а цена осталась прежней — 100: сеттер не записал плохое значение. Проверка стоит до присваивания — в этом весь смысл.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Что ломается с сеттерами</h2>
+      <p>Сеттер и делитер — это методы, но вызываются они не как методы. Отсюда три частые ошибки и одна логическая.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ AttributeError: property 'fullname' of 'Employee' object has no setter</div>
+          <div class="error-card__row"><b>Причина:</b> у свойства объявлен только геттер, а код пытается присвоить значение: <code class="inl">emp.fullname = 'Jon Snow'</code>.</div>
+          <div class="error-card__row"><b>Лечение:</b> добавь сеттер с декоратором <code class="inl">@fullname.setter</code> и тем же именем метода. Без сеттера свойство доступно только на чтение.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ NameError: name 'fullname' is not defined</div>
+          <div class="error-card__row"><b>Причина:</b> <code class="inl">@fullname.setter</code> написан раньше, чем объявлен геттер <code class="inl">fullname</code>. Декоратор ссылается на имя, которого ещё нет.</div>
+          <div class="error-card__row"><b>Лечение:</b> порядок важен: сначала <code class="inl">@property</code> и геттер, затем <code class="inl">@fullname.setter</code>. Декоратор сеттера привязывается к уже созданному свойству.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ AttributeError: property 'email' of 'Employee' object has no deleter</div>
+          <div class="error-card__row"><b>Причина:</b> вызываешь <code class="inl">del emp.email</code>, но делитер для свойства не объявлен.</div>
+          <div class="error-card__row"><b>Лечение:</b> добавь метод с декоратором <code class="inl">@email.deleter</code> и опиши, что должно произойти при удалении.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Проверка стоит после присваивания</div>
+          <div class="error-card__row"><b>Причина:</b> в сеттере сначала <code class="inl">self.__price = value</code>, а потом <code class="inl">if value &lt;= 0:</code>. Плохое значение уже записано, проверка ничего не исправит.</div>
+          <div class="error-card__row"><b>Лечение:</b> сначала проверка, потом запись. Ветка <code class="inl">else</code> присваивает значение только тогда, когда оно прошло проверку.</div>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Каким декоратором помечают сеттер свойства <code>fullname</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А"><code>@property</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б"><code>@fullname.setter</code></button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В"><code>@fullname.getter</code></button>
+        </div>
+        <p class="quiz__why" hidden><code>@property</code> ставят только над геттером. Сеттер привязывают к готовому свойству декоратором <code>@имя.setter</code> — здесь <code>@fullname.setter</code>.</p>
+      </div>
+
+      <div class="quiz" data-answer="v">
+        <p class="quiz__q">Что произойдёт при <code>del emp.fullname</code>, если делитер объявлен?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Объект <code>emp</code> удалится целиком</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Свойство станет недоступно навсегда</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Выполнится метод-делитер: он напечатает <code>Delete Name!</code> и обнулит поля</button>
+        </div>
+        <p class="quiz__why" hidden><code>del</code> для свойства вызывает делитер. Что именно делать — решает класс: здесь он печатает отметку и записывает <code>None</code> в <code>first</code> и <code>last</code>, поэтому <code>fullname</code> становится <code>None None</code>.</p>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li><b>Сеттер</b> — метод для изменения свойства; вызывается при присваивании <code class="inl">emp.fullname = ...</code>.</li>
+        <li>Сеттер помечают декоратором <code class="inl">@имя.setter</code>; <code class="inl">@property</code> стоит только над геттером.</li>
+        <li><b>Делитер</b> — метод для удаления значения; вызывается командой <code class="inl">del</code> и помечается <code class="inl">@имя.deleter</code>.</li>
+        <li><code class="inl">del emp.fullname</code> не стирает объект, а запускает делитер: тот печатает <code class="inl">Delete Name!</code> и обнуляет поля.</li>
+        <li>Сеттер может проверять значение: цена <code class="inl">&lt;= 0</code> не записывается, а в консоли появляется сообщение.</li>
+        <li>Проверка идёт <b>до</b> присваивания: иначе плохое значение уже окажется в объекте.</li>
+        <li>Если сеттера или делитера нет, Python скажет об этом в <code class="inl">AttributeError</code> с пометкой <code class="inl">no setter</code> или <code class="inl">no deleter</code>.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 20 · «Обёртки и замки»</span>
+      <span><a href="index.html">Оглавление</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
