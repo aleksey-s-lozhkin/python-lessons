@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Курсовой проект этапа 8. Трекер привычек — бэкенд SPA на Django REST Framework</title>
+<meta name="description" content="Курсовой проект серии «Python с нуля»: бэкенд SPA-трекера привычек. Модель привычки и шесть валидаторов, JWT-API с пагинацией, Telegram-напоминания через Celery и beat, CORS, документация, тесты 80%+, чек-лист сдачи из 20 пунктов.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="home" data-nopager="1">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">КП</span>
+      <span class="brand__title">Трекер привычек<small>Курсовой проект · этап 8</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки проекта"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="06-submit.html">✅ Чек-лист</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="cover-hero">
+    <div class="cover-hero__grid">
+      <div>
+        <div class="hero__eyebrow">Курсовой проект этапа 8 · 6 остановок</div>
+        <h1>Трекер<span class="line2">привычек</span></h1>
+        <p class="cover-hero__lead">Шесть уроков позади: CRUD, сериализаторы, JWT и права, валидаторы и пагинация, документация и CORS, Celery и Telegram. Пора собрать из этого один работающий сервис — бэкенд SPA-трекера полезных привычек. Кода в страницах не будет: только что сделать, в каком порядке и как проверить.</p>
+        <div class="meta meta--top">
+          <span class="chip">⏱ ~6–8 часов</span>
+          <span class="chip">🪟 Windows</span>
+          <span class="chip">🧰 PyCharm</span>
+          <span class="chip">🐍 Python 3.12+</span>
+        </div>
+        <p class="cover-start"><a href="01-plan.html">Начать проект <span aria-hidden="true">→</span></a></p>
+        <a class="continue-card" id="continue" hidden href="01-plan.html"></a>
+      </div>
+      <div class="cover-hero__art">
+        <img src="assets/img/mascot-medyanka.webp" alt="Медянка — медная змейка, маскот серии «Python с нуля»" width="900" height="900" loading="eager">
+        <div class="cover-hero__badge">С тобой будет Медянка<span>медная змейка и главный объяснятор</span></div>
+      </div>
+    </div>
+  </header>
+
+  <div class="narrow">
+
+    <section class="section" id="why">
+      <div class="kicker">Почему этот проект</div>
+      <h2 class="h2"><span class="badge">📚</span>Книга, которую все читали</h2>
+      <p>В 2018 году вышла книга Джеймса Клира «Атомные привычки» — про то, как маленькие ежедневные действия меняют жизнь. Идея простая: полезная привычка записывается как <b>«я буду [действие] в [время] в [место]»</b>, а рядом живёт приятная привычка-награда.</p>
+      <p>Приложение для такого трекера — идеальный курсовой проект. Здесь есть всё, что мы прошли: модель с правилами и связями, API с авторизацией и правами, пагинация, документация, тесты и фоновая отправка напоминаний в Telegram.</p>
+      <p>И главное: это не учебная задача «сделай по образцу». Ты получаешь техническое задание и сам решаешь, как разложить его по файлам. Ошибки будут — без них курсовой не сдают.</p>
+
+      <div class="principles principles--2x2">
+        <div class="principle">
+          <div class="principle__icon">🧱</div>
+          <h3>Данные</h3>
+          <p>Модель привычки, связи с пользователем и Telegram-чатом, шесть правил и миграции.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🔌</div>
+          <h3>API</h3>
+          <p>JWT-регистрация и логин, CRUD привычек, публичные только для чтения, пагинация по 5.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🤖</div>
+          <h3>Напоминания</h3>
+          <p>Telegram-бот, chat_id, Celery worker и beat, часовой пояс, повторы при ошибках.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">✅</div>
+          <h3>Качество</h3>
+          <p>CORS, Swagger и ReDoc, тесты с покрытием 80%+, PEP 8, README и аккуратный PR.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="what">
+      <div class="kicker">Что сдаём</div>
+      <h2 class="h2"><span class="badge">📦</span>Один проект, одиннадцать критериев</h2>
+      <p>Задание короткое, а критериев много. Ниже — полный список из технического задания. На остановке 1 ты разложишь его по страницам и файлам, а на остановке 6 пройдёшь по нему как по чек-листу.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Критерий приёмки</th><th>Где живёт в проекте</th></tr></thead>
+          <tbody>
+            <tr><td>Модель привычки по заданию</td><td><code class="inl">habits/models.py</code> + миграции</td></tr>
+            <tr><td>Шесть валидаторов</td><td>полевые проверки, <code class="inl">model.clean()</code>, сериализатор</td></tr>
+            <tr><td>Все эндпоинты с нужными правами</td><td><code class="inl">habits/views.py</code>, <code class="inl">permissions.py</code>, <code class="inl">urls.py</code></td></tr>
+            <tr><td>Авторизация и регистрация</td><td><code class="inl">users/</code>, SimpleJWT</td></tr>
+            <tr><td>Пагинация по 5</td><td>настройка DRF, <code class="inl">limit/offset</code></td></tr>
+            <tr><td>Публичные привычки только для чтения</td><td>права и <code class="inl">get_queryset</code></td></tr>
+            <tr><td>Telegram-уведомления по расписанию</td><td><code class="inl">telegram/</code>, Celery worker, beat</td></tr>
+            <tr><td>Celery-задачи без программных ошибок</td><td>повторы, лимиты, часовой пояс</td></tr>
+            <tr><td>Переменные окружения</td><td><code class="inl">.env</code>, <code class="inl">.env.template</code></td></tr>
+            <tr><td>CORS</td><td><code class="inl">django-cors-headers</code>, список доменов</td></tr>
+            <tr><td>Документация, тесты 80%+, PEP 8, зависимости, README</td><td><code class="inl">drf-spectacular</code>, тесты, <code class="inl">poetry.lock</code>, README</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">🧠 Как читать критерии</div>
+        <p>Каждый пункт — это не «галочка в конце», а решение, которое принимается по ходу. Если про CORS вспомнить за день до сдачи, придётся переделывать настройки и перепроверять фронтенд. Поэтому критерии разложены по шести остановкам, а не собраны в один финальный список.</p>
+      </div>
+    </section>
+
+    <section class="section" id="route">
+      <div class="kicker">Маршрут</div>
+      <h2 class="h2"><span class="badge">🗺️</span>Шесть остановок</h2>
+      <p>Идти лучше по порядку: каждая остановка опирается на предыдущую. Но это не жёсткая цепочка — если модель уже готова, можно начинать с API.</p>
+
+      <figure class="art">
+        <img src="assets/maps/project-map.svg" alt="Маршрут проекта из шести шагов: план, модель, API, напоминания, качество и сдача" width="1040" height="300" loading="lazy">
+        <figcaption>Маршрут проекта: от плана и модели до напоминаний, качества и защиты.</figcaption>
+      </figure>
+
+      <div class="stops-grid" id="stops"></div>
+
+      <div class="note">
+        <div class="callout__title">🧭 Где остановиться</div>
+        <p>Остановки 1–2 — про данные и правила: без них API будет отдавать что попало. 3 — про двери и права. 4 — про напоминания. 5 — про качество и документацию. 6 — финальная приёмка. Если время поджимает, не пропускай 5 и 6: именно там теряются баллы.</p>
+      </div>
+    </section>
+
+    <section class="section" id="honest">
+      <div class="kicker">Правила игры</div>
+      <h2 class="h2"><span class="badge">🚫</span>Готового кода не будет</h2>
+      <p>В уроках серии код был рядом: смотри, копируй, запускай. Здесь иначе. Курсовой нужен, чтобы проверить, умеешь ли ты собрать проект сам. Поэтому на страницах — команды, имена настроек, таблицы полей и критерии, но не готовые модели, сериализаторы, вьюсеты или задачи Celery.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что даём</th><th>Чего не даём</th></tr></thead>
+          <tbody>
+            <tr><td>разбор ТЗ по шагам</td><td>готовую модель привычки</td></tr>
+            <tr><td>таблицу полей с типами и подсказками</td><td>код сериализаторов и вьюсетов</td></tr>
+            <tr><td>список правил и мест, где их проверять</td><td>готовые тексты валидаторов</td></tr>
+            <tr><td>команды запуска и имена настроек</td><td>скопированный <code class="inl">settings.py</code></td></tr>
+            <tr><td>тест-кейсы и критерии</td><td>готовые тесты</td></tr>
+            <tr><td>подсказки, что проверить в первую очередь</td><td>ссылку на чужое решение</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Это не значит «ищите в интернете»</div>
+        <p>Опора — пройденные уроки 21–26. Там есть все конструкции: цикл CRUD, сериализаторы, права, валидаторы, пагинация, документация, Celery. Курсовой проверяет, можешь ли ты достать их из памяти и собрать в проект.</p>
+      </div>
+    </section>
+
+    <section class="section" id="how">
+      <div class="kicker">Как работать</div>
+      <h2 class="h2"><span class="badge">🎮</span>Три правила, чтобы не утонуть</h2>
+      <div class="principles">
+        <div class="principle">
+          <div class="principle__icon">🧩</div>
+          <h3>Вертикальными срезами</h3>
+          <p>Сначала одна привычка целиком: модель, миграция, один эндпоинт, проверка. Потом следующие. Так проект всегда в рабочем состоянии.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🧪</div>
+          <h3>Проверяй сразу</h3>
+          <p>Каждый новый эндпоинт — запрос в Postman или <code class="inl">curl</code>. Не копи проверки на конец: потом не найдёшь, что сломалось.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">📝</div>
+          <h3>Записывай решения</h3>
+          <p>В README — как запустить. В PR — что сделано и что не проверено. Это часть задания, а не украшение.</p>
+        </div>
+      </div>
+    </section>
+
+
+    <section class="section" id="expectations">
+      <div class="kicker">Ожидания</div>
+      <h2 class="h2"><span class="badge">🎯</span>Что именно оценивают</h2>
+      <p>Курсовой проверяет не «знание синтаксиса», а способность довести проект до рабочего состояния. Поэтому оценка складывается из четырёх вещей.</p>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что смотрят</th><th>Как это выглядит в проекте</th><th>Как проверить самому</th></tr></thead>
+          <tbody>
+            <tr><td>Работает ли сценарий целиком</td><td>регистрация → логин → создание привычки → напоминание</td><td>пройти сценарий в Postman от начала до конца</td></tr>
+            <tr><td>Соблюдены ли правила</td><td>нельзя reward и related, длительность ≤120, период 1–7</td><td>негативные тесты на каждый валидатор</td></tr>
+            <tr><td>Закрыт ли доступ</td><td>чужое не редактируется, публичное не меняется</td><td>три роли: аноним, владелец, чужой</td></tr>
+            <tr><td>Можно ли сопровождать</td><td>README, .env.template, тесты, документация</td><td>запуск по README на чистой машине</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Четыре пункта — это и есть четыре вопроса, на которые отвечает проект. Если хотя бы один не закрыт, работа возвращается с замечаниями, даже когда остальные три в порядке.</p>
+      <div class="note">
+        <div class="callout__title">🧠 Порядок важнее объёма</div>
+        <p>Лучше один полностью закрытый сценарий, чем пять недоделанных функций. На защите спрашивают про то, что работает, а не про то, что «почти готово».</p>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">💡 Проверяй себя до проверки</div>
+        <p>Перед сдачей пройди чек-лист из 20 пунктов на остановке 6 и запусти тесты. Если тесты зелёные, README работает, а негативные сценарии возвращают 400 — ты готов.</p>
+      </div>
+    </section>
+
+    <section class="section" id="need">
+      <div class="kicker">Подготовка</div>
+      <h2 class="h2"><span class="badge">🎒</span>Что понадобится</h2>
+      <div class="need">
+        <span class="need__item">🧰 PyCharm Community</span>
+        <span class="need__item">🐍 Python 3.12+</span>
+        <span class="need__item">📦 Poetry</span>
+        <span class="need__item">🌿 Git и GitHub</span>
+        <span class="need__item">🧪 Postman</span>
+        <span class="need__item">🗄 PostgreSQL или SQLite</span>
+        <span class="need__item">🔴 Redis</span>
+        <span class="need__item">🤖 Telegram</span>
+      </div>
+      <p>Проект называется <code class="inl">habit-tracker</code> и живёт в отдельном репозитории. Ветка урока — <code class="inl">develop</code>, рабочая — <code class="inl">feature/habit-tracker</code>, домашка сдаётся из ветки <code class="inl">homework</code>. Токен бота и секретный ключ Django в репозиторий не попадают.</p>
+      <div class="tip">
+        <div class="callout__title">💡 Не жди идеального старта</div>
+        <p>Не обязательно иметь готовый фронтенд. SPA можно заменить Postman: API должно работать и без него. Фронтенд понадобится только на защите, чтобы показать пару экранов.</p>
+      </div>
+
+      <a class="big-cta" href="01-plan.html">
+        <span>
+          <span class="big-cta__title">Поехали — остановка 1</span>
+          <span class="big-cta__sub">План: приложения, ветка и .env.template</span>
+        </span>
+        <span class="big-cta__arrow" aria-hidden="true">→</span>
+      </a>
+    </section>
+
+
+    <section class="section" id="spa">
+      <div class="kicker">Общая картина</div>
+      <h2 class="h2"><span class="badge">🧭</span>SPA, API и фоновая кухня</h2>
+      <p>Фронтенд трекера — отдельное приложение на React или Vue. Оно не умеет само хранить привычки: за данными оно ходит в наш API по HTTP, а авторизуется через JWT. Поэтому на курсе мы делаем только бэкенд, но проектируем его так, будто завтра к нему подключится чужой фронтенд.</p>
+
+      <figure class="art">
+        <img src="assets/maps/architecture.svg" alt="Архитектура: SPA обращается к Django REST Framework, данные лежат в PostgreSQL, задачи идут через Redis к Celery worker и Telegram" width="1040" height="380" loading="lazy">
+        <figcaption>Общая картина: синхронный ответ API и отдельная фоновая отправка в Telegram.</figcaption>
+      </figure>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Часть системы</th><th>Что делает</th><th>Где в проекте</th></tr></thead>
+          <tbody>
+            <tr><td>SPA</td><td>показывает привычки и отправляет формы</td><td>вне этого репозитория</td></tr>
+            <tr><td>Django REST Framework</td><td>принимает запросы, проверяет права и данные</td><td>приложения <code class="inl">habits</code> и <code class="inl">users</code></td></tr>
+            <tr><td>PostgreSQL</td><td>хранит пользователей и привычки</td><td>база проекта</td></tr>
+            <tr><td>Redis</td><td>очередь задач и результаты</td><td>брокер Celery</td></tr>
+            <tr><td>Celery worker и beat</td><td>отправляют напоминания по расписанию</td><td>приложение <code class="inl">telegram</code></td></tr>
+            <tr><td>Telegram Bot API</td><td>доставляет сообщение в чат</td><td>внешний сервис</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">🧠 Почему API, а не «сайт на Django»</div>
+        <p>Если бы мы делали обычный сайт на шаблонах, половина требований — CORS, JWT, пагинация JSON — потеряла бы смысл. SPA отделяет интерфейс от данных, и API становится самостоятельным продуктом. Курсовой проверяет именно его.</p>
+      </div>
+    </section>
+
+    <section class="section" id="steps">
+      <div class="kicker">План</div>
+      <h2 class="h2"><span class="badge">🪜</span>Шесть шагов крупными мазками</h2>
+      <p>Подробности будут на остановках, а здесь — общая последовательность, чтобы понимать, куда идёшь.</p>
+
+      <ol class="steps">
+        <li class="step"><div class="step__title">План и структура</div><p>Создать проект и приложения, завести ветку, положить <code class="inl">.env.template</code>, README и таблицу критериев. Пока без кода привычек.</p></li>
+        <li class="step"><div class="step__title">Модель и правила</div><p>Описать поля и связи, сделать миграции, добавить шесть валидаторов и проверить их тестами.</p></li>
+        <li class="step"><div class="step__title">API и доступ</div><p>Регистрация и JWT-логин, CRUD привычек, публичный список только для чтения, пагинация по 5.</p></li>
+        <li class="step"><div class="step__title">Напоминания</div><p>Бот в Telegram, привязка chat_id, задача отправки, расписание beat, часовой пояс и повторы.</p></li>
+        <li class="step"><div class="step__title">Качество</div><p>CORS, Swagger и ReDoc, тесты с покрытием 80%+, PEP 8, зависимости и README.</p></li>
+        <li class="step"><div class="step__title">Сдача и защита</div><p>Пройти чек-лист из 20 пунктов, собрать PR, показать сценарии и ответить на вопросы.</p></li>
+      </ol>
+
+      <div class="tip">
+        <div class="callout__title">💡 Шаг можно не закрывать целиком</div>
+        <p>Не обязательно доводить каждый шаг до идеала, прежде чем идти дальше. Но каждый шаг должен быть <b>рабочим</b>: модель мигрирует, эндпоинт отвечает, задача выполняется. Иначе к пятому шагу ты будешь чинить фундамент.</p>
+      </div>
+    </section>
+
+    <section class="section" id="questions">
+      <div class="kicker">Защита</div>
+      <h2 class="h2"><span class="badge">🎤</span>Что спросят на защите</h2>
+      <p>Защита — не экзамен по учебнику. Преподаватель смотрит, понимаешь ли ты, почему проект устроен именно так. Вот вопросы, которые встречаются чаще всего; ответы на них разбросаны по остановкам.</p>
+
+      <details class="answer">
+        <summary>Почему связанная привычка только приятная?</summary>
+        <p>Смысл механики «Атомных привычек»: полезную привычку закрепляют наградой, а наградой служит приятная привычка. Если разрешить ссылаться на любую, связка перестанет быть наградой и превратится в цепочку произвольных действий.</p>
+      </details>
+
+      <details class="answer">
+        <summary>Чем «не реже раза в 7 дней» отличается от «не пропускать дольше 7 дней»?</summary>
+        <p>Первое — про <b>план</b>: период привычки задаёт, как часто её надо выполнять, поэтому число дней лежит в диапазоне 1–7. Второе — про <b>факт</b>: если между выполнениями прошло больше семи дней, привычка перестала быть регулярной. В модели без истории выполнений проверяется только период, а формулировка объясняет, откуда взялась граница.</p>
+      </details>
+
+      <details class="answer">
+        <summary>Зачем пагинация, если привычек немного?</summary>
+        <p>Потому что API проектируется на вырост. Пагинация ограничивает размер ответа и делает список предсказуемым: клиент всегда знает, что получит не больше пяти записей и сможет запросить следующие.</p>
+      </details>
+
+      <details class="answer">
+        <summary>Почему публичные привычки нельзя редактировать?</summary>
+        <p>Публичность — это режим чтения для вдохновения, а не совместное владение. Редактирование чужой публичной привычки нарушило бы право владельца. Поэтому на публичном эндпоинте доступны только безопасные методы, а изменение и удаление остаются в личном списке.</p>
+      </details>
+
+      <details class="answer">
+        <summary>Что будет, если Telegram недоступен?</summary>
+        <p>Задача упадёт с ошибкой сети. Поэтому у неё есть повторы с паузой и лимит попыток, а сам API уже ответил клиенту — пользователь не ждёт отправки сообщения. Ошибка видна в логах worker и в статусе задачи.</p>
+      </details>
+    </section>
+
+
+    <section class="section" id="terms">
+      <div class="kicker">Словарь</div>
+      <h2 class="h2"><span class="badge">📖</span>Шесть слов, без которых не начать</h2>
+      <p>Эти термины будут встречаться на каждой остановке. Если что-то забылось, сюда можно вернуться.</p>
+
+      <div class="term">
+        <div class="term__word">SPA</div>
+        <p>Одностраничное приложение: интерфейс живёт в браузере и общается с сервером только через API. Данные оно получает JSON-ом, а не готовыми HTML-страницами.</p>
+        <p class="term__example">Трекер привычек может быть SPA, а может быть мобильным приложением — API от этого не меняется.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">REST API</div>
+        <p>Набор эндпоинтов, где ресурс — это существительное, а действие — HTTP-метод. Привычки живут по адресу <code class="inl">/api/habits/</code>, а не «/getHabits».</p>
+        <p class="term__example">GET читает, POST создаёт, PATCH меняет, DELETE удаляет.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">JWT</div>
+        <p>Токен доступа из трёх частей. Клиент получает его при логине и приносит в заголовке <code class="inl">Authorization: Bearer …</code>.</p>
+        <p class="term__example">Без токена API отвечает 401; с токеном, но без прав — 403.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">Валидатор</div>
+        <p>Правило, которое не пропускает некорректные данные. Живёт на уровне поля, модели или сериализатора — в зависимости от того, что именно проверяет.</p>
+        <p class="term__example">«Длительность не больше 120 секунд» — правило одного поля; «нельзя награда и связанная привычка одновременно» — правило пары полей.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">Пагинация</div>
+        <p>Разбиение списка на страницы. В проекте — по пять записей, с параметрами <code class="inl">limit</code> и <code class="inl">offset</code> и общим числом <code class="inl">count</code>.</p>
+        <p class="term__example">Параметры <code class="inl">limit</code> и <code class="inl">offset</code> идут в строке запроса, а тело ответа содержит <code class="inl">count</code>, <code class="inl">next</code>, <code class="inl">previous</code> и <code class="inl">results</code>.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">Celery</div>
+        <p>Очередь фоновых задач. Django кладёт задачу в Redis и сразу отвечает клиенту, а отдельный worker выполняет её позже.</p>
+        <p class="term__example">Отправка сообщения в Telegram не должна задерживать ответ API — её выполняет worker.</p>
+      </div>
+    </section>
+
+    <section class="section" id="ready">
+      <div class="kicker">Самопроверка</div>
+      <h2 class="h2"><span class="badge">📋</span>Готов ли ты начинать</h2>
+      <p>Проект большой, но стартовые требования скромные. Отметь мысленно то, что уже есть.</p>
+      <ul class="checklist">
+        <li class="check"><input type="checkbox" disabled checked><span>Умею создавать Django-проект и приложения через <code class="inl">startapp</code>.</span></li>
+        <li class="check"><input type="checkbox" disabled checked><span>Делал CRUD на DRF: сериализатор, вьюсет, маршруты.</span></li>
+        <li class="check"><input type="checkbox" disabled checked><span>Настраивал JWT и закрывал эндпоинты правами.</span></li>
+        <li class="check"><input type="checkbox" disabled checked><span>Писал валидаторы и тесты хотя бы раз.</span></li>
+        <li class="check"><input type="checkbox" disabled checked><span>Запускал Celery worker и понимаю, зачем нужен Redis.</span></li>
+        <li class="check"><input type="checkbox" disabled checked><span>Пользовался Git: ветки, коммиты, pull request.</span></li>
+      </ul>
+      <p>Если половина пунктов не отмечена — не страшно. Курсовой и нужен для того, чтобы собрать всё вместе. Возвращайся к нужному уроку серии, когда встретишь незнакомую конструкцию.</p>
+
+      <p>Теория по темам проекта: <a href="../lesson-21/index.html">урок 21 — REST, DRF и ViewSet</a>, <a href="../lesson-22/index.html">урок 22 — сериализаторы и вложенность</a>, <a href="../lesson-23/index.html">урок 23 — JWT и права</a>, <a href="../lesson-24/index.html">урок 24 — валидаторы, пагинация и тесты</a>, <a href="../lesson-25/index.html">урок 25 — документация и CORS</a>, <a href="../lesson-26/index.html">урок 26 — Celery</a>.</p>
+    </section>
+
+    <section class="section" id="after">
+      <div class="kicker">После сдачи</div>
+      <h2 class="h2"><span class="badge">🌱</span>Что делать с проектом дальше</h2>
+      <p>Курсовой — это не финальная точка, а фундамент. Вот несколько направлений, куда его можно развивать после проверки.</p>
+      <ul>
+        <li>История выполнений: отдельная модель отметок и статистика серий — тогда правило «не пропускать дольше 7 дней» станет проверкой факта, а не периода.</li>
+        <li>Настройки напоминаний: время и дни недели на каждую привычку, а не одна отправка в сутки.</li>
+        <li>Фронтенд: минимальный SPA на React или Vue, чтобы показать полный сценарий на защите.</li>
+        <li>Уведомления в других каналах: email или push — та же задача Celery, другой транспорт.</li>
+        <li>Деплой: Docker Compose с PostgreSQL, Redis, worker и beat; переменные окружения — в секретах.</li>
+      </ul>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Сначала сдай базу</div>
+        <p>Не начинай улучшения до сдачи. Дополнительные функции не компенсируют отсутствие тестов, документации или прав доступа: критерии приёмки проверяются отдельно от «красивостей».</p>
+      </div>
+    </section>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Курсовой проект · «Трекер привычек»</span>
+      <span><a href="01-plan.html">План</a> · <a href="06-submit.html">Чек-лист</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

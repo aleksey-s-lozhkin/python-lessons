@@ -10,6 +10,12 @@
 <script defer src="assets/course.js"></script>
 <script defer src="assets/highlight.js"></script>
 <script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
 </head>
 <body data-page="why">
 <a class="skip-link" href="#main">К содержанию</a>
@@ -155,10 +161,10 @@
     <section class="section" id="flow">
       <h2 class="h2"><span class="badge">📮</span>Путь одного заказа</h2>
       <ol class="steps">
-        <li class="step"><span class="step__title">Контроллер ставит задачу</span>Вызывает <code class="inl">build_course_report.delay(1)</code>. В Redis появляется сообщение с именем задачи, аргументом <code class="inl">1</code> и идентификатором.</li>
-        <li class="step"><span class="step__title">Ответ уходит сразу</span>Клиент получает 202 и <code class="inl">task_id</code>. Никто не ждёт, пока задача выполнится.</li>
-        <li class="step"><span class="step__title">Worker забирает сообщение</span>Свободный worker читает очередь, выполняет функцию и записывает результат в backend.</li>
-        <li class="step"><span class="step__title">Результат можно проверить</span>По <code class="inl">task_id</code> любой процесс достаёт статус: <code class="inl">PENDING</code>, <code class="inl">STARTED</code>, <code class="inl">SUCCESS</code> или <code class="inl">FAILURE</code>.</li>
+        <li class="step"><div class="step__title">Контроллер ставит задачу</div><p>Вызывает <code class="inl">build_course_report.delay(1)</code>. В Redis появляется сообщение с именем задачи, аргументом <code class="inl">1</code> и идентификатором.</p></li>
+        <li class="step"><div class="step__title">Ответ уходит сразу</div><p>Клиент получает 202 и <code class="inl">task_id</code>. Никто не ждёт, пока задача выполнится.</p></li>
+        <li class="step"><div class="step__title">Worker забирает сообщение</div><p>Свободный worker читает очередь, выполняет функцию и записывает результат в backend.</p></li>
+        <li class="step"><div class="step__title">Результат можно проверить</div><p>По <code class="inl">task_id</code> любой процесс достаёт статус: <code class="inl">PENDING</code>, <code class="inl">STARTED</code>, <code class="inl">SUCCESS</code> или <code class="inl">FAILURE</code>.</p></li>
       </ol>
 
       <p>Дальше посмотрим на настоящий проект: эндпоинт ставит задачу и отвечает 202, в Redis лежат ключи, а worker пишет в лог, что задачу получил.</p>
@@ -321,11 +327,11 @@ celery-task-meta-33c1bc77-bd3f-4429-a713-c465b5d244f8
       <h2 class="h2"><span class="badge">🔬</span>Анатомия одного запроса</h2>
       <p>Пройдём по слоям, чтобы не путать «кто что делает». Возьмём тот же отчёт по курсу и распишем, что происходит на каждом шаге и что можно проверить.</p>
       <ol class="steps">
-        <li class="step"><span class="step__title">Клиент отправляет запрос</span>Postman или фронтенд делает <code class="inl">POST /api/courses/1/report/</code> с токеном.</li>
-        <li class="step"><span class="step__title">Контроллер достаёт данные и ставит задачу</span>Проверяет права, вызывает <code class="inl">build_course_report.delay(1)</code> и получает <code class="inl">task_id</code>.</li>
-        <li class="step"><span class="step__title">Брокер принимает сообщение</span>Redis кладёт его в очередь <code class="inl">celery</code> и держит, пока worker не заберёт.</li>
-        <li class="step"><span class="step__title">Worker выполняет задачу</span>Читает курс из базы, считает, пишет результат в backend и строки в лог.</li>
-        <li class="step"><span class="step__title">Результат доступен по номерку</span>По <code class="inl">task_id</code> можно узнать статус и забрать значение.</li>
+        <li class="step"><div class="step__title">Клиент отправляет запрос</div><p>Postman или фронтенд делает <code class="inl">POST /api/courses/1/report/</code> с токеном.</p></li>
+        <li class="step"><div class="step__title">Контроллер достаёт данные и ставит задачу</div><p>Проверяет права, вызывает <code class="inl">build_course_report.delay(1)</code> и получает <code class="inl">task_id</code>.</p></li>
+        <li class="step"><div class="step__title">Брокер принимает сообщение</div><p>Redis кладёт его в очередь <code class="inl">celery</code> и держит, пока worker не заберёт.</p></li>
+        <li class="step"><div class="step__title">Worker выполняет задачу</div><p>Читает курс из базы, считает, пишет результат в backend и строки в лог.</p></li>
+        <li class="step"><div class="step__title">Результат доступен по номерку</div><p>По <code class="inl">task_id</code> можно узнать статус и забрать значение.</p></li>
       </ol>
 
       <div class="table-wrap">

@@ -1,0 +1,481 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02 · Модель и правила — Курсовой проект «Трекер привычек»</title>
+<meta name="description" content="Остановка 2: поля и связи модели привычки, отдельная модель TelegramChat, миграции, админка и шесть валидаторов — где проверять, в каком порядке и как тестировать.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="models">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">КП</span>
+      <span class="brand__title">Трекер привычек<small>Курсовой проект · этап 8</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки проекта"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="06-submit.html">✅ Чек-лист</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 2 · Модель и правила</div>
+      <h1>Одна модель, <span class="accent">шесть правил</span></h1>
+      <p class="hero__lead">Сначала данные, потом API. На этой остановке описываем привычку по техническому заданию: поля, связи, отдельную модель для Telegram-чата — и разбираем шесть валидаторов: что проверяют, где живут и почему порядок проверок важен.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~70 минут</span>
+        <span class="chip">🐍 Python 3.12+</span>
+        <span class="chip">🧱 Django ORM</span>
+        <span class="chip">🧪 тесты</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/mascot-medyanka.webp" alt="Медянка — медная змейка, маскот серии" width="900" height="900" loading="eager">
+      <figcaption>Медянка держит бланк привычки: каждое поле — на своём месте.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>У привычки есть паспорт. В нём записано, кто хозяин, что за действие, где и во сколько оно происходит, сколько длится и можно ли показывать паспорт другим. Если в паспорте нет фотографии или указан возраст 300 лет — документ недействителен.</p>
+        <p>Модель и валидаторы — это тот же паспорт: поля описывают привычку, а правила проверяют, что документ заполнен честно. Без правил API примет привычку длительностью сутки и наградой одновременно со связанной привычкой.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Модель</div>
+      <p>Класс Django, который описывает таблицу базы данных: поля, типы, связи и поведение записей.</p>
+      <p class="term__example">Модель <code class="inl">Habit</code> — одна таблица привычек; <code class="inl">TelegramChat</code> — отдельная таблица привязок.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Внешний ключ (FK)</div>
+      <p>Поле, которое хранит ссылку на строку другой таблицы. Один пользователь — много привычек.</p>
+      <p class="term__example">В <code class="inl">Habit</code> поле <code class="inl">user</code> — внешний ключ на пользователя, создавшего привычку.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Self-FK</div>
+      <p>Внешний ключ модели на саму себя. Так привычка ссылается на другую привычку.</p>
+      <p class="term__example">Полезная привычка через <code class="inl">related_habit</code> ссылается на приятную привычку. Отдельного правила «владелец тот же» в ТЗ нет — это ограничение стоит помнить.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">model.clean()</div>
+      <p>Метод модели для проверок, которым нужно несколько полей сразу. Вызывается не при каждом сохранении автоматически.</p>
+      <p class="term__example">В админке и в <code class="inl">full_clean()</code> проверки <code class="inl">clean()</code> срабатывают; в обычном <code class="inl">save()</code> — нет.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">serializer.validate()</div>
+      <p>Метод сериализатора для проверки нескольких полей на входе API. Возвращает очищенные данные или бросает ошибку.</p>
+      <p class="term__example">Если правило нарушено, клиент получает 400 и понятный текст ошибки, а объект не создаётся.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">TelegramChat</div>
+      <p>Отдельная модель привязки: пользователь и его <code class="inl">chat_id</code> в Telegram. Один пользователь — один чат.</p>
+      <p class="term__example">Хранить <code class="inl">chat_id</code> в привычке нельзя: он относится к человеку, а не к конкретной привычке.</p>
+    </div>
+
+    <section class="section" id="fields">
+      <h2 class="h2"><span class="badge">📋</span>Поля привычки</h2>
+      <p>Ниже — полная таблица. Типы и имена полей — из технического задания; подсказки объясняют, что писать в каждом и почему.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Поле</th><th>Тип</th><th>Что хранит</th><th>Подсказка</th></tr></thead>
+          <tbody>
+            <tr><td><code>user</code></td><td>FK → пользователь</td><td>создатель привычки</td><td>при удалении пользователя привычки тоже удаляются</td></tr>
+            <tr><td><code>place</code></td><td>строка</td><td>место действия</td><td>«дома», «в спортзале», «у окна»</td></tr>
+            <tr><td><code>time</code></td><td>время</td><td>когда выполнять</td><td>без даты; часовой пояс берётся из настроек</td></tr>
+            <tr><td><code>action</code></td><td>строка или текст</td><td>что именно делать</td><td>«выпить стакан воды», «прочитать 10 страниц»</td></tr>
+            <tr><td><code>is_pleasant</code></td><td>логическое</td><td>приятная привычка или полезная</td><td>по умолчанию <code>False</code> — полезная</td></tr>
+            <tr><td><code>related_habit</code></td><td>FK → Habit</td><td>связанная приятная привычка</td><td>необязательное; только для полезных</td></tr>
+            <tr><td><code>periodicity</code></td><td>целое число</td><td>как часто выполнять, в днях</td><td>по умолчанию 1; допустимо от 1 до 7</td></tr>
+            <tr><td><code>reward</code></td><td>строка</td><td>награда за выполнение</td><td>необязательная; не вместе со связанной привычкой</td></tr>
+            <tr><td><code>duration</code></td><td>целое число</td><td>сколько длится, в секундах</td><td>не больше 120</td></tr>
+            <tr><td><code>is_public</code></td><td>логическое</td><td>видна ли привычка другим</td><td>по умолчанию <code>False</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Обрати внимание: у привычки нет истории выполнений и последнего запуска — ТЗ их не требует. Это значит, что правило про семь дней проверяет <b>период</b>, а не факт пропуска — ниже разберём эту разницу. Служебное состояние проекта хранится рядом: <code class="inl">is_active</code> у привязки чата и отдельный журнал отправок <code class="inl">ReminderLog</code>.</p>
+
+      <div class="note">
+        <div class="callout__title">🧠 Почему время отдельным полем</div>
+        <p>Фраза привычки — «я буду [действие] в [время] в [место]». Три поля разной природы: текст действия, время суток и место. Хранить их одной строкой значило бы потом разбирать её регуляркой при каждой отправке напоминания.</p>
+      </div>
+    </section>
+
+    <section class="section" id="relations">
+      <h2 class="h2"><span class="badge">🔗</span>Связи, чат и журнал отправок</h2>
+      <p>Основных связей три: пользователь → привычки, привычка → привычка и пользователь → Telegram-чат. Четвёртая — привычка → журнал отправок: она нужна, чтобы не отправить напоминание дважды.</p>
+
+      <figure class="art">
+        <img src="assets/maps/models-er.svg" alt="Схема моделей: User, Habit с self-ссылкой related_habit, TelegramChat и ReminderLog; связи один ко многим, один к одному и журнал отправок" width="1040" height="450" loading="lazy">
+        <figcaption>Три модели ТЗ и служебный журнал: владелец, связанная привычка, привязка чата и отметки отправки.</figcaption>
+      </figure>
+
+      <ul>
+        <li><b>Пользователь → привычки.</b> Один ко многим. Внешний ключ <code class="inl">user</code> в привычке; по нему строится личный список и проверяются права.</li>
+        <li><b>Привычка → привычка.</b> Ссылка модели на себя. Полезная привычка может указать приятную, чтобы после действия получить награду.</li>
+        <li><b>Пользователь → TelegramChat.</b> Один к одному. В отдельной таблице лежит <code class="inl">chat_id</code>; по нему Celery-задача знает, куда отправлять напоминание.</li>
+        <li><b>Привычка → ReminderLog.</b> Один ко многим. Каждая запись журнала — одна отправка по конкретной привычке; пара «привычка + дата» уникальна.</li>
+      </ul>
+
+      <p>Почему <code class="inl">chat_id</code> не в привычке? Потому что чат принадлежит человеку. Если положить его в привычку, при создании каждой новой записи придётся дублировать одно и то же, а при смене чата — обновлять десяток строк. Один к одному убирает дублирование.</p>
+
+      <h3 class="h3">Поля привязки чата</h3>
+      <p>Кроме <code class="inl">user</code> и <code class="inl">chat_id</code>, у <code class="inl">TelegramChat</code> есть служебное поле <code class="inl">is_active</code>. Оно не входит в десять полей привычки из ТЗ — это расширение проекта для обработки заблокированного чата.</p>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Поле</th><th>Тип</th><th>Зачем</th></tr></thead>
+          <tbody>
+            <tr><td><code>is_active</code></td><td>логическое, по умолчанию <code>True</code></td><td>чат доступен; после блокировки ботом становится <code>False</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Если Telegram ответил «чат заблокирован», задача снимает <code class="inl">is_active</code>. В личном списке привычек это поле не видно — внутреннее состояние интеграции.</p>
+
+      <h3 class="h3">Журнал отправок</h3>
+      <p>Отметку «уже отправлено» нельзя хранить на чате: привычек у человека много, и одна отметка заблокировала бы все остальные напоминания за день. Поэтому отметка живёт на паре «привычка + дата» в отдельной модели <code class="inl">ReminderLog</code>. Десятку полей <code class="inl">Habit</code> она не расширяет.</p>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Поле</th><th>Тип</th><th>Зачем</th></tr></thead>
+          <tbody>
+            <tr><td><code>habit</code></td><td>FK → Habit</td><td>по какой привычке отправлено</td></tr>
+            <tr><td><code>sent_at</code></td><td>дата и время</td><td>когда отправлено; по дате строится проверка «сегодня уже было»</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>На пару <code class="inl">(habit, дата)</code> ставится уникальность на уровне базы. Тогда две привычки на одну минуту дают две разные записи и обе отправляются, а повторный запуск задачи в тот же день видит существующую запись и ничего не дублирует.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Уникальность chat_id</div>
+        <p><code class="inl">chat_id</code> должен быть уникальным: один чат не может быть привязан к двум пользователям. Уникальность ставится на уровне поля в базе, а не проверкой в контроллере — иначе два одновременных запроса создадут дубль.</p>
+      </div>
+    </section>
+
+    <section class="section" id="migrations">
+      <h2 class="h2"><span class="badge">🧰</span>Миграции и админка</h2>
+      <p>После описания модели нужны миграции: они превращают класс в таблицы базы. Это две команды, но между ними стоит прочитать, что именно Django собирается создать.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">powershell</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">python manage.py makemigrations habits
+python manage.py migrate</code></pre>
+      </div>
+
+      <p>Админка — самый быстрый способ увидеть модель и проверить правила руками. Для привычки полезно настроить список, фильтры и поиск; для чата — найти пользователя по <code class="inl">chat_id</code>.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что настроить</th><th>Поля</th><th>Зачем</th></tr></thead>
+          <tbody>
+            <tr><td><code>list_display</code></td><td>действие, владелец, время, публичность</td><td>сразу видно, чьи привычки и какие</td></tr>
+            <tr><td><code>list_filter</code></td><td>приятная, публичная, период</td><td>быстро найти проблемные записи</td></tr>
+            <tr><td><code>search_fields</code></td><td>действие, место, имя владельца</td><td>проверка без похода в базу</td></tr>
+            <tr><td><code>readonly_fields</code></td><td>владелец</td><td>случайно не переписать связь с пользователем</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="validators">
+      <h2 class="h2"><span class="badge">⚖️</span>Шесть правил и три уровня</h2>
+      <p>Правила отличаются не только содержанием, но и местом проверки. Одно поле удобно проверять валидатором поля, несколько полей — в <code class="inl">clean()</code>, а вход API — в сериализаторе. Схема ниже показывает раскладку.</p>
+
+      <figure class="art">
+        <img src="assets/maps/validators-map.svg" alt="Карта валидаторов: проверки поля duration и periodicity, model.clean для правил про related_habit и reward, serializer.validate для правил API и периода" width="1040" height="340" loading="lazy">
+        <figcaption>Три уровня проверки и шесть правил: поле → модель → сериализатор.</figcaption>
+      </figure>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>№</th><th>Правило</th><th>Где проверять</th><th>Что вернуть при нарушении</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>нельзя одновременно <code>related_habit</code> и <code>reward</code></td><td><code>model.clean()</code> + <code>serializer.validate()</code></td><td>400 с ошибкой на <code>reward</code> и <code>related_habit</code></td></tr>
+            <tr><td>2</td><td><code>duration</code> не больше 120 секунд</td><td>валидатор поля (+ проверка в сериализаторе)</td><td>400 с ошибкой на <code>duration</code></td></tr>
+            <tr><td>3</td><td>в <code>related_habit</code> только приятная привычка</td><td><code>model.clean()</code> + <code>serializer.validate()</code></td><td>400 с ошибкой на <code>related_habit</code></td></tr>
+            <tr><td>4</td><td>у приятной нет <code>reward</code> и <code>related_habit</code></td><td><code>model.clean()</code> + <code>serializer.validate()</code></td><td>400 с ошибкой на <code>reward</code></td></tr>
+            <tr><td>5</td><td><code>periodicity</code> от 1 до 7 дней</td><td>валидатор поля</td><td>400 с ошибкой на <code>periodicity</code></td></tr>
+            <tr><td>6</td><td>не выполнять дольше 7 дней</td><td><code>serializer.validate()</code> (смысл периода)</td><td>400 с пояснением границы</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Правила 1, 3 и 4 лучше продублировать на двух уровнях. Модель защищает данные из админки, скриптов и shell; сериализатор защищает API и возвращает понятную ошибку клиенту. Если проверка есть только в сериализаторе, объект можно создать в обход API. Если только в модели — клиент получит 500 вместо 400.</p>
+
+      <div class="tip">
+        <div class="callout__title">💡 Один текст ошибки на два места</div>
+        <p>Держи формулировки одинаковыми. Тогда тест проверяет смысл, а не конкретную строку, и пользователь видит одно и то же объяснение независимо от того, откуда пришёл запрос.</p>
+      </div>
+    </section>
+
+    <section class="section" id="bad-request">
+      <h2 class="h2"><span class="badge">🧨</span>Один плохой запрос — шесть правил</h2>
+      <p>Алиса создаёт привычку «бег 09:00»: полезная, без награды и связанной привычки, 60 секунд, каждый день. Пока все поля мирные, правила молчат. Посмотрим, что поймает каждое, если клиент пришлёт почти то же самое, но с одной ошибкой.</p>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что пробует клиент</th><th>Какое правило срабатывает</th><th>Что вернуть</th></tr></thead>
+          <tbody>
+            <tr><td>Указывает и <code>reward</code>, и <code>related_habit</code></td><td>1 — награда и связанная привычка не вместе</td><td>400 с ошибкой на оба поля</td></tr>
+            <tr><td>Ставит <code>duration=300</code></td><td>2 — не больше 120 секунд</td><td>400 на <code>duration</code></td></tr>
+            <tr><td>Ссылается на полезную привычку</td><td>3 — связанная должна быть приятной</td><td>400 на <code>related_habit</code></td></tr>
+            <tr><td>Делает привычку приятной, но оставляет награду</td><td>4 — у приятной нет награды и связи</td><td>400 на <code>reward</code></td></tr>
+            <tr><td>Ставит <code>periodicity=0</code> или <code>8</code></td><td>5 — период от 1 до 7 дней</td><td>400 на <code>periodicity</code></td></tr>
+            <tr><td>Оставляет период 8 и надеется на «и так сойдёт»</td><td>6 — смысл семидневной границы</td><td>400 с пояснением</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Обрати внимание: правила 5 и 6 отвечают на разные вопросы, хотя граница у них одна. Первое — «можно ли так планировать», второе — «не превращается ли план в недельный пропуск». В модели без истории выполнений они совпадают по значению, но не по смыслу.</p>
+    </section>
+
+    <section class="section" id="order">
+      <h2 class="h2"><span class="badge">🔁</span>Порядок проверок</h2>
+      <p>Проверки идут слоями, и это важно понимать, а не запоминать. Сначала срабатывают валидаторы отдельных полей, затем <code class="inl">clean()</code> модели, затем <code class="inl">validate()</code> сериализатора.</p>
+
+      <ol class="steps">
+        <li class="step"><div class="step__title">Поле</div><p>Проверяется одно значение: длина, диапазон, формат. Например, <code class="inl">duration</code> и <code class="inl">periodicity</code>.</p></li>
+        <li class="step"><div class="step__title">Модель</div><p>Проверяются связи между полями через <code class="inl">clean()</code>: reward, related_habit, is_pleasant.</p></li>
+        <li class="step"><div class="step__title">Сериализатор</div><p>Проверяется вход API целиком и бизнес-смысл: те же пары полей и правило семи дней.</p></li>
+        <li class="step"><div class="step__title">База</div><p>Срабатывают ограничения: <code class="inl">unique</code>, внешние ключи, <code class="inl">on_delete</code>.</p></li>
+      </ol>
+
+      <p>Зачем дублировать проверки модели и сериализатора? Затем, что у них разные входы. В админке и shell сериализатора нет, а в API есть клиент, который может прислать что угодно. Дублирование здесь — не копипаста, а защита на двух границах.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ <code>save()</code> не вызывает <code>clean()</code></div>
+        <p>Это частая ловушка: правило в <code class="inl">clean()</code> написано, а объект всё равно сохраняется. Django не вызывает <code class="inl">full_clean()</code> автоматически. Либо вызывай его явно, либо проверяй в сериализаторе.</p>
+      </div>
+    </section>
+
+    <section class="section" id="pair">
+      <h2 class="h2"><span class="badge">📏</span>«Не реже раза в 7 дней» и «не пропускать дольше 7 дней»</h2>
+      <p>В ТЗ эти формулировки стоят рядом, и можно решить, что это одно и то же правило. Число действительно одно — семь дней, но смысл разный.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Формулировка</th><th>О чём</th><th>Что проверяет</th><th>Где</th></tr></thead>
+          <tbody>
+            <tr><td>«не реже 1 раза в 7 дней»</td><td>план привычки</td><td><code>periodicity</code> от 1 до 7 — период не длиннее недели</td><td>валидатор поля</td></tr>
+            <tr><td>«не пропускать дольше 7 дней»</td><td>регулярность выполнения</td><td>что заданный период не выходит за недельную границу</td><td><code>serializer.validate()</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Первая фраза отвечает на вопрос «как часто я собираюсь это делать». Вторая — «что считается нарушением регулярности». В модели без истории выполнений вторая проверка сводится к тому же диапазону: если период больше семи дней, привычка заведомо позволяет пропустить неделю. Поэтому граница одна, а объяснения — два.</p>
+
+      <p>Если позже появится история выполнений, вторая проверка станет настоящей: считать дни с последнего выполнения и сравнивать с <code class="inl">periodicity</code>. Пока истории нет, честно проверяем период и говорим об этом в README.</p>
+
+      <div class="note">
+        <div class="callout__title">🧠 Не придумывай полей вне задачи</div>
+        <p>У привычки не должно быть <code class="inl">last_done_at</code> «на будущее»: ТЗ этого не требует. А вот <code class="inl">is_active</code> у привязки чата и <code class="inl">ReminderLog</code> с парой «привычка + дата» — не фантазия, а необходимость: без них задача не отличит повтор от новой отправки и не запомнит заблокированный чат.</p>
+      </div>
+    </section>
+
+    <section class="section" id="api-only">
+      <h2 class="h2"><span class="badge">🚧</span>Что будет, если проверять только в сериализаторе</h2>
+      <p>Через API всё выглядит прилично: неверный запрос получает 400, тесты зелёные. Но сериализатор — не единственная дверь к данным. Запись можно создать через админку, оболочку Django, фикстуру, management-команду или миграцию. Все эти пути проходят мимо API и мимо его проверок.</p>
+      <p>Тогда в базе появляется <code class="inl">duration=300</code> или приятная привычка с наградой, а API продолжает считать, что данные валидны. Хуже того: тест модели, который вызывает <code class="inl">full_clean()</code>, покажет, что правило не работает, — и придётся добавлять его вторым слоем уже после сдачи.</p>
+      <p>Обратная ошибка тоже встречается: проверять только в модели. Тогда <code class="inl">ValidationError</code> из <code class="inl">clean()</code> долетит до DRF как 500, а не как понятный 400. Клиент не поймёт, что исправить, и решит, что сервер сломался.</p>
+      <div class="warn">
+        <div class="callout__title">⚠️ Дублирование — не лишнее</div>
+        <p>Одна и та же проверка на двух уровнях выглядит как повтор, но закрывает разные двери: модель — данные, сериализатор — API. Это осознанное дублирование, а не копипаста ради галочки.</p>
+      </div>
+    </section>
+
+    <section class="section" id="tests">
+      <h2 class="h2"><span class="badge">🧪</span>Как тестировать валидаторы</h2>
+      <p>На каждое правило нужно минимум два теста: валидный объект проходит, невалидный — получает ошибку. Для API это проверка ответа 400 и текста ошибки; для модели — <code class="inl">full_clean()</code> и исключение.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Правило</th><th>Валидный кейс</th><th>Невалидный кейс</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>reward без related_habit</td><td>reward и related_habit вместе</td></tr>
+            <tr><td>2</td><td>duration = 120</td><td>duration = 121</td></tr>
+            <tr><td>3</td><td>related_habit с is_pleasant = True</td><td>related_habit с is_pleasant = False</td></tr>
+            <tr><td>4</td><td>приятная без reward и related_habit</td><td>приятная с reward или related_habit</td></tr>
+            <tr><td>5</td><td>periodicity = 1 и 7</td><td>periodicity = 0 и 8</td></tr>
+            <tr><td>6</td><td>periodicity = 7</td><td>periodicity = 8 (та же граница)</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">powershell</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">python manage.py test habits.tests.test_validators -v 2</code></pre>
+      </div>
+
+      <p>Границы проверяй отдельно: 120 и 121, 7 и 8, 0 и 1. Ошибка обычно живёт ровно на границе — например, условие «меньше 120» вместо «меньше или равно».</p>
+
+      <p>Теория по валидаторам и тестам — <a href="../lesson-24/index.html">урок 24: валидаторы, пагинация и тесты</a>. Там же разобраны уровни проверки и <code class="inl">full_clean()</code>.</p>
+    </section>
+
+
+    <section class="section" id="manual">
+      <h2 class="h2"><span class="badge">🔍</span>Проверка руками до API</h2>
+      <p>Пока API нет, модель проверяется в админке и в shell. Это быстрее, чем писать тесты на каждую догадку, и сразу показывает, где правило не сработало.</p>
+
+      <ol class="steps">
+        <li class="step"><div class="step__title">Создай пользователя</div><p>Через админку или <code class="inl">createsuperuser</code>; он понадобится как владелец привычек.</p></li>
+        <li class="step"><div class="step__title">Создай приятную привычку</div><p>Например, «выпить кофе»: <code class="inl">is_pleasant=True</code>, без награды и связи.</p></li>
+        <li class="step"><div class="step__title">Создай полезную</div><p>«Прочитать 10 страниц», <code class="inl">related_habit</code> — на приятную, <code class="inl">reward</code> пустой.</p></li>
+        <li class="step"><div class="step__title">Сломай правила</div><p>Поставь длительность 300, период 8, добавь reward к связанной. Каждый раз ожидай ошибку.</p></li>
+        <li class="step"><div class="step__title">Проверь связи</div><p>Удали приятную привычку; убедись, что полезная не осталась с «висячей» ссылкой.</p></li>
+      </ol>
+
+      <div class="tip">
+        <div class="callout__title">💡 Ошибки в админке видны сразу</div>
+        <p>Если правило в <code class="inl">clean()</code> работает, админка не даст сохранить некорректную запись и покажет текст ошибки. Если сохраняет — ищи причину: правило не вызвано или написано с ошибкой в условии.</p>
+      </div>
+
+      <p>Про удаление связанной привычки стоит подумать отдельно. Если приятную привычку удалить, полезная останется без награды: ссылка станет пустой. Поведение задаётся в поле — <code class="inl">SET_NULL</code> оставит привычку живой, <code class="inl">CASCADE</code> удалит вместе с ней. Для курсового достаточно выбрать один вариант и объяснить его в README.</p>
+    </section>
+
+
+    <section class="section" id="questions">
+      <h2 class="h2"><span class="badge">🎤</span>Вопросы, которые задают по модели</h2>
+      <p>На защите редко просят пересказать поля. Спрашивают про решения: почему так, а не иначе. Вот три частых вопроса.</p>
+
+      <details class="answer">
+        <summary>Почему reward и related_habit взаимоисключающие?</summary>
+        <p>Это две разные формы награды. В «Атомных привычках» полезную привычку закрепляют либо приятной привычкой, либо внешней наградой. Одновременно — значит, непонятно, что именно служит закреплением, и правило теряет смысл.</p>
+      </details>
+
+      <details class="answer">
+        <summary>Почему duration ограничена двумя минутами?</summary>
+        <p>Это граница из ТЗ, а не техническое ограничение базы. Смысл в том, чтобы привычка оставалась маленькой и выполнимой: длинные действия реже доводят до конца. Поэтому ограничение проверяется валидатором и возвращает понятную ошибку.</p>
+      </details>
+
+      <details class="answer">
+        <summary>Что будет, если у приятной привычки всё же появится reward?</summary>
+        <p>Запись должна быть отклонена: правило 4. Проверка стоит в <code class="inl">clean()</code>, поэтому сработает и в админке, и в shell при вызове <code class="inl">full_clean()</code>, а в API — в сериализаторе. Клиент увидит 400.</p>
+      </details>
+
+      <p>Если отвечаешь «так написано в ТЗ» — это не ответ. На защите ждут, что ты понимаешь смысл правила и можешь показать, где оно живёт в коде.</p>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · Где проверять</div>
+        <h3>Разложи правила по уровням</h3>
+        <p>Шесть правил из таблицы. Для каждого реши, где его место: валидатор поля, <code class="inl">model.clean()</code> или <code class="inl">serializer.validate()</code>. Для трёх правил ответ «в двух местах» — объясни, почему.</p>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>Поле — правила 2 и 5: они про одно значение. <code class="inl">model.clean()</code> — 1, 3, 4: нужны несколько полей. Сериализатор — 1, 3, 6: вход API и бизнес-смысл периода. Правило 4 проверяем на двух уровнях, как в таблице: <code class="inl">clean()</code> страхует админку и скрипты, а <code class="inl">validate()</code> возвращает клиенту 400 вместо 500.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · Границы</div>
+        <h3>Проверь на числах</h3>
+        <p>Приведи по два значения, которые проходят и не проходят для <code class="inl">duration</code> и <code class="inl">periodicity</code>. Придумай тест-кейс для правила «не пропускать дольше 7 дней» при периоде 3 дня.</p>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p><code class="inl">duration</code>: 120 проходит, 121 нет. <code class="inl">periodicity</code>: 1 и 7 проходят, 0 и 8 нет. Для периода 3 дня регулярность означает выполнение не реже чем раз в три дня; при отсутствии истории это проверяется только как допустимый период, а фактическую регулярность надо описывать в README как ограничение модели.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Что ломается в модели</h2>
+      <div class="errors">
+
+        <div class="error-card">
+          <div class="error-card__title">❌ Правило в clean() не срабатывает</div>
+          <div class="error-card__row"><b>Причина:</b> Валидатор написан в <code class="inl">clean()</code>, а объект создают через API или shell. Django не вызывает <code class="inl">full_clean()</code> сам, поэтому правило молчит.</div>
+          <div class="error-card__row"><b>Лечение:</b> Вызывай <code class="inl">full_clean()</code> явно или перенеси проверку в <code class="inl">serializer.validate()</code>. Для админки оставь <code class="inl">clean()</code> как вторую границу.</div>
+        </div>
+
+        <div class="error-card">
+          <div class="error-card__title">❌ Приятная привычка с наградой</div>
+          <div class="error-card__row"><b>Причина:</b> Проверили только связь с related_habit, а <code class="inl">reward</code> у приятной привычки забыли. Награда награды не имеет смысла.</div>
+          <div class="error-card__row"><b>Лечение:</b> В <code class="inl">clean()</code> проверяй оба поля: у приятной не должно быть ни reward, ни related_habit. Тест на оба варианта обязателен.</div>
+        </div>
+
+        <div class="error-card">
+          <div class="error-card__title">❌ Дубли chat_id</div>
+          <div class="error-card__row"><b>Причина:</b> Уникальность chat_id проверяется в контроллере через запрос «а нет ли такого же». Два одновременных запроса проходят проверку и создают дубли.</div>
+          <div class="error-card__row"><b>Лечение:</b> Уникальность ставится на уровне поля в базе: тогда второй запрос получит ошибку целостности, а не создаст вторую строку.</div>
+        </div>
+
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Почему <code class="inl">chat_id</code> вынесен в отдельную модель?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Чтобы у каждой привычки был свой chat_id</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Потому что чат принадлежит пользователю, а не привычке</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Потому что Telegram не принимает длинные строки</button>
+        </div>
+        <p class="quiz__why" hidden>Один пользователь — один чат. Если хранить chat_id в привычке, придётся дублировать его в каждой записи и обновлять много строк при смене чата. Отдельная модель с уникальным полем убирает дублирование.</p>
+      </div>
+
+      <div class="quiz" data-answer="v">
+        <p class="quiz__q">Где проверять правило «нельзя reward и related_habit одновременно»?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Только в валидаторе поля reward</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Только в базе данных</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">В model.clean() и в serializer.validate()</button>
+        </div>
+        <p class="quiz__why" hidden>Правило затрагивает два поля, поэтому одного валидатора поля мало. Модель защищает админку и shell, сериализатор — API. Дубль здесь нужен, потому что входы разные.</p>
+      </div>
+
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Что должно получиться</div>
+      <ul>
+        <li>Модель содержит десять полей ТЗ; связи: FK на пользователя, self-FK related_habit и отдельная <code class="inl">TelegramChat</code>.</li>
+        <li>У привязки чата — <code class="inl">is_active</code>; отправки хранит <code class="inl">ReminderLog</code> с уникальной парой «привычка + дата».</li>
+        <li>Приятная привычка не имеет reward и related_habit; связанная привычка обязана быть приятной.</li>
+        <li>Длительность ограничена 120 секундами, период — от 1 до 7 дней.</li>
+        <li>Проверки идут слоями: поле → <code class="inl">model.clean()</code> → <code class="inl">serializer.validate()</code>.</li>
+        <li>«Не реже раза в 7 дней» — про план; «не пропускать дольше 7 дней» — про регулярность; в модели без истории обе сводятся к периоду.</li>
+        <li>На каждое правило — тест на валидном и невалидном значении, отдельно на границах.</li>
+        <li>Миграции и админка — быстрый способ проверить модель руками до написания API.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Курсовой проект · «Трекер привычек»</span>
+      <span><a href="index.html">Обложка</a> · <a href="06-submit.html">Чек-лист</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

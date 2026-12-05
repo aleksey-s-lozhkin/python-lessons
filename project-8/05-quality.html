@@ -1,0 +1,452 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>05 · Качество — Курсовой проект «Трекер привычек»</title>
+<meta name="description" content="Остановка 5: настройка CORS, документация Swagger и ReDoc, тесты с покрытием 80%+, PEP 8 и линтер, poetry.lock, .env.template и README, карта критериев качества.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="quality">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">КП</span>
+      <span class="brand__title">Трекер привычек<small>Курсовой проект · этап 8</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки проекта"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="06-submit.html">✅ Чек-лист</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 5 · Качество</div>
+      <h1>Работает — <span class="accent">ещё не всё</span></h1>
+      <p class="hero__lead">Проект уже отвечает на запросы и отправляет напоминания. Теперь делаем так, чтобы его можно было проверить, запустить и поддерживать: CORS для фронтенда, документация Swagger и ReDoc, тесты с покрытием 80%+, PEP 8, зафиксированные зависимости и README.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~70 минут</span>
+        <span class="chip">🧪 manage.py test</span>
+        <span class="chip">📚 drf-spectacular</span>
+        <span class="chip">🧹 flake8</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/mascot-medyanka.webp" alt="Медянка — медная змейка, маскот серии" width="900" height="900" loading="eager">
+      <figcaption>Медянка проверяет не «работает ли», а «можно ли это поддерживать».</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Дом может стоять и не падать, но жить в нём неудобно: провода торчат, документов на коммуникации нет, а схему разводки знает только один человек. При продаже такой дом стоит дешевле и вызывает вопросы.</p>
+        <p>Проект без документации, тестов и README — тот же дом: запускается только у автора. Качество — это не украшение, а условия, при которых проект можно передать другому человеку и не сломать.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">CORS</div>
+      <p>Правило браузера: запрос с одного домена к другому разрешён, только если сервер явно это позволил заголовками.</p>
+      <p class="term__example">SPA на <code class="inl">localhost:5173</code> и API на <code class="inl">localhost:8000</code> — разные домены, нужен CORS.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Swagger и ReDoc</div>
+      <p>Два интерфейса документации по одной схеме OpenAPI: Swagger — интерактивный, ReDoc — читаемый справочник.</p>
+      <p class="term__example">Оба открываются по своим адресам и строятся из одного генератора схемы.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Покрытие</div>
+      <p>Доля строк кода, которые выполняются тестами. Считается инструментом вроде coverage.</p>
+      <p class="term__example">В задании — 80% и выше. Покрытие не равно качеству, но показывает, что тесты вообще есть.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">PEP 8</div>
+      <p>Официальный стиль кода Python: отступы, длина строк, пробелы, имена. Проверяется линтером.</p>
+      <p class="term__example">Линтер не спорит о вкусе: он показывает конкретные строки, которые стоит поправить.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">.env.template</div>
+      <p>Образец переменных окружения в репозитории: имена и примеры, без секретов.</p>
+      <p class="term__example">По нему новый человек понимает, что заполнить в своём <code class="inl">.env</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">poetry.lock</div>
+      <p>Файл с точными версиями всех зависимостей. Ставится из него, а не из памяти.</p>
+      <p class="term__example">Без lock-файла через месяц проект может собраться с другими версиями и упасть.</p>
+    </div>
+
+    <section class="section" id="cors">
+      <h2 class="h2"><span class="badge">🌐</span>CORS: пустить фронтенд</h2>
+      <p>Браузер не пустит SPA на одном порту к API на другом, пока сервер не разрешит это заголовками. Настройка простая, но ошибка в ней выглядит как «фронтенд не видит API».</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что настроить</th><th>Значение для разработки</th><th>Что проверить</th></tr></thead>
+          <tbody>
+            <tr><td>Список доменов</td><td><code>http://localhost:5173</code></td><td>ровно тот порт, где живёт фронтенд</td></tr>
+            <tr><td>Разрешённые методы</td><td>GET, POST, PUT, PATCH, DELETE, OPTIONS</td><td>PATCH и preflight-запрос OPTIONS проходят</td></tr>
+            <tr><td>Заголовки</td><td><code>Authorization</code>, <code>Content-Type</code></td><td>запрос с токеном проходит</td></tr>
+            <tr><td>Куда смотрит браузер</td><td>заголовок <code>Access-Control-Allow-Origin</code></td><td>в ответе есть твой домен, а не звёздочка</td></tr>
+            <tr><td>Preflight</td><td>ответ на <code>OPTIONS</code> с разрешёнными методами и заголовками</td><td>браузер не блокирует запрос с токеном</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Домены лучше держать в переменной окружения, а не в коде: на сервере адрес фронтенда другой. Если прописать <code class="inl">*</code>, работать будет, но это разрешает читать ответы API с любого origin — для сдачи лучше явный список.</p>
+
+      <p>Перед «сложным» запросом браузер отправляет предварительный <code class="inl">OPTIONS</code> — preflight. Если в ответе нет разрешённых методов и заголовков, сам запрос даже не уйдёт. Поэтому <code class="inl">OPTIONS</code> должен быть в списке разрешённых методов, а <code class="inl">Authorization</code> — в списке заголовков.</p>
+
+      <p>Теория по CORS — <a href="../lesson-25/index.html">урок 25: документация, CORS и безопасность API</a>.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ CORS — не защита API</div>
+        <p>CORS ограничивает браузер, но не защищает данные: запрос можно отправить и без браузера. Настоящая защита — токены и права, которые уже сделаны на остановке 3.</p>
+      </div>
+    </section>
+
+    <section class="section" id="preflight-story">
+      <h2 class="h2"><span class="badge">🛫</span>История про preflight</h2>
+      <p>Однажды SPA перестала логиниться: Postman получает 200, а браузер пишет «CORS error» и даже не отправляет POST. Причина не в токене и не в пароле — браузер сначала делает предварительный <code class="inl">OPTIONS</code> и спрашивает, можно ли вообще отправлять такой запрос.</p>
+      <p>Сервер отвечал на <code class="inl">OPTIONS</code> без заголовков <code class="inl">Access-Control-Allow-Methods</code> и <code class="inl">Access-Control-Allow-Headers</code>. Postman этого шага не делает, поэтому там всё работало. Лечится не отключением CORS, а явным списком методов и заголовков, включая <code class="inl">Authorization</code>.</p>
+      <p>Вывод: если браузер блокирует запрос, а curl и Postman проходят — смотри preflight, а не сериализатор. И помни, что CORS — правило браузера, а не защита сервера.</p>
+    </section>
+
+    <section class="section" id="docs">
+      <h2 class="h2"><span class="badge">📚</span>Документация: Swagger и ReDoc</h2>
+      <p>drf-spectacular собирает схему OpenAPI из твоих маршрутов и сериализаторов. По ней строятся два интерфейса: интерактивный Swagger и справочник ReDoc.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Адрес</th><th>Что это</th><th>Зачем на защите</th></tr></thead>
+          <tbody>
+            <tr><td><code>/api/schema/</code></td><td>сама схема OpenAPI</td><td>видно, что схема генерируется</td></tr>
+            <tr><td><code>/api/docs/</code></td><td>Swagger UI</td><td>можно отправить запрос прямо из браузера</td></tr>
+            <tr><td><code>/api/redoc/</code></td><td>ReDoc</td><td>удобно читать описание эндпоинтов</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>В схеме должны быть видны все эндпоинты, параметры пагинации, тела запросов и коды ответов. Если эндпоинт есть, а в документации его нет — значит, он не попал в схему: проверь маршруты и декораторы.</p>
+
+      <div class="tip">
+        <div class="callout__title">💡 Документация как чек-лист API</div>
+        <p>Открой Swagger и пройди по нему глазами: если какого-то сценария нет в списке, его, скорее всего, нет и в API. Это быстрый способ найти забытый эндпоинт.</p>
+      </div>
+    </section>
+
+    <section class="section" id="tests">
+      <h2 class="h2"><span class="badge">🧪</span>Тесты и покрытие 80%+</h2>
+      <p>Тесты нужны не для галочки, а чтобы после каждой правки быть уверенным, что старое не сломалось. В курсовом достаточно шести групп тестов.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Группа</th><th>Что проверяет</th><th>Пример</th></tr></thead>
+          <tbody>
+            <tr><td>Модели и валидаторы</td><td>шесть правил, границы значений</td><td>длительность 121 отклонена</td></tr>
+            <tr><td>API</td><td>успешные сценарии и коды ошибок</td><td>создание привычки возвращает 201</td></tr>
+            <tr><td>Регистрация и логин</td><td>201, пара токенов, неверный пароль</td><td>без токена — 401</td></tr>
+            <tr><td>Пагинация</td><td>по 5, <code class="inl">count</code> и вторая страница</td><td>шесть записей → 5 + 1</td></tr>
+            <tr><td>Права</td><td>аноним, владелец, чужой</td><td>чужой объект — 404</td></tr>
+            <tr><td>Задачи</td><td>отправка с заглушкой</td><td>вызван нужный <code>chat_id</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">powershell</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">coverage run --branch --source=. manage.py test
+coverage report -m</code></pre>
+      </div>
+
+      <p>Флаг <code class="inl">--branch</code> включает покрытие ветвей: отчёт покажет не только строки, но и ветки условий, которые не проверялись. Один большой тест может пройти по верхам и оставить такие ветки непройденными, поэтому смотри отчёт <code class="inl">-m</code>. Раннер тот же, что в уроке 24, — <code class="inl">manage.py test</code>, отдельный pytest не нужен.</p>
+
+      <figure class="art">
+        <img src="assets/maps/tests-map.svg" alt="Карта тестов: шесть правил модели, API с JWT и правами, задачи Celery с заглушкой Telegram, покрытие 80% и проверка критериев приёмки" width="1040" height="360" loading="lazy">
+        <figcaption>Тесты закрывают не файлы, а критерии приёмки: у каждого пункта должен быть свой сценарий.</figcaption>
+      </figure>
+
+      <p>Теория по тестам и покрытию — <a href="../lesson-24/index.html">урок 24: валидаторы, пагинация и тесты</a>.</p>
+
+      <div class="note">
+        <div class="callout__title">🧠 80% — не самоцель</div>
+        <p>Можно получить 90% тестами, которые ничего не проверяют. Важнее, что покрыты все шесть валидаторов, права доступа и задача отправки. На защите спросят не «сколько процентов», а «что именно проверяется».</p>
+      </div>
+    </section>
+
+    <section class="section" id="criteria-80">
+      <h2 class="h2"><span class="badge">🎯</span>Почему 80% — это про критерии, а не про цифру</h2>
+      <p>Цифра покрытия отвечает на вопрос «какие строки и ветки выполнились». Она не говорит, закрыт ли критерий приёмки. Можно покрыть 95% строк и веток и не проверить, что чужой пользователь получает 404, — тесты будут зелёными, а проект не готов.</p>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Критерий приёмки</th><th>Какой тест его закрывает</th></tr></thead>
+          <tbody>
+            <tr><td>Валидаторы</td><td>по два теста на каждое правило: проходит и отклоняется, отдельно границы</td></tr>
+            <tr><td>Права владельца</td><td>чужой объект — 404, свой — 200; аноним — 401</td></tr>
+            <tr><td>Публичный read-only</td><td>GET без токена — 200, PATCH — 405</td></tr>
+            <tr><td>Пагинация</td><td>шесть записей → 5 на первой, 1 на второй, <code>count=6</code></td></tr>
+            <tr><td>Напоминания</td><td>заглушка отправки: нужный <code>chat_id</code>, две привычки — две отправки</td></tr>
+            <tr><td>Повтор за день</td><td>второй запуск не создаёт новую запись и не шлёт сообщение</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Смотри на отчёт покрытия как на карту: непокрытые строки подсказывают, какие критерии ещё не проверены. Но цель — не закрасить все строки, а уметь назвать тест, который доказывает каждый пункт приёмки.</p>
+    </section>
+
+    <section class="section" id="style">
+      <h2 class="h2"><span class="badge">🧹</span>PEP 8, зависимости и README</h2>
+      <p>Три вещи, которые делают проект «чужим»: непроверенный стиль, незафиксированные версии и отсутствие инструкции. Все три закрываются за один вечер.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">powershell</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">flake8 habits users telegram
+poetry check
+poetry lock</code></pre>
+      </div>
+
+      <p>Линтер покажет длинные строки, лишние пробелы и неиспользуемые импорты. Не спорь с ним из принципа: чаще всего он прав и правка занимает секунды. Исключения настраиваются в конфиге, но для курсового проще поправить код.</p>
+
+      <ul>
+        <li><b>Зависимости:</b> <code class="inl">pyproject.toml</code> и <code class="inl">poetry.lock</code> лежат в репозитории; установка — по lock-файлу, драйвер PostgreSQL (<code class="inl">psycopg[binary]</code>) — в списке.</li>
+        <li><b>README:</b> что это, как запустить, какие переменные, как прогнать тесты и где документация.</li>
+        <li><b>Секреты:</b> только <code class="inl">.env</code>; в репозитории — <code class="inl">.env.template</code>.</li>
+        <li><b>История:</b> короткие коммиты с понятными сообщениями, работа в ветке, PR в <code class="inl">develop</code>.</li>
+      </ul>
+
+      <div class="tip">
+        <div class="callout__title">💡 Проверь README на чистой машине</div>
+        <p>Попроси одногруппника пройти README с нуля. Первый же вопрос «а что дальше?» покажет пропущенный шаг. Это самая дешёвая проверка из всех.</p>
+      </div>
+    </section>
+
+    <section class="section" id="checklist">
+      <h2 class="h2"><span class="badge">📋</span>Карта качества</h2>
+      <p>Четыре группы критериев — это не бюрократия, а оглавление сдачи. По этой схеме удобно проверять себя, не забывая целые куски.</p>
+
+      <figure class="art">
+        <img src="assets/maps/quality-checklist.svg" alt="Четыре группы критериев приёмки: модель и правила, API и доступ, интеграция, качество и сдача" width="1040" height="360" loading="lazy">
+        <figcaption>Группы критериев: данные, API, интеграция и качество.</figcaption>
+      </figure>
+
+      <p>Если какая-то группа закрыта не полностью, проект возвращается с замечаниями, даже когда остальные три в порядке. Поэтому проверять себя нужно по всем четырём, а не по той, которая кажется самой важной.</p>
+    </section>
+
+
+    <section class="section" id="env">
+      <h2 class="h2"><span class="badge">🔧</span>Режимы и переменные</h2>
+      <p>Одна и та же настройка ведёт себя по-разному в разработке и в сдаче. Это нормально, если режим задаётся переменной, а не правкой кода перед показом.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Настройка</th><th>Разработка</th><th>Сдача</th></tr></thead>
+          <tbody>
+            <tr><td><code>DEBUG</code></td><td><code>True</code></td><td><code>False</code></td></tr>
+            <tr><td><code>ALLOWED_HOSTS</code></td><td><code>127.0.0.1,localhost</code></td><td>конкретный домен</td></tr>
+            <tr><td><code>CORS_ALLOWED_ORIGINS</code></td><td>адрес SPA с портом</td><td>продовый адрес фронтенда</td></tr>
+            <tr><td>База</td><td>SQLite или локальный PostgreSQL</td><td>PostgreSQL с паролем из окружения</td></tr>
+            <tr><td>Секреты</td><td><code>.env</code> локально</td><td><code>.env</code> на сервере, не в git</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Проверь, что при <code class="inl">DEBUG=False</code> проект всё ещё работает: ошибки 500 не показывают traceback, статика отдаётся иначе, а <code class="inl">ALLOWED_HOSTS</code> не пускает неизвестный домен. Лучше увидеть это до сдачи.</p>
+    </section>
+
+    <section class="section" id="git">
+      <h2 class="h2"><span class="badge">🌿</span>Коммиты и pull request</h2>
+      <p>История коммитов — часть работы. По ней видно, как ты шёл к результату, и можно ли откатить неудачную правку.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">powershell</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">git status
+git add .
+git commit -m "Добавляет публичный список привычек"
+git push -u origin feature/habit-tracker</code></pre>
+      </div>
+
+      <ul>
+        <li><b>Один коммит — одна мысль.</b> «Добавляет валидаторы» лучше, чем «много всего».</li>
+        <li><b>Не коммить секреты.</b> Перед <code class="inl">git add .</code> проверь <code class="inl">git status</code>.</li>
+        <li><b>PR описывает решения.</b> Что сделано, что не проверено, как запустить.</li>
+        <li><b>Ссылка на чек-лист.</b> В описании PR удобно перечислить закрытые пункты.</li>
+      </ul>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Не переписывай историю перед сдачей</div>
+        <p>Схлопывание всех коммитов в один скрывает ход работы и часто ломает ветку. Если что-то пошло не так — делай новый коммит с исправлением, а не <code class="inl">reset --hard</code> поверх чужой работы.</p>
+      </div>
+    </section>
+
+    <section class="section" id="clean">
+      <h2 class="h2"><span class="badge">🧽</span>Что почистить перед сдачей</h2>
+      <p>Пять минут уборки экономят вопросы на защите. Пройди по списку после того, как тесты зелёные.</p>
+      <ol class="steps">
+        <li class="step"><div class="step__title">Лишние файлы</div><p>Убери черновики, <code class="inl">db.sqlite3</code>, <code class="inl">.env</code>, временные скрипты и папки IDE из репозитория.</p></li>
+        <li class="step"><div class="step__title">Отладочные принты</div><p>Убери <code class="inl">print()</code> и закомментированный код: они мешают читать и выглядят как незаконченная работа.</p></li>
+        <li class="step"><div class="step__title">Заглушки</div><p>Проверь, что в коде нет незакрытых пометок и «пока так»: преподаватель читает код, а не только запускает.</p></li>
+        <li class="step"><div class="step__title">README</div><p>Сверь команды с реальностью: каждая должна работать на чистой машине.</p></li>
+        <li class="step"><div class="step__title">Ветка</div><p>Убедись, что сдаёшь из <code class="inl">homework</code>, а не из случайной локальной ветки.</p></li>
+      </ol>
+
+      <div class="tip">
+        <div class="callout__title">💡 Проверка «чужой глаз»</div>
+        <p>Попроси кого-то открыть проект впервые и пройти README. Всё, где он споткнулся, — твоя недоработка в документации, а не его невнимательность.</p>
+      </div>
+    </section>
+
+    <section class="section" id="faq">
+      <h2 class="h2"><span class="badge">🎤</span>Вопросы про качество</h2>
+      <details class="answer">
+        <summary>Зачем тесты, если я и так проверяю руками?</summary>
+        <p>Руками проверяется текущая версия. Тесты проверяют, что следующая правка не сломала прошлое. Плюс они документируют поведение: по тесту видно, что именно считается правильным.</p>
+      </details>
+      <details class="answer">
+        <summary>Почему нельзя поставить звёздочку в CORS?</summary>
+        <p>Звёздочка разрешает запросы с любого сайта. Для локальной отладки это удобно, но в сдаче выглядит как «лишь бы работало» и противоречит критерию «настроен CORS для домена фронтенда».</p>
+      </details>
+      <details class="answer">
+        <summary>Что важнее: покрытие или документация?</summary>
+        <p>Это разные критерии, и оба обязательны. Документация показывает, что API понятен снаружи; тесты — что он не развалится. Провал любого из них возвращает проект с замечаниями.</p>
+      </details>
+    </section>
+
+
+    <section class="section" id="metrics">
+      <h2 class="h2"><span class="badge">📊</span>Чем измерять качество</h2>
+      <p>«Сделал хорошо» — не критерий. У каждой группы качества есть проверяемый признак; его и показывай на защите.</p>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Группа</th><th>Инструмент</th><th>Признак готовности</th></tr></thead>
+          <tbody>
+            <tr><td>Стиль</td><td>flake8</td><td>нет ошибок в приложениях проекта</td></tr>
+            <tr><td>Тесты</td><td>coverage</td><td>покрытие 80%+ и негативные сценарии</td></tr>
+            <tr><td>Документация</td><td>drf-spectacular</td><td>все эндпоинты видны в Swagger и ReDoc</td></tr>
+            <tr><td>Зависимости</td><td>poetry</td><td>установка по <code class="inl">poetry.lock</code> проходит с нуля</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Если хотя бы одна строка не закрыта, это видно по проекту сразу — и на защите, и при проверке README.</p>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · CORS</div>
+        <h3>Фронтенд не видит API</h3>
+        <p>SPA открыт на <code class="inl">http://localhost:5173</code>, API — на <code class="inl">http://127.0.0.1:8000</code>. Браузер блокирует запрос. Какие две вещи проверить в первую очередь и почему ответ браузера отличается от ответа Postman?</p>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>Первое — домен фронтенда в списке разрешённых, с портом и схемой. Второе — заголовок <code class="inl">Access-Control-Allow-Origin</code> в ответе. Postman не применяет CORS: это правило браузера, поэтому запрос из Postman проходит, а из SPA — нет.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · Покрытие</div>
+        <h3>Где теряются проценты</h3>
+        <p>Отчёт покрытия показывает 70%. Ты знаешь, что тесты есть на все эндпоинты. Где искать недостающие строки?</p>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>В первую очередь — ветки ошибок: невалидные данные, отказы прав, пустые выборки, повторы задач. Ещё — настройки и вспомогательные функции. Отчёт с флагом <code class="inl">-m</code> показывает конкретные непройденные строки; по ним и добавляются тесты.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Что ломается в качестве</h2>
+      <div class="errors">
+
+        <div class="error-card">
+          <div class="error-card__title">❌ CORS разрешён всем</div>
+          <div class="error-card__row"><b>Причина:</b> В настройках стоит <code class="inl">CORS_ALLOW_ALL_ORIGINS = True</code>, потому что «так работает». Это разрешает браузеру с любого сайта читать ответы API — при наличии токена.</div>
+          <div class="error-card__row"><b>Лечение:</b> Перечисли конкретные домены в переменной окружения. Для локальной проверки достаточно адреса SPA с портом; для сдачи — продовый домен.</div>
+        </div>
+
+        <div class="error-card">
+          <div class="error-card__title">❌ Документация пустая</div>
+          <div class="error-card__row"><b>Причина:</b> Swagger открывается, но эндпоинтов в нём нет: схема не подключена к маршрутам или генератор не видит вьюсеты.</div>
+          <div class="error-card__row"><b>Лечение:</b> Подключи схему и маршруты документации, проверь, что все эндпоинты попали в список. Если маршрут есть, а в схеме нет — смотри декораторы и настройки генератора.</div>
+        </div>
+
+        <div class="error-card">
+          <div class="error-card__title">❌ Тесты зелёные, покрытие низкое</div>
+          <div class="error-card__row"><b>Причина:</b> Тесты проверяют только успешные сценарии. Ветки ошибок и отказов остаются без выполнения.</div>
+          <div class="error-card__row"><b>Лечение:</b> Добавь негативные тесты: невалидные данные, чужие объекты, отсутствие токена, повторы задач. Смотри отчёт <code class="inl">-m</code>, а не только общий процент.</div>
+        </div>
+
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Почему запрос из Postman проходит, а из SPA — нет?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Postman отправляет другой токен</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">CORS — правило браузера, Postman его не применяет</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">SPA не умеет отправлять заголовки</button>
+        </div>
+        <p class="quiz__why" hidden>CORS ограничивает браузер при запросе с чужого домена. Postman — не браузер, поэтому заголовки CORS для него не важны. Если из SPA запрос блокируется, смотри настройки CORS на сервере.</p>
+      </div>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Что важно для покрытия 80%?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Написать много тестов</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Покрыть ветки ошибок, права и задачи, а не только успешные ответы</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Поставить coverage в зависимости</button>
+        </div>
+        <p class="quiz__why" hidden>Процент растёт от выполненных строк, но смысл — в проверке важных сценариев. Ветки ошибок, отказы прав и задачи часто остаются без тестов, хотя именно там живут баги.</p>
+      </div>
+
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Что должно получиться</div>
+      <ul>
+        <li>CORS настраивается списком конкретных доменов, а не звёздочкой.</li>
+        <li>Swagger и ReDoc строятся из одной схемы и показывают все эндпоинты.</li>
+        <li>Тесты покрывают модели, API, права и задачи; покрытие — 80% и выше.</li>
+        <li>PEP 8 проверяется линтером, а не на глаз.</li>
+        <li>Зависимости фиксируются в <code class="inl">poetry.lock</code>, установка идёт по нему.</li>
+        <li>README позволяет запустить проект на чистой машине без подсказок.</li>
+        <li>Качество — это четыре группы критериев, и проверять нужно все.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Курсовой проект · «Трекер привычек»</span>
+      <span><a href="index.html">Обложка</a> · <a href="06-submit.html">Чек-лист</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

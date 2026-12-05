@@ -1,0 +1,450 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>04 · Напоминания — Курсовой проект «Трекер привычек»</title>
+<meta name="description" content="Остановка 4: Telegram-бот через BotFather, привязка chat_id, Celery worker и beat, расписание и часовой пояс, повторы при ошибках и тесты с заглушкой вместо реального Telegram.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="telegram">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">КП</span>
+      <span class="brand__title">Трекер привычек<small>Курсовой проект · этап 8</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки проекта"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="06-submit.html">✅ Чек-лист</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 4 · Напоминания</div>
+      <h1>Сообщение, которое <span class="accent">приходит само</span></h1>
+      <p class="hero__lead">API умеет хранить привычки, но пока молчит. На этой остановке подключаем Telegram: создаём бота, привязываем chat_id, пишем задачу отправки, ставим её на расписание через Celery beat и учимся переживать недоступность внешнего сервиса.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~80 минут</span>
+        <span class="chip">🤖 Telegram</span>
+        <span class="chip">⚙️ Celery</span>
+        <span class="chip">🔴 Redis</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/mascot-medyanka.webp" alt="Медянка — медная змейка, маскот серии" width="900" height="900" loading="eager">
+      <figcaption>Медянка проверяет расписание: напоминание должно приходить без тебя.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Будильник в телефоне звонит сам, даже если ты забыл про встречу. Ты один раз настроил время — и дальше система работает без твоего участия. Но если телефон разрядился, звонка не будет: нужен запасной механизм и понимание, что делать.</p>
+        <p>Celery beat — это будильник, который каждую минуту проверяет расписание и ставит задачи. Worker — тот, кто звонит. Telegram — телефон, до которого надо дозвониться. Если сеть недоступна, попытку повторяют, а не молча теряют.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">BotFather</div>
+      <p>Официальный бот Telegram, который создаёт ботов и выдаёт токен. Через него же меняются имя, описание и аватар.</p>
+      <p class="term__example">Команда <code class="inl">/newbot</code> создаёт бота, <code class="inl">/token</code> показывает токен. Токен — секрет.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">chat_id</div>
+      <p>Числовой идентификатор чата, куда бот отправляет сообщение. Для личного чата он свой у каждого пользователя.</p>
+      <p class="term__example">Получить его можно из обновлений бота или методом <code class="inl">getUpdates</code>; хранится в модели <code class="inl">TelegramChat</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Celery worker</div>
+      <p>Процесс, который забирает задачи из очереди и выполняет их. Запускается отдельно от Django.</p>
+      <p class="term__example">Без запущенного worker задачи копятся в Redis, но не выполняются.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Celery beat</div>
+      <p>Планировщик: по расписанию ставит задачи в очередь. Сам ничего не выполняет.</p>
+      <p class="term__example">Beat каждую минуту проверяет расписание и создаёт задачи; worker их забирает.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Часовой пояс</div>
+      <p>Настройка <code class="inl">TIME_ZONE</code> и <code class="inl">CELERY_TIMEZONE</code>. От неё зависит, когда именно сработает расписание.</p>
+      <p class="term__example">Если Django думает про UTC, а расписание задано на Москву, напоминание придёт не в то время.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Повтор задачи</div>
+      <p>Политика повторной попытки при ошибке: сколько раз, с какой паузой, что считать ошибкой.</p>
+      <p class="term__example">Например, три попытки с паузой в минуту; после исчерпания — запись в лог и статус «не доставлено».</p>
+    </div>
+
+    <section class="section" id="bot">
+      <h2 class="h2"><span class="badge">🤖</span>Бот за пять минут</h2>
+      <p>Бот в Telegram создаётся без кода. Нужен аккаунт Telegram и несколько команд в чате с BotFather.</p>
+
+      <ol class="steps">
+        <li class="step"><div class="step__title">Найди BotFather</div><p>Открой <code class="inl">@BotFather</code>, нажми «Start». Это официальный бот, не сторонний.</p></li>
+        <li class="step"><div class="step__title">Создай бота</div><p>Команда <code class="inl">/newbot</code>. Придумай имя и username, заканчивающийся на <code class="inl">bot</code>.</p></li>
+        <li class="step"><div class="step__title">Забери токен</div><p>BotFather пришлёт строку вида «цифры:буквы». Это токен доступа.</p></li>
+        <li class="step"><div class="step__title">Спрячь токен</div><p>Положи в <code class="inl">.env</code> как <code class="inl">TELEGRAM_BOT_TOKEN</code>, в код и git — не надо.</p></li>
+        <li class="step"><div class="step__title">Напиши боту</div><p>Открой своего бота и отправь <code class="inl">/start</code> — без этого личный чат может быть недоступен.</p></li>
+      </ol>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Токен — это пароль</div>
+        <p>Кто знает токен, тот управляет ботом: может читать обновления и отправлять сообщения. Если токен попал в git или скриншот — перевыпусти его через <code class="inl">/revoke</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="chat">
+      <h2 class="h2"><span class="badge">🔗</span>Привязка chat_id</h2>
+      <p>Бот не может написать пользователю, пока не знает его <code class="inl">chat_id</code>. Это число приходит в обновлениях, когда человек пишет боту. Задача — связать число с пользователем сайта.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Шаг</th><th>Что происходит</th><th>Что проверяем</th></tr></thead>
+          <tbody>
+            <tr><td>Пользователь пишет боту</td><td>Telegram присылает обновление с <code>chat.id</code></td><td>бот получил сообщение</td></tr>
+            <tr><td>Сайт показывает код</td><td>пользователь вводит его в чат боту</td><td>код одноразовый и короткоживущий</td></tr>
+            <tr><td>Сервер сохраняет связь</td><td>в <code>TelegramChat</code> появляется запись</td><td>один пользователь — один чат</td></tr>
+            <tr><td>Отправка</td><td>задача берёт <code>chat_id</code> и шлёт сообщение</td><td>сообщение пришло именно этому пользователю</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Для курсового допустим упрощённый вариант: пользователь отправляет <code class="inl">chat_id</code> на эндпоинт <code class="inl">/api/telegram/link/</code> (он описан на остановке 3), сервер проверяет чат через <code class="inl">getChat</code> и сохраняет привязку. Если проверять обновления вручную, <code class="inl">chat_id</code> виден в ответе <code class="inl">getUpdates</code>.</p>
+      <p>Главное — не хранить чат в привычке и не принимать <code class="inl">chat_id</code> без проверки.</p>
+
+      <div class="note">
+        <div class="callout__title">🧠 Почему отдельная модель</div>
+        <p><code class="inl">TelegramChat</code> — это свойство человека, а не привычки. Один раз привязал чат — и все напоминания уходят туда. Если завтра человек сменит чат, обновится одна строка, а не все его привычки.</p>
+      </div>
+    </section>
+
+    <section class="section" id="architecture">
+      <h2 class="h2"><span class="badge">🏗</span>Кто кого ждёт</h2>
+      <p>Отправка сообщения — сетевая операция. Она может занять секунды и упасть. Поэтому её место — в очереди, а не в контроллере.</p>
+
+      <figure class="art">
+        <img src="assets/maps/architecture.svg" alt="Схема: API ставит задачу в Redis, Celery worker отправляет сообщение в Telegram, beat запускает расписание" width="1040" height="380" loading="lazy">
+        <figcaption>API отвечает сразу; отправку выполняет worker, расписание даёт beat.</figcaption>
+      </figure>
+
+      <p>Цепочка выглядит так: API сохранил привычку и поставил задачу — клиент получил ответ. Worker взял задачу, обратился к Telegram и записал результат. Beat раз в минуту проверяет, кому пора отправить напоминание, и ставит новые задачи. Ни один шаг не заставляет пользователя ждать.</p>
+
+      <p>Сам запрос — это HTTPS-вызов метода <code class="inl">sendMessage</code> по адресу вида <code class="inl">https://api.telegram.org/bot&lt;токен&gt;/sendMessage</code> с параметрами <code class="inl">chat_id</code> и <code class="inl">text</code>. Токен подставляется на сервере из окружения и в логи не попадает.</p>
+
+      <div class="tip">
+        <div class="callout__title">💡 Проверяй очередь отдельно</div>
+        <p>Если сообщение не приходит, сначала посмотри, есть ли задача в очереди и жив ли worker. Часто Django и Redis работают, а worker не запущен — и задача терпеливо ждёт.</p>
+      </div>
+    </section>
+
+    <section class="section" id="worker">
+      <h2 class="h2"><span class="badge">⚙️</span>Worker и beat в PowerShell</h2>
+      <p>Нужны два процесса и Redis. Каждый запускается в своём окне терминала и должен оставаться открытым, пока идёт проверка.</p>
+
+      <div class="note">
+        <div class="callout__title">🪟 Redis на Windows</div>
+        <p>Штатного <code class="inl">redis-server</code> в Windows нет. Запусти Redis в WSL, в Docker или поставь Memurai — команда ниже предполагает, что Redis уже доступен на <code class="inl">127.0.0.1:6379</code>. Подробнее — <a href="../lesson-26/index.html">урок 26, раздел про запуск Redis</a>.</p>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Окно 1 · Redis</span><span class="codecard__badge">powershell</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">redis-server</code></pre>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Окно 2 · worker</span><span class="codecard__badge">powershell</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">celery -A config worker -l info -P solo</code></pre>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Окно 3 · beat</span><span class="codecard__badge">powershell</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">celery -A config beat -l info</code></pre>
+      </div>
+
+      <p>На Windows флаг <code class="inl">-P solo</code> обязателен: стандартный пул процессов там не работает. Beat без worker бесполезен — он только ставит задачи. Worker без beat выполняет только то, что поставили вручную.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Процесс</th><th>Что делает</th><th>Признак, что работает</th></tr></thead>
+          <tbody>
+            <tr><td><code>redis-server</code></td><td>хранит очередь</td><td>порт 6379 отвечает</td></tr>
+            <tr><td>worker</td><td>выполняет задачи</td><td>в логе <code>ready</code> и строки о полученных задачах</td></tr>
+            <tr><td>beat</td><td>ставит задачи по расписанию</td><td>в логе строки <code>Scheduler: Sending due task</code></td></tr>
+            <tr><td>Django</td><td>принимает запросы и ставит задачи</td><td>ответ API не ждёт Telegram</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="schedule">
+      <h2 class="h2"><span class="badge">🗓</span>Расписание и часовой пояс</h2>
+      <p>Расписание задаётся в настройках Celery. Для курсового достаточно одной периодической задачи: раз в минуту проверить, кому пора отправить напоминание.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Настройка</th><th>Зачем</th><th>Что проверить</th></tr></thead>
+          <tbody>
+            <tr><td><code>CELERY_BROKER_URL</code></td><td>адрес Redis для очереди</td><td>совпадает с запущенным Redis</td></tr>
+            <tr><td><code>CELERY_RESULT_BACKEND</code></td><td>куда писать результаты</td><td>не тот же номер базы, что у очереди</td></tr>
+            <tr><td><code>CELERY_TIMEZONE</code></td><td>часовой пояс расписания</td><td>тот же, что <code>TIME_ZONE</code></td></tr>
+            <tr><td><code>CELERY_BEAT_SCHEDULE</code></td><td>список периодических задач</td><td>задача действительно в списке</td></tr>
+            <tr><td><code>broker_connection_retry_on_startup</code></td><td>пережить старт без Redis</td><td>worker не падает сразу</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Время привычки хранится без даты. Значит, сравнение «пора отправлять» идёт по текущему времени в нужном поясе. Если пояс перепутан, сообщения придут со сдвигом — обычно на несколько часов, это заметно по логам.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Одно расписание на всех</div>
+        <p>Не запускай несколько beat с одинаковым расписанием: задачи начнут дублироваться. Для локальной проверки достаточно одного beat, а на сервере — тоже одного.</p>
+      </div>
+
+      <figure class="art">
+        <img src="assets/maps/celery-timeline.svg" alt="Таймлайн напоминания: beat ставит задачу раз в минуту, worker выбирает привычки по времени и часовому поясу, sendMessage отправляет сообщение, ReminderLog защищает от дублей, при 429 задача повторяется с паузой" width="1040" height="400" loading="lazy">
+        <figcaption>От beat до сообщения — одна минута; ReminderLog отличает повторную задачу от новой отправки.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="monday">
+      <h2 class="h2"><span class="badge">🌅</span>Утро понедельника, 09:00</h2>
+      <p>Посмотрим на одну минуту из жизни проекта. У Алисы две привычки на 09:00 — «бег» и «вода». Обе должны получить напоминание, и ни одна не должна получить его дважды.</p>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Когда</th><th>Что происходит</th><th>Где это видно</th></tr></thead>
+          <tbody>
+            <tr><td>08:59:40</td><td>beat просыпается и ставит задачу «проверить напоминания»</td><td>лог beat</td></tr>
+            <tr><td>09:00:00</td><td>worker выбирает привычки, у которых время совпало, чат активен и на сегодня нет записи в <code>ReminderLog</code></td><td>лог worker, запрос к базе</td></tr>
+            <tr><td>09:00:01</td><td>для «бега» уходит <code>sendMessage</code> в Telegram</td><td>ответ Bot API</td></tr>
+            <tr><td>09:00:02</td><td>появляется запись «бег + сегодня» в <code>ReminderLog</code></td><td>таблица журнала</td></tr>
+            <tr><td>09:00:03</td><td>то же самое для «воды» — это отдельная привычка и отдельная запись</td><td>вторая строка журнала</td></tr>
+            <tr><td>09:01:00</td><td>следующий запуск видит обе записи и не отправляет повторно</td><td>лог: пропущено, уже отправлено</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Ключевое здесь — «на сегодня нет записи» относится к каждой привычке отдельно. Если хранить одну отметку на чат, вторая привычка в 09:00 молча пропадёт: чат уже «отправлен сегодня». Именно поэтому журнал привязан к привычке, а не к пользователю.</p>
+    </section>
+
+    <section class="section" id="retries">
+      <h2 class="h2"><span class="badge">🔁</span>Ошибки, повторы и лимиты</h2>
+      <p>Telegram может быть недоступен, токен — неверным, чат — заблокированным. Задача должна не падать молча, а сообщать о проблеме и, где это уместно, пробовать ещё раз.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Ситуация</th><th>Что делает задача</th><th>Что видит пользователь</th></tr></thead>
+          <tbody>
+            <tr><td>Сеть недоступна</td><td>повтор с паузой, до лимита попыток</td><td>ничего; сообщение придёт позже</td></tr>
+            <tr><td>Неверный токен</td><td>не повторять, писать ошибку в лог</td><td>ничего; проблему видит разработчик</td></tr>
+            <tr><td>Чат заблокирован</td><td>поставить <code>is_active=False</code> у привязки</td><td>подсказку привязать чат заново</td></tr>
+            <tr><td>Слишком много запросов</td><td>выдерживать паузу, не долбить API</td><td>ничего; сообщения идут с задержкой</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Повтор — это не «запустить всё заново», а «попробовать ещё раз именно эту задачу». Поэтому пауза и ограничение числа попыток задаются у задачи, а не в цикле внутри неё. Иначе при сбое Telegram worker займёт себя бесконечными попытками.</p>
+
+      <h3 class="h3">Если Telegram ответил 429</h3>
+      <p>429 — «слишком много запросов». Telegram сообщает, через сколько секунд можно повторить; это число надо уважать, а не долбить API сразу. Разумная схема: подождать указанное время, повторить ограниченное число раз, а если не вышло — записать ошибку и оставить отправку следующему запуску.</p>
+      <p>Не превращай 429 в бесконечный цикл: пауза без предела останавливает worker и задерживает чужие напоминания. И не считай 429 успехом: запись в <code class="inl">ReminderLog</code> появляется только после реальной отправки, иначе напоминание потеряется навсегда.</p>
+
+      <div class="note">
+        <div class="callout__title">🧠 Лимиты Telegram</div>
+        <p>Bot API не любит частые сообщения в один чат. Если отправлять всем сразу в одну минуту, часть запросов получит отказ. Для курсового достаточно не отправлять больше одного напоминания в минуту на пользователя и уважать паузу при ошибке.</p>
+      </div>
+    </section>
+
+    <section class="section" id="mock">
+      <h2 class="h2"><span class="badge">🧪</span>Как проверять без Telegram</h2>
+      <p>Тесты не должны ходить в настоящий Telegram: это медленно, нестабильно и требует токена. Отправку заменяют заглушкой, а тестируют логику — кому и когда отправлять.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что тестируем</th><th>Как</th><th>Что проверяем</th></tr></thead>
+          <tbody>
+            <tr><td>Выбор получателей</td><td>обычный тест без сети</td><td>попали только те, кому пора, и только с привязанным чатом</td></tr>
+            <tr><td>Текст сообщения</td><td>вызов функции формирования</td><td>есть действие, время и место; нет лишних данных</td></tr>
+            <tr><td>Отправка</td><td>заглушка вместо HTTP-клиента</td><td>вызвана один раз с нужным <code>chat_id</code></td></tr>
+            <tr><td>Повтор при ошибке</td><td>заглушка, возвращающая ошибку</td><td>задача повторилась заданное число раз</td></tr>
+            <tr><td>Синхронный режим</td><td><code>CELERY_TASK_ALWAYS_EAGER</code> в тестах</td><td>задача выполняется сразу, без worker</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell · тесты</span><span class="codecard__badge">powershell</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">python manage.py test telegram.tests -v 2</code></pre>
+      </div>
+
+      <p>Для сдачи достаточно теста с заглушкой: он проверяет выбор получателей, текст и вызов отправки. Живая отправка — рекомендация для демонстрации, а не условие: BRIEF разрешает сдать проект без реального бота, если отправка замокана.</p>
+      <p>Если бот есть, отправь сообщение себе и убедись, что оно пришло. Это лучший скриншот для защиты, но не единственный способ закрыть критерий.</p>
+
+      <p>Теория по Celery и периодическим задачам — <a href="../lesson-26/index.html">урок 26: отложенные и периодические задачи</a>.</p>
+    </section>
+
+
+    <section class="section" id="message">
+      <h2 class="h2"><span class="badge">✉️</span>Что писать в сообщении</h2>
+      <p>Напоминание должно быть коротким и самодостаточным: человек читает его на ходу, без открытия приложения. Плохой текст — «Пора!», хороший — конкретное действие.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Часть</th><th>Пример</th><th>Зачем</th></tr></thead>
+          <tbody>
+            <tr><td>Приветствие</td><td>«Привет!»</td><td>не обязательно, но делает сообщение живым</td></tr>
+            <tr><td>Действие</td><td>«Выпить стакан воды»</td><td>что именно делать</td></tr>
+            <tr><td>Время и место</td><td>«сейчас, на кухне»</td><td>напоминание привязано к контексту</td></tr>
+            <tr><td>Длительность</td><td>«около минуты»</td><td>понятно, сколько это займёт</td></tr>
+            <tr><td>Награда или связка</td><td>«потом — кофе»</td><td>закрепляет привычку</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Не нужно вставлять в сообщение email, id пользователя или другие личные данные: Telegram — внешний сервис, и лишнего туда отправлять не стоит. Достаточно действия и контекста.</p>
+
+      <div class="tip">
+        <div class="callout__title">💡 Проверь текст на себе</div>
+        <p>Отправь сообщение себе и прочитай как получатель. Если непонятно, что делать и когда — переписывай. Это дешевле, чем ловить «а что это было?» после сдачи.</p>
+      </div>
+    </section>
+
+    <section class="section" id="live">
+      <h2 class="h2"><span class="badge">🔬</span>Живая проверка по шагам</h2>
+      <p>Если у тебя есть бот и токен, одна сквозная проверка стоит десяти теоретических. Пройди её после того, как тесты зелёные: она показывает, что все три процесса собраны вместе. Без бота этот раздел можно пропустить — для сдачи достаточно теста с заглушкой.</p>
+
+      <ol class="steps">
+        <li class="step"><div class="step__title">Привяжи чат</div><p>Отправь боту <code class="inl">/start</code>, сохрани <code class="inl">chat_id</code> через сайт или shell.</p></li>
+        <li class="step"><div class="step__title">Создай привычку</div><p>Время — через две-три минуты от текущего; период 1 день; <code class="inl">is_public</code> не важен.</p></li>
+        <li class="step"><div class="step__title">Запусти три процесса</div><p>Redis, worker и beat — каждый в своём окне.</p></li>
+        <li class="step"><div class="step__title">Дождись минуты</div><p>Beat должен поставить задачу, worker — выполнить, Telegram — доставить.</p></li>
+        <li class="step"><div class="step__title">Сломай и почини</div><p>Останови worker, дождись новой минуты, посмотри на очередь; запусти снова — задача выполнится.</p></li>
+      </ol>
+
+      <div class="note">
+        <div class="callout__title">🧠 Что записать</div>
+        <p>Сохрани в README три строки: как запускать worker, как запускать beat и где смотреть лог. Этого достаточно, чтобы преподаватель повторил проверку без твоих подсказок.</p>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · Кому отправлять</div>
+        <h3>Собери условие</h3>
+        <p>Периодическая задача запускается раз в минуту. Опиши словами, каких пользователей она должна выбрать для отправки: какие поля привычки и привязки чата участвуют, что делать с привычками без чата и с привычками, которые уже отправлены сегодня.</p>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>Нужны привычки, у которых время совпадает с текущей минутой в нужном поясе, есть владелец с привязанным активным чатом, и по которым на сегодня нет записи в <code class="inl">ReminderLog</code>. Привычки без чата и с <code class="inl">is_active=False</code> пропускаются. После успешной отправки задача создаёт запись «привычка + дата». Две привычки на одну минуту дают две разные записи и обе уходят, а повторный запуск за день видит записи и ничего не дублирует. Модели описаны на остановке 2.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · Сбой</div>
+        <h3>Что делать, если Telegram ответил ошибкой</h3>
+        <p>Задача отправила запрос и получила 429 «too many requests». Опиши, что должна сделать задача, что увидит пользователь и что попадёт в лог.</p>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>Задача выдерживает паузу и повторяет попытку, не зацикливаясь: число попыток ограничено. Пользователь ничего не видит, пока попытки не исчерпаны. В лог попадает ошибка с <code>chat_id</code> и текстом ответа, а после исчерпания — статус «не доставлено», чтобы это можно было найти и разобрать.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Что ломается в напоминаниях</h2>
+      <div class="errors">
+
+        <div class="error-card">
+          <div class="error-card__title">❌ Задачи копятся, сообщений нет</div>
+          <div class="error-card__row"><b>Причина:</b> Django и Redis работают, задача ставится, но worker не запущен или упал. Очередь растёт, Telegram молчит.</div>
+          <div class="error-card__row"><b>Лечение:</b> Проверь окно worker и его лог: он должен быть запущен с <code class="inl">-P solo</code> и показывать получение задач. Beat без worker бесполезен.</div>
+        </div>
+
+        <div class="error-card">
+          <div class="error-card__title">❌ Сообщение приходит не в то время</div>
+          <div class="error-card__row"><b>Причина:</b> Django живёт в UTC, а расписание и время привычки заданы по местному поясу. Сдвиг заметен по логам: задача срабатывает на несколько часов раньше или позже.</div>
+          <div class="error-card__row"><b>Лечение:</b> Приведи <code class="inl">TIME_ZONE</code> и <code class="inl">CELERY_TIMEZONE</code> к одному поясу и проверь сравнение времени на конкретной привычке.</div>
+        </div>
+
+        <div class="error-card">
+          <div class="error-card__title">❌ Дубли сообщений</div>
+          <div class="error-card__row"><b>Причина:</b> Запущено два beat-процесса или задача не отмечает факт отправки. Каждая проверка расписания снова ставит ту же задачу.</div>
+          <div class="error-card__row"><b>Лечение:</b> Оставь один beat и создавай запись в <code class="inl">ReminderLog</code> после успешной отправки. Уникальность пары «привычка + дата» не даст отправить второй раз за день.</div>
+        </div>
+
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Зачем нужен Celery beat, если есть worker?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Чтобы worker не засыпал</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Чтобы по расписанию ставить задачи в очередь</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Чтобы хранить chat_id пользователей</button>
+        </div>
+        <p class="quiz__why" hidden>Worker умеет только выполнять то, что уже лежит в очереди. Beat — это планировщик: он каждую минуту проверяет расписание и создаёт задачи. Без beat напоминания придётся ставить вручную.</p>
+      </div>
+
+      <div class="quiz" data-answer="v">
+        <p class="quiz__q">Почему отправку сообщения не делают прямо в контроллере?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Django не умеет работать с HTTP-клиентами</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Telegram запрещает синхронные запросы</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Сеть может тормозить или падать, а клиент не должен ждать</button>
+        </div>
+        <p class="quiz__why" hidden>Внешний сервис может отвечать секунды и возвращать ошибки. Если отправить сообщение в контроллере, пользователь будет ждать, а сбой Telegram сломает сохранение привычки. Очередь отделяет эти риски.</p>
+      </div>
+
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Что должно получиться</div>
+      <ul>
+        <li>Бот создаётся через BotFather, токен хранится в <code class="inl">.env</code> и не попадает в git.</li>
+        <li><code>chat_id</code> — свойство пользователя, а не привычки; он живёт в модели <code class="inl">TelegramChat</code> и уникален.</li>
+        <li>Отправка выполняется в Celery worker, расписание ставит beat; на Windows worker запускается с <code class="inl">-P solo</code>.</li>
+        <li>Часовой пояс Django и Celery должен совпадать, иначе напоминания сдвигаются.</li>
+        <li>При ошибках — повторы с паузой и лимитом, при 429 — уважение к лимитам Telegram.</li>
+        <li>Тесты используют заглушку HTTP-клиента и <code class="inl">CELERY_TASK_ALWAYS_EAGER</code>; живая отправка — рекомендация для демо, не условие сдачи.</li>
+        <li>Очередь, worker и beat проверяются отдельно: это три разных процесса.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Курсовой проект · «Трекер привычек»</span>
+      <span><a href="index.html">Обложка</a> · <a href="06-submit.html">Чек-лист</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

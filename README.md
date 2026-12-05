@@ -22,6 +22,7 @@
 - **Этап 8 · урок 24** — «Контроль качества»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-24/
 - **Этап 8 · урок 25** — «Документация под ключ»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-25/
 - **Этап 8 · урок 26** — «Фоновая кухня»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-26/
+- **Курсовой проект этапа 8** — «Трекер привычек»: https://aleksey-s-lozhkin.github.io/python-lessons/project-8/
 - Главная с оглавлением: `index.html`
 - Шаблон нового урока: `_template/`
 

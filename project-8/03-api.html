@@ -1,0 +1,456 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>03 · API и доступ — Курсовой проект «Трекер привычек»</title>
+<meta name="description" content="Остановка 3: таблица эндпоинтов, JWT-регистрация и логин, пагинация по 5, права владельца и read-only для публичных привычек, сериализаторы и сценарии Postman.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="api">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">КП</span>
+      <span class="brand__title">Трекер привычек<small>Курсовой проект · этап 8</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки проекта"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="06-submit.html">✅ Чек-лист</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 3 · API и доступ</div>
+      <h1>Двери, пропуска <span class="accent">и свои столики</span></h1>
+      <p class="hero__lead">Данные и правила готовы, но наружу пока ничего не видно. На этой остановке строим эндпоинты: регистрация и JWT-логин, список своих привычек по пять штук, публичные привычки только для чтения, создание, правка и удаление — с правами владельца.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~80 минут</span>
+        <span class="chip">🔐 SimpleJWT</span>
+        <span class="chip">📄 DRF</span>
+        <span class="chip">🧪 Postman</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/mascot-medyanka.webp" alt="Медянка — медная змейка, маскот серии" width="900" height="900" loading="eager">
+      <figcaption>Медянка раздаёт пропуска: свои привычки — твои, публичные — только посмотреть.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>В ресторане есть зал, где сидят гости, и витрина с блюдами. Зал открыт только тем, у кого есть пропуск, а витрину может посмотреть любой прохожий. Но пробовать блюдо с витрины и забирать его домой нельзя.</p>
+        <p>В API так же: личный список привычек требует токена и показывает только твои записи, публичный список открыт, но доступен только для чтения. Один и тот же объект ведёт себя по-разному в зависимости от двери.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Эндпоинт</div>
+      <p>Адрес API, на который можно отправить запрос: метод плюс путь. Например, <code class="inl">GET /api/habits/</code>.</p>
+      <p class="term__example">Один ресурс может иметь несколько эндпоинтов: список, создание, деталь, изменение, удаление.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">JWT-пара</div>
+      <p>Пара токенов: <code class="inl">access</code> для запросов и <code class="inl">refresh</code> для получения нового access.</p>
+      <p class="term__example">Access короткоживущий, refresh — долгий. В заголовке всегда access, refresh используется только на своём эндпоинте.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Пагинация</div>
+      <p>Разбиение списка на страницы. В проекте — по пять записей, с параметрами limit и offset.</p>
+      <p class="term__example">Ответ содержит <code class="inl">count</code>, <code class="inl">next</code>, <code class="inl">previous</code> и <code class="inl">results</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Права владельца</div>
+      <p>Правило: менять и удалять объект может только создавший его пользователь. Остальным — чтение или отказ.</p>
+      <p class="term__example">Реализуется через проверку объекта и фильтрацию выборки по <code class="inl">request.user</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Read-only</div>
+      <p>Режим, в котором эндпоинт принимает только безопасные методы: GET, HEAD, OPTIONS. Изменения запрещены.</p>
+      <p class="term__example">Публичный список — read-only: смотреть можно, редактировать чужое нельзя.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Сериализатор</div>
+      <p>Слой между моделью и JSON: определяет, какие поля попадут в ответ и какие можно прислать в запросе.</p>
+      <p class="term__example">Вложенный объект делают read-only, а владельца подставляют из токена, а не из тела запроса.</p>
+    </div>
+
+    <section class="section" id="endpoints">
+      <h2 class="h2"><span class="badge">📡</span>Таблица эндпоинтов</h2>
+      <p>Сначала — карта API. Каждая строка отвечает на три вопроса: что делает, кому доступно и что вернёт. По этой таблице потом пишутся тесты и сценарии Postman.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Метод</th><th>Путь</th><th>Доступ</th><th>Ответ</th></tr></thead>
+          <tbody>
+            <tr><td>POST</td><td><code>/api/users/register/</code></td><td>аноним</td><td>201 и данные пользователя</td></tr>
+            <tr><td>POST</td><td><code>/api/token/</code></td><td>аноним</td><td>200, <code>access</code> и <code>refresh</code></td></tr>
+            <tr><td>POST</td><td><code>/api/token/refresh/</code></td><td>аноним с refresh</td><td>200 и новый <code>access</code></td></tr>
+            <tr><td>GET</td><td><code>/api/habits/</code></td><td>только владелец</td><td>200, свои привычки по 5</td></tr>
+            <tr><td>POST</td><td><code>/api/habits/</code></td><td>только владелец</td><td>201 и созданная привычка</td></tr>
+            <tr><td>GET</td><td><code>/api/habits/{id}/</code></td><td>только владелец</td><td>200 или 404</td></tr>
+            <tr><td>PUT, PATCH</td><td><code>/api/habits/{id}/</code></td><td>только владелец</td><td>200 и обновлённая привычка</td></tr>
+            <tr><td>DELETE</td><td><code>/api/habits/{id}/</code></td><td>только владелец</td><td>204 без тела</td></tr>
+            <tr><td>GET</td><td><code>/api/habits/public/</code></td><td>любой, включая анонима</td><td>200, публичные по 5, только чтение</td></tr>
+            <tr><td>GET</td><td><code>/api/habits/public/{id}/</code></td><td>любой, включая анонима</td><td>200 или 404, только чтение</td></tr>
+            <tr><td>POST</td><td><code>/api/telegram/link/</code></td><td>авторизованный</td><td>201 и сохранённая привязка после проверки <code>getChat</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Путь публичного списка может быть и другим — например, <code class="inl">/api/habits/?public=true</code>. Важно не название, а поведение: отдельная дверь, только чтение, только публичные записи. На защите спросят именно про поведение.</p>
+
+      <p>Маршрут <code class="inl">/api/telegram/link/</code> — единственный способ записать <code class="inl">chat_id</code> из API. Он принимает токен пользователя, проверяет чат через <code class="inl">getChat</code> и только потом сохраняет привязку. Об этом маршруте подробнее — на остановке 4.</p>
+
+      <p>Теория по эндпоинтам и вложенности: <a href="../lesson-21/index.html">урок 21 — ViewSet и Generic</a>, <a href="../lesson-22/index.html">урок 22 — сериализаторы</a>.</p>
+
+      <div class="note">
+        <div class="callout__title">🧠 404 вместо 403</div>
+        <p>На чужую привычку лучше отвечать 404, а не 403: существование чужого объекта — тоже информация. В личном списке чужих записей нет, и деталь по чужому id выглядит как отсутствующая.</p>
+      </div>
+    </section>
+
+    <section class="section" id="architecture">
+      <h2 class="h2"><span class="badge">🏗</span>Где API в общей картине</h2>
+      <p>API — это единственная дверь к данным. SPA не ходит в базу напрямую, а фоновые задачи не отвечают пользователю: они работают после того, как API уже ответил.</p>
+
+      <figure class="art">
+        <img src="assets/maps/architecture.svg" alt="Схема: SPA обращается к API по JWT, API хранит привычки в PostgreSQL и ставит задачи в Redis, Celery worker отправляет их в Telegram" width="1040" height="380" loading="lazy">
+        <figcaption>API отвечает сразу, а всё, что ждёт Telegram, уходит в очередь.</figcaption>
+      </figure>
+
+      <p>Отсюда два правила для контроллеров. Первое: ответ API не должен зависеть от внешнего сервиса. Второе: всё, что может занять секунды, уходит в задачу. Нарушение любого из них видно по времени ответа — оно растёт.</p>
+    </section>
+
+    <section class="section" id="jwt">
+      <h2 class="h2"><span class="badge">🔑</span>Регистрация и вход</h2>
+      <p>Регистрация создаёт пользователя, логин выдаёт пару токенов. Это два разных эндпоинта: первый работает с моделью, второй — с настройками SimpleJWT.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Шаг</th><th>Запрос</th><th>Что проверить</th></tr></thead>
+          <tbody>
+            <tr><td>Регистрация</td><td>POST с логином и паролем</td><td>201; пароль не возвращается; повторный логин — 400</td></tr>
+            <tr><td>Логин</td><td>POST на <code>/api/token/</code></td><td>200; есть <code>access</code> и <code>refresh</code>; неверный пароль — 401</td></tr>
+            <tr><td>Запрос</td><td>GET с <code>Authorization: Bearer &lt;access&gt;</code></td><td>200; без заголовка — 401</td></tr>
+            <tr><td>Продление</td><td>POST на <code>/api/token/refresh/</code></td><td>200; новый <code>access</code>; старый refresh можно не менять</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>В настройках SimpleJWT задаются времена жизни токенов. Для курсового достаточно короткого access и длинного refresh; главное — не класть в токен лишние данные и не отдавать его в логах.</p>
+
+      <p>Теория по авторизации и правам — <a href="../lesson-23/index.html">урок 23: JWT и права доступа</a>.</p>
+
+      <div class="tip">
+        <div class="callout__title">💡 Проверяй 401 и 403 отдельно</div>
+        <p>Без токена должен быть 401. С токеном, но без прав — 403. Если оба случая дают одинаковый ответ, клиент не поймёт, что ему делать: логиниться заново или не лезть вовсе.</p>
+      </div>
+
+      <figure class="art">
+        <img src="assets/maps/jwt-flow.svg" alt="Схема JWT: логин выдаёт access и refresh, регистрация создаёт пользователя; защищённый запрос идёт с Bearer access, при 401 токен обновляется через refresh и запрос повторяется" width="1040" height="400" loading="lazy">
+        <figcaption>Access живёт недолго, refresh — дольше; 401 — сигнал обновить токен, а не заново вводить пароль.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="pagination">
+      <h2 class="h2"><span class="badge">📄</span>Пагинация по пять</h2>
+      <p>Список привычек отдаётся страницами по пять записей. Клиент передаёт <code class="inl">limit</code> и <code class="inl">offset</code>, а в ответ получает общее число и ссылки на соседние страницы.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Параметр или поле</th><th>Где</th><th>Смысл</th></tr></thead>
+          <tbody>
+            <tr><td><code>limit</code></td><td>запрос</td><td>сколько записей вернуть; по умолчанию 5</td></tr>
+            <tr><td><code>offset</code></td><td>запрос</td><td>сколько записей пропустить: 0, 5, 10</td></tr>
+            <tr><td><code>count</code></td><td>ответ</td><td>сколько всего записей у пользователя</td></tr>
+            <tr><td><code>next</code></td><td>ответ</td><td>ссылка на следующую страницу</td></tr>
+            <tr><td><code>previous</code></td><td>ответ</td><td>ссылка на предыдущую; <code>null</code> на первой</td></tr>
+            <tr><td><code>results</code></td><td>ответ</td><td>сами записи, массив до 5 элементов</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Проверять пагинацию нужно на числе записей больше пяти. Создай шесть привычек и убедись: на первой странице пять, на второй одна, <code class="inl">count</code> равен шести. Если <code class="inl">count</code> считает только текущую страницу — настройка подключена неверно.</p>
+
+      <p><code class="inl">limit</code> и <code class="inl">offset</code> — это параметры строки запроса, а не поля ответа. Тело ответа стандартного <code class="inl">LimitOffsetPagination</code> содержит только <code class="inl">count</code>, <code class="inl">next</code>, <code class="inl">previous</code> и <code class="inl">results</code>: не добавляй в него <code class="inl">limit</code> и <code class="inl">offset</code>, если не пишешь свой пагинатор.</p>
+
+      <p>Теория по пагинации — <a href="../lesson-24/index.html">урок 24: пагинация и тесты</a>.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Пагинация и права</div>
+        <p>Пагинация применяется к <b>уже отфильтрованной</b> выборке. Если сначала отдать страницу всем привычкам, а потом фильтровать по владельцу, счётчики и страницы поедут. Фильтр — в <code class="inl">get_queryset</code>, пагинация — после.</p>
+      </div>
+    </section>
+
+    <section class="section" id="permissions">
+      <h2 class="h2"><span class="badge">🚪</span>Права: дверь и столик</h2>
+      <p>Доступ складывается из двух проверок. Первая — можно ли вообще войти в эндпоинт. Вторая — можно ли работать именно с этим объектом. Их можно перепутать, и на этом строится половина ошибок.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Кто</th><th>GET личный список</th><th>GET чужой объект</th><th>PATCH чужой</th><th>GET публичный</th></tr></thead>
+          <tbody>
+            <tr><td>Аноним</td><td>401</td><td>401</td><td>401</td><td>200</td></tr>
+            <tr><td>Владелец</td><td>200, только свои</td><td>200</td><td>200</td><td>200</td></tr>
+            <tr><td>Другой пользователь</td><td>200, только свои</td><td>404</td><td>404</td><td>200</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Личный эндпоинт закрыт авторизацией и фильтрует выборку по владельцу. Публичный эндпоинт открыт, но принимает только безопасные методы и отдаёт только публичные записи. Владелец не получает преимуществ в публичном списке: это витрина, а не личный кабинет.</p>
+
+      <ul>
+        <li>Проверка «кто ты» — на уровне контроллера, через <code class="inl">permission_classes</code>.</li>
+        <li>Проверка «твой ли объект» — на уровне объекта, через <code class="inl">has_object_permission</code>.</li>
+        <li>Проверка «что видно в списке» — на уровне выборки, через <code class="inl">get_queryset</code>.</li>
+      </ul>
+
+      <p>Владельца при создании подставляют из токена, а не из тела запроса. Иначе клиент сможет создать привычку от чужого имени: достаточно передать чужой <code class="inl">user</code> в JSON.</p>
+
+      <figure class="art">
+        <img src="assets/maps/permissions-matrix.svg" alt="Матрица доступа: аноним, владелец и другой пользователь; личный список, публичная витрина, создание, изменение и удаление" width="1040" height="380" loading="lazy">
+        <figcaption>Права — это не одна проверка: вход, объект и выборка дают три разных ответа на один и тот же запрос.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="one-request">
+      <h2 class="h2"><span class="badge">👥</span>Один запрос глазами Алисы и Дениса</h2>
+      <p>Алиса открывает приложение и просит <code class="inl">GET /api/habits/</code>. Она видит три своих привычки и ни одной чужой. Денис в это же время просит публичный список и видит только те привычки, которые авторы сами сделали публичными. Это не два разных API, а две разные двери к одному набору данных.</p>
+      <p>Теперь Денис пытается открыть личную привычку Алисы по её id. Он получает 404, а не 403: сервер не подтверждает, что такая запись вообще существует. Аноним без токена получает 401 на личной двери — сначала нужно войти. А если авторизованный Денис попробует изменить публичную привычку, публичная дверь ответит 405: она открыта только для чтения.</p>
+      <ul>
+        <li><b>401</b> — «я не знаю, кто ты»: токена нет или он просрочен.</li>
+        <li><b>403</b> — «знаю, но сюда нельзя»: например, действие запрещено ролью или режимом.</li>
+        <li><b>404</b> — «такого объекта для тебя нет»: чужая запись и несуществующая неразличимы.</li>
+      </ul>
+      <p>На защите удобно рассказать именно эту историю: два человека, три двери и три разных кода. Она показывает, что права — не одна проверка, а набор решений на входе, на объекте и в выборке.</p>
+    </section>
+
+    <section class="section" id="public-story">
+      <h2 class="h2"><span class="badge">🪟</span>Что меняется, когда привычка становится публичной</h2>
+      <p>Публичность — это не «поделиться правами», а включить витрину. Владелец остаётся один, редактировать по-прежнему может только он. Флаг <code class="inl">is_public</code> меняет одно: запись начинает попадать в публичный список.</p>
+      <p>Поэтому публичная привычка не появляется в личном списке Дениса и не становится для него редактируемой. Если бы публикация передавала права, любой посетитель мог бы изменить чужую запись — а это уже не витрина, а совместное владение.</p>
+      <p>Обратная ситуация тоже важна: снятие флага не удаляет привычку и не рвёт напоминания. Она исчезает из публичного списка и остаётся в личном кабинете владельца.</p>
+    </section>
+
+    <section class="section" id="serializers">
+      <h2 class="h2"><span class="badge">🧩</span>Сериализаторы: что видно и что можно прислать</h2>
+      <p>Один сериализатор на чтение и запись часто путает картину. Удобнее разделить: личный — полный, публичный — урезанный и только для чтения.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Поле</th><th>Личный список</th><th>Публичный список</th><th>Комментарий</th></tr></thead>
+          <tbody>
+            <tr><td><code>id</code></td><td>read-only</td><td>read-only</td><td>клиент не задаёт</td></tr>
+            <tr><td><code>user</code></td><td>read-only</td><td>скрыто</td><td>подставляется из токена</td></tr>
+            <tr><td><code>related_habit</code></td><td>вложенно, read-only</td><td>скрыто</td><td>чужую привычку не раскрываем</td></tr>
+            <tr><td><code>place</code>, <code>time</code>, <code>action</code></td><td>полностью</td><td>полностью</td><td>витрина</td></tr>
+            <tr><td><code>reward</code></td><td>полностью</td><td>скрыто</td><td>личное</td></tr>
+            <tr><td><code>is_public</code></td><td>полностью</td><td>read-only</td><td>публичный список не меняет флаг</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Вложенность нужна, чтобы в ответе была не голая ссылка на связанную привычку, а её действие и время. Но вложенный объект всегда read-only: иначе клиент сможет «прислать» чужую привычку целиком.</p>
+    </section>
+
+    <section class="section" id="postman">
+      <h2 class="h2"><span class="badge">🧪</span>Сценарии Postman</h2>
+      <p>Восемь запросов, которые надо пройти до сдачи. Они проверяют не только «работает», но и «не пускает».</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Сценарий</th><th>Запрос</th><th>Ожидание</th></tr></thead>
+          <tbody>
+            <tr><td>Регистрация</td><td>POST <code>/api/users/register/</code></td><td>201, пароль не в ответе</td></tr>
+            <tr><td>Логин</td><td>POST <code>/api/token/</code></td><td>200, два токена</td></tr>
+            <tr><td>Свой список</td><td>GET <code>/api/habits/</code> с токеном</td><td>200, только свои, до 5</td></tr>
+            <tr><td>Без токена</td><td>GET <code>/api/habits/</code></td><td>401</td></tr>
+            <tr><td>Чужая привычка</td><td>PATCH по чужому id</td><td>404</td></tr>
+            <tr><td>Публичный список</td><td>GET <code>/api/habits/public/</code> без токена</td><td>200, только <code>is_public=True</code></td></tr>
+            <tr><td>Правка публичной</td><td>PATCH <code>/api/habits/public/{id}/</code></td><td>405: маршрут только для чтения</td></tr>
+            <tr><td>Привязка чата</td><td>POST <code>/api/telegram/link/</code> с токеном и <code>chat_id</code></td><td>201; без токена — 401; неверный <code>chat_id</code> — 400</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Сохрани коллекцию Postman и приложи её к PR или README. На защите это удобнее, чем заново вспоминать пути и заголовки.</p>
+    </section>
+
+
+    <section class="section" id="flow">
+      <h2 class="h2"><span class="badge">🔄</span>Путь запроса</h2>
+      <p>Полезно представлять, что происходит между нажатием «Отправить» в Postman и ответом. Тогда ошибка находится по шагу, а не перебором.</p>
+      <ol class="steps">
+        <li class="step"><div class="step__title">Маршрут</div><p>Django находит нужный контроллер по методу и пути. Нет маршрута — 404.</p></li>
+        <li class="step"><div class="step__title">Аутентификация</div><p>Проверяется заголовок с токеном. Нет токена или он просрочен — 401.</p></li>
+        <li class="step"><div class="step__title">Права</div><p>Проверяется, можно ли этому пользователю в этот эндпоинт. Нельзя — 403.</p></li>
+        <li class="step"><div class="step__title">Выборка</div><p>Контроллер получает объекты: свои, публичные или конкретный по id. Чужой — 404.</p></li>
+        <li class="step"><div class="step__title">Данные</div><p>Сериализатор проверяет вход. Ошибка — 400 с указанием полей.</p></li>
+        <li class="step"><div class="step__title">Ответ</div><p>Объект сохраняется и превращается в JSON. Публичный список дополнительно режется пагинацией.</p></li>
+      </ol>
+      <p>Если ответ не тот, иди по этому списку сверху вниз. 404 на маршруте, 401 на аутентификации, 403 на правах, 400 на данных — каждый код указывает на свой шаг.</p>
+
+      <figure class="art">
+        <img src="assets/maps/request-lifecycle.svg" alt="Схема пути запроса: маршрут, аутентификация, права, выборка, проверка данных и ответ; коды 404, 401, 403, 400 и 200" width="1040" height="460" loading="lazy">
+        <figcaption>Один запрос проходит шесть проверок; код ответа подсказывает, на каком шаге он остановился.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="security">
+      <h2 class="h2"><span class="badge">🛡</span>Три вещи, которые нельзя оставлять на потом</h2>
+      <p>Безопасность API — не отдельная задача, а следствие аккуратных решений на этой остановке. Три пункта закрываются почти бесплатно, если сделать их сразу.</p>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что</th><th>Плохо</th><th>Хорошо</th></tr></thead>
+          <tbody>
+            <tr><td>Владелец при создании</td><td>брать <code>user</code> из тела запроса</td><td>подставлять из токена, поле read-only</td></tr>
+            <tr><td>Пароль</td><td>возвращать в ответе или писать в логи</td><td>только запись в хеш, в ответе — ничего</td></tr>
+            <tr><td>Токен</td><td>хранить в репозитории или отдавать в URL</td><td>JWT хранится у клиента и идёт в заголовке; в <code>.env</code> — <code>SECRET_KEY</code> и токен бота</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="warn">
+        <div class="callout__title">⚠️ Не добавляй «удобные» эндпоинты</div>
+        <p>Лишний маршрут вроде «получить привычку по id без проверки владельца» кажется удобным для отладки, но остаётся в сдаче. Проверяй права на всех дверях, а не только на главной.</p>
+      </div>
+    </section>
+
+
+    <section class="section" id="faq">
+      <h2 class="h2"><span class="badge">🎤</span>Два вопроса про доступ</h2>
+      <p>Эти вопросы встречаются на защите чаще остальных — проверь, что можешь ответить своими словами.</p>
+      <details class="answer">
+        <summary>Почему нельзя закрыть всё одной проверкой «пользователь авторизован»?</summary>
+        <p>Потому что авторизация отвечает только «кто ты», а не «что тебе можно». Авторизованный пользователь не должен менять чужие привычки и не должен получать их в личном списке. Поэтому нужны и права на вход, и фильтрация выборки, и проверка объекта.</p>
+      </details>
+      <details class="answer">
+        <summary>Почему публичный список отдаёт не всё?</summary>
+        <p>Публичность — это выбор автора, а не свойство всех привычек. В публичный список попадают только записи с <code class="inl">is_public=True</code>. Иначе витрина показала бы личные данные тех, кто не соглашался на публикацию.</p>
+      </details>
+      <p>Если ответы на оба вопроса получаются длинными и путаными — вернись к таблице прав: там всё сводится к двум проверкам, «дверь» и «столик».</p>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · Права</div>
+        <h3>Три роли, один запрос</h3>
+        <p>Есть привычка пользователя Алиса с <code class="inl">is_public=False</code>. Опиши ответы на <code class="inl">GET /api/habits/{id}/</code> для анонима, для Алисы и для Дениса. Затем повтори для <code class="inl">is_public=True</code>.</p>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>Аноним — 401 в обоих случаях. Алиса — 200. Денис — 404 и при публичной, и при личной: личный эндпоинт показывает только свои записи, а публичность видна на другой двери. Если Денис получает 200 на личный эндпоинт, фильтрация по владельцу не работает.</p>
+        </details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · Пагинация</div>
+        <h3>Шесть привычек</h3>
+        <p>У пользователя шесть привычек. Какие будут <code class="inl">count</code>, <code class="inl">results</code> и <code class="inl">next</code> на первой странице? А на второй?</p>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>Первая: <code class="inl">count = 6</code>, в <code class="inl">results</code> пять записей, <code class="inl">next</code> ведёт на <code class="inl">offset=5</code>. Вторая: одна запись, <code class="inl">count</code> по-прежнему 6, <code class="inl">next = null</code>, <code class="inl">previous</code> ведёт на первую страницу.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Что ломается в API</h2>
+      <div class="errors">
+
+        <div class="error-card">
+          <div class="error-card__title">❌ 403 вместо 404</div>
+          <div class="error-card__row"><b>Причина:</b> На чужой объект отвечаем 403: «существует, но нельзя». Клиент узнаёт, что запись есть, и может перебирать id.</div>
+          <div class="error-card__row"><b>Лечение:</b> Для личных объектов используй фильтрацию по владельцу и отвечай 404. 403 оставь для случаев, когда объект публично существует, но действие запрещено.</div>
+        </div>
+
+        <div class="error-card">
+          <div class="error-card__title">❌ Все привычки в личном списке</div>
+          <div class="error-card__row"><b>Причина:</b> Права закрывают эндпоинт, но выборка не фильтруется по пользователю. Авторизованный клиент видит чужие записи.</div>
+          <div class="error-card__row"><b>Лечение:</b> Фильтруй <code class="inl">get_queryset</code> по <code class="inl">request.user</code>. Пагинация и права на объект работают уже с этой выборкой.</div>
+        </div>
+
+        <div class="error-card">
+          <div class="error-card__title">❌ Пагинация не считает всего</div>
+          <div class="error-card__row"><b>Причина:</b> В ответе только массив <code class="inl">results</code> без <code class="inl">count</code> или <code class="inl">count</code> равен размеру страницы.</div>
+          <div class="error-card__row"><b>Лечение:</b> Подключи пагинатор на уровне настроек DRF и проверь ответ на шести записях: <code class="inl">count</code> должен быть 6, а страница — 5.</div>
+        </div>
+
+      </div>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Что должен вернуть личный эндпоинт на чужую привычку?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">200 с чужой привычкой</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">404 — записи для этого пользователя не существует</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">403 с текстом «нет прав»</button>
+        </div>
+        <p class="quiz__why" hidden>Личный список фильтруется по владельцу, поэтому чужая привычка в нём отсутствует. 404 не раскрывает факт её существования. 403 здесь был бы утечкой информации.</p>
+      </div>
+
+      <div class="quiz" data-answer="v">
+        <p class="quiz__q">Куда попадает владелец новой привычки?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Из тела запроса в поле user</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Из параметра URL</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Из токена, автоматически, в read-only поле</button>
+        </div>
+        <p class="quiz__why" hidden>Если брать пользователя из тела запроса, клиент сможет создать привычку от чужого имени. Владелец всегда подставляется на сервере из аутентифицированного пользователя.</p>
+      </div>
+
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Что должно получиться</div>
+      <ul>
+        <li>Одиннадцать эндпоинтов: регистрация, логин, refresh, CRUD привычек, публичный список и деталь, привязка Telegram-чата.</li>
+        <li>JWT: access для запросов, refresh — только для продления; без токена 401.</li>
+        <li>Свои привычки видит и меняет только владелец; на чужой объект — 404.</li>
+        <li>Публичный список доступен всем, но только для чтения и только для <code class="inl">is_public=True</code>.</li>
+        <li>Пагинация по 5: <code class="inl">limit</code> и <code class="inl">offset</code> — параметры запроса; в ответе — <code class="inl">count</code>, <code class="inl">next</code>, <code class="inl">previous</code>, <code class="inl">results</code>.</li>
+        <li>Владелец и связи — read-only; вложенная связанная привычка тоже read-only.</li>
+        <li>Восемь сценариев Postman проверяют успешные ответы, отказы и привязку чата.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Курсовой проект · «Трекер привычек»</span>
+      <span><a href="index.html">Обложка</a> · <a href="06-submit.html">Чек-лист</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
