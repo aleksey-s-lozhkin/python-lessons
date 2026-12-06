@@ -10,6 +10,12 @@
 <script defer src="assets/course.js"></script>
 <script defer src="assets/highlight.js"></script>
 <script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
 </head>
 <body data-page="drf">
 <a class="skip-link" href="#main">К содержанию</a>
@@ -33,9 +39,9 @@
     <div>
       <div class="hero__eyebrow">Остановка 2 · DRF</div>
       <h1>Готовая кухня: <span class="accent">Django REST framework</span></h1>
-      <p class="hero__lead">Правила зала мы знаем. Теперь нужна кухня, где всё уже разложено по местам: формы для ответа, инструменты для методов, полки для форматов. Django REST framework — как раз такая кухня для Django.</p>
+      <p class="hero__lead">Django умеет принимать запросы, но JSON, методы и проверку данных приходится собирать руками. DRF — кухня, где эти инструменты уже стоят на своих местах.</p>
       <div class="meta">
-        <span class="chip">⏱ ~40 минут</span>
+        <span class="chip">⏱ ~35 минут</span>
         <span class="chip">🐍 Python 3.12+</span>
         <span class="chip">🧰 PyCharm</span>
         <span class="chip">🍳 Django 6.1</span>
@@ -53,10 +59,14 @@
       <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
       <div>
         <div class="analogy__label">Медянка объясняет</div>
-        <p>Можно готовить обед, имея одну кастрюлю и нож. А можно прийти на кухню, где уже стоят плита, весы, формы и подписанные банки со специями. Второй вариант быстрее и меньше шансов перепутать соль с сахаром.</p>
-        <p><b>Django REST framework</b>, или коротко DRF, — такая кухня для Django. Django умеет хранить данные и принимать запросы, а DRF добавляет готовые инструменты, чтобы из этого получалось REST-API: контроллеры, ответы, форматы и удобную страницу для проверки.</p>
+        <p>Можно готовить обед, имея одну кастрюлю и нож. А можно прийти на кухню, где уже стоят плита, весы, формы и подписанные банки со специями. Второй вариант быстрее, и меньше шансов перепутать соль с сахаром.</p>
+        <p><b>Django REST framework</b>, или коротко DRF, — такая кухня для Django. Django хранит данные и принимает запросы, а DRF добавляет готовые инструменты для REST-API: контроллеры, ответы, форматы и страницу для проверки.</p>
       </div>
     </div>
+
+    <p><b>Алиса</b> открывает в приложении экран «Курсы». Приложение стучится по адресу <code class="inl">/api/courses/</code>, а Django возвращает HTML-страницу: шапку, меню и рекламу. Данные в ней есть, но вытащить их из разметки — отдельная работа.</p>
+    <p><b>Сергей</b> предлагает разбирать метод запроса и собирать JSON вручную. На одном курсе это десяток строк, а на четырёх действиях — четыре почти одинаковых куска. <b>Денис</b> добавляет: «И ошибки ещё приводить к одному виду».</p>
+    <p>Повторяющуюся работу нужно отдать библиотеке. Это и есть DRF.</p>
 
     <div class="term">
       <div class="term__word">DRF</div>
@@ -64,39 +74,9 @@
       <p class="term__example">Импортируют её как <code class="inl">rest_framework</code>: <code class="inl">from rest_framework.views import APIView</code>.</p>
     </div>
 
-    <div class="term">
-      <div class="term__word">APIView</div>
-      <p>Базовый класс контроллера в DRF. От него наследуют свой класс и описывают методы, названные как HTTP-методы: <code class="inl">get</code>, <code class="inl">post</code>, <code class="inl">put</code>, <code class="inl">delete</code>.</p>
-      <p class="term__example"><code class="inl">class CourseListAPIView(APIView):</code> — контроллер, который умеет отвечать на запросы к списку курсов.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">Response</div>
-      <p>Класс ответа из DRF. Принимает данные Python — список, словарь — и сам превращает их в JSON нужного формата.</p>
-      <p class="term__example"><code class="inl">return Response(data)</code> — отдать клиенту список словарей в виде JSON. Статус по умолчанию — <code class="inl">200</code>.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">Маршрут</div>
-      <p>Правило, которое связывает адрес и контроллер: какой класс отвечает за запросы по этому пути.</p>
-      <p class="term__example">Строка <code class="inl">path("courses/", CourseListAPIView.as_view())</code> говорит Django: запросы к <code class="inl">courses/</code> отдай этому контроллеру.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">Browsable API</div>
-      <p>Страница DRF, которая открывается в браузере по адресу API. На ней видно данные ответа, статус, форму для отправки запроса и переключатель форматов.</p>
-      <p class="term__example">Это не отдельный сайт и не документация — тот же API, только отрисованный для человека.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">INSTALLED_APPS</div>
-      <p>Список приложений в <code class="inl">settings.py</code>. Django подключает только то, что перечислено здесь.</p>
-      <p class="term__example">Чтобы DRF заработал, в список добавляют строку <code class="inl">'rest_framework'</code> — рядом с приложением <code class="inl">'materials'</code>.</p>
-    </div>
-
     <section class="section" id="why">
-      <h2 class="h2"><span class="badge">🍳</span>Зачем нужен DRF</h2>
-      <p>Django и сам умеет принимать запросы: есть представления, есть ответы. Но у API свои повторяющиеся задачи — и в чистом Django каждую пришлось бы писать руками.</p>
+      <h2 class="h2"><span class="badge">🍳</span>Что Django делает сам, а что приходится повторять?</h2>
+      <p>Django принимает запрос и умеет вернуть ответ. Но у API свои типовые задачи, и в чистом Django каждую пришлось бы писать заново.</p>
 
       <div class="table-wrap">
         <table class="table--compact">
@@ -110,26 +90,19 @@
         </table>
       </div>
 
-      <p>Поэтому разработчики Django вынесли эти повторяющиеся задачи в отдельный пакет. DRF сохранил лучшие практики фреймворка и расширил их всем, что нужно для REST.</p>
-      <p>Важно: DRF не заменяет Django. Модели, миграции, админка и запуск сервера остаются прежними. Меняется только слой, который принимает и отдаёт данные.</p>
-
-      <div class="note">
-        <div class="callout__title">💡 Кухня уже с инструментами</div>
-        <p>На остановке 0 мы установили <code class="inl">djangorestframework</code> вместе с Django и Pillow. Если пакет ещё не стоит, его добавляют командой установки — ниже покажем как.</p>
-      </div>
+      <p>DRF не заменяет Django. Модели, миграции, админка и запуск сервера остаются прежними. Меняется только слой, который принимает и отдаёт данные.</p>
     </section>
 
     <section class="section" id="setup">
-      <h2 class="h2"><span class="badge">🧰</span>Установка и подключение</h2>
-      <p>Проект <code class="inl">school-api</code> ведётся на Poetry, поэтому зависимость добавляют через него. В PowerShell из папки проекта:</p>
+      <h2 class="h2"><span class="badge">🧰</span>Что добавить в проект?</h2>
+      <p>На остановке 0 мы уже установили <code class="inl">djangorestframework</code> вместе с Django и Pillow. Если пакета нет, в PowerShell из папки проекта:</p>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">Poetry</span><button class="copy" type="button">Копировать</button></div>
         <pre><code class="lang-bash">poetry add djangorestframework</code></pre>
       </div>
 
-      <p>Если проект без Poetry, подойдёт обычный <code class="inl">pip install djangorestframework</code>. Результат один: пакет появляется в окружении проекта и его можно импортировать.</p>
-      <p>Установить мало — Django должен знать о приложении. Открой <code class="inl">school_api/settings.py</code> и добавь <code class="inl">rest_framework</code> в <code class="inl">INSTALLED_APPS</code>:</p>
+      <p>Установить мало: Django должен знать о приложении. В <code class="inl">school_api/settings.py</code> добавь <code class="inl">rest_framework</code> в <code class="inl">INSTALLED_APPS</code>:</p>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">settings.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
@@ -145,20 +118,20 @@
 ]</code></pre>
       </div>
 
-      <figure class="shot wide">
-        <a href="assets/shots/s05-settings-drf.webp" target="_blank" rel="noopener">
-          <img src="assets/shots/focus/s05-settings-drf.webp" alt="PyCharm: файл settings.py, в списке INSTALLED_APPS строки rest_framework и materials" width="1350" height="621" loading="lazy">
-        </a>
-        <figcaption><b>Рис. 1.</b> В <code>INSTALLED_APPS</code> рядом стоят <code>rest_framework</code> и приложение <code>materials</code>: Django подключит оба.</figcaption>
-      </figure>
-
-      <p>Порядок строк не важен. Важно, что <code class="inl">rest_framework</code> написан без опечаток и с тем же именем, что и пакет при установке.</p>
+      <p>Порядок строк не важен. Важно, что <code class="inl">rest_framework</code> написан без опечаток и совпадает с именем пакета при установке.</p>
     </section>
 
     <section class="section" id="first-view">
-      <h2 class="h2"><span class="badge">🍽️</span>Первый контроллер APIView</h2>
+      <h2 class="h2"><span class="badge">🍽️</span>Как выглядит первый контроллер?</h2>
       <p>Контроллер — это класс, который решает, что вернуть на запрос. В DRF его наследуют от <code class="inl">APIView</code> и описывают методы по именам HTTP-методов.</p>
-      <p>Открой <code class="inl">materials/views.py</code>. Наш первый контроллер умеет только отвечать на <code class="inl">GET</code>: берёт курсы из базы и собирает список словарей.</p>
+
+      <div class="term">
+        <div class="term__word">APIView</div>
+        <p>Базовый класс контроллера в DRF. От него наследуют свой класс и описывают методы <code class="inl">get</code>, <code class="inl">post</code>, <code class="inl">put</code>, <code class="inl">delete</code>.</p>
+        <p class="term__example"><code class="inl">class CourseListAPIView(APIView):</code> — контроллер, который умеет отвечать на запросы к списку курсов.</p>
+      </div>
+
+      <p>Открой <code class="inl">materials/views.py</code>. Первый контроллер умеет только отвечать на <code class="inl">GET</code>: берёт курсы из базы и собирает список словарей.</p>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
@@ -175,46 +148,50 @@ class CourseListAPIView(APIView):
         return Response(data)</code></pre>
       </div>
 
-      <figure class="shot wide">
-        <a href="assets/shots/s06-apiview-code.webp" target="_blank" rel="noopener">
-          <img src="assets/shots/focus/s06-apiview-code.webp" alt="PyCharm: файл views.py с классом CourseListAPIView, унаследованным от APIView, и методом get" width="1350" height="441" loading="lazy">
-        </a>
-        <figcaption><b>Рис. 2.</b> <code>CourseListAPIView</code> наследуется от <code>APIView</code> и описывает метод <code>get</code> — ответ на чтение.</figcaption>
-      </figure>
+      <p><code class="inl">Course.objects.all()</code> достаёт все курсы. Список <code class="inl">data</code> собирается вручную: пока мы сами решаем, какие поля попадут в ответ. <code class="inl">Response(data)</code> превращает список словарей в JSON.</p>
 
-      <p>Разберём по строкам. Импорт <code class="inl">APIView</code> даёт базовый класс контроллера. Импорт <code class="inl">Response</code> — класс ответа. <code class="inl">Course.objects.all()</code> достаёт все курсы из базы.</p>
-      <p>Список <code class="inl">data</code> собирается вручную: пока мы сами решаем, какие поля попадут в ответ. В конце <code class="inl">Response(data)</code> превращает список словарей в JSON.</p>
+      <div class="term">
+        <div class="term__word">Response</div>
+        <p>Класс ответа из DRF. Принимает данные Python — список, словарь — и сам превращает их в JSON нужного формата.</p>
+        <p class="term__example"><code class="inl">return Response(data)</code> — отдать клиенту список словарей в виде JSON. Статус по умолчанию — <code class="inl">200</code>.</p>
+      </div>
 
-      <p>Проверим контроллер прямо в Django shell, не запуская сервер. Вызов <code class="inl">as_view()</code> превращает класс в функцию, которую понимает Django, а <code class="inl">factory.get</code> собирает пробный запрос.</p>
+      <p>Контроллер написан, но Django пока не знает, по какому адресу его вызывать. Попробуй соединить одно с другим сам.</p>
 
-      <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">poetry run python manage.py shell</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-python">from rest_framework.test import APIRequestFactory
+      <div class="try">
+        <div class="try__label">Задача 1 · подключи адрес</div>
+        <h3>Сделай так, чтобы работал /api/courses/</h3>
+        <p>Контроллер готов, но адрес отвечает ошибкой. Допиши маршрут в <code class="inl">materials/urls.py</code>, чтобы запросы к <code class="inl">/api/courses/</code> попадали в <code class="inl">CourseListAPIView</code>.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">materials/urls.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">from django.urls import path
+
 from materials.views import CourseListAPIView
 
-factory = APIRequestFactory()
-request = factory.get("/api/courses/")
-response = CourseListAPIView.as_view()(request)
-print(response.status_code, response.data)</code></pre>
-      </div>
+urlpatterns = [
+    # допиши маршрут
+]</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">materials/urls.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">from django.urls import path
 
-      <div class="output">
-        <div class="output__label">Что увидишь в shell</div>
-        <pre><code>200 [{'id': 1, 'title': 'Python с нуля. Часть 1'}, {'id': 3, 'title': 'SQL для аналитика'}]</code></pre>
-      </div>
+from materials.views import CourseListAPIView
 
-      <p>Контроллер ответил <code class="inl">200</code> и списком словарей. <code class="inl">response.data</code> — это ещё Python-объекты; наружу, по сети, уйдёт их JSON-представление.</p>
-
-      <div class="warn">
-        <div class="callout__title">⚠️ Метод — строчными буквами</div>
-        <p>Метод контроллера называется <code class="inl">get</code>, а не <code class="inl">GET</code>. DRF ищет метод по имени HTTP-метода, только в нижнем регистре. <code class="inl">def GET(self, request)</code> не сработает.</p>
+urlpatterns = [
+    path("courses/", CourseListAPIView.as_view()),
+]</code></pre>
+          </div>
+          <p>В адресах приложения путь пишут без <code class="inl">api/</code>: этот префикс уже добавлен в <code class="inl">school_api/urls.py</code> строкой <code class="inl">path("api/", include("materials.urls"))</code>. Итоговый адрес — <code class="inl">/api/courses/</code>. <code class="inl">as_view()</code> превращает класс в функцию, которую понимает Django.</p>
+        </details>
       </div>
     </section>
 
     <section class="section" id="route">
-      <h2 class="h2"><span class="badge">🗺️</span>Маршрут: где искать контроллер</h2>
-      <p>Контроллер написан, но Django пока не знает, по какому адресу его вызывать. Маршрут — это правило «адрес → контроллер».</p>
-      <p>Создай <code class="inl">materials/urls.py</code> и опиши в нём путь к списку курсов:</p>
+      <h2 class="h2"><span class="badge">🗺️</span>Как Django находит контроллер по адресу?</h2>
+      <p>Маршрут — правило «адрес → контроллер». Создай <code class="inl">materials/urls.py</code> и опиши в нём путь к списку курсов:</p>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">materials/urls.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
@@ -240,7 +217,7 @@ urlpatterns = [
 ]</code></pre>
       </div>
 
-      <p>Полный адрес складывается из двух частей: <code class="inl">api/</code> из адресов проекта и <code class="inl">courses/</code> из адресов приложения. Получается <code class="inl">/api/courses/</code> — ровно тот эндпоинт, который мы обсуждали на остановке 1.</p>
+      <p>Полный адрес складывается из двух частей: <code class="inl">api/</code> из адресов проекта и <code class="inl">courses/</code> из адресов приложения. Получается <code class="inl">/api/courses/</code> — ровно тот эндпоинт, который обсуждали на остановке 1.</p>
 
       <div class="tip">
         <div class="callout__title">🧰 as_view() обязателен</div>
@@ -248,13 +225,55 @@ urlpatterns = [
       </div>
     </section>
 
-    <section class="section" id="browsable">
-      <h2 class="h2"><span class="badge">🌐</span>Ответ в браузере: Browsable API</h2>
-      <p>Запусти сервер командой <code class="inl">poetry run python manage.py runserver</code> и открой в браузере <code class="inl">http://127.0.0.1:8000/api/courses/</code>. Вместо сырого текста DRF покажет оформленную страницу.</p>
+    <section class="section" id="check">
+      <h2 class="h2"><span class="badge">🔍</span>Что вернёт контроллер до запуска сервера?</h2>
+      <p>Проверим контроллер прямо в Django shell. <code class="inl">as_view()</code> превращает класс в функцию, а <code class="inl">factory.get</code> собирает пробный запрос.</p>
+
+      <div class="predict">
+        <p class="predict__q">Что напечатает <code>print(response.status_code, response.data)</code>?</p>
+        <details class="answer"><summary>Проверить себя</summary><p><code>200</code> и список словарей с <code>id</code> и <code>title</code>: контроллер ответил, но пока это Python-объекты, а не JSON по сети.</p></details>
+      </div>
 
       <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">curl</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-bash">curl http://127.0.0.1:8000/api/courses/</code></pre>
+        <div class="codecard__bar"><span class="codecard__name">poetry run python manage.py shell</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">from rest_framework.test import APIRequestFactory
+from materials.views import CourseListAPIView
+
+factory = APIRequestFactory()
+request = factory.get("/api/courses/")
+response = CourseListAPIView.as_view()(request)
+print(response.status_code, response.data)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в shell</div>
+        <pre><code>200 [{'id': 1, 'title': 'Python с нуля. Часть 1'}, {'id': 3, 'title': 'SQL для аналитика'}]</code></pre>
+      </div>
+
+      <p>Контроллер ответил <code class="inl">200</code> и списком словарей. <code class="inl">response.data</code> — ещё Python-объекты; наружу, по сети, уйдёт их JSON-представление.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Метод — строчными буквами</div>
+        <p>Метод контроллера называется <code class="inl">get</code>, а не <code class="inl">GET</code>. DRF ищет метод по имени HTTP-метода только в нижнем регистре. <code class="inl">def GET(self, request)</code> не сработает.</p>
+      </div>
+
+      <p>Сначала посмотрим, как этот ответ выглядит в браузере.</p>
+
+    </section>
+
+    <section class="section" id="browsable">
+      <h2 class="h2"><span class="badge">🌐</span>Что Алиса увидит в браузере?</h2>
+      <p>Запусти сервер командой <code class="inl">poetry run python manage.py runserver</code> и открой <code class="inl">http://127.0.0.1:8000/api/courses/</code>. Вместо сырого текста DRF покажет оформленную страницу.</p>
+      <p>Но сначала проверим ответ без браузера. Предскажи, что придёт.</p>
+
+      <div class="predict">
+        <p class="predict__q">Что вернёт <code>curl.exe</code> на <code>/api/courses/</code>: HTML-страницу или JSON? Какие поля будут у курса?</p>
+        <details class="answer"><summary>Проверить себя</summary><p><code>200</code> и JSON-список. В каждом объекте только <code>id</code> и <code>title</code> — ровно то, что собрал контроллер.</p></details>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">curl.exe</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">curl.exe http://127.0.0.1:8000/api/courses/</code></pre>
       </div>
 
       <div class="output">
@@ -262,21 +281,33 @@ urlpatterns = [
         <pre><code>HTTP/1.1 200 OK
 Content-Type: application/json
 
-[{"id":1,"title":"Python с нуля","description":"Первый курс школы","preview":null,"created_at":"2026-12-04T19:06:49.841966Z"},{"id":2,"title":"Django REST Framework","description":"API для школы","preview":null,"created_at":"2026-12-04T19:06:49.843174Z"}]</code></pre>
+[{"id":1,"title":"Python с нуля"},{"id":2,"title":"Django REST Framework"}]</code></pre>
       </div>
 
       <div class="tip">
         <div class="callout__title">🪟 curl в Windows</div>
-        <p>В Windows команда называется <code class="inl">curl.exe</code>. В PowerShell слово <code class="inl">curl</code> — псевдоним <code>Invoke-WebRequest</code>, который не понимает <code>-X</code> и <code>-d</code>. Если пример не срабатывает, пиши <code class="inl">curl.exe</code> — результат будет тот же.</p>
+        <p>В PowerShell пиши <code class="inl">curl.exe</code>: голый <code class="inl">curl</code> — псевдоним <code class="inl">Invoke-WebRequest</code>, который не понимает <code class="inl">-X</code> и <code class="inl">-d</code>.</p>
       </div>
 
-      <p>Тот же адрес в браузере выглядит иначе: заголовок страницы, данные и панель запроса с кнопкой отправки. Это и есть Browsable API — встроенная в DRF страница для проверки API руками.</p>
+      <p>Корень API по адресу <code class="inl">/api/</code> в браузере выглядит иначе: заголовок страницы, данные и панель запроса с кнопкой отправки. Это <b>Browsable API</b> — встроенная в DRF страница для проверки API руками.</p>
 
-      <p>Когда маршрутов станет несколько, DRF соберёт корневую страницу API со ссылками на разделы. Вот как отвечает такой корневой адрес:</p>
+      <figure class="shot wide">
+        <a href="assets/shots/s07-api-root.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s07-api-root.webp" alt="Браузер: страница DRF Api Root по адресу /api/, GET и JSON со ссылкой на коллекцию курсов" width="1500" height="594" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Корневая страница Api Root: адрес запроса, кнопки методов, переключатель формата и JSON со ссылкой на коллекцию курсов.</figcaption>
+      </figure>
+
+      <p>Когда маршрутов станет несколько, DRF соберёт корневую страницу API со ссылками на разделы. Как думаешь, что лежит в таком корне?</p>
+
+      <div class="predict">
+        <p class="predict__q">Что вернёт <code>GET /api/</code> — список курсов или что-то другое?</p>
+        <details class="answer"><summary>Проверить себя</summary><p>Карту API: JSON со ссылкой <code>{"courses": "http://127.0.0.1:8000/api/courses/"}</code>. Не данные, а указатель, где они лежат.</p></details>
+      </div>
 
       <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">curl</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-bash">curl http://127.0.0.1:8000/api/</code></pre>
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">curl.exe</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">curl.exe http://127.0.0.1:8000/api/</code></pre>
       </div>
 
       <div class="output">
@@ -287,19 +318,7 @@ Content-Type: application/json
 {"courses":"http://127.0.0.1:8000/api/courses/"}</code></pre>
       </div>
 
-      <p>Клиент получает не данные, а карту: где что лежит. Это удобно для человека, который впервые открыл API, и для клиента, который хочет проверить, что сервер жив.</p>
-
-      <figure class="shot wide">
-        <a href="assets/shots/s07-api-root.webp" target="_blank" rel="noopener">
-          <img src="assets/shots/focus/s07-api-root.webp" alt="Браузер: страница DRF Api Root по адресу /api/, GET и JSON со ссылкой на коллекцию курсов" width="1500" height="594" loading="lazy">
-        </a>
-        <figcaption><b>Рис. 3.</b> Корневая страница Api Root: адрес запроса, кнопки методов, переключатель формата и JSON со ссылкой на коллекцию курсов.</figcaption>
-      </figure>
-
-      <figure class="art art--narrow">
-        <img src="assets/img/drf-response.webp" alt="Официант приносит тарелку к столику: готовый ответ доставлен клиенту" width="1200" height="800" loading="lazy">
-        <figcaption>Запрос ушёл на кухню, вернулся готовым блюдом — DRF сам собрал ответ и доставил его клиенту.</figcaption>
-      </figure>
+      <p>Клиент получает не данные, а карту: где что лежит. Это удобно человеку, который впервые открыл API, и клиенту, который хочет проверить, что сервер жив.</p>
 
       <figure class="art">
         <img src="assets/maps/drf-flow.svg" alt="Схема DRF: HTTP-запрос попадает в контроллер, превращается в данные и уходит обратно JSON-ответом" width="1040" height="380" loading="lazy">
@@ -308,16 +327,14 @@ Content-Type: application/json
 
       <div class="note">
         <div class="callout__title">💡 А если нужен POST</div>
-        <p>Browsable API удобен для чтения и простых проверок. Запросы с телом, заголовками и разными методами удобнее собирать в HTTP-клиенте — например, в Postman. До него дойдём на остановке 6, а пока хватит браузера и <code class="inl">curl</code>.</p>
+        <p>Browsable API удобен для чтения и простых проверок. Запросы с телом, заголовками и разными методами удобнее собирать в HTTP-клиенте — например, в Postman. До него дойдём на остановке 6, а пока хватит браузера и <code class="inl">curl.exe</code>.</p>
       </div>
     </section>
 
-    <section class="section" id="practice">
-      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
-      <p>Три задачи на первый контроллер и маршрут. Открывай ответ только после своей попытки.</p>
-
+    <section class="section" id="names">
+      <h2 class="h2"><span class="badge">✂️</span>А если нужны только названия?</h2>
       <div class="try">
-        <div class="try__label">Задача 1 · только названия</div>
+        <div class="try__label">Задача 2 · только названия</div>
         <h3>Убери лишнее поле из ответа</h3>
         <p>Сейчас контроллер отдаёт <code class="inl">id</code> и <code class="inl">title</code>. Переделай список так, чтобы в ответе остались только названия курсов — списком строк.</p>
         <div class="codecard">
@@ -341,47 +358,21 @@ Content-Type: application/json
           <p>Вместо словаря с двумя ключами собираем строку — название курса. Ответ станет списком строк: <code class="inl">["Python с нуля", "Django REST Framework"]</code>. <code class="inl">Response</code> спокойно сериализует и такой список.</p>
         </details>
       </div>
+    </section>
 
-      <div class="try">
-        <div class="try__label">Задача 2 · подключи адрес</div>
-        <h3>Сделай так, чтобы работал /api/courses/</h3>
-        <p>Контроллер готов, но адрес отвечает ошибкой. Допиши маршрут в <code class="inl">materials/urls.py</code>, чтобы запросы к <code class="inl">/api/courses/</code> попадали в <code class="inl">CourseListAPIView</code>.</p>
-        <div class="codecard">
-          <div class="codecard__bar"><span class="codecard__name">materials/urls.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
-          <pre><code class="lang-python">from django.urls import path
-
-from materials.views import CourseListAPIView
-
-urlpatterns = [
-    # допиши маршрут
-]</code></pre>
-        </div>
-        <details class="answer">
-          <summary>Показать решение</summary>
-          <div class="codecard">
-            <div class="codecard__bar"><span class="codecard__name">materials/urls.py</span><span class="codecard__badge">Python</span></div>
-            <pre><code class="lang-python">from django.urls import path
-
-from materials.views import CourseListAPIView
-
-urlpatterns = [
-    path("courses/", CourseListAPIView.as_view()),
-]</code></pre>
-          </div>
-          <p>В адресах приложения путь пишут без <code class="inl">api/</code>: этот префикс уже добавлен в <code class="inl">school_api/urls.py</code> строкой <code class="inl">path("api/", include("materials.urls"))</code>. Итоговый адрес — <code class="inl">/api/courses/</code>.</p>
-        </details>
-      </div>
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Почему POST получает 405?</h2>
+      <p>Контроллер выглядит правильно, но на <code class="inl">POST /api/courses/</code> сервер отвечает ошибкой. Посмотри на код и объясни, чего не хватает.</p>
 
       <div class="try">
         <div class="try__label">Задача 3 · найди ошибку</div>
         <h3>Почему Postman получает 405</h3>
-        <p>Контроллер выглядит правильно, но на <code class="inl">POST /api/courses/</code> сервер отвечает ошибкой. Посмотри на код и объясни, чего не хватает.</p>
         <div class="codecard">
           <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
           <pre><code class="lang-python">class CourseListAPIView(APIView):
     def get(self, request):
         courses = Course.objects.all()
-        data = [{"id": course.id, "title": course.title} for course in courses]
+        data = [course.title for course in courses]
         return Response(data)</code></pre>
         </div>
         <details class="answer">
@@ -394,14 +385,14 @@ Content-Type: application/json
 
 {"detail":"Method \"POST\" not allowed."}</code></pre>
           </div>
-          <p>Лечение — добавить в класс метод <code class="inl">post</code>. Но для создания курса нужны проверка данных и сохранение в базу, а это уже работа сериализатора. Им займёмся на следующей остановке.</p>
+          <p>Лечение — добавить в класс метод <code class="inl">post</code>. Но для создания курса нужны проверка данных и сохранение в базу, а это работа сериализатора. Им займёмся на следующей остановке.</p>
         </details>
       </div>
     </section>
 
     <section class="section" id="errors">
-      <h2 class="h2"><span class="badge">🚑</span>Что ломается при первом запуске</h2>
-      <p>Три ошибки, с которыми сталкиваются почти все. Каждая — про связь между классом, маршрутом и методом.</p>
+      <h2 class="h2"><span class="badge">🚑</span>Что ломается при первом запуске?</h2>
+      <p>Четыре ошибки, с которыми сталкиваются почти все. Каждая — про связь между классом, маршрутом и методом.</p>
 
       <div class="errors">
         <div class="error-card">
@@ -428,7 +419,7 @@ Content-Type: application/json
     </section>
 
     <section class="section" id="quiz">
-      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+      <h2 class="h2"><span class="badge">🎯</span>Сможешь ответить?</h2>
 
       <div class="quiz" data-answer="b">
         <p class="quiz__q">Зачем в DRF наследуют класс от <code>APIView</code>?</p>
@@ -463,6 +454,29 @@ Content-Type: application/json
         <li>Запрос с телом удобнее проверять в Postman — это отдельная остановка, а не часть первого контроллера.</li>
       </ul>
     </div>
+
+    <section class="section" id="recap">
+      <h2 class="h2"><span class="badge">🧠</span>Понимаешь, почему так?</h2>
+      <div class="try">
+        <div class="try__label">Проверь понимание · три вопроса</div>
+        <h3>Ответь себе, потом открой</h3>
+
+        <details class="answer">
+          <summary>1. Алиса просит добавить курс. Почему одного метода <code>get</code> в контроллере недостаточно?</summary>
+          <p><code>POST</code> ищет метод <code>post</code>. Если его нет, DRF ответит <code>405 Method Not Allowed</code> — адрес существует, но это действие здесь не описано.</p>
+        </details>
+
+        <details class="answer">
+          <summary>2. Зачем нужен <code>APIView</code>, если Django уже умеет принимать запросы?</summary>
+          <p><code>APIView</code> берёт на себя типовую работу API: разбор запроса, выбор метода по имени, сборку ответа. Ты пишешь только то, что специфично для ресурса, а не повторяешь это в каждом контроллере.</p>
+        </details>
+
+        <details class="answer">
+          <summary>3. Зачем в маршруте вызывают <code>as_view()</code>?</summary>
+          <p><code>as_view()</code> превращает класс в функцию-представление, которую Django умеет вызывать. Без вызова метода в маршрут попадёт класс, и Django не поймёт, что с ним делать.</p>
+        </details>
+      </div>
+    </section>
 
     <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
 

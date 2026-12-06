@@ -10,6 +10,12 @@
 <script defer src="assets/course.js"></script>
 <script defer src="assets/highlight.js"></script>
 <script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
 </head>
 <body data-page="nested">
 <a class="skip-link" href="#main">К содержанию</a>
@@ -33,7 +39,7 @@
     <div>
       <div class="hero__eyebrow">Остановка 4 · Вложенность</div>
       <h1>Блюдо с начинкой: <span class="accent">уроки внутри курса</span></h1>
-      <p class="hero__lead">Счётчик <code class="inl">lessons_count</code> говорит, сколько уроков в курсе, но не показывает сами уроки. Клиенту часто нужен весь набор: названия, описания, ссылки. Вкладываем сериализатор урока в сериализатор курса — и один ответ приносит тарелку вместе с начинкой.</p>
+      <p class="hero__lead">Счётчик <code class="inl">lessons_count</code> говорит, сколько уроков в курсе, но не показывает их. Клиенту нужен весь набор: названия, описания, ссылки. Вложим сериализатор урока в сериализатор курса — и ответ принесёт тарелку с начинкой.</p>
       <div class="meta">
         <span class="chip">⏱ ~25 минут</span>
         <span class="chip">🐍 Python 3.12+</span>
@@ -53,16 +59,13 @@
       <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
       <div>
         <div class="analogy__label">Медянка объясняет</div>
-        <p>Гость просит блюдо с гарниром. Официант не приносит отдельно тарелку и отдельно записку «гарниров три штуки» — он ставит большую тарелку, а в ней уже лежат маленькие порции.</p>
+        <p>Гость просит блюдо с гарниром. Официант не приносит тарелку и записку «гарниров три штуки» — он ставит большую тарелку, внутри уже лежат порции.</p>
         <p><b>Вложенный сериализатор</b> — это и есть маленькие тарелки внутри большой. Поле <code class="inl">lessons</code> в ответе курса содержит не число, а список уроков, у каждого — свои поля.</p>
       </div>
     </div>
 
-    <div class="term">
-      <div class="term__word">Вложенные данные</div>
-      <p>Поля, в которые вкладывается результат работы другого сериализатора. В JSON на их месте оказывается не число и не строка, а объект или список объектов.</p>
-      <p class="term__example">У курса поле <code class="inl">lessons</code> — список уроков, а не число уроков.</p>
-    </div>
+    <p><b>Алиса</b> показывает макет карточки: «Под курсом сразу должны быть уроки. Сейчас клиент получает счётчик и делает второй запрос за списком».</p>
+    <p><b>Сергей</b> уже так и сделал: «Отдельный запрос за <code class="inl">/api/lessons/</code> — два запроса и лишний код на фронте». <b>Денис</b> спрашивает: «А если уроки придут прямо внутри курса?»</p>
 
     <div class="term">
       <div class="term__word">Вложенный сериализатор</div>
@@ -70,33 +73,14 @@
       <p class="term__example">Не нужно вручную перечислять поля урока в <code class="inl">CourseSerializer</code> — их задаёт <code class="inl">LessonSerializer</code>.</p>
     </div>
 
-    <div class="term">
-      <div class="term__word">many=True</div>
-      <p>Указывает, что связь «один ко многим» и в ответе будет список объектов, а не один.</p>
-      <p class="term__example">Без <code class="inl">many=True</code> DRF ждёт один урок, а получает список — ответ ломается.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">read_only</div>
-      <p>Помечает поле как «только для чтения»: данные приходят в ответ, но не принимаются на вход при создании и обновлении.</p>
-      <p class="term__example">Вложенные уроки в курсе — именно такой случай: их читают, но не создают через поле <code class="inl">lessons</code>.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">Сериализатор связанной модели</div>
-      <p>Сериализатор, который описывает связанную модель: для урока это <code class="inl">LessonSerializer</code> из урока 21.</p>
-      <p class="term__example">Его объявляют до <code class="inl">CourseSerializer</code>, иначе Python не найдёт имя.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">Глубокая вложенность</div>
-      <p>Сериализатор внутри сериализатора внутри сериализатора. DRF не ставит жёсткого предела глубине, но каждый уровень добавляет данных в ответ и работы базе.</p>
-      <p class="term__example">Курс → уроки → комментарии к уроку. В нашем проекте хватает двух уровней.</p>
-    </div>
-
     <section class="section" id="why">
-      <h2 class="h2"><span class="badge">🍽️</span>Зачем вкладывать уроки</h2>
-      <p>На прошлой остановке у курса появилось поле <code class="inl">lessons_count</code>. Проверим, как выглядел ответ до вложенности.</p>
+      <h2 class="h2"><span class="badge">🍽️</span>Почему одного счётчика мало?</h2>
+      <p>На прошлой остановке у курса появилось поле <code class="inl">lessons_count</code>. Посмотрим, что получал клиент до вложенности.</p>
+
+      <div class="predict">
+        <p class="predict__q">Сколько ключей в ответе и есть ли среди них сами уроки?</p>
+        <details class="answer"><summary>Проверить себя</summary><p>Пять ключей: <code class="inl">id</code>, <code class="inl">title</code>, <code class="inl">description</code>, <code class="inl">created_at</code>, <code class="inl">lessons_count</code>. Списка уроков нет — только число 3.</p></details>
+      </div>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">Python Console</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
@@ -109,25 +93,17 @@
         <pre><code>{'id': 1, 'title': 'Python с нуля', 'description': 'Первый курс школы: от основ до практики', 'created_at': '2026-12-04T20:42:50.535141Z', 'lessons_count': 3}</code></pre>
       </div>
 
-      <p>Клиент узнал, что уроков три. Но чтобы показать их на странице, ему нужен ещё один запрос — за уроками. Если курсов десять, к одному запросу за списком добавятся десять запросов за уроками: всего одиннадцать вместо одного.</p>
-      <p>Вложенный сериализатор решает это одним ответом: курс и его уроки приходят вместе. Меньше запросов — быстрее интерфейс и проще работа фронтенда.</p>
-
-      <ul>
-        <li><b>Карточка курса</b> — сразу рисует список уроков, без второго запроса.</li>
-        <li><b>Мобильное приложение</b> — экономит трафик: один ответ вместо двух.</li>
-        <li><b>Проверка данных</b> — в одном ответе видно и курс, и его состав.</li>
-      </ul>
-
-      <p>Есть и обратная сторона: вложенный ответ всегда тяжелее плоского. Поэтому ниже разберём, когда начинку стоит добавлять, а когда хватит счётчика.</p>
+      <p>Клиент узнал, что уроков три, но чтобы показать их, нужен ещё запрос за уроками. Для десяти курсов это одиннадцать запросов вместо одного.</p>
+      <p>Вложенный сериализатор решает это одним ответом: курс и его уроки приходят вместе.</p>
 
       <div class="note">
         <div class="callout__title">💡 Начинка — по запросу</div>
-        <p>Вкладывать можно не всегда и не всё. Список уроков в карточке курса уместен. А если уроков сотни, ответ станет тяжёлым — тогда оставляют счётчик или отдельный адрес. Выбор зависит от задачи клиента.</p>
+        <p>Вкладывать можно не всегда и не всё. Список уроков в карточке курса уместен; для сотен уроков оставляют счётчик или отдельный адрес.</p>
       </div>
     </section>
 
     <section class="section" id="code">
-      <h2 class="h2"><span class="badge">🧾</span>Сериализатор в сериализаторе</h2>
+      <h2 class="h2"><span class="badge">🧾</span>Как вложить уроки?</h2>
       <p>Сначала объявляем <code class="inl">LessonSerializer</code> — он уже есть с урока 21. Затем в <code class="inl">CourseSerializer</code> добавляем поле <code class="inl">lessons</code> и присваиваем ему сериализатор урока с двумя флагами.</p>
 
       <div class="codecard">
@@ -155,163 +131,8 @@ class CourseSerializer(serializers.ModelSerializer):
         return obj.lessons.count()</code></pre>
       </div>
 
-      <p>Разберём строки по одной:</p>
-      <ul>
-        <li><code class="inl">LessonSerializer</code> объявлен <b>выше</b> — к моменту, когда он нужен, имя уже существует.</li>
-        <li><code class="inl">lessons = LessonSerializer(many=True, read_only=True)</code> — поле получает вложенный сериализатор.</li>
-        <li><code class="inl">many=True</code> — в ответе будет список, ведь у курса много уроков.</li>
-        <li><code class="inl">read_only=True</code> — уроки показываем, но через это поле не создаём и не меняем.</li>
-        <li><code class="inl">fields</code> перечисляет и <code class="inl">lessons_count</code>, и <code class="inl">lessons</code> — иначе DRF не включит их в ответ.</li>
-      </ul>
-
-      <h3>Что происходит внутри</h3>
-      <p>Сериализатор не создаёт уроки заново — он берёт уже связанные объекты из базы. Порядок такой:</p>
-
-      <div class="steps">
-        <div class="step">
-          <div class="step__title">Шаг 1. Курс</div>
-          <p>DRF передаёт в сериализатор объект <code class="inl">Course</code> — например, полученный по <code class="inl">pk=1</code>.</p>
-        </div>
-        <div class="step">
-          <div class="step__title">Шаг 2. Поля модели</div>
-          <p><code class="inl">id</code>, <code class="inl">title</code>, <code class="inl">description</code> и <code class="inl">created_at</code> берутся прямо из полей курса.</p>
-        </div>
-        <div class="step">
-          <div class="step__title">Шаг 3. Счётчик</div>
-          <p>Для <code class="inl">lessons_count</code> вызывается метод <code class="inl">get_lessons_count</code>: он делает <code class="inl">obj.lessons.count()</code>.</p>
-        </div>
-        <div class="step">
-          <div class="step__title">Шаг 4. Вложенный список</div>
-          <p>Для <code class="inl">lessons</code> DRF берёт <code class="inl">obj.lessons</code>, прогоняет каждый урок через <code class="inl">LessonSerializer</code> и складывает результаты в список.</p>
-        </div>
-      </div>
-
-      <p>Отсюда и <code class="inl">related_name="lessons"</code> из модели: именно по этому имени сериализатор находит уроки курса.</p>
-
-      <figure class="art">
-        <img src="assets/maps/nested-map.svg" alt="Схема: курс связан с уроками, LessonSerializer вложен в CourseSerializer с many=True и read_only" width="1040" height="400" loading="lazy">
-        <figcaption>Один курс — много уроков: вложенный сериализатор превращает связь в список внутри JSON.</figcaption>
-      </figure>
-
-      <figure class="shot wide">
-        <a href="assets/shots/s09-nested-code.webp" target="_blank" rel="noopener">
-          <img src="assets/shots/focus/s09-nested-code.webp" alt="Редактор PyCharm: поле lessons = LessonSerializer(many=True, read_only=True) в CourseSerializer" width="1350" height="741" loading="lazy">
-        </a>
-        <figcaption><b>Рис. 1.</b> В <code>CourseSerializer</code> поле <code>lessons</code> получает <code>LessonSerializer</code> с <code>many=True</code> и <code>read_only=True</code>.</figcaption>
-      </figure>
-    </section>
-
-    <section class="section" id="json">
-      <h2 class="h2"><span class="badge">🔍</span>Как выглядит JSON</h2>
-      <p>Проверим первый курс через консоль. Обрати внимание: в словаре теперь есть ключ <code class="inl">lessons</code>, а в нём — список словарей.</p>
-
-      <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">Python Console</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-python">&gt;&gt;&gt; from materials.serializers_nested import CourseSerializer
-&gt;&gt;&gt; CourseSerializer(Course.objects.get(pk=1)).data</code></pre>
-      </div>
-
-      <div class="output">
-        <div class="output__label">Что увидишь в консоли</div>
-        <pre><code>{'id': 1, 'title': 'Python с нуля', 'description': 'Первый курс школы: от основ до практики', 'created_at': '2026-12-04T20:42:50.535141Z', 'lessons_count': 3, 'lessons': [{'id': 1, 'course': 1, 'title': 'Введение в Python', 'description': 'Переменные, типы, вывод', 'video_url': ''}, {'id': 2, 'course': 1, 'title': 'Коллекции', 'description': 'Списки, словари, множества', 'video_url': ''}, {'id': 3, 'course': 1, 'title': 'Функции', 'description': 'Аргументы, возврат, области видимости', 'video_url': ''}]}</code></pre>
-      </div>
-
-      <p>Внутри <code class="inl">lessons</code> — три объекта. У каждого свои <code class="inl">id</code>, <code class="inl">course</code>, <code class="inl">title</code>, <code class="inl">description</code> и <code class="inl">video_url</code>. Поле <code class="inl">course</code> внутри урока повторяет <code class="inl">id</code> родителя — так видно связь.</p>
-      <p>Проверим второй курс: уроков тоже три, но другие.</p>
-
-      <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">Python Console</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-python">&gt;&gt;&gt; CourseSerializer(Course.objects.get(pk=2)).data</code></pre>
-      </div>
-
-      <div class="output">
-        <div class="output__label">Что увидишь в консоли</div>
-        <pre><code>{'id': 2, 'title': 'Django REST Framework', 'description': 'API для платформы онлайн-обучения', 'created_at': '2026-12-04T20:42:50.536028Z', 'lessons_count': 3, 'lessons': [{'id': 4, 'course': 2, 'title': 'REST и HTTP', 'description': 'Ресурсы, методы, статусы', 'video_url': ''}, {'id': 5, 'course': 2, 'title': 'Первый API', 'description': 'Подключаем DRF и APIView', 'video_url': ''}, {'id': 6, 'course': 2, 'title': 'Тесты и качество API', 'description': 'Пишем первые тесты', 'video_url': ''}]}</code></pre>
-      </div>
-
-      <p>Ключ <code class="inl">lessons</code> есть у каждого курса, и в нём — только уроки этого курса. Связь <code class="inl">related_name="lessons"</code> из модели работает за кулисами: сериализатор берёт <code class="inl">obj.lessons</code> и прогоняет каждый урок через <code class="inl">LessonSerializer</code>.</p>
-
-      <div class="table-wrap">
-        <table class="table--compact">
-          <thead><tr><th>Поле</th><th>Что в ответе</th><th>Откуда</th></tr></thead>
-          <tbody>
-            <tr><td><code>id</code>, <code>title</code>, <code>description</code></td><td>данные курса</td><td>поля модели <code>Course</code></td></tr>
-            <tr><td><code>created_at</code></td><td>дата и время создания</td><td>поле модели, заполняется автоматически</td></tr>
-            <tr><td><code>lessons_count</code></td><td>число уроков</td><td>метод <code>get_lessons_count</code></td></tr>
-            <tr><td><code>lessons</code></td><td>список уроков</td><td>связь <code>related_name="lessons"</code> и <code>LessonSerializer</code></td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <p class="small">Поле <code class="inl">video_url</code> у уроков пустое: в тестовых данных ссылки не заполняли.</p>
-
-      <div class="note">
-        <div class="callout__title">💡 Порядок полей не важен</div>
-        <p>В словаре <code class="inl">lessons_count</code> стоит до <code class="inl">lessons</code> потому, что так объявлены поля. Клиент читает JSON по ключам, а не по порядку строк, поэтому перестановка ничего не сломает.</p>
-      </div>
-
-      <figure class="shot wide">
-        <a href="assets/shots/s10-shell-nested-json.webp" target="_blank" rel="noopener">
-          <img src="assets/shots/focus/s10-shell-nested-json.webp" alt="Консоль PyCharm: JSON курса с ключом lessons и списком вложенных уроков" width="1545" height="399" loading="lazy">
-        </a>
-        <figcaption><b>Рис. 2.</b> В консоли — JSON курса: после <code>lessons_count</code> идёт <code>lessons</code> со списком уроков.</figcaption>
-      </figure>
-    </section>
-
-    <section class="section" id="readonly">
-      <h2 class="h2"><span class="badge">🔒</span>Почему read_only и many</h2>
-      <p>Два флага в строке <code class="inl">lessons = LessonSerializer(many=True, read_only=True)</code> решают две разные задачи.</p>
-      <p><b>many=True</b> отвечает на вопрос «сколько?». У курса уроков много, значит в ответе список. Без флага DRF попытается показать один объект, а получит список — и ответ не соберётся.</p>
-      <p><b>read_only=True</b> отвечает на вопрос «можно ли писать?». Поле помечено как только для чтения: DRF отдаёт уроки в ответ, но не ждёт их во входящих данных. Если снять флаг, поле станет записываемым — и при создании курса DRF попробует сам создать уроки, а он этого не умеет. Получится ошибка, с которой мы разберёмся на следующей остановке.</p>
-
-      <div class="warn">
-        <div class="callout__title">⚠️ Вложенный вывод ≠ вложенное создание</div>
-        <p>Здесь мы только <b>показываем</b> уроки. Чтобы создавать курс вместе с уроками, одного <code class="inl">read_only</code> мало — понадобится переопределить <code class="inl">create()</code>. Это тема остановки 5.</p>
-      </div>
-
-      <div class="table-wrap">
-        <table class="table--compact">
-          <thead><tr><th>Что делаем</th><th><code>read_only=True</code></th><th>Флаг снят</th></tr></thead>
-          <tbody>
-            <tr><td>Читаем курс</td><td>уроки есть в ответе</td><td>уроки есть в ответе</td></tr>
-            <tr><td>Создаём курс с уроками</td><td>поле не принимается на вход</td><td>нужен свой <code>create()</code></td></tr>
-            <tr><td>Меняем уроки через курс</td><td>нельзя</td><td>нужен свой <code>update()</code></td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <p>Для вывода, как на этой остановке, хватает первого столбца. Второй понадобится для записи — но уже с собственными методами.</p>
-
-      <h3>Глубокая вложенность</h3>
-      <p>Вкладывать можно не на один уровень. Например, у урока могут быть комментарии — тогда <code class="inl">LessonSerializer</code> получит поле <code class="inl">comments = CommentSerializer(many=True, read_only=True)</code>, а тот окажется внутри <code class="inl">CourseSerializer</code>.</p>
-      <p>DRF не ограничивает глубину жёстко. Но каждый уровень — это дополнительная работа: больше объектов в ответе, больше обращений к базе. На практике держат два-три уровня и следят за размером JSON.</p>
-    </section>
-
-    <section class="section" id="size">
-      <h2 class="h2"><span class="badge">📦</span>Размер ответа</h2>
-      <p>Вложенность удобна, но у неё есть цена. Каждый урок в ответе — это словарь с полями, и чем больше уроков, тем длиннее JSON.</p>
-      <p>Представь курс из сотни уроков. Ответ на список из двадцати таких курсов потянет тысячи вложенных объектов. Клиенту придётся их разобрать, а серверу — собрать.</p>
-      <ul>
-        <li><b>Нужен список</b> — вкладывай уроки в карточку одного курса.</li>
-        <li><b>Нужен только счётчик</b> — довольно <code class="inl">lessons_count</code>.</li>
-        <li><b>Нужны уроки отдельно</b> — отдавай их своим адресом <code class="inl">/api/lessons/</code>.</li>
-      </ul>
-      <div class="tip">
-        <div class="callout__title">🧰 Решай по клиенту</div>
-        <p>Вложенность — инструмент под задачу интерфейса. Если данные редко нужны вместе, не стоит увеличивать каждый ответ ради редкого случая.</p>
-      </div>
-
-      <p>Глубокая вложенность превращает один ответ в дерево. Чем больше уровней, тем сложнее клиенту и тяжелее база.</p>
-
-      <div class="warn">
-        <div class="callout__title">⚠️ Не вкладывай всё подряд</div>
-        <p>Если поле нужно редко или список огромный, отдельный адрес с параметрами фильтрации окажется дешевле. Вложенность — не обязательный атрибут каждого ответа.</p>
-      </div>
-    </section>
-
-    <section class="section" id="practice">
-      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
-      <p>Три задачи на вложенный вывод. Сначала попробуй сам, потом открывай ответ.</p>
+      <p><code class="inl">lessons = LessonSerializer(many=True, read_only=True)</code> — поле получает вложенный сериализатор. <code class="inl">many=True</code> отвечает на вопрос «сколько?»: у курса уроков много, значит в ответе список. <code class="inl">read_only=True</code> отвечает «можно ли писать?»: уроки показываем, но через это поле не создаём.</p>
+      <p>Поле нужно перечислить в <code class="inl">fields</code>, иначе DRF не включит его. А <code class="inl">LessonSerializer</code> должен быть объявлен <b>выше</b> <code class="inl">CourseSerializer</code>: Python читает файл сверху вниз.</p>
 
       <div class="try">
         <div class="try__label">Задача 1 · вложи уроки</div>
@@ -341,6 +162,111 @@ class CourseSerializer(serializers.ModelSerializer):
           <p><code class="inl">many=True</code> даёт список, <code class="inl">read_only=True</code> оставляет поле только для показа. Оба флага нужны, иначе ответ или создание сломаются.</p>
         </details>
       </div>
+
+      <div class="term">
+        <div class="term__word">many=True</div>
+        <p>Указывает, что связь «один ко многим» и в ответе будет список объектов, а не один.</p>
+        <p class="term__example">Без <code class="inl">many=True</code> DRF ждёт один урок, а получает список — ответ ломается.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">read_only</div>
+        <p>Помечает поле как «только для чтения»: данные приходят в ответ, но не принимаются на вход при создании и обновлении.</p>
+        <p class="term__example">Вложенные уроки в курсе — именно такой случай: их читают, но не создают через поле <code class="inl">lessons</code>.</p>
+      </div>
+
+      <figure class="art">
+        <img src="assets/maps/nested-map.svg" alt="Схема: курс связан с уроками, LessonSerializer вложен в CourseSerializer с many=True и read_only" width="1040" height="400" loading="lazy">
+        <figcaption>Один курс — много уроков: вложенный сериализатор превращает связь в список внутри JSON.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="json">
+      <h2 class="h2"><span class="badge">🔍</span>Как выглядит JSON?</h2>
+      <p>Проверим первый курс через консоль. В словаре теперь есть ключ <code class="inl">lessons</code>, а в нём — список словарей.</p>
+
+      <div class="predict">
+        <p class="predict__q">Сколько объектов окажется в <code class="inl">lessons</code> и какие поля будут у каждого урока?</p>
+        <details class="answer"><summary>Проверить себя</summary><p>Три объекта. У каждого — <code class="inl">id</code>, <code class="inl">course</code>, <code class="inl">title</code>, <code class="inl">description</code>, <code class="inl">video_url</code>: ровно те поля, что перечислены в <code class="inl">LessonSerializer</code>.</p></details>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Python Console</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">&gt;&gt;&gt; from materials.serializers_nested import CourseSerializer
+&gt;&gt;&gt; CourseSerializer(Course.objects.get(pk=1)).data</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>{'id': 1, 'title': 'Python с нуля', 'description': 'Первый курс школы: от основ до практики', 'created_at': '2026-12-04T20:42:50.535141Z', 'lessons_count': 3, 'lessons': [{'id': 1, 'course': 1, 'title': 'Введение в Python', 'description': 'Переменные, типы, вывод', 'video_url': ''}, {'id': 2, 'course': 1, 'title': 'Коллекции', 'description': 'Списки, словари, множества', 'video_url': ''}, {'id': 3, 'course': 1, 'title': 'Функции', 'description': 'Аргументы, возврат, области видимости', 'video_url': ''}]}</code></pre>
+      </div>
+
+      <p>Внутри <code class="inl">lessons</code> — три объекта; поле <code class="inl">course</code> повторяет <code class="inl">id</code> родителя. У второго курса тоже три урока, но другие.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Python Console</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">&gt;&gt;&gt; CourseSerializer(Course.objects.get(pk=2)).data</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в консоли</div>
+        <pre><code>{'id': 2, 'title': 'Django REST Framework', 'description': 'API для платформы онлайн-обучения', 'created_at': '2026-12-04T20:42:50.536028Z', 'lessons_count': 3, 'lessons': [{'id': 4, 'course': 2, 'title': 'REST и HTTP', 'description': 'Ресурсы, методы, статусы', 'video_url': ''}, {'id': 5, 'course': 2, 'title': 'Первый API', 'description': 'Подключаем DRF и APIView', 'video_url': ''}, {'id': 6, 'course': 2, 'title': 'Тесты и качество API', 'description': 'Пишем первые тесты', 'video_url': ''}]}</code></pre>
+      </div>
+
+      <p>Ключ <code class="inl">lessons</code> есть у каждого курса, и в нём — только уроки этого курса.
+Связь <code class="inl">related_name="lessons"</code> из модели работает за кулисами: сериализатор берёт <code class="inl">obj.lessons</code> и прогоняет каждый урок через <code class="inl">LessonSerializer</code>.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Поле</th><th>Что в ответе</th><th>Откуда</th></tr></thead>
+          <tbody>
+            <tr><td><code>id</code>, <code>title</code>, <code>description</code></td><td>данные курса</td><td>поля модели <code>Course</code></td></tr>
+            <tr><td><code>lessons_count</code></td><td>число уроков</td><td>метод <code>get_lessons_count</code></td></tr>
+            <tr><td><code>lessons</code></td><td>список уроков</td><td>связь <code>related_name="lessons"</code> и <code>LessonSerializer</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Вложенность — не копия</div>
+        <p>Поля урока задаёт <code class="inl">LessonSerializer</code>, а не <code class="inl">Course</code>.</p>
+        <p>Меняешь поля урока — меняется и вложенный ответ курса.</p>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Порядок полей не важен</div>
+        <p><code>lessons_count</code> стоит до <code>lessons</code> потому, что так объявлены поля. Клиент читает JSON по ключам.</p>
+      </div>
+    </section>
+
+    <section class="section" id="size">
+      <h2 class="h2"><span class="badge">📦</span>Когда вложенность дорога?</h2>
+      <p>Вложенность удобна, но у неё есть цена: каждый урок — словарь с полями. Курс из сотни уроков в списке из двадцати потянет тысячи объектов.</p>
+
+      <ul>
+        <li><b>Нужен список</b> — вкладывай уроки в карточку одного курса.</li>
+        <li><b>Нужен только счётчик</b> — довольно <code class="inl">lessons_count</code>.</li>
+        <li><b>Нужны уроки отдельно</b> — отдавай их своим адресом <code class="inl">/api/lessons/</code>.</li>
+      </ul>
+
+      <div class="term">
+        <div class="term__word">Глубокая вложенность</div>
+        <p>Сериализатор внутри сериализатора внутри сериализатора. DRF не ставит жёсткого предела глубине, но каждый уровень добавляет данных в ответ и работы базе.</p>
+        <p class="term__example">Курс → уроки → комментарии к уроку. В проекте хватает двух уровней.</p>
+      </div>
+
+      <p>Вкладывать можно глубже: у урока могут быть комментарии, и тогда <code class="inl">CommentSerializer</code> окажется внутри <code class="inl">LessonSerializer</code>, а тот — внутри <code class="inl">CourseSerializer</code>. На практике держат два-три уровня.</p>
+
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Вложенный вывод ≠ вложенное создание</div>
+        <p>Здесь мы только <b>показываем</b> уроки. Чтобы создавать курс вместе с уроками, одного <code class="inl">read_only</code> мало — понадобится переопределить <code class="inl">create()</code>. Это тема остановки 5.</p>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Сможешь прочитать JSON?</h2>
+      <p>Две задачи на вложенный вывод. Сначала реши, потом открывай ответ.</p>
 
       <div class="try">
         <div class="try__label">Задача 2 · почини ответ</div>
@@ -373,20 +299,20 @@ class CourseSerializer(serializers.ModelSerializer):
         <details class="answer">
           <summary>Показать ответ</summary>
           <p>Уроков три — это совпадает с <code class="inl">lessons_count</code>. У каждого урока есть <code class="inl">id</code>, <code class="inl">course</code> и <code class="inl">title</code> (в полном ответе ещё <code class="inl">description</code> и <code class="inl">video_url</code>).</p>
-          <p>В поле <code class="inl">course</code> — <code class="inl">id</code> родительского курса: все три урока ссылаются на курс 1. Так вложенные данные показывают, к какому курсу они относятся.</p>
+          <p>В поле <code class="inl">course</code> — <code class="inl">id</code> родительского курса: все три урока ссылаются на курс 1.</p>
         </details>
       </div>
     </section>
 
     <section class="section" id="errors">
-      <h2 class="h2"><span class="badge">🚑</span>Что ломается с вложенностью</h2>
+      <h2 class="h2"><span class="badge">🚑</span>Что ломается с вложенностью?</h2>
       <p>Три ошибки, которые встречаются чаще всего.</p>
 
       <div class="errors">
         <div class="error-card">
           <div class="error-card__title">❌ Забыл many=True — вложенные данные не собираются</div>
           <div class="error-card__row"><b>Причина:</b> сериализатор настроен на один объект, а у поля список. DRF не может подставить менеджер связанных объектов в одиночное поле.</div>
-          <div class="error-card__row"><b>Лечение:</b> добавь <code class="inl">many=True</code>: <code class="inl">lessons = LessonSerializer(many=True, read_only=True)</code>. Флаг обязателен для связи «один ко многим».</div>
+          <div class="error-card__row"><b>Лечение:</b> добавь <code class="inl">many=True</code>: <code class="inl">lessons = LessonSerializer(many=True, read_only=True)</code>.</div>
         </div>
         <div class="error-card">
           <div class="error-card__title">❌ Снял read_only — «create does not support writable nested fields»</div>
@@ -396,13 +322,13 @@ class CourseSerializer(serializers.ModelSerializer):
         <div class="error-card">
           <div class="error-card__title">❌ NameError: name 'LessonSerializer' is not defined</div>
           <div class="error-card__row"><b>Причина:</b> <code class="inl">CourseSerializer</code> использовал <code class="inl">LessonSerializer</code> раньше, чем тот объявлен в файле.</div>
-          <div class="error-card__row"><b>Лечение:</b> перенеси <code class="inl">LessonSerializer</code> выше. Python читает файл сверху вниз: к моменту использования имя должно существовать.</div>
+          <div class="error-card__row"><b>Лечение:</b> перенеси <code class="inl">LessonSerializer</code> выше. Python читает файл сверху вниз.</div>
         </div>
       </div>
     </section>
 
     <section class="section" id="quiz">
-      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+      <h2 class="h2"><span class="badge">🎯</span>Сможешь ответить?</h2>
 
       <div class="quiz" data-answer="b">
         <p class="quiz__q">Что делает <code>many=True</code> в поле <code>lessons = LessonSerializer(many=True, read_only=True)</code>?</p>
@@ -431,12 +357,34 @@ class CourseSerializer(serializers.ModelSerializer):
         <li><b>Вложенный сериализатор</b> — поле, которому присвоен другой сериализатор: <code class="inl">lessons = LessonSerializer(...)</code>.</li>
         <li><b>many=True</b> нужен для связи «один ко многим»: в ответе будет список объектов.</li>
         <li><b>read_only=True</b> оставляет вложенные данные только для чтения — без собственного <code class="inl">create()</code> записывать их нельзя.</li>
-        <li>Поле обязано быть перечислено в <code class="inl">fields</code>, иначе в JSON его не будет.</li>
+        <li>Поле обязано быть перечислено в <code>fields</code>, иначе в JSON его не будет.</li>
         <li>Сериализатор связанной модели объявляют <b>до</b> того, кто его использует.</li>
         <li>Глубокая вложенность возможна, но каждый уровень утяжеляет ответ и добавляет запросы к базе.</li>
-        <li>Вложенный вывод — это показ; вложенное создание — отдельная история с переопределением <code class="inl">create()</code>.</li>
       </ul>
     </div>
+
+    <section class="section" id="recap">
+      <h2 class="h2"><span class="badge">🧠</span>Понимаешь, почему так?</h2>
+      <div class="try">
+        <div class="try__label">Проверь понимание · три вопроса</div>
+        <h3>Ответь себе, потом открой</h3>
+
+        <details class="answer">
+          <summary>1. Почему один ответ с вложенными уроками лучше двух запросов?</summary>
+          <p>Клиент получает курс и его уроки сразу: меньше обращений к серверу и нет отдельного кода, который собирает две коллекции на фронте.</p>
+        </details>
+
+        <details class="answer">
+          <summary>2. Что вернёт поле <code>lessons</code>, если убрать <code>many=True</code>?</summary>
+          <p>DRF попробует обработать менеджер связанных объектов как один урок и не сможет собрать ответ. Для списка флаг обязателен.</p>
+        </details>
+
+        <details class="answer">
+          <summary>3. Почему <code>read_only=True</code> не отменяет вложенное создание насовсем?</summary>
+          <p>Флаг лишь запрещает принимать уроки через поле <code>lessons</code>. Чтобы создавать курс с уроками, нужно переопределить <code>create()</code> на следующей остановке.</p>
+        </details>
+      </div>
+    </section>
 
     <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
 

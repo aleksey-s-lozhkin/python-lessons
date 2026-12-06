@@ -10,6 +10,12 @@
 <script defer src="assets/course.js"></script>
 <script defer src="assets/highlight.js"></script>
 <script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
 </head>
 <body data-page="checks">
 <a class="skip-link" href="#main">К содержанию</a>
@@ -58,6 +64,9 @@
       </div>
     </div>
 
+    <p><b>Алиса</b> просит прогнать API перед показом заказчику. <b>Денис</b> отчитывается: «Всё отвечает <code class="inl">200</code>» — одним своим токеном и только чтением.</p>
+    <p>Под одним токеном всё выглядит правильно. Дыра видна на контрасте: тот же адрес под анонимом и под модератором ведёт себя по-разному. Поэтому сценарии собирают в коллекцию и прогоняют по ролям.</p>
+
     <div class="term">
       <div class="term__word">Коллекция Postman</div>
       <p>Папка с запросами одного API. В ней хранят сценарии: получить токен, список курсов, создать урок.</p>
@@ -70,40 +79,9 @@
       <p class="term__example">В запросе пишется <code class="inl">{{base_url}}</code>, а значение живёт в окружении.</p>
     </div>
 
-    <div class="term">
-      <div class="term__word">Переменная {{access}}</div>
-      <p>Токен доступа, сохранённый в окружении. Один раз получили — и подставляем в каждый защищённый запрос.</p>
-      <p class="term__example">Меняется окружение — меняется и токен, сами запросы править не нужно.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">Заголовок Authorization</div>
-      <p>Служебная строка запроса, где передают пропуск. Для JWT формат такой: <code class="inl">Authorization: Bearer {{access}}</code>.</p>
-      <p class="term__example">Слово <code class="inl">Bearer</code> означает «на предъявителя»: кто предъявил токен, тот и авторизован.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">Тест-кейс</div>
-      <p>Пара «запрос и ожидаемый результат». В проверке прав тест-кейс всегда указывает роль, действие и статус.</p>
-      <p class="term__example">«Аноним, <code class="inl">GET /api/courses/</code>, ожидаем 401» — типичный тест-кейс.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">401 и 403</div>
-      <p><b>401 Unauthorized</b> — пропуска нет или он просрочен. <b>403 Forbidden</b> — пропуск есть, но сюда нельзя.</p>
-      <p class="term__example">Путать их — значит не понимать, на каком слое сработала охрана.</p>
-    </div>
-
     <section class="section" id="why">
-      <h2 class="h2"><span class="badge">🧭</span>Зачем обход по ролям</h2>
-      <p>Права — невидимый слой. Код запускается, запросы отвечают, и кажется, что всё в порядке. Но одна забытая строка открывает чужие данные, а одна лишняя — ломает работу владельцу.</p>
-
-      <p>Проверять API «одним запросом» бессмысленно: под одним токеном всё может выглядеть правильно. Ошибка видна только на контрасте ролей. Поэтому обходят API по ролям и сверяют статусы с ожиданиями.</p>
-
-      <figure class="art">
-        <img src="assets/maps/test-matrix.svg" alt="Матрица тест-кейсов: строки — действия над курсами и уроками, столбцы — роли аноним, владелец, модератор, в клетках ожидаемые статусы" width="1040" height="360" loading="lazy">
-        <figcaption>Матрица проверки: по строкам — действия, по столбцам — роли, в клетках — ожидаемые статусы.</figcaption>
-      </figure>
+      <h2 class="h2"><span class="badge">🧭</span>Зачем обход по ролям?</h2>
+      <p>Права — невидимый слой: код запускается, запросы отвечают, и кажется, что всё в порядке. Но одна забытая строка открывает чужие данные, а одна лишняя ломает работу владельцу. Под одним токеном ошибки не видно: нужен контраст ролей.</p>
 
       <div class="table-wrap">
         <table class="table--compact">
@@ -122,19 +100,25 @@
       </div>
     </section>
 
-    <section class="section" id="setup">
-      <h2 class="h2"><span class="badge">🧰</span>Коллекция и окружение</h2>
-      <p>Собираем коллекцию <b>School API</b> и окружение <b>Local</b>. В окружении три переменные: <code class="inl">base_url</code> со значением <code class="inl">http://127.0.0.1:8000</code>, <code class="inl">access</code> и <code class="inl">refresh</code>.</p>
+    <div class="try">
+      <div class="try__label">Задача 1 · определи статус</div>
+      <h3>Что вернёт сервер</h3>
+      <p>Четыре случая: аноним открывает список курсов; владелец правит свой курс; владелец правит чужой курс; модератор пытается удалить курс. Назови статус для каждого.</p>
+      <details class="answer">
+        <summary>Показать разбор</summary>
+        <p>Аноним — <b>401</b>: пропуска нет. Владелец на своём — <b>200</b>. Владелец на чужом — <b>403</b>: пропуск есть, но стол чужой. Модератор на удалении — <b>403</b>: действие запрещено его ролью.</p>
+        <p>Если получаешь 404 на чужой объект, приложение выбрало другую стратегию сокрытия. Главное — чужое не меняется.</p>
+      </details>
+    </div>
 
-      <div class="table-wrap">
-        <table class="table--compact">
-          <thead><tr><th>Переменная</th><th>Значение</th><th>Зачем</th></tr></thead>
-          <tbody>
-            <tr><td><code class="inl">base_url</code></td><td><code class="inl">http://127.0.0.1:8000</code></td><td>один адрес на все запросы коллекции</td></tr>
-            <tr><td><code class="inl">access</code></td><td>токен доступа</td><td>подставляется в заголовок <code class="inl">Authorization</code></td></tr>
-            <tr><td><code class="inl">refresh</code></td><td>токен обновления</td><td>пригодится, когда access истечёт</td></tr>
-          </tbody>
-        </table>
+    <section class="section" id="setup">
+      <h2 class="h2"><span class="badge">🧰</span>Как собрать коллекцию и окружение?</h2>
+      <p>Собираем коллекцию <b>School API</b> и окружение <b>Local</b> с тремя переменными: <code class="inl">base_url</code> (<code class="inl">http://127.0.0.1:8000</code>), <code class="inl">access</code> и <code class="inl">refresh</code>.</p>
+
+      <div class="term">
+        <div class="term__word">Заголовок Authorization</div>
+        <p>Служебная строка запроса, где передают пропуск. Для JWT формат такой: <code class="inl">Authorization: Bearer {{access}}</code>.</p>
+        <p class="term__example">Слово <code class="inl">Bearer</code> означает «на предъявителя»: кто предъявил токен, тот и авторизован.</p>
       </div>
 
       <div class="steps">
@@ -144,19 +128,20 @@
         </div>
         <div class="step">
           <div class="step__title">Шаг 2. Сохранить access в окружение</div>
-          <p>Скопируй значение в переменную <code class="inl">access</code>. В запросах она будет подставляться как <code class="inl">{{access}}</code>.</p>
-        </div>
-        <div class="step">
-          <div class="step__title">Шаг 3. Включить тип авторизации</div>
-          <p>В защищённом запросе выбери <b>Authorization → Bearer Token</b> и вставь <code class="inl">{{access}}</code>. Postman сам соберёт заголовок.</p>
+          <p>Скопируй значение в переменную <code class="inl">access</code>: в запросах она подставляется как <code class="inl">{{access}}</code>. В защищённом запросе выбери <b>Authorization → Bearer Token</b>.</p>
         </div>
       </div>
 
-      <p>Первый запрос коллекции — получение токена под обычным пользователем <code class="inl">author</code>. Ответ содержит два токена и больше ничего.</p>
+      <p>Первый запрос коллекции — получение токена под обычным пользователем <code class="inl">author</code>.</p>
+
+      <div class="predict">
+        <p class="predict__q">Какой код вернёт <code>POST /api/token/</code> и какие поля окажутся в ответе?</p>
+        <details class="answer"><summary>Проверить себя</summary><p><code>200</code> и два поля: <code>refresh</code> и <code>access</code>. Пароль и профиль в ответ не попадают.</p></details>
+      </div>
 
       <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">curl</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-bash">curl -X POST http://127.0.0.1:8000/api/token/ -H "Content-Type: application/json" -d '{"username": "author", "password": "author-pass-123"}'</code></pre>
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">curl · POST</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">curl.exe -X POST http://127.0.0.1:8000/api/token/ -H "Content-Type: application/json" -d '{"username": "author", "password": "author-pass-123"}'</code></pre>
       </div>
 
       <div class="output">
@@ -164,7 +149,7 @@
         <pre><code>{"refresh":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoicmVmcmVzaCIsImV4cCI6MTc5NjUzOTk0MywiaWF0IjoxNzk2NDUzNTQzLCJqdGkiOiIzZjcxZWNiMTg3YzI0OWY4ODEwZWRkNzk0ODU3OGZjMSIsInVzZXJfaWQiOiIxIn0.pKBmvOVs4jwt1N0E8g_3g0EKt_9eSTB4vKbJMpf4zso","access":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzk2NDU0NDQzLCJpYXQiOjE3OTY0NTM1NDMsImp0aSI6ImQ5OTdkYzZiZWY4NDRkYTk4ODFhMzUwZDA0MDQyMGFmIiwidXNlcl9pZCI6IjEifQ.nF5tkgcsCgSRMh_wtkEtnjMHU1kR4wxGDIbk9nF2C2M"}</code></pre>
       </div>
 
-      <p>Дальше токен живёт в переменной. Запросы к курсам и урокам одинаковы, меняется только значение <code class="inl">{{access}}</code>: для проверки ролей получи второй токен под <code class="inl">moder</code> и держи оба в разных окружениях или переключай переменную.</p>
+      <p>Дальше токен живёт в переменной. Для проверки ролей получи второй токен под <code class="inl">moder</code> и держи оба в разных окружениях.</p>
 
       <figure class="shot wide">
         <a href="assets/shots/s19-postman-token.webp" target="_blank" rel="noopener">
@@ -175,13 +160,13 @@
 
       <div class="tip">
         <div class="callout__title">💡 Токены не смешивай</div>
-        <p>Держи два окружения: <b>Author</b> и <b>Moder</b>. Иначе можно случайно проверить модератора токеном владельца и получить ложный 200. Перед каждым сценарием смотри, какое окружение выбрано в правом верхнем углу Postman.</p>
+        <p>Держи два окружения: <b>Author</b> и <b>Moder</b>. Иначе легко проверить модератора токеном владельца и получить ложный 200. Перед запросом смотри, какое окружение выбрано в Postman.</p>
       </div>
     </section>
 
     <section class="section" id="matrix">
-      <h2 class="h2"><span class="badge">📋</span>Матрица сценариев</h2>
-      <p>Таблица — маршрут проверки. Каждая строка отвечает на один вопрос: кто, что делает и какой статус должен получить. Адреса записаны от корня <code class="inl">/api/</code>. Регистрация помечена «в домашке»: до неё эндпоинта <code class="inl">users/register/</code> в проекте нет.</p>
+      <h2 class="h2"><span class="badge">📋</span>Какие статусы ждать от каждой роли?</h2>
+      <p>Таблица — маршрут проверки: кто, что делает и какой статус должен получить. Адреса — от корня <code class="inl">/api/</code>. Регистрация помечена «в домашке»: этого эндпоинта в проекте пока нет.</p>
 
       <div class="table-wrap">
         <table class="table--compact">
@@ -203,12 +188,7 @@
         </table>
       </div>
 
-      <p>Проверяй не только статус, но и тело ответа. За статусом 200 может скрываться чужая запись: список вернулся, но в нём не должно быть объектов другого пользователя.</p>
-
-      <div class="tip">
-        <div class="callout__title">💡 Успешные статусы тоже разные</div>
-        <p><b>200</b> — чтение или правка вернули данные. <b>201</b> — объект создан, в теле есть <code class="inl">id</code>. <b>204</b> — удаление прошло, тела нет. Если ждёшь 204, а приходит 200 с JSON, проверь, что именно вернул контроллер.</p>
-      </div>
+      <p>Проверяй и тело: за <code>200</code> может скрываться чужая запись. <b>201</b> — объект создан, в теле есть <code>id</code>; <b>204</b> — удаление прошло, тела нет.</p>
 
       <figure class="shot wide">
         <a href="assets/shots/s20-postman-403.webp" target="_blank" rel="noopener">
@@ -216,32 +196,35 @@
         </a>
         <figcaption><b>Рис. 2.</b> Модератор на создание курса: 403 и сообщение об отсутствии прав (статус виден в полном кадре — нажми на картинку).</figcaption>
       </figure>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · собери сценарий</div>
+        <h3>Проверка «чужое не видно»</h3>
+        <p>Опиши по шагам, как проверить в Postman, что владелец не видит чужие курсы. Какие данные понадобятся и что сравнивать?</p>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>Нужны два пользователя и по токену для каждого. Под первым запроси список и запомни <code class="inl">id</code>, под вторым — тоже. Наборы не должны пересекаться.</p>
+          <p>Потом проверь прямой доступ: под первым запроси <code class="inl">courses/&lt;id из чужого списка&gt;/</code>. Ожидание — 403 или 404, но не 200.</p>
+        </details>
+      </div>
     </section>
 
     <section class="section" id="order">
-      <h2 class="h2"><span class="badge">🚶</span>Порядок обхода</h2>
-      <p>Сценарии идут от простого к сложному. Так ошибка сразу привязывается к нужному слою, а не тонет в общем списке.</p>
+      <h2 class="h2"><span class="badge">🚶</span>В каком порядке обходить?</h2>
+      <p>Сценарии идут от простого к сложному: ошибка сразу привязывается к слою, а не тонет в общем списке.</p>
 
       <div class="steps">
         <div class="step">
           <div class="step__title">Шаг 1. Без токена</div>
-          <p>Проверь все рабочие адреса без заголовка. Каждый должен ответить 401. Открытыми остаются только <code class="inl">token/</code> и <code class="inl">token/refresh/</code>. Регистрация тоже будет открыта, но появится в домашке.</p>
+          <p>Каждый рабочий адрес без заголовка должен ответить 401. Открыты только <code class="inl">token/</code> и <code class="inl">token/refresh/</code>; регистрация появится в домашке.</p>
         </div>
         <div class="step">
-          <div class="step__title">Шаг 2. Чтение под владельцем</div>
-          <p>Получи токен <code class="inl">author</code> и запроси списки курсов и уроков. Запомни набор <code class="inl">id</code> — он понадобится для сравнения.</p>
+          <div class="step__title">Шаг 2. Владелец и чужой объект</div>
+          <p>С токеном <code class="inl">author</code> запроси списки и запомни набор <code class="inl">id</code>. Потом попробуй прочитать, изменить и удалить чужой объект: 403 или 404, но не 200.</p>
         </div>
         <div class="step">
-          <div class="step__title">Шаг 3. Чужой объект</div>
-          <p>Под тем же токеном попробуй прочитать, изменить и удалить чужой объект из второго списка. Ожидание — 403 или 404, но не 200.</p>
-        </div>
-        <div class="step">
-          <div class="step__title">Шаг 4. Модератор</div>
-          <p>Получи токен <code class="inl">moder</code>. Список должен быть полным, правка чужого — успешной, а создание и удаление — 403.</p>
-        </div>
-        <div class="step">
-          <div class="step__title">Шаг 5. Повторная проверка</div>
-          <p>После правок прав прогони коллекцию ещё раз целиком. Убедись, что старые сценарии не сломались: права можно расширить сильнее, чем нужно, и это трудно заметить по одному запросу.</p>
+          <div class="step__title">Шаг 3. Модератор</div>
+          <p>С токеном <code class="inl">moder</code> список полный, правка чужого успешна, а создание и удаление — 403.</p>
         </div>
       </div>
 
@@ -252,14 +235,25 @@
     </section>
 
     <section class="section" id="answers">
-      <h2 class="h2"><span class="badge">🎯</span>Три ответа, которые надо узнать</h2>
-      <p>В проверке прав почти все ответы сводятся к трём. Научись отличать их по телу: текст ошибки подсказывает, на каком слое сработала охрана.</p>
+      <h2 class="h2"><span class="badge">🎯</span>Чем отличаются 401, 403 и 404?</h2>
+      <p>Почти все ответы сводятся к трём. Текст ошибки подсказывает, на каком слое сработала охрана.</p>
 
-      <p><b>Без пропуска.</b> Запрос без заголовка авторизации не проходит аутентификацию. Ответ 401 и текст «учётные данные не предоставлены».</p>
+      <div class="term">
+        <div class="term__word">401 и 403</div>
+        <p><b>401 Unauthorized</b> — пропуска нет или он просрочен. <b>403 Forbidden</b> — пропуск есть, но сюда нельзя.</p>
+        <p class="term__example">Путать их — значит не понимать, на каком слое сработала охрана.</p>
+      </div>
+
+      <p><b>Без пропуска.</b> Без заголовка авторизации аутентификация не проходит.</p>
+
+      <div class="predict">
+        <p class="predict__q">Что вернёт защищённый список без заголовка <code>Authorization</code>?</p>
+        <details class="answer"><summary>Проверить себя</summary><p><code>401</code> и текст «Authentication credentials were not provided»: пользователь не опознан, до прав дело не дошло.</p></details>
+      </div>
 
       <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">curl</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-bash">curl http://127.0.0.1:8000/api/courses/</code></pre>
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">curl</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">curl.exe http://127.0.0.1:8000/api/courses/</code></pre>
       </div>
 
       <div class="output">
@@ -268,11 +262,16 @@
 HTTP 401</code></pre>
       </div>
 
-      <p><b>Пропуск есть, но прав нет.</b> Модератор авторизован, поэтому 401 не будет. Но создавать курсы ему запрещено — ответ 403 с другим текстом.</p>
+      <p><b>Пропуск есть, но прав нет.</b> Модератор авторизован, поэтому 401 не будет, а создавать курсы ему запрещено — 403 с другим текстом.</p>
+
+      <div class="predict">
+        <p class="predict__q">Модератор с валидным токеном создаёт курс. Какой код и почему не 401?</p>
+        <details class="answer"><summary>Проверить себя</summary><p><code>403</code> и «You do not have permission…»: токен верный, пользователь опознан, но действие запрещено.</p></details>
+      </div>
 
       <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">curl</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-bash">curl -X POST http://127.0.0.1:8000/api/courses/ -H "Authorization: Bearer $MODER_ACCESS" -H "Content-Type: application/json" -d '{"title": "Новый курс", "description": "Модератор не создаёт"}'</code></pre>
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">curl · POST</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">curl.exe -X POST http://127.0.0.1:8000/api/courses/ -H "Authorization: Bearer $MODER_ACCESS" -H "Content-Type: application/json" -d '{"title": "Новый курс", "description": "Модератор не создаёт"}'</code></pre>
       </div>
 
       <div class="output">
@@ -281,11 +280,16 @@ HTTP 401</code></pre>
 HTTP 403</code></pre>
       </div>
 
-      <p><b>Пропуск есть и права есть.</b> Владелец запрашивает свои курсы и получает 200 с данными. В списке — только его объекты: это работа <code class="inl">get_queryset()</code>, а не только <code class="inl">permission_classes</code>.</p>
+      <p><b>Пропуск есть и права есть.</b> Владелец получает 200 и только свои объекты: это работа <code class="inl">get_queryset()</code>, а не только <code class="inl">permission_classes</code>.</p>
+
+      <div class="predict">
+        <p class="predict__q">Сколько курсов увидит владелец в своём списке?</p>
+        <details class="answer"><summary>Проверить себя</summary><p>Только свои — в демо-данных один курс с тремя уроками. Выборка <code>get_queryset</code> отсекает чужие.</p></details>
+      </div>
 
       <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">curl</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-bash">curl http://127.0.0.1:8000/api/courses/ -H "Authorization: Bearer $ACCESS"</code></pre>
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">curl</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">curl.exe http://127.0.0.1:8000/api/courses/ -H "Authorization: Bearer $ACCESS"</code></pre>
       </div>
 
       <div class="output">
@@ -293,18 +297,17 @@ HTTP 403</code></pre>
         <pre><code>[{"id":1,"title":"Python с нуля","description":"Первый курс школы: от основ до практики","created_at":"2026-12-04T20:42:50.535141Z","lessons_count":3,"lessons":[{"id":1,"course":1,"title":"Введение в Python","description":"Переменные, типы, вывод","video_url":""},{"id":2,"course":1,"title":"Коллекции","description":"Списки, словари, множества","video_url":""},{"id":3,"course":1,"title":"Функции","description":"Аргументы, возврат, области видимости","video_url":""}]}]</code></pre>
       </div>
 
-      <p>Такой ответ — сигнал, что контракт соблюдён: пропуск принят, права на чтение есть, выборка сузилась до владельца. Сравни его с ответом под модератором: тот же адрес, но курсов больше.</p>
+      <p>Контракт соблюдён: пропуск принят, права на чтение есть, выборка сузилась до владельца. Под модератором тот же адрес вернёт больше курсов.</p>
 
       <div class="warn">
         <div class="callout__title">⚠️ 403 — не «не найден»</div>
-        <p>403 значит «объект существует, но тебе его не показали». Если объект нужно скрывать полностью, приложение может отдавать 404. Оба варианта допустимы, но выбери один и проверяй его во всех сценариях: смесь 403 и 404 в одной коллекции путает и тебя, и клиента.</p>
-        <p>Ошибка на этом слое всегда одна: либо не сработала проверка прав, либо выборка вернула лишние объекты. Разделяй эти две причины — тогда лечение будет точечным.</p>
+        <p>403 — объект существует, но делать это тебе нельзя; 404 — для тебя объекта нет. Оба варианта допустимы, но выбери один и проверяй во всех сценариях: смесь кодов путает.</p>
       </div>
     </section>
 
     <section class="section" id="checklist">
-      <h2 class="h2"><span class="badge">✅</span>Чек-лист безопасности API</h2>
-      <p>Пройди по списку после каждого изменения прав. Пункты короткие, но каждый закрывает реальную дыру.</p>
+      <h2 class="h2"><span class="badge">✅</span>Что проверить перед сдачей?</h2>
+      <p>Пройди по списку после каждого изменения прав: каждый пункт закрывает реальную дыру.</p>
 
       <div class="table-wrap">
         <table class="table--compact">
@@ -322,45 +325,8 @@ HTTP 403</code></pre>
         </table>
       </div>
 
-      <div class="note">
-        <div class="callout__title">💡 Один прогон — один вывод</div>
-        <p>Не проверяй всё одним токеном. Сначала прогони коллекцию без авторизации, потом под владельцем, потом под модератором. Так ошибка сразу привязана к роли, а не к «где-то в правах».</p>
-      </div>
-    </section>
-
-    <section class="section" id="practice">
-      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
-      <p>Три задания на обход по ролям. Отвечай до того, как открыть разбор.</p>
-
-      <div class="note">
-        <div class="callout__title">💡 Проверяй по одной роли за прогон</div>
-        <p>Сначала прогони коллекцию совсем без авторизации, потом только под владельцем, потом только под модератором. Когда роли смешаны в одной пачке запросов, ошибка теряется: непонятно, чей токен сработал и чья настройка прав виновата.</p>
-      </div>
-
       <div class="try">
-        <div class="try__label">Задача 1 · Определи статус</div>
-        <h3>Что вернёт сервер</h3>
-        <p>Назови статус для четырёх случаев: аноним открывает список курсов; владелец правит свой курс; владелец правит чужой курс; модератор пытается удалить курс.</p>
-        <details class="answer">
-          <summary>Показать разбор</summary>
-          <p>Аноним — <b>401</b>: пропуска нет. Владелец на своём — <b>200</b>. Владелец на чужом — <b>403</b>: пропуск есть, но стол чужой. Модератор на удалении — <b>403</b>: действие запрещено его ролью.</p>
-          <p>Если получаешь 404 на чужой объект, приложение выбрало другую стратегию сокрытия. Главное — чужое не меняется.</p>
-        </details>
-      </div>
-
-      <div class="try">
-        <div class="try__label">Задача 2 · Собери сценарий</div>
-        <h3>Проверка «чужое не видно»</h3>
-        <p>Опиши по шагам, как проверить в Postman, что владелец не видит чужие курсы. Какие данные понадобятся и что сравнивать?</p>
-        <details class="answer">
-          <summary>Показать разбор</summary>
-          <p>Нужны два обычных пользователя и по токену для каждого. Под первым запроси список и запомни <code class="inl">id</code> курсов. Под вторым тоже запроси список. Сравни наборы: у каждого должны быть только его объекты, пересечений быть не должно.</p>
-          <p>Дальше проверь прямой доступ: под первым пользователем запроси <code class="inl">courses/&lt;id из чужого списка&gt;/</code>. Ожидание — 403 или 404, но не 200 с чужими данными.</p>
-        </details>
-      </div>
-
-      <div class="try">
-        <div class="try__label">Задача 3 · Найди дыру</div>
+        <div class="try__label">Задача 3 · найди дыру</div>
         <h3>Список закрыт, но видно лишнее</h3>
         <p>В контроллере стоит <code class="inl">permission_classes = [IsAuthenticated]</code>, а <code class="inl">get_queryset()</code> возвращает <code class="inl">Course.objects.all()</code>. Ты открываешь список под владельцем. Какие статусы получишь и где дыра?</p>
         <div class="codecard">
@@ -375,51 +341,53 @@ HTTP 403</code></pre>
         </div>
         <details class="answer">
           <summary>Показать разбор</summary>
-          <p>Статус будет <b>200</b>, и это ловушка: аноним получит 401, а авторизованный пользователь увидит вообще все курсы, включая чужие. Права на контроллер есть, а сужение выборки забыли.</p>
-          <p>Лечение — вернуть из <code class="inl">get_queryset()</code> только объекты владельца и оставить модератору полный список. Проверять это надо не по статусу, а по составу ответа.</p>
+          <p><b>200</b> — и это ловушка: аноним получит 401, а авторизованный увидит все курсы, включая чужие. Права на контроллер есть, сужение выборки забыли.</p>
+          <p>Лечение — вернуть из <code class="inl">get_queryset()</code> только объекты владельца, модератору — полный список. Проверять надо по составу ответа, не по статусу.</p>
         </details>
       </div>
+
+
     </section>
 
     <section class="section" id="errors">
-      <h2 class="h2"><span class="badge">🚑</span>Частые ошибки проверки</h2>
-      <p>Четыре ситуации, в которых обход по ролям даёт ложный результат.</p>
+      <h2 class="h2"><span class="badge">🚑</span>Где обход даёт ложный результат?</h2>
+      <p>Четыре ситуации, в которых проверка обманывает.</p>
 
       <div class="errors">
         <div class="error-card">
           <div class="error-card__title">❌ 200 там, где ждали 401</div>
-          <div class="error-card__row"><b>Причина:</b> эндпоинт остался открытым. Забыт <code class="inl">permission_classes</code> в контроллере или в <code class="inl">DEFAULT_PERMISSION_CLASSES</code> стоит <code class="inl">AllowAny</code>.</div>
-          <div class="error-card__row"><b>Лечение:</b> проверь запрос без заголовка <code class="inl">Authorization</code>. Если пришёл 200 — эндпоинт открыт для всех.</div>
+          <div class="error-card__row"><b>Причина:</b> эндпоинт открыт: забыт <code class="inl">permission_classes</code> или в <code class="inl">DEFAULT_PERMISSION_CLASSES</code> стоит <code class="inl">AllowAny</code>.</div>
+          <div class="error-card__row"><b>Лечение:</b> запрос без заголовка <code class="inl">Authorization</code> должен давать 401.</div>
         </div>
         <div class="error-card">
           <div class="error-card__title">❌ 403 вместо 404</div>
-          <div class="error-card__row"><b>Причина:</b> в проверке заложен 404, а DRF сначала находит объект и отвечает 403. Или наоборот: выборка сужена, и объект не находится.</div>
-          <div class="error-card__row"><b>Лечение:</b> выбери стратегию и проверяй её. Для прав важнее, что чужой объект не меняется, а не конкретный код.</div>
+          <div class="error-card__row"><b>Причина:</b> в проверке заложен 404, а DRF находит объект и отвечает 403. Или выборка сужена, и объект не находится.</div>
+          <div class="error-card__row"><b>Лечение:</b> выбери стратегию и проверяй её. Важнее, что чужой объект не меняется, а не конкретный код.</div>
         </div>
         <div class="error-card">
           <div class="error-card__title">❌ Забытый заголовок</div>
-          <div class="error-card__row"><b>Причина:</b> в Postman выбран не тот тип авторизации, переменная <code class="inl">access</code> пустая или токен не подставлен. Запрос уходит без пропуска и получает 401.</div>
-          <div class="error-card__row"><b>Лечение:</b> открой вкладку Authorization и Headers: там должен быть <code class="inl">Authorization: Bearer …</code>. Проверь, что выбрано нужное окружение.</div>
+          <div class="error-card__row"><b>Причина:</b> выбран не тот тип авторизации, переменная <code class="inl">access</code> пустая или токен не подставлен — запрос уходит без пропуска.</div>
+          <div class="error-card__row"><b>Лечение:</b> во вкладках Authorization и Headers должен быть <code class="inl">Authorization: Bearer …</code>, окружение — нужное.</div>
         </div>
         <div class="error-card">
           <div class="error-card__title">❌ Просроченный access</div>
-          <div class="error-card__row"><b>Причина:</b> время жизни access истекло, а токен остался в переменной. Все защищённые запросы дружно отвечают 401.</div>
-          <div class="error-card__row"><b>Лечение:</b> обнови пару через <code class="inl">POST /api/token/refresh/</code> или получи токен заново. Не храни старый access в коллекции как единственный.</div>
+          <div class="error-card__row"><b>Причина:</b> access истёк, а токен остался в переменной — защищённые запросы отвечают 401.</div>
+          <div class="error-card__row"><b>Лечение:</b> обнови пару через <code class="inl">POST /api/token/refresh/</code> или получи токен заново.</div>
         </div>
       </div>
     </section>
 
     <section class="section" id="quiz">
-      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+      <h2 class="h2"><span class="badge">🎯</span>Сможешь ответить?</h2>
 
       <div class="quiz" data-answer="b">
-        <p class="quiz__q">Аноним запрашивает <code class="inl">GET /api/courses/</code> на закрытом эндпоинте. Какой статус он увидит?</p>
+        <p class="quiz__q">Аноним запрашивает закрытый <code>GET /api/courses/</code>. Какой статус он увидит?</p>
         <div class="quiz__opts">
           <button class="quiz__opt" type="button" data-opt="a" data-letter="А">200 и пустой список</button>
           <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">401 и сообщение об отсутствии учётных данных</button>
           <button class="quiz__opt" type="button" data-opt="v" data-letter="В">403 и сообщение об отсутствии прав</button>
         </div>
-        <p class="quiz__why" hidden>Без токена аутентификация не проходит, поэтому DRF отвечает <b>401</b>. Статус <b>403</b> появляется, когда пользователь уже авторизован, но прав на действие нет.</p>
+        <p class="quiz__why" hidden>Без токена аутентификация не проходит — <b>401</b>. <b>403</b> бывает, когда пользователь уже авторизован, но прав нет.</p>
       </div>
 
       <div class="quiz" data-answer="v">
@@ -429,7 +397,7 @@ HTTP 403</code></pre>
           <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">401 — токен модератора не подходит</button>
           <button class="quiz__opt" type="button" data-opt="v" data-letter="В">403 — действие запрещено его ролью</button>
         </div>
-        <p class="quiz__why" hidden>Модератор авторизован, поэтому сервер знает, кто он. Но создание и удаление запрещены настройкой <code class="inl">get_permissions()</code> — отсюда <b>403</b>.</p>
+        <p class="quiz__why" hidden>Модератор авторизован, но создание запрещено настройкой <code>get_permissions()</code> — отсюда <b>403</b>.</p>
       </div>
     </section>
 
@@ -446,6 +414,29 @@ HTTP 403</code></pre>
       </ul>
     </div>
 
+    <section class="section" id="recap">
+      <h2 class="h2"><span class="badge">🧠</span>Понимаешь, почему так?</h2>
+      <div class="try">
+        <div class="try__label">Проверь понимание · три вопроса</div>
+        <h3>Ответь себе, потом открой</h3>
+
+        <details class="answer">
+          <summary>1. Денис с токеном владельца получил <code>200</code> на чужой курс. О чём это говорит и что проверить?</summary>
+          <p>Список не сужен: <code>get_queryset</code> вернул все объекты. Статус 200 не доказывает, что права в порядке, — смотри, чьи объекты в теле.</p>
+        </details>
+
+        <details class="answer">
+          <summary>2. Почему на один и тот же адрес аноним получает <code>401</code>, а модератор на создание — <code>403</code>?</summary>
+          <p>Это два слоя: <code>401</code> — пользователь не опознан, <code>403</code> — опознан, но <code>get_permissions</code> запретил действие его роли.</p>
+        </details>
+
+        <details class="answer">
+          <summary>3. Что будет, если проверить все сценарии одним токеном владельца?</summary>
+          <p>Дыры останутся незамеченными: под владельцем список верный, а модератор видит лишнее или умеет создавать. Нужен прогон на каждую роль.</p>
+        </details>
+      </div>
+    </section>
+
     <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
 
     <footer class="footer">
@@ -454,6 +445,6 @@ HTTP 403</code></pre>
     </footer>
   </div>
 </main>
-  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>

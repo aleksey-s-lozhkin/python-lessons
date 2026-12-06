@@ -10,6 +10,12 @@
 <script defer src="assets/course.js"></script>
 <script defer src="assets/highlight.js"></script>
 <script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
 </head>
 <body data-page="token">
 <a class="skip-link" href="#main">К содержанию</a>
@@ -33,7 +39,7 @@
     <div>
       <div class="hero__eyebrow">Остановка 2 · Simple JWT</div>
       <h1>Получить <span class="accent">пропуск</span></h1>
-      <p class="hero__lead">Теперь у нас есть теория: пропуск нужен, чтобы API знал, кто пришёл. Пора поставить турникет и научиться проходить через него. Установим simplejwt, получим пару токенов и сходим с ними за курсами.</p>
+      <p class="hero__lead">Теория есть: пропуск нужен, чтобы API знал, кто пришёл. Теперь поставим турникет — установим simplejwt, получим пару токенов и сходим с ними за курсами.</p>
       <div class="meta">
         <span class="chip">⏱ ~45 минут</span>
         <span class="chip">🐍 Python 3.12+</span>
@@ -53,66 +59,25 @@
       <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
       <div>
         <div class="analogy__label">Медянка объясняет</div>
-        <p>На входе в ресторан стоит турникет. Гость показывает паспорт — логин и пароль, — и охранник выдаёт ему браслет. Браслет работает не сразу: его нужно активировать и носить на руке.</p>
-        <p>С API так же. Есть одна дверь, где выдают браслет, — <code class="inl">POST /api/token/</code>. Дальше гость ходит по залам и показывает браслет в заголовке каждого запроса. А если браслет стареет, у стойки можно обменять его на свежий.</p>
+        <p>На входе в ресторан стоит турникет. Гость показывает паспорт — логин и пароль, — и охранник выдаёт ему браслет.</p>
+        <p>С API так же: есть одна дверь, где выдают браслет, — <code class="inl">POST /api/token/</code>. Дальше гость показывает браслет в заголовке каждого запроса, а у стойки может обменять его на свежий.</p>
       </div>
     </div>
 
-    <div class="term">
-      <div class="term__word">djangorestframework-simplejwt</div>
-      <p>Библиотека для DRF, которая выдаёт и проверяет JWT. Подключается в <code class="inl">INSTALLED_APPS</code> и через настройки DRF.</p>
-      <p class="term__example">Внутри неё есть готовые представления для получения и обновления токена.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">TokenObtainPairView</div>
-      <p>Готовое представление, которое принимает логин и пароль и возвращает пару токенов — access и refresh.</p>
-      <p class="term__example">Подключается маршрутом <code class="inl">api/token/</code>; писать своё представление не нужно.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">TokenRefreshView</div>
-      <p>Готовое представление для продления: принимает refresh и возвращает новый access.</p>
-      <p class="term__example">Живёт на маршруте <code class="inl">api/token/refresh/</code>.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">Пара токенов</div>
-      <p>Ответ на вход: два JWT. Один короткий — для запросов, второй долгий — для продления.</p>
-      <p class="term__example">Ключи в JSON называются <code class="inl">access</code> и <code class="inl">refresh</code>.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">Настройка аутентификации</div>
-      <p><code class="inl">DEFAULT_AUTHENTICATION_CLASSES</code> — настройка DRF со списком классов аутентификации. Именно она говорит, как читать токен из запроса.</p>
-      <p class="term__example">С <code class="inl">JWTAuthentication</code> DRF ищет JWT в заголовке <code class="inl">Authorization</code>.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">Authorization: Bearer</div>
-      <p>Заголовок, которым клиент показывает пропуск. Слово <code class="inl">Bearer</code> говорит, что дальше идёт токен «на предъявителя».</p>
-      <p class="term__example">Формат: <code class="inl">Authorization: Bearer &lt;access&gt;</code>.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">JWTAuthentication</div>
-      <p>Класс аутентификации из simplejwt. Он достаёт токен из заголовка, проверяет подпись и срок, а затем находит пользователя.</p>
-      <p class="term__example">Прописывается в <code class="inl">DEFAULT_AUTHENTICATION_CLASSES</code> и работает для всех контроллеров сразу.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">Время жизни токена</div>
-      <p>Срок, после которого токен считается просроченным. У access и refresh он разный и задаётся в настройках.</p>
-      <p class="term__example">15 минут для access и 1 день для refresh — значения нашего проекта.</p>
-    </div>
+    <p><b>Алиса</b> просит показать, как мобильное приложение получает пропуск. <b>Сергей</b> запускает сервер, <b>Денис</b> открывает Postman. «Сначала установка», — говорит он. Через пять минут в терминале появятся два токена и курсы.</p>
 
     <section class="section" id="install">
-      <h2 class="h2"><span class="badge">📦</span>Ставим библиотеку</h2>
-      <p>Проект на Poetry, поэтому новый пакет добавляют командой <code class="inl">poetry add</code>. Она не только скачает библиотеку, но и запишет её в <code class="inl">pyproject.toml</code> и обновит lock-файл.</p>
+      <h2 class="h2"><span class="badge">📦</span>С чего начинается турникет?</h2>
+      <p>Проект на Poetry, поэтому новый пакет добавляют командой <code class="inl">poetry add</code>: она скачает библиотеку и запишет её в <code class="inl">pyproject.toml</code> и lock-файл.</p>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">Терминал</span><button class="copy" type="button">Копировать</button></div>
         <pre><code class="lang-bash">poetry add djangorestframework-simplejwt</code></pre>
+      </div>
+
+      <div class="predict">
+        <p class="predict__q">Сколько пакетов поставит Poetry и какие именно?</p>
+        <details class="answer"><summary>Проверить себя</summary><p>Два: саму библиотеку <code>djangorestframework-simplejwt 5.5.1</code> и <code>pyjwt 2.15.1</code> — она умеет подписывать токены.</p></details>
       </div>
 
       <div class="output">
@@ -130,23 +95,28 @@ Package operations: 2 installs, 0 updates, 0 removals
 Writing lock file</code></pre>
       </div>
 
-      <p>Poetry поставил два пакета: саму библиотеку и <code class="inl">pyjwt</code> — она умеет кодировать и подписывать JWT. Версия <code class="inl">5.5.1</code> записалась в зависимости проекта.</p>
-      <p>Строки «2 installs, 0 updates, 0 removals» означают, что Poetry ничего не сломал по пути: два новых пакета, остальные зависимости не тронуты. Если бы версии конфликтовали, установка остановилась бы с ошибкой.</p>
+      <p>«2 installs, 0 updates, 0 removals» значит: два новых пакета, остальные не тронуты. Версия <code class="inl">5.5.1</code> записалась в зависимости проекта.</p>
 
       <div class="tip">
         <div class="callout__title">🧰 Зачем lock-файл</div>
-        <p><code class="inl">poetry.lock</code> фиксирует точные версии. На другой машине <code class="inl">poetry install</code> поставит те же <code class="inl">2.15.1</code> и <code class="inl">5.5.1</code>, и поведение не изменится. Поэтому lock-файл хранят в репозитории.</p>
+        <p><code class="inl">poetry.lock</code> фиксирует точные версии. На другой машине <code class="inl">poetry install</code> поставит те же <code class="inl">2.15.1</code> и <code class="inl">5.5.1</code>.</p>
       </div>
 
-      <div class="note">
-        <div class="callout__title">💡 Зачем отдельный pyjwt</div>
-        <p>simplejwt не изобретает формат токена, а опирается на готовую библиотеку <code class="inl">pyjwt</code>. Та отвечает за подпись и проверку, а simplejwt добавляет интеграцию с DRF: представления, аутентификацию и настройки.</p>
+      <div class="try">
+        <div class="try__label">Задача 1 · установка</div>
+        <h3>Что изменится в проекте</h3>
+        <p>Ты выполнил <code class="inl">poetry add djangorestframework-simplejwt</code>. Какие два пакета появятся и в каких файлах проекта останется след установки?</p>
+        <details class="answer">
+          <summary>Показать ответ</summary>
+          <p>Poetry поставит <code class="inl">djangorestframework-simplejwt</code> версии <code class="inl">5.5.1</code> и зависимость <code class="inl">pyjwt</code> версии <code class="inl">2.15.1</code>. В выводе так и написано: «2 installs».</p>
+          <p>След останется в <code class="inl">pyproject.toml</code> — новая зависимость, и в <code class="inl">poetry.lock</code> — зафиксированные версии. Поэтому установку делает Poetry, а не <code class="inl">pip</code>.</p>
+        </details>
       </div>
     </section>
 
     <section class="section" id="wiring">
-      <h2 class="h2"><span class="badge">🔌</span>Что уже подключено</h2>
-      <p>После установки библиотеку нужно прописать в проекте. Мы разобрали эти настройки на прошлой остановке, поэтому сейчас только сверимся по списку.</p>
+      <h2 class="h2"><span class="badge">🔌</span>Что должно быть подключено?</h2>
+      <p>После установки библиотеку прописывают в проекте. Эти настройки мы разобрали на прошлой остановке, поэтому сейчас только сверимся по списку.</p>
 
       <div class="table-wrap">
         <table class="table--compact">
@@ -160,67 +130,75 @@ Writing lock file</code></pre>
         </table>
       </div>
 
-      <p>Если хоть одна строка пропущена, турникет не заработает. Без приложения в <code class="inl">INSTALLED_APPS</code> Django не найдёт библиотеку. Без класса аутентификации DRF не станет читать заголовок <code class="inl">Authorization</code>. Без маршрутов клиенту негде получить токен.</p>
+      <p>Если строка пропущена, турникет не заработает: Django не найдёт библиотеку, DRF не прочитает заголовок, клиент не получит токен.</p>
 
-      <div class="warn">
-        <div class="callout__title">⚠️ Перезапусти сервер</div>
-        <p>После правки <code class="inl">settings.py</code> и <code class="inl">urls.py</code> останови <code class="inl">runserver</code> и запусти заново. Автоперезагрузка подхватывает не всё: новые настройки аутентификации и маршруты надёжнее проверить на свежем процессе.</p>
-      </div>
-
-      <div class="note">
-        <div class="callout__title">💡 Настройки — в одном месте</div>
-        <p><code class="inl">DEFAULT_AUTHENTICATION_CLASSES</code> и <code class="inl">SIMPLE_JWT</code> лежат в <code class="inl">school_api/settings.py</code>, а маршруты — в <code class="inl">school_api/urls.py</code>. Держи их рядом в памяти: это три точки, где включается JWT.</p>
+      <div class="term">
+        <div class="term__word">JWTAuthentication</div>
+        <p>Класс аутентификации из simplejwt. Достаёт токен из заголовка, проверяет подпись и срок, а затем находит пользователя.</p>
+        <p class="term__example">Прописывается в <code class="inl">DEFAULT_AUTHENTICATION_CLASSES</code> и работает для всех контроллеров сразу.</p>
       </div>
 
       <figure class="art">
         <img src="assets/maps/token-flow.svg" alt="Схема получения токена: логин и пароль уходят на api/token, сервер возвращает access и refresh, access идёт в заголовок Authorization, refresh — на api/token/refresh" width="1040" height="360" loading="lazy">
         <figcaption>Путь пропуска: логин и пароль → пара токенов → заголовок с access → продление через refresh.</figcaption>
       </figure>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Перезапусти сервер</div>
+        <p>После правки <code class="inl">settings.py</code> и <code class="inl">urls.py</code> останови <code class="inl">runserver</code> и запусти заново: автоперезагрузка подхватывает не всё.</p>
+      </div>
     </section>
 
     <section class="section" id="token">
-      <h2 class="h2"><span class="badge">🔑</span>Меняем пароль на пропуск</h2>
+      <h2 class="h2"><span class="badge">🔑</span>Как обменять пароль на пропуск?</h2>
       <p>Первый запрос — на стойку выдачи. Отправляем логин и пароль, получаем пару токенов. Это обычный POST с JSON в теле.</p>
 
+      <div class="term">
+        <div class="term__word">TokenObtainPairView</div>
+        <p>Готовое представление, которое принимает логин и пароль и возвращает пару токенов — access и refresh.</p>
+        <p class="term__example">Подключается маршрутом <code class="inl">api/token/</code>; писать своё представление не нужно.</p>
+      </div>
+
       <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">терминал</span><span class="codecard__badge">HTTP</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-bash">curl -X POST http://127.0.0.1:8000/api/token/ -H "Content-Type: application/json" -d '{"username": "author", "password": "author-pass-123"}'</code></pre>
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">curl</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">curl.exe -X POST http://127.0.0.1:8000/api/token/ -H "Content-Type: application/json" -d '{"username": "author", "password": "author-pass-123"}'</code></pre>
+      </div>
+
+      <div class="predict">
+        <p class="predict__q">Что окажется в ответе на верный логин и пароль: сколько ключей и какие?</p>
+        <details class="answer"><summary>Проверить себя</summary><p><code>200</code> и JSON с двумя ключами: <code>refresh</code> и <code>access</code>. Пароль ушёл один раз и больше не нужен.</p></details>
       </div>
 
       <div class="output">
-        <div class="output__label">Ответ сервера (токены сокращены для читаемости)</div>
-        <pre><code>{"refresh":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...pKBmvOVs4jwt1N0E8g_3g0EKt_9eSTB4vKbJMpf4zso","access":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9...nF5tkgcsCgSRMh_wtkEtnjMHU1kR4wxGDIbk9nF2C2M"}</code></pre>
+        <div class="output__label">Ответ сервера</div>
+        <pre><code>{"refresh":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoicmVmcmVzaCIsImV4cCI6MTc5NjUzOTk0MywiaWF0IjoxNzk2NDUzNTQzLCJqdGkiOiIzZjcxZWNiMTg3YzI0OWY4ODEwZWRkNzk0ODU3OGZjMSIsInVzZXJfaWQiOiIxIn0.pKBmvOVs4jwt1N0E8g_3g0EKt_9eSTB4vKbJMpf4zso","access":"eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJ0b2tlbl90eXBlIjoiYWNjZXNzIiwiZXhwIjoxNzk2NDU0NDQzLCJpYXQiOjE3OTY0NTM1NDMsImp0aSI6ImQ5OTdkYzZiZWY4NDRkYTk4ODFhMzUwZDA0MDQyMGFmIiwidXNlcl9pZCI6IjEifQ.nF5tkgcsCgSRMh_wtkEtnjMHU1kR4wxGDIbk9nF2C2M"}</code></pre>
       </div>
 
-      <p>В ответе два ключа: <code class="inl">refresh</code> и <code class="inl">access</code>. Полные токены — длинные строки под три сотни символов, поэтому здесь они сокращены, но на прошлой остановке мы видели их целиком.</p>
-      <p>Пароль ушёл один раз и больше не нужен. Дальше клиент работает с токенами: access — для запросов, refresh — для продления.</p>
-      <p>Запрос обязан быть POST с телом JSON. Если забыть <code class="inl">Content-Type: application/json</code>, DRF не разберёт тело и вернёт ошибку. Если перепутать имена полей — тоже: представление ждёт именно <code class="inl">username</code> и <code class="inl">password</code>.</p>
+      <p>Запрос обязан быть POST с телом JSON. Без <code class="inl">Content-Type: application/json</code> DRF не разберёт тело; поля называются <code class="inl">username</code> и <code class="inl">password</code>.</p>
 
       <div class="tip">
         <div class="callout__title">🧰 Куда сохранять токены</div>
-        <p>В реальном клиенте access держат в памяти, а refresh — в защищённом хранилище. В учебных командах удобно сохранить их в переменные окружения: <code class="inl">$ACCESS</code> и <code class="inl">$REFRESH</code>.</p>
+        <p>В реальном клиенте access держат в памяти, а refresh — в защищённом хранилище. В учебных командах сохрани их в переменные <code class="inl">$ACCESS</code> и <code class="inl">$REFRESH</code>.</p>
       </div>
-
-      <figure class="shot wide">
-        <a href="assets/shots/s05-curl-token.webp" target="_blank" rel="noopener">
-          <img src="assets/shots/focus/s05-curl-token.webp" alt="Терминал: curl POST /api/token/ с логином author и паролем, в ответе JSON с полями refresh и access" width="1280" height="760" loading="lazy">
-        </a>
-        <figcaption><b>Рис. 1.</b> Запрос на <code>api/token/</code>: в теле логин и пароль, в ответе — пара токенов.</figcaption>
-      </figure>
 
       <div class="warn">
         <div class="callout__title">⚠️ Пароль в истории терминала</div>
-        <p>Команда <code class="inl">curl</code> с паролем остаётся в истории shell. Для учебного проекта на своей машине это допустимо, а в настоящей работе пароли в командах не хранят — их вводят через переменные окружения или специальные средства.</p>
+        <p>Команда с паролем остаётся в истории shell. Для учебного проекта на своей машине это допустимо, а в настоящей работе пароли в командах не хранят.</p>
       </div>
     </section>
 
     <section class="section" id="bearer">
-      <h2 class="h2"><span class="badge">🎫</span>Идём с пропуском</h2>
-      <p>Теперь возьмём access и постучимся в закрытый эндпоинт. Токен ставим в заголовок <code class="inl">Authorization</code> после слова <code class="inl">Bearer</code>.</p>
+      <h2 class="h2"><span class="badge">🎫</span>Как пройти с пропуском?</h2>
+      <p>Возьмём access и постучимся в закрытый эндпоинт. Токен ставим в заголовок <code class="inl">Authorization</code> после слова <code class="inl">Bearer</code>.</p>
 
       <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">терминал</span><span class="codecard__badge">HTTP</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-bash">curl http://127.0.0.1:8000/api/courses/ -H "Authorization: Bearer $ACCESS"</code></pre>
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">curl</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">curl.exe http://127.0.0.1:8000/api/courses/ -H "Authorization: Bearer $ACCESS"</code></pre>
+      </div>
+
+      <div class="predict">
+        <p class="predict__q">Сколько курсов вернёт сервер и что будет внутри каждого?</p>
+        <details class="answer"><summary>Проверить себя</summary><p><code>200</code> и один курс с тремя вложенными уроками. С пропуском дверь открылась; почему курс один — тема остановки про своё меню.</p></details>
       </div>
 
       <div class="output">
@@ -228,132 +206,102 @@ Writing lock file</code></pre>
         <pre><code>[{"id":1,"title":"Python с нуля","description":"Первый курс школы: от основ до практики","created_at":"2026-12-04T20:42:50.535141Z","lessons_count":3,"lessons":[{"id":1,"course":1,"title":"Введение в Python","description":"Переменные, типы, вывод","video_url":""},{"id":2,"course":1,"title":"Коллекции","description":"Списки, словари, множества","video_url":""},{"id":3,"course":1,"title":"Функции","description":"Аргументы, возврат, области видимости","video_url":""}]}]</code></pre>
       </div>
 
-      <p>Сервер ответил 200 и отдал курсы. В заголовке был access — DRF проверил подпись и понял, что запрос пришёл от пользователя <code class="inl">author</code>. Без заголовка этот же адрес вернул бы 401.</p>
-      <p>Обрати внимание: в ответе один курс с вложенными уроками. Почему именно один — тема остановки про своё меню. Здесь важен сам факт: с пропуском дверь открылась.</p>
-      <p>Заголовок <code class="inl">Authorization</code> чувствителен к слову-схеме: пиши <code class="inl">Bearer</code> с большой буквы и через пробел. Сам токен — обычная строка, но ломать её переносами нельзя.</p>
+      <p>Сервер ответил 200. DRF проверил подпись и понял, что запрос пришёл от <code class="inl">author</code>.</p>
 
-      <div class="tip">
-        <div class="callout__title">🧰 Посмотреть заголовки ответа</div>
-        <p>Добавь к <code class="inl">curl</code> флаг <code class="inl">-i</code> — тогда в терминале появятся и заголовки, и статус. Так видно, что сервер ответил именно 200, а не только отдал JSON.</p>
+      <div class="term">
+        <div class="term__word">Bearer</div>
+        <p>Заголовок, которым клиент показывает пропуск. Слово <code class="inl">Bearer</code> говорит, что дальше идёт токен «на предъявителя».</p>
+        <p class="term__example">Формат: <code class="inl">Authorization: Bearer &lt;access&gt;</code>.</p>
       </div>
-
-      <figure class="shot wide">
-        <a href="assets/shots/s06-curl-bearer.webp" target="_blank" rel="noopener">
-          <img src="assets/shots/focus/s06-curl-bearer.webp" alt="Терминал: curl с заголовком Authorization: Bearer и access, в ответе JSON курсов с уроками" width="1280" height="760" loading="lazy">
-        </a>
-        <figcaption><b>Рис. 2.</b> Запрос <code>/api/courses/</code> с заголовком <code>Authorization: Bearer</code>: сервер отдал данные курсов.</figcaption>
-      </figure>
 
       <div class="tip">
         <div class="callout__title">🧰 Токен удобно держать в переменной</div>
-        <p>В примере стоит <code class="inl">$ACCESS</code> — так в PowerShell и bash обозначают переменную. Сначала сохрани access в переменную, потом подставляй её в команды: так не нужно копировать длинную строку каждый раз.</p>
+        <p>В примере стоит <code class="inl">$ACCESS</code> — переменная PowerShell и bash. Сохрани access один раз и подставляй в команды.</p>
       </div>
     </section>
 
     <section class="section" id="no-token">
-      <h2 class="h2"><span class="badge">🚫</span>Без пропуска — отказ</h2>
-      <p>Тот же адрес без заголовка отвечает отказом. Текст нам уже знаком: <code class="inl">{"detail":"Authentication credentials were not provided."}</code> и статус 401.</p>
+      <h2 class="h2"><span class="badge">🚫</span>Что будет без пропуска?</h2>
+      <p>Тот же адрес без заголовка отвечает отказом: <code class="inl">{"detail":"Authentication credentials were not provided."}</code> и статус 401.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">curl</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">curl.exe http://127.0.0.1:8000/api/courses/</code></pre>
+      </div>
 
       <figure class="shot wide">
         <a href="assets/shots/s07-curl-no-token.webp" target="_blank" rel="noopener">
           <img src="assets/shots/focus/s07-curl-no-token.webp" alt="Терминал: curl /api/courses/ без заголовка Authorization, ответ 401 с detail Authentication credentials were not provided" width="1280" height="760" loading="lazy">
         </a>
-        <figcaption><b>Рис. 3.</b> Запрос без заголовка: статус 401 и сообщение о том, что учётные данные не переданы.</figcaption>
+        <figcaption><b>Рис. 1.</b> Запрос без заголовка: статус 401 и сообщение о том, что учётные данные не переданы.</figcaption>
       </figure>
 
-      <p>Сервер не пытается угадать, кто пришёл. Нет пропуска — нет доступа. Это и есть работа аутентификации: она либо узнаёт клиента, либо сообщает, что учётных данных нет.</p>
-      <p>Важно не путать этот ответ с ошибкой «нет прав». Здесь сервер даже не знает, кто ты, — поэтому и просит учётные данные. Права проверяются позже, когда пользователь уже известен.</p>
+      <p>Сервер не угадывает, кто пришёл: нет пропуска — нет доступа. Это ещё не «нет прав»: сервер не знает, кто ты, и просит учётные данные. Чем 401 отличается от 403, разберём дальше.</p>
 
       <div class="note">
         <div class="callout__title">💡 Одинаковый ответ на все двери</div>
-        <p>Текст 401 одинаков для всех закрытых эндпоинтов: он не выдаёт, что именно защищено. Это хорошо: лишняя информация о внутреннем устройстве API не помогает злоумышленнику.</p>
+        <p>Текст 401 одинаков для всех закрытых эндпоинтов: он не выдаёт, что именно защищено.</p>
       </div>
-      <p>Чем 401 отличается от 403, разберём на следующей остановке. Пока запомни главное: 401 — это «покажи пропуск», 403 — «пропуск видел, но сюда нельзя».</p>
     </section>
 
     <section class="section" id="refresh">
-      <h2 class="h2"><span class="badge">🔄</span>Продлеваем пропуск</h2>
+      <h2 class="h2"><span class="badge">🔄</span>Как продлить пропуск?</h2>
       <p>Через пятнадцать минут access истечёт. Клиент отправит refresh на отдельный маршрут и получит новый access.</p>
 
+      <div class="term">
+        <div class="term__word">TokenRefreshView</div>
+        <p>Готовое представление для продления: принимает refresh и возвращает новый access.</p>
+        <p class="term__example">Живёт на маршруте <code class="inl">api/token/refresh/</code>.</p>
+      </div>
+
       <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">терминал</span><span class="codecard__badge">HTTP</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-bash">curl -X POST http://127.0.0.1:8000/api/token/refresh/ -H "Content-Type: application/json" -d '{"refresh": "$REFRESH"}'</code></pre>
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">curl</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">curl.exe -X POST http://127.0.0.1:8000/api/token/refresh/ -H "Content-Type: application/json" -d '{"refresh": "$REFRESH"}'</code></pre>
+      </div>
+
+      <div class="predict">
+        <p class="predict__q">Что вернёт сервер на refresh: пару токенов или один? Что случится со старым refresh?</p>
+        <details class="answer"><summary>Проверить себя</summary><p><code>200</code> и один новый <code>access</code>. Refresh остаётся прежним: он не меняется при продлении и живёт свои сутки.</p></details>
       </div>
 
       <div class="output">
-        <div class="output__label">Что вернёт сервер</div>
+        <div class="output__label">Ответ сервера</div>
         <pre><code>{"access": "&lt;новый access&gt;", "длина": 231 }
 HTTP 200</code></pre>
       </div>
 
-      <p>Сервер вернул новый access длиной 231 символ. Refresh остался прежним: он не меняется при каждом продлении и живёт свои сутки.</p>
-      <p>В лабораторном выводе значение заменено на <code class="inl">&lt;новый access&gt;</code> для читаемости; на практике там такой же JWT, как при входе, — длиной 231 символ.</p>
-      <p>Если отправить на этот маршрут не refresh, а access или вообще пустое тело, сервер ответит ошибкой. Ему нужен именно тот токен, который выдавали для продления.</p>
-      <p>Обрати внимание на статус 200: продление прошло успешно. А вот новый access надо сохранить — старый после истечения уже не заработает.</p>
+      <p>Значение заменено на <code class="inl">&lt;новый access&gt;</code> для читаемости; на практике там такой же JWT длиной 231 символ.</p>
 
       <div class="tip">
         <div class="callout__title">🧰 Когда обновлять</div>
-        <p>Проще всего обновлять по первому 401: запрос вернул 401 — отправь refresh, получи новый access и повтори запрос. Так клиент не следит за часами и не обновляет токен впустую.</p>
+        <p>Проще всего обновлять по первому 401: запрос вернул 401 — отправь refresh, получи новый access и повтори запрос.</p>
       </div>
 
       <div class="note">
         <div class="callout__title">💡 Продление — не вход</div>
-        <p>Refresh не даёт доступа к курсам. Его единственная работа — обмен на новый access. Поэтому в заголовок <code class="inl">Authorization</code> его не ставят.</p>
+        <p>Refresh не даёт доступа к курсам. Его единственная работа — обмен на новый access, поэтому в заголовок <code class="inl">Authorization</code> его не ставят.</p>
       </div>
-    </section>
-
-    <section class="section" id="steps">
-      <h2 class="h2"><span class="badge">🧭</span>Порядок действий</h2>
-      <p>Соберём весь путь в одну цепочку. Так удобнее проверять себя, если что-то не работает.</p>
-
-      <div class="table-wrap">
-        <table class="table--compact">
-          <thead><tr><th>Шаг</th><th>Что делаем</th><th>Что ожидаем</th></tr></thead>
-          <tbody>
-            <tr><td>1</td><td><code>poetry add</code> и настройки</td><td>сервер запускается без ошибок</td></tr>
-            <tr><td>2</td><td><code>POST /api/token/</code> с логином</td><td>JSON с <code>access</code> и <code>refresh</code></td></tr>
-            <tr><td>3</td><td><code>GET /api/courses/</code> с заголовком</td><td>200 и данные</td></tr>
-            <tr><td>4</td><td>тот же запрос без заголовка</td><td>401 и сообщение о credentials</td></tr>
-            <tr><td>5</td><td><code>POST /api/token/refresh/</code></td><td>новый access</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <p>Каждый шаг проверяется отдельно: если сломался третий, не нужно гадать про первый — там уже всё работает. Такой порядок пригодится и в домашке.</p>
-      <p>И ещё: между шагами 2 и 3 токен живёт всего 15 минут. Если ты отвлёкся и вернулся позже, получи новый access — старый уже просрочен.</p>
     </section>
 
     <section class="section" id="practice">
-      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
-      <p>Три задачи по второй остановке. Сначала реши сам, потом открывай ответ.</p>
-      <p>В первых двух задачах важно не запомнить команду, а понять, что куда идёт: логин и пароль — на одну дверь, токены — на все остальные.</p>
-
-      <div class="try">
-        <div class="try__label">Задача 1 · установка</div>
-        <h3>Что изменится в проекте</h3>
-        <p>Ты выполнил <code class="inl">poetry add djangorestframework-simplejwt</code>. Какие два пакета появятся и в каких файлах проекта останется след установки?</p>
-        <details class="answer">
-          <summary>Показать ответ</summary>
-          <p>Poetry поставит <code class="inl">djangorestframework-simplejwt</code> версии <code class="inl">5.5.1</code> и зависимость <code class="inl">pyjwt</code> версии <code class="inl">2.15.1</code>. В выводе так и написано: «2 installs».</p>
-          <p>След останется в <code class="inl">pyproject.toml</code> — новая зависимость, и в <code class="inl">poetry.lock</code> — зафиксированные версии. Поэтому установку делает Poetry, а не <code class="inl">pip</code>.</p>
-        </details>
-      </div>
+      <h2 class="h2"><span class="badge">✍️</span>Что собрать самому?</h2>
+      <p>Две задачи. Сначала реши сам, потом открывай ответ.</p>
 
       <div class="try">
         <div class="try__label">Задача 2 · получи токен</div>
         <h3>Собери запрос на вход</h3>
         <p>Напиши команду, которая получит токены для пользователя <code class="inl">author</code> с паролем <code class="inl">author-pass-123</code>. Что будет в ответе?</p>
         <div class="codecard">
-          <div class="codecard__bar"><span class="codecard__name">терминал</span><span class="codecard__badge">HTTP</span><button class="copy" type="button">Копировать</button></div>
-          <pre><code class="lang-bash">curl -X POST __адрес__ -H "Content-Type: application/json" -d '{"username": "__кто__", "password": "__пароль__"}'</code></pre>
+          <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">curl</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-bash">curl.exe -X POST __адрес__ -H "Content-Type: application/json" -d '{"username": "__кто__", "password": "__пароль__"}'</code></pre>
         </div>
         <details class="answer">
           <summary>Показать решение</summary>
           <div class="codecard">
-            <div class="codecard__bar"><span class="codecard__name">терминал</span><span class="codecard__badge">HTTP</span></div>
-            <pre><code class="lang-bash">curl -X POST http://127.0.0.1:8000/api/token/ -H "Content-Type: application/json" -d '{"username": "author", "password": "author-pass-123"}'</code></pre>
+            <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">curl</span></div>
+            <pre><code class="lang-bash">curl.exe -X POST http://127.0.0.1:8000/api/token/ -H "Content-Type: application/json" -d '{"username": "author", "password": "author-pass-123"}'</code></pre>
           </div>
-          <p>Адрес — <code class="inl">api/token/</code>, метод — POST. В ответе будет JSON с двумя ключами: <code class="inl">refresh</code> и <code class="inl">access</code>. Если логин или пароль неверные, сервер вернёт 401 и сообщение об ошибке.</p>
+          <p>Адрес — <code class="inl">api/token/</code>, метод — POST. В ответе будет JSON с двумя ключами: <code class="inl">refresh</code> и <code class="inl">access</code>. Если логин или пароль неверные, сервер вернёт 401.</p>
         </details>
       </div>
 
@@ -370,40 +318,35 @@ HTTP 200</code></pre>
     </section>
 
     <section class="section" id="errors">
-      <h2 class="h2"><span class="badge">🚑</span>Что ломается при подключении</h2>
-      <p>Четыре ошибки, из-за которых турникет не открывается. Все они про настройку, а не про код: своего кода для JWT мы почти не пишем.</p>
-
-      <div class="note">
-        <div class="callout__title">💡 Где смотреть причину</div>
-        <p>Если запрос вернул 401, сначала проверь заголовок в Postman или терминале. Если 500 — смотри консоль сервера: чаще всего там написано, какого пакета не хватает или какая настройка не найдена.</p>
-      </div>
+      <h2 class="h2"><span class="badge">🚑</span>Что ломается при подключении?</h2>
+      <p>Четыре ошибки, из-за которых турникет не открывается. Все они про настройку, а не про код.</p>
 
       <div class="errors">
         <div class="error-card">
           <div class="error-card__title">❌ Забыли установить пакет</div>
-          <div class="error-card__row"><b>Причина:</b> настройки прописали, а <code class="inl">poetry add</code> не выполнили. Django при запуске не находит приложение <code class="inl">rest_framework_simplejwt</code>.</div>
+          <div class="error-card__row"><b>Причина:</b> настройки прописали, а <code class="inl">poetry add</code> не выполнили: Django не находит приложение.</div>
           <div class="error-card__row"><b>Лечение:</b> выполни <code class="inl">poetry add djangorestframework-simplejwt</code> и запусти сервер заново.</div>
         </div>
         <div class="error-card">
           <div class="error-card__title">❌ Нет класса аутентификации</div>
-          <div class="error-card__row"><b>Причина:</b> в <code class="inl">REST_FRAMEWORK</code> не указан <code class="inl">JWTAuthentication</code>. DRF не смотрит на заголовок Authorization и считает все запросы анонимными.</div>
-          <div class="error-card__row"><b>Лечение:</b> добавь <code class="inl">DEFAULT_AUTHENTICATION_CLASSES</code> с <code class="inl">JWTAuthentication</code> — иначе даже правильный access не сработает.</div>
+          <div class="error-card__row"><b>Причина:</b> в <code class="inl">REST_FRAMEWORK</code> не указан <code class="inl">JWTAuthentication</code>. DRF не смотрит на заголовок и считает запросы анонимными.</div>
+          <div class="error-card__row"><b>Лечение:</b> добавь <code class="inl">DEFAULT_AUTHENTICATION_CLASSES</code> с <code class="inl">JWTAuthentication</code>.</div>
         </div>
         <div class="error-card">
           <div class="error-card__title">❌ Refresh отправили на вход</div>
-          <div class="error-card__row"><b>Причина:</b> перепутали двери: refresh послали на <code class="inl">api/token/</code> с полем <code class="inl">username</code>. Представление входа ждёт логин и пароль, а не токен.</div>
+          <div class="error-card__row"><b>Причина:</b> перепутали двери: refresh послали на <code class="inl">api/token/</code> с полем <code class="inl">username</code>.</div>
           <div class="error-card__row"><b>Лечение:</b> для продления — <code class="inl">api/token/refresh/</code> и поле <code class="inl">refresh</code>. Для входа — <code class="inl">api/token/</code> и логин с паролем.</div>
         </div>
         <div class="error-card">
           <div class="error-card__title">❌ Токен без слова Bearer</div>
-          <div class="error-card__row"><b>Причина:</b> в заголовке оставили только строку токена. DRF не понимает схему и не читает учётные данные.</div>
-          <div class="error-card__row"><b>Лечение:</b> пиши полностью: <code class="inl">Authorization: Bearer &lt;access&gt;</code> — слово и один пробел перед токеном обязательны.</div>
+          <div class="error-card__row"><b>Причина:</b> в заголовке оставили только строку токена: DRF не понимает схему.</div>
+          <div class="error-card__row"><b>Лечение:</b> пиши полностью: <code class="inl">Authorization: Bearer &lt;access&gt;</code> — слово и пробел обязательны.</div>
         </div>
       </div>
     </section>
 
     <section class="section" id="quiz">
-      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+      <h2 class="h2"><span class="badge">🎯</span>Сможешь ответить?</h2>
 
       <div class="quiz" data-answer="b">
         <p class="quiz__q">Что вернёт <code>POST /api/token/</code> с верными логином и паролем?</p>
@@ -434,10 +377,31 @@ HTTP 200</code></pre>
         <li><code class="inl">POST /api/token/</code> с логином и паролем возвращает пару <code class="inl">access</code> и <code class="inl">refresh</code>.</li>
         <li>Access идёт в заголовке <code class="inl">Authorization: Bearer &lt;access&gt;</code>; без него закрытый эндпоинт отвечает 401.</li>
         <li><code class="inl">POST /api/token/refresh/</code> с refresh возвращает новый access; refresh не меняется.</li>
-        <li>В заголовок всегда ставят access, а refresh используют только для продления.</li>
-        <li>Токены длинные — это нормально: внутри подписанный JSON, а не короткий пароль.</li>
       </ul>
     </div>
+
+    <section class="section" id="recap">
+      <h2 class="h2"><span class="badge">🧠</span>Понимаешь, почему так?</h2>
+      <div class="try">
+        <div class="try__label">Проверь понимание · три вопроса</div>
+        <h3>Ответь себе, потом открой</h3>
+
+        <details class="answer">
+          <summary>1. Почему в заголовок ставят access, а refresh — нет?</summary>
+          <p><code class="inl">access</code> предназначен для доступа к API и живёт 15 минут. <code class="inl">refresh</code> живёт сутки и нужен только для обмена на новый access — в запросах к данным он не участвует.</p>
+        </details>
+
+        <details class="answer">
+          <summary>2. Клиент получил 401 на обычный запрос. Что ему делать и почему не просить пароль?</summary>
+          <p>Отправить refresh на <code class="inl">api/token/refresh/</code>, получить новый access и повторить запрос. Пароль не нужен: refresh уже доказывает, что клиент вошёл.</p>
+        </details>
+
+        <details class="answer">
+          <summary>3. Почему после правки настроек и маршрутов сервер перезапускают?</summary>
+          <p>Автоперезагрузка подхватывает не всё: новые настройки и маршруты надёжнее проверить на свежем процессе. Иначе легко искать 404 там, где не применился <code class="inl">urls.py</code>.</p>
+        </details>
+      </div>
+    </section>
 
     <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
 

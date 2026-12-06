@@ -4,12 +4,18 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>01 · Правила ресторана — Урок 21</title>
-<meta name="description" content="REST: договор клиента и сервера. Что такое API и SPA, ресурсы и адреса, CRUD и HTTP-методы GET/POST/PUT/PATCH/DELETE, статус-коды 200/201/204/400/404/405, JSON как язык ответа. Урок 21 — Официанты и меню.">
+<meta name="description" content="REST: договор клиента и сервера. Что такое API, ресурсы и адреса, CRUD и HTTP-методы GET/POST/PUT/PATCH/DELETE, статус-коды 200/201/204/400/404/405, JSON как язык ответа. Урок 21 — Официанты и меню.">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <script defer src="assets/course.js"></script>
 <script defer src="assets/highlight.js"></script>
 <script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
 </head>
 <body data-page="rest">
 <a class="skip-link" href="#main">К содержанию</a>
@@ -33,7 +39,7 @@
     <div>
       <div class="hero__eyebrow">Остановка 1 · REST</div>
       <h1>Правила, по которым <span class="accent">ресторан принимает заказы</span></h1>
-      <p class="hero__lead">Клиент и сервер договариваются заранее: какими словами просить, что именно просить и как понять ответ. Этот договор и называется REST. Сегодня разберём его пункты — без единой строчки нового кода.</p>
+      <p class="hero__lead">Клиент и сервер договариваются заранее: какими словами просить и как понять ответ. Этот договор называется REST. Разберём его пункты — без нового кода.</p>
       <div class="meta">
         <span class="chip">⏱ ~35 минут</span>
         <span class="chip">🐍 Python 3.12+</span>
@@ -43,7 +49,7 @@
     </div>
     <figure class="hero__art">
       <img src="assets/img/rest-rules.webp" alt="Доска с правилами ресторана на стене: пиктограммы меню, заказа и подачи без слов" width="1200" height="800">
-      <figcaption>REST — доска правил у входа: она одинаково понятна официантам, гостям и кухне.</figcaption>
+      <figcaption>REST — доска правил у входа: одинаковая для официантов, гостей и кухни.</figcaption>
     </figure>
   </header>
 
@@ -53,69 +59,51 @@
       <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
       <div>
         <div class="analogy__label">Медянка объясняет</div>
-        <p>В хорошем ресторане не нужно объяснять официанту каждый раз, кто ты и чего хочешь. Есть меню, есть номера блюд, есть понятные слова: «принесите», «уберите», «поменяйте гарнир».</p>
-        <p><b>REST</b> — это такие же правила зала для программ. Одна программа просит данные, другая их отдаёт, и обе заранее знают язык: адреса, методы и коды ответа. Договорились один раз — и любой клиент, хоть браузер, хоть мобильное приложение, обслуживается одинаково.</p>
+        <p>В хорошем ресторане не нужно объяснять официанту каждый раз, кто ты и чего хочешь. Есть меню, номера блюд и понятные слова: «принесите», «уберите», «поменяйте гарнир».</p>
+        <p><b>REST</b> — это такие же правила зала для программ: адреса, методы и коды ответа. Договорились один раз — и любой клиент, хоть браузер, хоть мобильное приложение, обслуживается одинаково.</p>
       </div>
     </div>
 
+    <p><b>Алиса</b> показывает макет: «Вот экран «Курсы» в мобильном приложении. Мне нужны только названия и описания, а сервер по адресу <code class="inl">/api/courses/</code> отдаёт целую HTML-страницу с шапкой, меню и рекламой. Данные из неё не достать».</p>
+    <p>Сервер отдаёт страницу для человека, а не данные. Нужен договор: что просить, как и что услышать. Этот договор и есть REST.</p>
+
     <div class="term">
       <div class="term__word">API</div>
-      <p>Описание способов, которыми одна программа может обратиться к другой. Набор «дверей» и правил: по какому адресу постучать, что сказать и что услышать в ответ.</p>
+      <p>Описание способов, которыми одна программа обращается к другой. Набор «дверей» и правил: по какому адресу постучать, что сказать и что услышать в ответ.</p>
       <p class="term__example">В уроке 18 ты стучался в чужое API через <code class="inl">requests</code>. Сегодня строишь своё — с другой стороны стойки.</p>
     </div>
 
     <div class="term">
       <div class="term__word">REST</div>
-      <p>Архитектурный стиль: набор правил, по которым организуют API. Если API следует этим правилам, его называют RESTful.</p>
-      <p class="term__example">REST — не библиотека и не команда. Это договорённость о том, как называть адреса, какие методы использовать и что возвращать.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">SPA</div>
-      <p>Одностраничное приложение: один HTML-документ служит оболочкой, а данные подгружаются с сервера по мере надобности.</p>
-      <p class="term__example">Страница не перезагружается целиком — JavaScript просит у API очередную порцию JSON и перерисовывает нужный кусок.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">Ресурс</div>
-      <p>Сущность, которой оперирует API: курс, урок, заказ, пользователь. В адресе ресурс называют существительным во множественном числе.</p>
-      <p class="term__example"><code class="inl">/api/courses/</code> — все курсы, <code class="inl">/api/courses/1/</code> — один курс с номером 1.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">CRUD</div>
-      <p>Четыре базовых действия с данными: Create, Read, Update, Delete — создать, прочитать, изменить, удалить.</p>
-      <p class="term__example">Почти любой экран админки — это CRUD. В ресторане это «заказать», «посмотреть меню», «поменять блюдо», «отменить позицию».</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">Статус-код</div>
-      <p>Число в первой строке ответа, по которому клиент сразу понимает, чем закончился запрос: успехом, ошибкой клиента или ошибкой сервера.</p>
-      <p class="term__example"><code class="inl">200</code> — всё хорошо, <code class="inl">404</code> — такого адреса нет, <code class="inl">400</code> — в запросе ошибка.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">JSON</div>
-      <p>Текстовый формат обмена данными: объекты в фигурных скобках, списки в квадратных, строки в кавычках. Его понимают все языки.</p>
-      <p class="term__example">Строка <code class="inl">{"id": 1, "title": "Python с нуля"}</code> — это один объект JSON. Подробно формат разбирали в уроке 18.</p>
+      <p>Набор правил, по которым организуют API. Если API следует этим правилам, его называют RESTful.</p>
+      <p class="term__example">REST — не библиотека и не команда, а договорённость: как называть адреса, какие методы использовать и что возвращать.</p>
     </div>
 
     <section class="section" id="api">
-      <h2 class="h2"><span class="badge">🍽️</span>Зачем программе API</h2>
-      <p>Представь ресторан. У гостя есть меню и официант, у кухни — продукты и плита. Гость не заходит на кухню и не ищет кастрюлю сам: он говорит официанту, что хочет, а тот несёт заказ повару.</p>
-      <p>В программах так же. Фронтенд — зал с гостями. База данных — кухня. API — официант и меню: единственный законный способ передать заказ и получить блюдо.</p>
-      <p>Именно поэтому одни и те же данные может показывать и сайт, и мобильное приложение, и чужой сервис. Всем им сервер отвечает по одному договору.</p>
+      <h2 class="h2"><span class="badge">🍽️</span>Зачем программе API?</h2>
+      <p>Гость говорит официанту, что хочет, а тот несёт заказ повару. В программах так же: фронтенд — зал, база данных — кухня, API — официант и меню.</p>
+      <p>Поэтому одни данные показывают сайт, приложение и чужой сервис — по одному договору.</p>
 
       <div class="note">
         <div class="callout__title">💡 Ты уже был клиентом</div>
-        <p>В уроке 18 ты отправлял <code class="inl">requests.get(...)</code> к чужому API и разбирал ответ. Тогда правила были чужие. Теперь ты проектируешь свой сервер — и сам решаешь, как он будет отвечать.</p>
+        <p>В уроке 18 ты отправлял <code class="inl">requests.get(...)</code> к чужому API. Теперь проектируешь свой сервер.</p>
       </div>
 
-      <p>Вот как выглядит один обмен по договору. Слева — запрос, справа — ответ сервера. Обрати внимание на формат: строка запроса, статус, JSON.</p>
+      <p>Вот один обмен по договору. Алисе нужен список курсов — сначала предскажи ответ, потом смотри.</p>
+
+      <div class="tip">
+        <div class="callout__title">🪟 curl в Windows</div>
+        <p>В PowerShell пиши <code class="inl">curl.exe</code>: голый <code class="inl">curl</code> — псевдоним <code class="inl">Invoke-WebRequest</code>, без <code class="inl">-X</code> и <code class="inl">-d</code>.</p>
+      </div>
+
+      <div class="predict">
+        <p class="predict__q">Как думаешь, что вернёт сервер: HTML-страницу или JSON? Сколько объектов будет в ответе?</p>
+        <details class="answer"><summary>Проверить себя</summary><p><code>200</code> и JSON-список из двух курсов: это API, а не сайт. Разметки и кнопок в ответе нет — только данные.</p></details>
+      </div>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">curl</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-bash">curl http://127.0.0.1:8000/api/courses/</code></pre>
+        <pre><code class="lang-bash">curl.exe http://127.0.0.1:8000/api/courses/</code></pre>
       </div>
 
       <div class="output">
@@ -126,16 +114,16 @@ Content-Type: application/json
 [{"id":1,"title":"Python с нуля","description":"Первый курс школы","preview":null,"created_at":"2026-12-04T19:06:49.841966Z"},{"id":2,"title":"Django REST Framework","description":"API для школы","preview":null,"created_at":"2026-12-04T19:06:49.843174Z"}]</code></pre>
       </div>
 
-      <p>Клиент попросил список курсов. Сервер ответил кодом <code class="inl">200</code> и JSON-списком. Никакой разметки, картинок и кнопок — только данные. Как их показать, решает клиент.</p>
+      <p>Сервер ответил <code class="inl">200</code> и JSON. Как показать данные, решает клиент.</p>
     </section>
 
-    <section class="section" id="principles">
-      <h2 class="h2"><span class="badge">📜</span>Четыре пункта договора</h2>
-      <p>REST не требует сложной техники. Достаточно договориться о четырёх вещах, и API станет предсказуемым для любого клиента.</p>
+    <section class="section" id="dogovor">
+      <h2 class="h2"><span class="badge">📜</span>О чём договариваются клиент и сервер?</h2>
+      <p>Договор короткий: четыре пункта — и API предсказуем.</p>
 
       <figure class="art">
         <img src="assets/maps/rest-principles.svg" alt="Схема REST: ресурс с адресом, HTTP-метод действия, статус-код ответа и JSON как формат данных" width="1040" height="380" loading="lazy">
-        <figcaption>Ресурс, метод, статус и JSON — четыре опоры, на которых держится REST-договор.</figcaption>
+        <figcaption>Ресурс, метод, статус и JSON — четыре опоры договора.</figcaption>
       </figure>
 
       <div class="table-wrap">
@@ -150,22 +138,47 @@ Content-Type: application/json
         </table>
       </div>
 
-      <p>Чем хорош такой договор: адрес говорит <b>что</b> за ресурс, метод — <b>что с ним сделать</b>, а статус — <b>получилось ли</b>. Эти три ответа клиент читает, даже не заглядывая в тело ответа.</p>
-      <p>Никаких глаголов в адресах вроде <code class="inl">/api/get_courses/</code> или <code class="inl">/api/delete_course/1/</code> не нужно. Действие уже выражено методом запроса.</p>
+      <p>Адрес говорит <b>что</b>, метод — <b>что сделать</b>, статус — <b>получилось ли</b>. Глаголы вроде <code class="inl">/api/get_courses/</code> не нужны.</p>
 
-      <div class="tip">
-        <div class="callout__title">🧰 Проверка адреса</div>
-        <p>Если из адреса непонятно, <i>что</i> это за сущность, — договор нарушен. Адрес — существительное, действие — метод. <code class="inl">/api/courses/</code> понятно, <code class="inl">/api/all_data_please/</code> — нет.</p>
+      <div class="try">
+        <div class="try__label">Задача 1 · найди нарушение</div>
+        <h3>Что не так с этими адресами</h3>
+        <p>Разработчик спроектировал четыре адреса. Найди те, что нарушают договор REST, и объясни почему.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">urls</span><span class="codecard__badge">HTTP</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-text">GET    /api/get_all_courses/
+POST   /api/courses/
+DELETE /api/delete_course/1/
+GET    /api/courses/1/</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать ответ</summary>
+          <p>Глаголы в адресах лишние: первый и третий адреса называют действие, а не ресурс. Действие уже выражено методом.</p>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">Как правильно</span><span class="codecard__badge">HTTP</span></div>
+            <pre><code class="lang-text">GET    /api/courses/
+POST   /api/courses/
+DELETE /api/courses/1/
+GET    /api/courses/1/</code></pre>
+          </div>
+          <p>Адрес — существительное, метод — глагол: один путь обслуживает чтение, правку и удаление.</p>
+        </details>
       </div>
     </section>
 
     <section class="section" id="crud">
-      <h2 class="h2"><span class="badge">🔄</span>CRUD: четыре действия и четыре метода</h2>
-      <p>Почти всё, что делает программа с данными, сводится к CRUD. И у каждого действия в REST есть свой HTTP-метод — как у каждого действия гостя есть своя фраза.</p>
+      <h2 class="h2"><span class="badge">🔄</span>Как одним словом попросить четыре действия?</h2>
+      <p>Почти всё, что программа делает с данными, — CRUD. У каждого действия свой метод.</p>
 
-      <figure class="art art--narrow">
-        <img src="assets/img/rest-methods.webp" alt="Четыре карточки-действия: посмотреть, добавить, изменить и убрать" width="1200" height="800" loading="lazy">
-        <figcaption>Посмотреть, добавить, изменить, убрать — четыре действия, под которые в REST есть четыре метода.</figcaption>
+      <div class="term">
+        <div class="term__word">CRUD</div>
+        <p>Четыре базовых действия с данными: Create, Read, Update, Delete — создать, прочитать, изменить, удалить.</p>
+        <p class="term__example">В ресторане это «заказать», «посмотреть меню», «поменять блюдо», «отменить позицию».</p>
+      </div>
+
+      <figure class="art">
+        <img src="assets/maps/http-crud.svg" alt="Схема соответствия CRUD и HTTP-методов: создание — POST, чтение — GET, обновление — PUT и PATCH, удаление — DELETE, и статусы ответов" width="1040" height="420" loading="lazy">
+        <figcaption>Четыре действия CRUD и четыре HTTP-метода.</figcaption>
       </figure>
 
       <div class="table-wrap">
@@ -174,144 +187,19 @@ Content-Type: application/json
           <tbody>
             <tr><td>Create — создать</td><td><code>POST</code></td><td>добавить новый курс</td><td><code>/api/courses/</code></td></tr>
             <tr><td>Read — прочитать список</td><td><code>GET</code></td><td>получить все курсы</td><td><code>/api/courses/</code></td></tr>
-            <tr><td>Read — прочитать один</td><td><code>GET</code></td><td>получить курс номер 1</td><td><code>/api/courses/1/</code></td></tr>
-            <tr><td>Update — изменить</td><td><code>PUT</code> или <code>PATCH</code></td><td>заменить объект целиком или частично</td><td><code>/api/courses/1/</code></td></tr>
-            <tr><td>Delete — удалить</td><td><code>DELETE</code></td><td>удалить курс номер 1</td><td><code>/api/courses/1/</code></td></tr>
+            <tr><td>Read — прочитать один</td><td><code>GET</code></td><td>получить курс по номеру</td><td><code>/api/courses/1/</code></td></tr>
+            <tr><td>Update — изменить</td><td><code>PUT</code> / <code>PATCH</code></td><td>обновить поля курса</td><td><code>/api/courses/1/</code></td></tr>
+            <tr><td>Delete — удалить</td><td><code>DELETE</code></td><td>убрать курс</td><td><code>/api/courses/1/</code></td></tr>
           </tbody>
         </table>
       </div>
 
-      <p>Обрати внимание: адрес всё время один и тот же. Меняется только метод. <code class="inl">GET /api/courses/1/</code> показывает курс, <code class="inl">DELETE /api/courses/1/</code> его удаляет. Клиенту не нужно запоминать десятки разных путей.</p>
-
-      <figure class="art">
-        <img src="assets/maps/http-crud.svg" alt="Схема соответствия CRUD и HTTP-методов: создание — POST, чтение — GET, обновление — PUT и PATCH, удаление — DELETE, и статусы ответов" width="1040" height="420" loading="lazy">
-        <figcaption>CRUD слева, HTTP-методы в середине, статусы ответа справа — один маршрут на все четыре действия.</figcaption>
-      </figure>
-
-      <p>Разница между <code class="inl">PUT</code> и <code class="inl">PATCH</code> простая: <code class="inl">PUT</code> заменяет объект целиком — присылать нужно все поля. <code class="inl">PATCH</code> меняет только те поля, что пришли. Для правки одного названия удобнее <code class="inl">PATCH</code>.</p>
-
-      <div class="note">
-        <div class="callout__title">💡 Заказ в ресторане</div>
-        <p>«Принесите меню» — это <code class="inl">GET</code>. «Закажу пасту» — <code class="inl">POST</code>. «Поменяйте гарнир» — <code class="inl">PATCH</code>. «Уберите десерт» — <code class="inl">DELETE</code>. Один официант, разные действия — как один адрес и разные методы.</p>
-      </div>
-    </section>
-
-    <section class="section" id="status">
-      <h2 class="h2"><span class="badge">🚦</span>Статус-коды: чем закончился заказ</h2>
-      <p>Тело ответа клиенту ещё читать и читать, а первую строку он видит сразу. Статус-код — это короткий итог: получилось, не получилось и почему.</p>
-
-      <div class="table-wrap">
-        <table class="table--compact">
-          <thead><tr><th>Код</th><th>Название</th><th>Когда появляется</th></tr></thead>
-          <tbody>
-            <tr><td><code>200</code></td><td>OK</td><td>запрос выполнен, данные в ответе</td></tr>
-            <tr><td><code>201</code></td><td>Created</td><td>новый объект создан</td></tr>
-            <tr><td><code>204</code></td><td>No Content</td><td>всё сделано, тела в ответе нет</td></tr>
-            <tr><td><code>400</code></td><td>Bad Request</td><td>в запросе ошибка: не хватает поля, неверный формат</td></tr>
-            <tr><td><code>404</code></td><td>Not Found</td><td>такого объекта или адреса нет</td></tr>
-            <tr><td><code>405</code></td><td>Method Not Allowed</td><td>адрес есть, но этот метод к нему не подходит</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <p>Проверь себя на четырёх запросах. Создаём курс — сервер отвечает <code class="inl">201</code> и присылает созданный объект с номером.</p>
-
-      <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">curl · POST</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-bash">curl -X POST http://127.0.0.1:8000/api/courses/ -H "Content-Type: application/json" -d '{"title": "SQL для аналитика", "description": "Курс по базам данных"}'</code></pre>
-      </div>
-
-      <div class="output">
-        <div class="output__label">Ответ сервера</div>
-        <pre><code>HTTP/1.1 201 Created
-Content-Type: application/json
-
-{"id":3,"title":"SQL для аналитика","description":"Курс по базам данных","preview":null,"created_at":"2026-12-04T19:07:00.834872Z"}</code></pre>
-      </div>
-
-      <p>Удаляем курс — сервер отвечает <code class="inl">204</code>. Тела нет: удалять нечего показывать, важен сам факт.</p>
-
-      <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">curl · DELETE</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-bash">curl -X DELETE http://127.0.0.1:8000/api/courses/2/</code></pre>
-      </div>
-
-      <div class="output">
-        <div class="output__label">Ответ сервера</div>
-        <pre><code>HTTP/1.1 204 No Content</code></pre>
-      </div>
-
-      <p>Просим курс, которого нет, — <code class="inl">404</code> и объяснение в JSON.</p>
-
-      <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">curl · GET</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-bash">curl http://127.0.0.1:8000/api/courses/999/</code></pre>
-      </div>
-
-      <div class="output">
-        <div class="output__label">Ответ сервера</div>
-        <pre><code>HTTP/1.1 404 Not Found
-Content-Type: application/json
-
-{"detail":"No Course matches the given query."}</code></pre>
-      </div>
-
-      <p>А теперь адрес есть, но метод к нему не подходит. Сервер не делает вид, что всё хорошо, и не молчит: он отвечает <code class="inl">405</code> и называет метод, который запрещён.</p>
-
-      <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">curl · POST</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-bash">curl -X POST http://127.0.0.1:8000/api/lessons/1/ -H "Content-Type: application/json" -d '{}'</code></pre>
-      </div>
-
-      <div class="output">
-        <div class="output__label">Ответ сервера</div>
-        <pre><code>HTTP/1.1 405 Method Not Allowed
-Content-Type: application/json
-
-{"detail":"Method \"POST\" not allowed."}</code></pre>
-      </div>
-
-      <div class="warn">
-        <div class="callout__title">⚠️ Две разные ошибки</div>
-        <p><code class="inl">404</code> — «такого адреса или объекта нет». <code class="inl">405</code> — «адрес есть, но так с ним делать нельзя». <code class="inl">400</code> — «адрес и метод верные, а данные в запросе плохие». Клиент лечит их по-разному, поэтому коды не смешивают.</p>
-      </div>
-    </section>
-
-    <section class="section" id="json">
-      <h2 class="h2"><span class="badge">📦</span>JSON — общий язык ответа</h2>
-      <p>Договорились о ресурсах, методах и статусах. Остался последний пункт — на каком языке передавать сами данные. В REST это чаще всего JSON.</p>
-      <p>JSON хорош тем, что его одинаково легко читает и Python, и JavaScript, и мобильное приложение. Внутри — только данные: строки, числа, списки и объекты. Никаких классов, картинок и разметки.</p>
-
-      <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">ответ API</span><span class="codecard__badge">JSON</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-json">[
-  {
-    "id": 1,
-    "title": "Python с нуля",
-    "description": "Первый курс школы",
-    "preview": null,
-    "created_at": "2026-12-04T19:06:49.841966Z"
-  }
-]</code></pre>
-      </div>
-
-      <p>Слева от двоеточия — название поля, справа — значение. Список курсов окружён квадратными скобками, каждый курс — в фигурных. Значение <code class="inl">null</code> значит «пусто»: превью у курса нет.</p>
-      <p>Клиент получает этот JSON и сам решает, как его показать: списком на сайте, карточками в приложении или таблицей в админке. Данные одни — оформление разное.</p>
-
-      <div class="tip">
-        <div class="callout__title">🧰 Кто формирует JSON</div>
-        <p>Писать JSON руками в каждом обработчике неудобно и легко ошибиться: где-то забыл поле, где-то перепутал тип. На следующей остановке подключим Django REST framework, а ещё через одну — сериализатор, который соберёт JSON за тебя.</p>
-      </div>
-    </section>
-
-    <section class="section" id="practice">
-      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
-      <p>Три задачи на договор. Кода почти нет — нужно перевести действие на язык REST. Сначала реши сам, потом открывай ответ.</p>
+      <p><code class="inl">PUT</code> заменяет объект целиком, <code class="inl">PATCH</code> меняет только присланные поля.</p>
 
       <div class="try">
-        <div class="try__label">Задача 1 · подбери метод</div>
+        <div class="try__label">Задача 2 · подбери метод</div>
         <h3>Что отправить в каждом случае</h3>
-        <p>Клиенту нужно: посмотреть все уроки курса, добавить новый урок, поменять название урока и удалить урок. Заполни пропуски вместо вопросительных знаков.</p>
+        <p>Клиенту нужно: посмотреть все уроки, добавить новый урок, поменять название урока и удалить урок. Заполни пропуски вместо вопросительных знаков.</p>
         <div class="codecard">
           <div class="codecard__bar"><span class="codecard__name">запросы</span><span class="codecard__badge">HTTP</span><button class="copy" type="button">Копировать</button></div>
           <pre><code class="lang-text">? /api/lessons/            # все уроки
@@ -328,62 +216,140 @@ POST   /api/lessons/       # добавить урок
 PATCH  /api/lessons/1/     # поменять название
 DELETE /api/lessons/1/     # удалить урок</code></pre>
           </div>
-          <p>Список читают методом <code class="inl">GET</code>, новый объект создают <code class="inl">POST</code>. Для правки одного поля подходит <code class="inl">PATCH</code>, для удаления — <code class="inl">DELETE</code>. Адрес при этом почти не меняется: для одного урока добавляется его номер.</p>
-        </details>
-      </div>
-
-      <div class="try">
-        <div class="try__label">Задача 2 · выбери статус</div>
-        <h3>Какой код вернёт сервер</h3>
-        <p>Проставь ожидаемый статус-код рядом с каждым запросом.</p>
-        <div class="codecard">
-          <div class="codecard__bar"><span class="codecard__name">запросы</span><span class="codecard__badge">HTTP</span><button class="copy" type="button">Копировать</button></div>
-          <pre><code class="lang-text">GET    /api/courses/1/   → ?
-POST   /api/courses/     → ?
-DELETE /api/courses/1/   → ?
-GET    /api/courses/999/ → ?</code></pre>
-        </div>
-        <details class="answer">
-          <summary>Показать решение</summary>
-          <div class="codecard">
-            <div class="codecard__bar"><span class="codecard__name">запросы</span><span class="codecard__badge">HTTP</span></div>
-            <pre><code class="lang-text">GET    /api/courses/1/   → 200 OK
-POST   /api/courses/     → 201 Created
-DELETE /api/courses/1/   → 204 No Content
-GET    /api/courses/999/ → 404 Not Found</code></pre>
-          </div>
-          <p><code class="inl">200</code> — данные пришли. <code class="inl">201</code> — объект создан. <code class="inl">204</code> — сделано, показывать нечего. <code class="inl">404</code> — объекта с таким номером нет. Обрати внимание: успех — это не только <code class="inl">200</code>.</p>
-        </details>
-      </div>
-
-      <div class="try">
-        <div class="try__label">Задача 3 · найди нарушение</div>
-        <h3>Что не так с этими адресами</h3>
-        <p>Разработчик спроектировал четыре адреса. Найди те, что нарушают договор REST, и объясни почему.</p>
-        <div class="codecard">
-          <div class="codecard__bar"><span class="codecard__name">urls</span><span class="codecard__badge">HTTP</span><button class="copy" type="button">Копировать</button></div>
-          <pre><code class="lang-text">GET    /api/get_all_courses/
-POST   /api/courses/
-DELETE /api/delete_course/1/
-GET    /api/courses/1/</code></pre>
-        </div>
-        <details class="answer">
-          <summary>Показать ответ</summary>
-          <p>Глаголы в адресах лишние. Первый и третий адреса называют не ресурс, а действие, — это нарушение договора. Действие уже выражено методом: <code class="inl">GET</code> и <code class="inl">DELETE</code>.</p>
-          <div class="codecard">
-            <div class="codecard__bar"><span class="codecard__name">Как правильно</span><span class="codecard__badge">HTTP</span></div>
-            <pre><code class="lang-text">GET    /api/courses/
-POST   /api/courses/
-DELETE /api/courses/1/
-GET    /api/courses/1/</code></pre>
-          </div>
-          <p>Адрес — существительное, метод — глагол. Тогда один и тот же путь <code class="inl">/api/courses/1/</code> обслуживает и чтение, и правку, и удаление, а клиенту проще запомнить структуру API.</p>
+          <p>Список читают методом <code class="inl">GET</code>, новый объект создают <code class="inl">POST</code>. Для правки одного поля подходит <code class="inl">PATCH</code>, для удаления — <code class="inl">DELETE</code>. Адрес почти не меняется: для одного урока добавляется его номер.</p>
         </details>
       </div>
     </section>
 
+    <section class="section" id="status">
+      <h2 class="h2"><span class="badge">🚦</span>Как понять, чем закончился заказ?</h2>
+      <p>Статус-код — итог.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Код</th><th>Название</th><th>Когда появляется</th></tr></thead>
+          <tbody>
+            <tr><td><code>200</code></td><td>OK</td><td>запрос выполнен, данные в ответе</td></tr>
+            <tr><td><code>201</code></td><td>Created</td><td>новый объект создан</td></tr>
+            <tr><td><code>204</code></td><td>No Content</td><td>всё сделано, тела в ответе нет</td></tr>
+            <tr><td><code>400</code></td><td>Bad Request</td><td>в запросе ошибка: не хватает поля, неверный формат</td></tr>
+            <tr><td><code>404</code></td><td>Not Found</td><td>такого объекта или адреса нет</td></tr>
+            <tr><td><code>405</code></td><td>Method Not Allowed</td><td>адрес есть, но этот метод к нему не подходит</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Создаём курс. Предскажи код и тело ответа.</p>
+
+      <div class="predict">
+        <p class="predict__q">Какой статус-код у создания и что окажется в теле ответа?</p>
+        <details class="answer"><summary>Проверить себя</summary><p><code>201 Created</code>: объект создан, сервер присылает его целиком.</p></details>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">curl · POST</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">curl.exe -X POST http://127.0.0.1:8000/api/courses/ -H "Content-Type: application/json" -d '{"title": "SQL для аналитика", "description": "Курс по базам данных"}'</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Ответ сервера</div>
+        <pre><code>HTTP/1.1 201 Created
+Content-Type: application/json
+
+{"id":3,"title":"SQL для аналитика","description":"Курс по базам данных","preview":null,"created_at":"2026-12-04T19:07:00.834872Z"}</code></pre>
+      </div>
+
+      <p>Удаляем курс — <code class="inl">204</code>: тела нет, важен сам факт.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">curl · DELETE</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">curl.exe -X DELETE http://127.0.0.1:8000/api/courses/2/</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Ответ сервера</div>
+        <pre><code>HTTP/1.1 204 No Content</code></pre>
+      </div>
+
+      <p>Просим курс, которого нет. Что вернёт сервер: ошибку клиента или ошибку сервера?</p>
+
+      <div class="predict">
+        <p class="predict__q">Что ответит сервер на <code>GET /api/courses/999/</code>?</p>
+        <details class="answer"><summary>Проверить себя</summary><p><code>404 Not Found</code> и JSON с пояснением: такого объекта нет. Это ошибка клиента, а не поломка сервера.</p></details>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">curl · GET</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">curl.exe http://127.0.0.1:8000/api/courses/999/</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Ответ сервера</div>
+        <pre><code>HTTP/1.1 404 Not Found
+Content-Type: application/json
+
+{"detail":"No Course matches the given query."}</code></pre>
+      </div>
+
+      <p>А теперь адрес есть, но метод к нему не подходит. Сервер не делает вид, что всё хорошо, и не молчит: называет запрещённый метод.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">curl · POST</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">curl.exe -X POST http://127.0.0.1:8000/api/lessons/1/ -H "Content-Type: application/json" -d '{}'</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Ответ сервера</div>
+        <pre><code>HTTP/1.1 405 Method Not Allowed
+Content-Type: application/json
+
+{"detail":"Method \"POST\" not allowed."}</code></pre>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Две разные ошибки</div>
+        <p><code class="inl">404</code> — объекта нет, <code class="inl">405</code> — метод нельзя, <code class="inl">400</code> — плохие данные.</p>
+      </div>
+    </section>
+
+    <div class="try">
+      <div class="try__label">Задача 3 · выбери статус</div>
+      <h3>Какой код вернёт сервер</h3>
+      <p>Проставь ожидаемый статус-код рядом с каждым запросом.</p>
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">запросы</span><span class="codecard__badge">HTTP</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-text">GET    /api/courses/1/   → ?
+POST   /api/courses/     → ?
+DELETE /api/courses/1/   → ?
+GET    /api/courses/999/ → ?</code></pre>
+      </div>
+      <details class="answer">
+        <summary>Показать решение</summary>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">запросы</span><span class="codecard__badge">HTTP</span></div>
+          <pre><code class="lang-text">GET    /api/courses/1/   → 200 OK
+POST   /api/courses/     → 201 Created
+DELETE /api/courses/1/   → 204 No Content
+GET    /api/courses/999/ → 404 Not Found</code></pre>
+        </div>
+        <p><code class="inl">200</code> — данные пришли, <code class="inl">201</code> — объект создан, <code class="inl">204</code> — сделано, показывать нечего, <code class="inl">404</code> — объекта нет. Успех — не только <code class="inl">200</code>.</p>
+      </details>
+    </div>
+
+    <section class="section" id="json">
+      <h2 class="h2"><span class="badge">📦</span>Почему ответ — это текст?</h2>
+      <p>Последний пункт — формат. В REST это JSON: строки, числа, списки и объекты. Слева имя поля, справа значение; <code class="inl">null</code> — «пусто».</p>
+      <p>Сравни: страница сайта вернёт HTML <code class="inl">&lt;h1&gt;Python с нуля&lt;/h1&gt;&lt;p&gt;Первый курс школы&lt;/p&gt;</code>, а API на тот же курс — JSON <code class="inl">{"id": 1, "title": "Python с нуля"}</code>. В HTML данные перемешаны с разметкой, в JSON — только поля.</p>
+      
+
+      <div class="tip">
+        <div class="callout__title">🧰 Кто формирует JSON</div>
+        <p>Собирать JSON руками — путь к ошибке. На следующей остановке подключим DRF, а через одну — сериализатор.</p>
+      </div>
+    </section>
+
     <section class="section" id="errors">
-      <h2 class="h2"><span class="badge">🚑</span>Что путают в REST</h2>
+      <h2 class="h2"><span class="badge">🚑</span>Что путают в REST?</h2>
       <p>Четыре ошибки, которые встречаются чаще всего. Все они про то, что договор нарушают с одной стороны, а страдает другая.</p>
 
       <div class="errors">
@@ -411,7 +377,7 @@ GET    /api/courses/1/</code></pre>
     </section>
 
     <section class="section" id="quiz">
-      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+      <h2 class="h2"><span class="badge">🎯</span>Сможешь ответить?</h2>
 
       <div class="quiz" data-answer="b">
         <p class="quiz__q">Какой набор HTTP-методов закрывает все действия CRUD?</p>
@@ -420,7 +386,7 @@ GET    /api/courses/1/</code></pre>
           <button class="quiz__opt" type="button" data-opt="b" data-letter="Б"><code>GET</code>, <code>POST</code>, <code>PUT</code>, <code>DELETE</code></button>
           <button class="quiz__opt" type="button" data-opt="v" data-letter="В"><code>READ</code>, <code>CREATE</code>, <code>UPDATE</code>, <code>DELETE</code></button>
         </div>
-        <p class="quiz__why" hidden>CRUD закрывают четыре HTTP-метода: <code>GET</code> читает, <code>POST</code> создаёт, <code>PUT</code> (или <code>PATCH</code>) обновляет, <code>DELETE</code> удаляет. Названия <code>READ</code> и <code>CREATE</code> — это стороны CRUD, а не методы HTTP.</p>
+        <p class="quiz__why" hidden><code>GET</code> читает, <code>POST</code> создаёт, <code>PUT</code>/<code>PATCH</code> обновляет, <code>DELETE</code> удаляет.</p>
       </div>
 
       <div class="quiz" data-answer="v">
@@ -430,22 +396,42 @@ GET    /api/courses/1/</code></pre>
           <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Запрос выполнен, но данных в ответе нет</button>
           <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Объекта или адреса, который просил клиент, не существует</button>
         </div>
-        <p class="quiz__why" hidden><code>404 Not Found</code> говорит: такого ресурса нет. Поломка сервера — это <code>5xx</code>, а успешный ответ без данных — <code>204</code>. Клиент по коду сразу понимает, что чинить: адрес или сервер.</p>
+        <p class="quiz__why" hidden><code>404</code> — ресурса нет; поломка — <code>5xx</code>.</p>
       </div>
     </section>
 
     <div class="summary">
       <div class="summary__title">✓ Запомни</div>
       <ul>
-        <li><b>API</b> — договор, по которому одна программа просит данные у другой; <b>REST</b> — правила такого договора.</li>
-        <li>В адресе живёт <b>ресурс</b> — существительное: <code class="inl">/api/courses/</code>, <code class="inl">/api/courses/1/</code>. Действие передают методом.</li>
-        <li>CRUD закрывают четыре метода: <code class="inl">GET</code> читает, <code class="inl">POST</code> создаёт, <code class="inl">PUT</code>/<code class="inl">PATCH</code> обновляет, <code class="inl">DELETE</code> удаляет.</li>
-        <li>Статус-код — итог запроса: <code class="inl">200</code>, <code class="inl">201</code>, <code class="inl">204</code> — успех, <code class="inl">400</code>, <code class="inl">404</code>, <code class="inl">405</code> — ошибки.</li>
-        <li><code class="inl">404</code> — нет объекта, <code class="inl">405</code> — метод не подходит к адресу, <code class="inl">400</code> — плохие данные в запросе.</li>
-        <li><b>JSON</b> — общий язык ответа: поля с именами, списки, строки, числа и <code class="inl">null</code>.</li>
-        <li>SPA и мобильные приложения получают данные по одному договору — поэтому сервер и называют API-сервером.</li>
+        <li><b>API</b> — договор о данных, <b>REST</b> — его правила.</li>
+        <li>В адресе — ресурс-существительное, действие передаёт метод.</li>
+        <li>CRUD: <code class="inl">GET</code> читает, <code class="inl">POST</code> создаёт, <code class="inl">PUT</code>/<code class="inl">PATCH</code> обновляет, <code class="inl">DELETE</code> удаляет.</li>
+        <li><b>JSON</b> — общий язык ответа: поля, списки, числа и <code class="inl">null</code>.</li>
       </ul>
     </div>
+
+    <section class="section" id="recap">
+      <h2 class="h2"><span class="badge">🧠</span>Понимаешь, почему так?</h2>
+      <div class="try">
+        <div class="try__label">Проверь понимание · три вопроса</div>
+        <h3>Ответь себе, потом открой</h3>
+
+        <details class="answer">
+          <summary>1. Алиса хочет кнопку «лайк» у курса. Какой метод и адрес ты предложишь и почему?</summary>
+          <p>Лайк — новый ресурс, значит <code class="inl">POST</code> на коллекцию: например, <code class="inl">/api/courses/1/likes/</code>. Адрес называет сущность, а действие передаёт метод — это и есть договор REST.</p>
+        </details>
+
+        <details class="answer">
+          <summary>2. Клиент отправил <code>DELETE /api/courses/1/</code>. Что вернёт сервер и почему в ответе может не быть тела?</summary>
+          <p>Есть курс — <code>204 No Content</code>. Нет — <code>404</code>.</p>
+        </details>
+
+        <details class="answer">
+          <summary>3. Почему на запрос несуществующего курса сервер отвечает <code>404</code>, а не <code>400</code>?</summary>
+          <p>Запрос синтаксически правильный, адрес и метод верные — такого ресурса нет. <code>400</code> был бы про плохие данные в запросе, а здесь плохого запроса нет.</p>
+        </details>
+      </div>
+    </section>
 
     <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
 

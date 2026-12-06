@@ -10,6 +10,12 @@
 <script defer src="assets/course.js"></script>
 <script defer src="assets/highlight.js"></script>
 <script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
 </head>
 <body data-page="validator-class">
 <a class="skip-link" href="#main">К содержанию</a>
@@ -58,57 +64,18 @@
       </div>
     </div>
 
+    <p><b>Алиса</b> приносит следующий баг: «Ссылка и название проверяются, но правила уже расползлись по сериализатору. Курсу нужен тот же запрет символов, что и уроку, — копировать метод не хочется».</p>
+    <p><b>Сергей</b> предлагает вынести проверки в <code class="inl">materials/validators.py</code>. <b>Денис</b> добавляет: «И сделать проверку названия классом, чтобы имя поля было параметром, а не зашито в код».</p>
+
     <div class="term">
       <div class="term__word">Валидатор-функция</div>
       <p>Обычная функция, которая принимает значение и поднимает <code class="inl">ValidationError</code>, если оно не подходит.</p>
       <p class="term__example">Подключается списком <code class="inl">validators=[...]</code> у поля.</p>
     </div>
 
-    <div class="term">
-      <div class="term__word">Валидатор-класс</div>
-      <p>Класс с методом <code class="inl">__call__</code>. Хранит настройки в <code class="inl">__init__</code> и умеет проверять данные.</p>
-      <p class="term__example">Подключается в <code class="inl">Meta.validators</code> и получает словарь полей.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">__call__</div>
-      <p>Специальный метод, который делает экземпляр класса вызываемым: <code class="inl">validator(value)</code>.</p>
-      <p class="term__example">Вся работа проверки класса-валидатора находится внутри <code class="inl">__call__</code>.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">validators=[...]</div>
-      <p>Аргумент поля сериализатора со списком проверок. DRF вызывает их по очереди для значения поля.</p>
-      <p class="term__example"><code class="inl">video_url = serializers.URLField(validators=[validate_youtube_url])</code></p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">Meta.validators</div>
-      <p>Список проверок уровня объекта внутри <code class="inl">class Meta</code> сериализатора. Получают все поля.</p>
-      <p class="term__example">Сюда ставят валидаторы, которым нужна пара значений.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">UniqueTogetherValidator</div>
-      <p>Готовая проверка уникальности пары полей: например, курс и название урока.</p>
-      <p class="term__example">Заменяет ручной <code class="inl">validate()</code> из прошлой остановки.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">Валидаторы уровня объекта</div>
-      <p>Проверки, которые видят все поля сразу. Валидаторы уровня объекта описывают в <code class="inl">validate()</code> или в <code class="inl">Meta.validators</code>.</p>
-      <p class="term__example">Им доступны связанные поля и запросы к базе.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">Валидаторы модели</div>
-      <p>Ограничения, описанные в модели Django: <code class="inl">unique_together</code>, <code class="inl">unique_for_date</code> и другие.</p>
-      <p class="term__example">DRF подхватывает их автоматически, если поле есть в сериализаторе.</p>
-    </div>
-
     <section class="section" id="functions">
-      <h2 class="h2"><span class="badge">🧾</span>Проверка-функция</h2>
-      <p>Начнём с функции — это базовая форма. Она принимает одно значение, проверяет его и возвращает обратно либо поднимает ошибку.</p>
+      <h2 class="h2"><span class="badge">🧾</span>Зачем проверке отдельный файл?</h2>
+      <p>Функция — базовая форма валидатора. Она принимает одно значение, проверяет его и возвращает обратно либо поднимает ошибку. Всё, что нужно для правила «ссылка только на youtube», помещается в отдельный файл.</p>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">materials/validators.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
@@ -130,8 +97,7 @@ def validate_youtube_url(value):
       </div>
 
       <p>Функция ничего не знает про сериализатор: ей дали значение — она дала ответ. Поэтому одну и ту же функцию можно подключить к любому полю с URL в любом сериализаторе проекта.</p>
-      <p>Подключение — список <code class="inl">validators</code> у поля. DRF вызовет функцию после встроенных проверок формата и до метода <code class="inl">validate_&lt;field&gt;</code>.</p>
-      <p>В списке может быть несколько проверок: они выполняются по порядку. Если первая упала с ошибкой, вторая уже не вызовется — DRF собирает первую ошибку поля.</p>
+      <p>Подключение — список <code class="inl">validators</code> у поля. DRF вызовет функцию после встроенных проверок формата и до метода <code class="inl">validate_&lt;field&gt;</code>. Если в списке несколько проверок, они выполняются по порядку, а первая ошибка останавливает остальные.</p>
 
       <div class="tip">
         <div class="callout__title">🧰 Переиспользование</div>
@@ -139,9 +105,35 @@ def validate_youtube_url(value):
       </div>
     </section>
 
+    <div class="try">
+      <div class="try__label">Задача 1 · функция</div>
+      <h3>Валидатор для названия</h3>
+      <p>Напиши функцию-валидатор, которая не пропускает название с символом решётки. Подключи её к полю <code class="inl">title</code>.</p>
+      <details class="answer">
+        <summary>Показать решение</summary>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">materials/validators.py</span><span class="codecard__badge">Python</span></div>
+          <pre><code class="lang-python">from rest_framework import serializers
+
+
+def validate_title(value):
+    if "#" in value:
+        raise serializers.ValidationError("Символ # в названии недопустим")
+    return value</code></pre>
+        </div>
+        <p>И в сериализаторе: <code class="inl">title = serializers.CharField(validators=[validate_title])</code>. Не забудь вернуть значение в конце.</p>
+      </details>
+    </div>
+
     <section class="section" id="classes">
-      <h2 class="h2"><span class="badge">🛡️</span>Проверка-класс</h2>
+      <h2 class="h2"><span class="badge">🛡️</span>Когда функции мало?</h2>
       <p>Когда правилу нужны настройки, класс удобнее. В <code class="inl">__init__</code> сохраняем параметры, в <code class="inl">__call__</code> — сама проверка.</p>
+
+      <div class="term">
+        <div class="term__word">Валидатор-класс</div>
+        <p>Класс с методом <code class="inl">__call__</code>. Хранит настройки в <code class="inl">__init__</code> и умеет проверять данные.</p>
+        <p class="term__example">Подключается в <code class="inl">Meta.validators</code> и получает словарь полей.</p>
+      </div>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">materials/validators.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
@@ -161,13 +153,6 @@ def validate_youtube_url(value):
         return attrs</code></pre>
       </div>
 
-      <figure class="shot wide">
-        <a href="assets/shots/s05-validators-file.webp" target="_blank" rel="noopener">
-          <img src="assets/shots/focus/s05-validators-file.webp" alt="PyCharm: materials/validators.py, функция validate_youtube_url и класс TitleValidator с методами __init__ и __call__" width="1280" height="760" loading="lazy">
-        </a>
-        <figcaption><b>Рис. 1.</b> <code>validators.py</code>: функция для ссылки и класс для проверки названия.</figcaption>
-      </figure>
-
       <figure class="art">
         <img src="assets/maps/validator-class-flow.svg" alt="Схема работы валидатора-класса: экземпляр с параметром поля, вызов через __call__, получение словаря attrs, ошибка с ключом поля или пропуск данных" width="1040" height="360" loading="lazy">
         <figcaption>Класс-валидатор: настройки в <code>__init__</code>, проверка в <code>__call__</code>.</figcaption>
@@ -175,11 +160,6 @@ def validate_youtube_url(value):
 
       <p>Экземпляр класса получает словарь <code class="inl">attrs</code>, потому что подключается в <code class="inl">Meta.validators</code> — на уровне объекта. Если подключить класс к полю, аргументом придёт одно значение.</p>
       <p>Обрати внимание на возврат: <code class="inl">return attrs</code>. Если его забыть, объектные проверки получат <code class="inl">None</code> и следующие валидаторы сломаются.</p>
-
-      <div class="note">
-        <div class="callout__title">💡 Имя поля параметром</div>
-        <p>Имя поля передаётся в <code class="inl">__init__</code>, а не зашито в код. Поэтому один и тот же класс проверит и <code class="inl">title</code> урока, и <code class="inl">title</code> курса: достаточно создать экземпляр с нужным полем.</p>
-      </div>
 
       <div class="warn">
         <div class="callout__title">⚠️ Словарь или значение</div>
@@ -193,7 +173,7 @@ def validate_youtube_url(value):
     </section>
 
     <section class="section" id="meta">
-      <h2 class="h2"><span class="badge">🔗</span>Куда подключать</h2>
+      <h2 class="h2"><span class="badge">🔗</span>Куда подключить проверку?</h2>
       <p>У валидаторов два места подключения, и выбор зависит от того, что проверяется.</p>
 
       <div class="table-wrap">
@@ -207,10 +187,20 @@ def validate_youtube_url(value):
         </table>
       </div>
 
-      <p>В нашем сериализаторе функция проверяет ссылку, а класс — название. Ссылке хватает одного значения, названию тоже, но класс удобнее расширять.</p>
+      <div class="term">
+        <div class="term__word">Meta.validators</div>
+        <p>Список проверок уровня объекта внутри <code class="inl">class Meta</code> сериализатора. Получают все поля.</p>
+        <p class="term__example">Сюда ставят валидаторы, которым нужна пара значений.</p>
+      </div>
 
-      <p>Для пары «курс + название» есть готовая проверка — <code class="inl">UniqueTogetherValidator</code>. Она сама сходит в базу и сравнит пару, без ручного <code class="inl">validate()</code>.</p>
+      <p>В нашем сериализаторе функция проверяет ссылку, а класс — название. Функция подключена к полю через <code class="inl">validators=[...]</code>, класс — экземпляром с параметром в <code class="inl">Meta.validators</code>. Для пары «курс + название» есть готовая проверка — <code class="inl">UniqueTogetherValidator</code>. Она сама сходит в базу и сравнит пару, без ручного <code class="inl">validate()</code>.</p>
       <p>Параметры: <code class="inl">queryset</code> — где искать, <code class="inl">fields</code> — какие поля сравнивать, <code class="inl">message</code> — текст ошибки. Без <code class="inl">message</code> DRF скажет сухое «The fields must make a unique set».</p>
+
+      <div class="term">
+        <div class="term__word">UniqueTogetherValidator</div>
+        <p>Готовая проверка уникальности пары полей: например, курс и название урока.</p>
+        <p class="term__example">Закрывает уникальность пары без ручного кода; правила, которых он не умеет, остаются в <code class="inl">validate()</code>.</p>
+      </div>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">materials/serializers.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
@@ -235,18 +225,20 @@ class LessonSerializer(serializers.ModelSerializer):
                 fields=["course", "title"],
                 message="Урок с таким названием уже есть в этом курсе",
             ),
-        ]
-
-    def validate(self, attrs):
-        TitleValidator(field="title")(attrs)
-        return attrs</code></pre>
+            TitleValidator(field="title"),
+        ]</code></pre>
       </div>
 
       <p>Проверим, как это выглядит в ответе. Ссылка ведёт на сторонний сайт, название нормальное — значит, должна сработать только проверка ссылки.</p>
 
+      <div class="predict">
+        <p class="predict__q">Что окажется в ответе на урок со ссылкой <code class="inl">https://example.com/video</code>: ошибка в <code class="inl">video_url</code>, ошибка в <code class="inl">title</code> или <code class="inl">non_field_errors</code>?</p>
+        <details class="answer"><summary>Проверить себя</summary><p>Ключ <code class="inl">video_url</code>: название правильное, а ссылку отклоняет функция из <code class="inl">validators.py</code>.</p></details>
+      </div>
+
       <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">терминал</span><span class="codecard__badge">HTTP</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-bash">curl -X POST http://127.0.0.1:8000/api/lessons/ -H "Authorization: Bearer $ACCESS" -H "Content-Type: application/json" -d '{"course": 1, "title": "Новый урок", "video_url": "https://example.com/video"}'</code></pre>
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">curl · POST</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">curl.exe -X POST http://127.0.0.1:8000/api/lessons/ -H "Authorization: Bearer $ACCESS" -H "Content-Type: application/json" -d '{"course": 1, "title": "Новый урок", "video_url": "https://example.com/video"}'</code></pre>
       </div>
 
       <div class="output">
@@ -259,7 +251,7 @@ HTTP 400</code></pre>
         <a href="assets/shots/s06-curl-400-video.webp" target="_blank" rel="noopener">
           <img src="assets/shots/focus/s06-curl-400-video.webp" alt="Терминал: curl POST урока со ссылкой на example.com, ответ 400 и JSON с ошибкой video_url" width="1280" height="760" loading="lazy">
         </a>
-        <figcaption><b>Рис. 2.</b> Ссылка на сторонний сайт: 400 и сообщение у поля <code>video_url</code>.</figcaption>
+        <figcaption><b>Рис. 1.</b> Ссылка на сторонний сайт: 400 и сообщение у поля <code>video_url</code>.</figcaption>
       </figure>
 
       <div class="tip">
@@ -267,14 +259,16 @@ HTTP 400</code></pre>
         <p>Сначала встроенные проверки поля и <code class="inl">validators=[...]</code>, потом <code class="inl">validate_&lt;field&gt;</code>, затем <code class="inl">Meta.validators</code> и в конце <code class="inl">validate()</code>. Если поле не прошло раньше, дальше проверка не пойдёт.</p>
       </div>
 
-      <div class="note">
-        <div class="callout__title">💡 Почему валидатор в validate()</div>
-        <p>Класс <code class="inl">TitleValidator</code> ищет <code class="inl">attrs["title"]</code> — ему нужен словарь. Проще всего вызвать его из <code class="inl">validate()</code> в одну строку. Тогда ошибка сохранит привязку к полю <code class="inl">title</code>.</p>
+      <p>Теперь пришлём дубль названия в том же курсе — сработает <code class="inl">UniqueTogetherValidator</code>. Предскажи, к какому полю он привяжет ошибку.</p>
+
+      <div class="predict">
+        <p class="predict__q">Ключ <code class="inl">title</code> или <code class="inl">non_field_errors</code> будет в ответе на дубль пары «курс + название»?</p>
+        <details class="answer"><summary>Проверить себя</summary><p><code class="inl">non_field_errors</code>: проверка смотрит на пару полей, поэтому не может выбрать одно поле виноватым.</p></details>
       </div>
 
       <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">терминал</span><span class="codecard__badge">HTTP</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-bash">curl -X POST http://127.0.0.1:8000/api/lessons/ -H "Authorization: Bearer $ACCESS" -H "Content-Type: application/json" -d '{"course": 1, "title": "Введение в Python"}'</code></pre>
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">curl · POST</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">curl.exe -X POST http://127.0.0.1:8000/api/lessons/ -H "Authorization: Bearer $ACCESS" -H "Content-Type: application/json" -d '{"course": 1, "title": "Введение в Python"}'</code></pre>
       </div>
 
       <div class="output">
@@ -287,8 +281,13 @@ HTTP 400</code></pre>
     </section>
 
     <section class="section" id="shell">
-      <h2 class="h2"><span class="badge">🔬</span>Проверяем в shell</h2>
+      <h2 class="h2"><span class="badge">🔬</span>Что покажет shell?</h2>
       <p>Класс-валидатор удобно проверять без сервера: создаём сериализатор с плохими данными и смотрим ошибки. Так видно, какое именно правило сработало.</p>
+
+      <div class="predict">
+        <p class="predict__q">Хватит ли <code class="inl">is_valid()</code>, чтобы увидеть ошибку ссылки, и сохранятся ли данные при этом вызове?</p>
+        <details class="answer"><summary>Проверить себя</summary><p>Да, <code class="inl">is_valid()</code> запускает все проверки и возвращает <code class="inl">False</code>. Данные не сохраняются: это делает только <code class="inl">save()</code> после успешной проверки.</p></details>
+      </div>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">python manage.py shell</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
@@ -305,44 +304,17 @@ dict(s.errors)</code></pre>
       </div>
 
       <p>Ошибка относится к полю <code class="inl">video_url</code>, хотя проверку выполняет функция из отдельного файла. Для клиента формат ответа не изменился — и это хорошо: API остаётся предсказуемым.</p>
-      <p>Вызов <code class="inl">is_valid()</code> можно повторять сколько угодно: он не сохраняет данные. Сохранение делает только <code class="inl">save()</code> после успешной проверки.</p>
       <p>Так же проверяют и класс: сериализатор получает плохой <code class="inl">title</code>, <code class="inl">TitleValidator</code> поднимает ошибку с ключом поля. В JSON это будет тот же формат <code class="inl">{"title": ["..."]}</code>.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ UniqueTogether и PATCH</div>
+        <p>При обычном <code class="inl">PATCH</code> одного названия <code class="inl">UniqueTogetherValidator</code> не жалуется на отсутствие курса: недостающее поле он берёт из <code class="inl">serializer.instance</code> и проверяет пару «курс + новое название». Трудности начинаются, если одно из полей объявлено <code class="inl">read_only</code> или заполняется <code class="inl">default</code>: тогда пару проверяют вручную в <code class="inl">validate()</code>.</p>
+      </div>
     </section>
 
-    <div class="warn">
-      <div class="callout__title">⚠️ UniqueTogether и PATCH</div>
-      <p>При обычном <code class="inl">PATCH</code> одного названия <code class="inl">UniqueTogetherValidator</code> не жалуется на отсутствие курса: недостающее поле он берёт из <code class="inl">serializer.instance</code> и проверяет пару «курс + новое название». Трудности начинаются, если одно из полей объявлено <code class="inl">read_only</code> или заполняется <code class="inl">default</code>: тогда пару проверяют вручную в <code class="inl">validate()</code>.</p>
-    </div>
-
     <section class="section" id="practice">
-      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
-      <p>Три задачи по второй остановке. Сначала реши сам, потом открывай ответ.</p>
-      <p>В задачах важно выбрать форму валидатора: функция проще, класс гибче. Ориентируйся на то, нужны ли правилу параметры и сколько полей оно видит.</p>
-
-      <div class="try">
-        <div class="try__label">Задача 1 · функция</div>
-        <h3>Валидатор для названия</h3>
-        <p>Напиши функцию-валидатор, которая не пропускает название с символом решётки. Подключи её к полю <code class="inl">title</code>.</p>
-        <details class="answer">
-          <summary>Показать решение</summary>
-          <div class="codecard">
-            <div class="codecard__bar"><span class="codecard__name">materials/validators.py</span><span class="codecard__badge">Python</span></div>
-            <pre><code class="lang-python">from rest_framework import serializers
-
-
-def validate_title(value):
-    if "#" in value:
-        raise serializers.ValidationError("Символ # в названии недопустим")
-    return value</code></pre>
-          </div>
-          <p>И в сериализаторе: <code class="inl">title = serializers.CharField(validators=[validate_title])</code>. Не забудь вернуть значение в конце.</p>
-        </details>
-      </div>
-
-      <div class="tip">
-        <div class="callout__title">🧰 С чего начать</div>
-        <p>Сначала попробуй функцию: у неё меньше деталей. Как только правилу понадобится параметр или словарь полей — переходи на класс.</p>
-      </div>
+      <h2 class="h2"><span class="badge">✍️</span>Сможешь решить сам?</h2>
+      <p>Две задачи. Сначала реши сам, потом открывай ответ.</p>
 
       <div class="try">
         <div class="try__label">Задача 2 · класс</div>
@@ -381,8 +353,8 @@ def validate_title(value):
     </section>
 
     <section class="section" id="errors">
-      <h2 class="h2"><span class="badge">🚑</span>Что ломается</h2>
-      <p>Три ошибки при работе с валидаторами в отдельном файле. Все они связаны с тем, что DRF вызывает валидатор по своим правилам — и эти правила надо соблюдать.</p>
+      <h2 class="h2"><span class="badge">🚑</span>Что ломается в валидаторах?</h2>
+      <p>Четыре ошибки при работе с валидаторами в отдельном файле. Все они связаны с тем, что DRF вызывает валидатор по своим правилам.</p>
 
       <div class="errors">
         <div class="error-card">
@@ -409,11 +381,8 @@ def validate_title(value):
     </section>
 
     <section class="section" id="quiz">
-      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
-
-      <p>Два вопроса на закрепление: про обязательный метод класса и про место подключения парной проверки.</p>
-      <p>Отвечай не по памяти, а по правилу: «класс вызывают как функцию» и «парная проверка видит все поля».</p>
-      <p>Если оба ответа пришли в голову сразу — остановка закрыта. Если нет, вернись к разделу про <code class="inl">__call__</code> и таблице подключений.</p>
+      <h2 class="h2"><span class="badge">🎯</span>Сможешь ответить?</h2>
+      <p>Два вопроса: про обязательный метод класса и про место подключения парной проверки.</p>
 
       <div class="quiz" data-answer="b">
         <p class="quiz__q">Какой метод обязательно определить для валидатора-класса?</p>
@@ -436,10 +405,28 @@ def validate_title(value):
       </div>
     </section>
 
-    <div class="note">
-      <div class="callout__title">💡 Что дальше</div>
-      <p>Проверки данных готовы. Следующая задача — не отдавать клиенту весь список сразу: научим API делить его на страницы.</p>
-    </div>
+    <section class="section" id="recap">
+      <h2 class="h2"><span class="badge">🧠</span>Понимаешь, почему так?</h2>
+      <div class="try">
+        <div class="try__label">Проверь понимание · три вопроса</div>
+        <h3>Ответь себе, потом открой</h3>
+
+        <details class="answer">
+          <summary>1. Почему функция подходит разным полям?</summary>
+          <p>Функция получает только значение и не хранит состояния. Класс создаёт экземпляр с настройками в <code>__init__</code>: имя поля можно передать разным сериализаторам, не переписывая проверку.</p>
+        </details>
+
+        <details class="answer">
+          <summary>2. Что получит класс-валидатор у поля?</summary>
+          <p>Строку — значение поля, а не словарь <code>attrs</code>. Класс ждёт словарь и вызовет <code>attrs.get(...)</code>, поэтому такой код упадёт. Для поля нужен класс, который принимает значение.</p>
+        </details>
+
+        <details class="answer">
+          <summary>3. Почему ошибка пары не в поле title?</summary>
+          <p>Он проверяет пару «курс + название» и не может назвать виноватым одно поле: дубль возникает только вместе. Поэтому DRF относит ошибку к объекту целиком.</p>
+        </details>
+      </div>
+    </section>
 
     <div class="summary">
       <div class="summary__title">✓ Запомни</div>
@@ -449,7 +436,7 @@ def validate_title(value):
         <li>Класс-валидатор хранит параметры в <code class="inl">__init__</code>, а проверяет в <code class="inl">__call__</code>.</li>
         <li>Функцию ставят в <code class="inl">validators=[...]</code> поля, класс — туда же или в <code class="inl">Meta.validators</code>.</li>
         <li><code class="inl">Meta.validators</code> получает словарь полей и подходит для парных проверок.</li>
-        <li><code class="inl">UniqueTogetherValidator</code> заменяет ручную проверку уникальности пары.</li>
+        <li><code class="inl">UniqueTogetherValidator</code> закрывает уникальность пары; остальные правила остаются в <code class="inl">validate()</code>.</li>
         <li>Ошибка всегда поднимается через <code class="inl">serializers.ValidationError</code>, ответ остаётся 400.</li>
       </ul>
     </div>

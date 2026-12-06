@@ -10,6 +10,12 @@
 <script defer src="assets/course.js"></script>
 <script defer src="assets/highlight.js"></script>
 <script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
 </head>
 <body data-page="methodfield">
 <a class="skip-link" href="#main">К содержанию</a>
@@ -58,69 +64,19 @@
       </div>
     </div>
 
+    <p><b>Алиса</b> открывает карточку курса: «В ответе есть <code class="inl">id</code>, <code class="inl">title</code> и <code class="inl">description</code>, а сколько уроков — не видно. Клиент хочет число рядом с названием».</p>
+    <p><b>Сергей</b> уже считал <code class="inl">lessons.count()</code> во вьюхе: «Работает, но теперь каждый контроллер должен помнить про счётчик». <b>Денис</b> предлагает хранить число в модели — и тут же соглашается, что его придётся обновлять после каждого урока.</p>
+
     <div class="term">
       <div class="term__word">SerializerMethodField</div>
       <p>Тип поля для значения, которое вычисляет метод сериализатора. В модели такого поля нет — оно появляется только в ответе.</p>
       <p class="term__example">Объявляют в классе: <code class="inl">lessons_count = serializers.SerializerMethodField()</code>.</p>
     </div>
 
-    <div class="term">
-      <div class="term__word">Метод get_&lt;поле&gt;</div>
-      <p>Для поля с именем <code class="inl">lessons_count</code> DRF ищет метод <code class="inl">get_lessons_count</code>. Имя складывается из <code class="inl">get_</code> и имени поля.</p>
-      <p class="term__example">Опечатка в имени метода — и поле не получит значения: DRF не найдёт, что вызвать.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">obj</div>
-      <p>Объект, для которого собирается ответ. Его передают вторым аргументом в метод: это тот самый курс из базы.</p>
-      <p class="term__example"><code class="inl">def get_lessons_count(self, obj):</code> — здесь <code class="inl">obj</code> и есть курс, который сейчас превращается в JSON.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">Вычисляемое поле</div>
-      <p>Данные, которых нет в модели напрямую: счётчики, суммы, флаги, форматированные строки. Их считают по объекту и связанным записям.</p>
-      <p class="term__example">Количество уроков, средняя длина урока, дата «плюс три дня» — всё это можно посчитать в методе.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">lessons_count</div>
-      <p>Поле количества уроков у курса. В ответе оно появляется рядом с полями модели и выглядит как обычное число.</p>
-      <p class="term__example">Курс «Python с нуля» с тремя уроками отдаёт <code class="inl">'lessons_count': 3</code>.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">Цена запроса</div>
-      <p>Вычисляемое поле работает в момент ответа. Если метод обращается к базе, то для каждого объекта в списке будет отдельное обращение.</p>
-      <p class="term__example">Список из ста курсов и <code class="inl">obj.lessons.count()</code> в методе означают сто дополнительных запросов — об этом стоит помнить.</p>
-    </div>
-
     <section class="section" id="why">
-      <h2 class="h2"><span class="badge">🧮</span>Данные, которых нет в модели</h2>
+      <h2 class="h2"><span class="badge">🧮</span>Почему счётчик не лежит в модели?</h2>
       <p>Модельное поле берёт значение из колонки базы. Так работают <code class="inl">title</code>, <code class="inl">description</code> и <code class="inl">created_at</code>. Но количество уроков у курса отдельной колонкой не хранится: уроки — это связанные записи в другой таблице.</p>
-      <p>Можно, конечно, добавить в модель поле-счётчик и обновлять его при каждом создании урока. Но тогда придётся следить за синхронизацией, а при ошибке число разойдётся с реальностью. Проще посчитать в момент ответа.</p>
-
-      <div class="table-wrap">
-        <table class="table--compact">
-          <thead><tr><th>Что нужно клиенту</th><th>Хранится в модели?</th><th>Как получить</th></tr></thead>
-          <tbody>
-            <tr><td>Название курса</td><td>да</td><td>обычное поле сериализатора</td></tr>
-            <tr><td>Сколько уроков</td><td>нет</td><td><code>lessons.count()</code> в методе</td></tr>
-            <tr><td>Сколько всего уроков на платформе</td><td>нет</td><td>подсчёт в методе</td></tr>
-            <tr><td>Дата создания</td><td>да</td><td>обычное поле модели</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <p>Такие значения называют вычисляемыми: они не лежат на полке, а готовятся к подаче. Для них в DRF есть отдельный тип поля.</p>
-
-      <p>Есть и третий путь: посчитать один раз и сохранить в модели. Он подходит, если счётчик нужен очень часто и меняется редко. Но тогда появляется обязанность обновлять его при каждом изменении уроков — а забытое обновление превращает число в неправду.</p>
-
-      <div class="note">
-        <div class="callout__title">💡 Считаем там, где спрашивают</div>
-        <p>Вычисляемое поле всегда актуально: оно считается в момент ответа по текущим данным. Не нужно ни хранить счётчик, ни чинить его после ручной правки в админке.</p>
-      </div>
-
-      <p>Иногда счётчик всё же хранят в модели — например, если он нужен на каждом экране и считается дорого. Но тогда появляется обязанность обновлять его при каждом изменении уроков. Для нашего курса такой обязанности не нужно: уроков немного, подсчёт дешёвый.</p>
+      <p>Можно добавить в модель поле-счётчик и обновлять его при каждом создании урока. Но тогда придётся следить за синхронизацией: забытое обновление — и число разойдётся с реальностью. Проще посчитать в момент ответа.</p>
 
       <figure class="art">
         <img src="assets/maps/methodfield-flow.svg" alt="Схема SerializerMethodField: объект курса попадает в метод get_lessons_count, тот считает связанные уроки и кладёт число в JSON-ответ" width="1040" height="360" loading="lazy">
@@ -129,7 +85,7 @@
     </section>
 
     <section class="section" id="code">
-      <h2 class="h2"><span class="badge">🔧</span>Поле lessons_count</h2>
+      <h2 class="h2"><span class="badge">🔧</span>Как объявить вычисляемое поле?</h2>
       <p>Открой <code class="inl">materials/serializers_methodfield.py</code>. В <code class="inl">CourseSerializer</code> добавь вычисляемое поле и метод для него. Остальные поля остаются модельными.</p>
 
       <div class="codecard">
@@ -156,132 +112,14 @@ class CourseSerializer(serializers.ModelSerializer):
         return obj.lessons.count()</code></pre>
       </div>
 
-      <figure class="shot wide">
-        <a href="assets/shots/s07-methodfield-code.webp" target="_blank" rel="noopener">
-          <img src="assets/shots/focus/s07-methodfield-code.webp" alt="PyCharm: файл serializers_methodfield.py с CourseSerializer, полем lessons_count и методом get_lessons_count" width="1350" height="711" loading="lazy">
-        </a>
-        <figcaption><b>Рис. 1.</b> Вычисляемое поле <code>lessons_count</code>, метод <code>get_lessons_count</code> и его имя в списке <code>fields</code>.</figcaption>
-      </figure>
-
-      <p>Разберём три строки. <code class="inl">lessons_count = serializers.SerializerMethodField()</code> объявляет поле без типа: тип определит метод. В <code class="inl">fields</code> имя поля обязательно — иначе DRF не покажет его в ответе.</p>
-      <p><code class="inl">def get_lessons_count(self, obj)</code> — метод, который DRF вызовет для каждого курса. <code class="inl">obj.lessons</code> — связанные уроки, а <code class="inl">count()</code> считает их количество запросом к базе.</p>
-
-      <p>Обрати внимание: у <code class="inl">SerializerMethodField()</code> в скобках пусто. Ему не нужен ни тип, ни модель — всё определяет метод. А ещё это поле всегда только для чтения: клиент не может прислать в запросе вычисленное значение, его готовит сервер.</p>
-
-      <div class="tip">
-        <div class="callout__title">🧰 Поле-калькулятор</div>
-        <p>Метод может вернуть не только число. Например, строку «3 урока» или список названий. Тип значения DRF определит по тому, что вернул метод, — так же, как обычный Python-объект превращается в JSON.</p>
+      <div class="term">
+        <div class="term__word">Метод get_&lt;поле&gt;</div>
+        <p>Для поля с именем <code class="inl">lessons_count</code> DRF ищет метод <code class="inl">get_lessons_count</code>. Имя складывается из <code class="inl">get_</code> и имени поля.</p>
+        <p class="term__example">Опечатка в имени — и DRF упадёт с <code class="inl">AttributeError</code>, когда попробует вызвать метод.</p>
       </div>
 
-      <div class="note">
-        <div class="callout__title">💡 Связанные записи уже есть</div>
-        <p><code class="inl">lessons</code> — это <code class="inl">related_name</code> из модели урока. Мы задали его в уроке 21, и теперь у каждого курса есть удобный доступ к своим урокам.</p>
-      </div>
-
-      <div class="table-wrap">
-        <table class="table--compact">
-          <thead><tr><th>Поле в классе</th><th>Метод</th></tr></thead>
-          <tbody>
-            <tr><td><code>lessons_count</code></td><td><code>get_lessons_count</code></td></tr>
-            <tr><td><code>course_title</code></td><td><code>get_course_title</code></td></tr>
-            <tr><td><code>is_published</code></td><td><code>get_is_published</code></td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div class="warn">
-        <div class="callout__title">⚠️ Имя метода — по шаблону</div>
-        <p>Для поля <code class="inl">lessons_count</code> метод обязан называться <code class="inl">get_lessons_count</code>. <code class="inl">lessons_count</code>, <code class="inl">get_count</code> или <code class="inl">count_lessons</code> DRF не найдёт — и поле останется без значения.</p>
-      </div>
-    </section>
-
-    <section class="section" id="shell">
-      <h2 class="h2"><span class="badge">🖥️</span>Проверка в консоли</h2>
-      <p>Запусти shell и посмотри на данные курса. Рядом с полями модели появится посчитанное число.</p>
-
-      <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">python manage.py shell</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-python">from materials.models import Course
-from materials.serializers_methodfield import CourseSerializer
-
-print(CourseSerializer(Course.objects.get(pk=1)).data)</code></pre>
-      </div>
-
-      <div class="output">
-        <div class="output__label">Что увидишь в shell</div>
-        <pre><code>{'id': 1, 'title': 'Python с нуля', 'description': 'Первый курс школы: от основ до практики', 'created_at': '2026-12-04T20:42:50.535141Z', 'lessons_count': 3}</code></pre>
-      </div>
-
-      <p>В ответе пять полей, и последнее — вычисляемое. Его не было ни в модели, ни в списке полей базы: значение появилось в момент сборки JSON.</p>
-      <p>Обрати внимание: <code class="inl">lessons_count</code> стоит в конце, потому что в <code class="inl">fields</code> мы поставили его последним. Порядок полей в ответе повторяет порядок в списке.</p>
-
-      <figure class="shot wide">
-        <a href="assets/shots/s08-shell-lessons-count.webp" target="_blank" rel="noopener">
-          <img src="assets/shots/focus/s08-shell-lessons-count.webp" alt="Python Console в PyCharm: вывод data курса с вычисляемым полем lessons_count" width="1545" height="183" loading="lazy">
-        </a>
-        <figcaption><b>Рис. 2.</b> В консоли: <code>.data</code> курса, в конце — <code>'lessons_count': 3</code>, хотя такого поля в модели нет.</figcaption>
-      </figure>
-
-      <p>Если у курса нет ни одного урока, метод вернёт <code class="inl">0</code>, и поле всё равно появится в ответе. Ноль — тоже значение: клиент поймёт, что уроков нет, а не что поле потерялось.</p>
-      <p>Сравни с ошибкой: если метод не найден или имя поля забыто в <code class="inl">fields</code>, поля в ответе не будет вообще. Пустой ответ и ноль — разные вещи, и клиент их различает.</p>
-
-      <div class="note">
-        <div class="callout__title">💡 Число без хранения</div>
-        <p>В базе нет колонки <code class="inl">lessons_count</code>, и миграция не нужна. Поле живёт только в сериализаторе: захочешь изменить формулу — правишь метод, а не схему базы.</p>
-      </div>
-    </section>
-
-    <section class="section" id="price">
-      <h2 class="h2"><span class="badge">⏱️</span>Цена вычисляемого поля</h2>
-      <p>Вычисляемое поле удобно, но не бесплатно. Метод выполняется для каждого объекта, который попадает в ответ. Если в списке сто курсов, <code class="inl">obj.lessons.count()</code> выполнится сто раз — по запросу на каждый.</p>
-      <p>Для страницы одного курса это незаметно. Для длинного списка запросы к базе складываются, и ответ может тормозить. Поэтому вычисляемые поля с обращением к базе добавляют осознанно.</p>
-
-      <div class="table-wrap">
-        <table class="table--compact">
-          <thead><tr><th>Ситуация</th><th>Что делать</th></tr></thead>
-          <tbody>
-            <tr><td>Карточка одного курса</td><td>считать в методе спокойно</td></tr>
-            <tr><td>Список из нескольких курсов</td><td>считать, но помнить о запросах</td></tr>
-            <tr><td>Длинный список с счётчиками</td><td>проверить число запросов и ускорять</td></tr>
-            <tr><td>Счётчик меняется редко и нужен везде</td><td>рассмотреть хранение в модели</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">python manage.py shell</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-python">from materials.models import Course
-
-course = Course.objects.get(pk=3)
-print(course.lessons.count())</code></pre>
-      </div>
-
-      <div class="output">
-        <div class="output__label">Что увидишь в shell</div>
-        <pre><code>2</code></pre>
-      </div>
-
-      <p>Вот тот самый подсчёт в чистом виде. Внутри метода <code class="inl">lessons_count</code> происходит ровно это, только DRF вызывает его сам и кладёт результат в ответ.</p>
-      <p>Хорошая привычка — задавать себе вопрос: «Сколько запросов сделает этот ответ?» Для одного объекта ответ обычно дешёвый, для списка — зависит от метода. Это не повод отказываться от вычисляемых полей, это повод думать о них заранее.</p>
-
-      <div class="warn">
-        <div class="callout__title">⚠️ Список — не один объект</div>
-        <p>Для одного курса метод вызывается один раз. Для списка — столько раз, сколько курсов в ответе. Один и тот же код в двух контроллерах даёт разную нагрузку: это и есть цена вычисляемого поля.</p>
-      </div>
-
-      <div class="tip">
-        <div class="callout__title">🧰 Считай, когда нужно</div>
-        <p>Если счётчик нужен на каждом экране, его иногда выгоднее хранить в модели. Если редко — считать в методе. Точную цену запросов покажет инструмент отладки, а способы считать быстрее разберём позже.</p>
-      </div>
-
-      <p>Пока держи в голове короткое правило: чем больше объектов в ответе, тем дороже вычисляемое поле. Для одной карточки можно не задумываться, для списка — стоит.</p>
-      <p>И ещё: вычисляемое поле не участвует в проверке входящих данных. Его нельзя прислать в запросе и нельзя изменить через API — оно всегда собирается сервером заново.</p>
-    </section>
-
-    <section class="section" id="practice">
-      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
-      <p>Три задачи на вычисляемые поля. Сначала реши сам, потом открывай ответ.</p>
-      <p>Во всех задачах проверяй две вещи: поле добавлено в <code class="inl">fields</code> и метод назван по шаблону <code class="inl">get_&lt;поле&gt;</code>. Это два самых частых промаха.</p>
+      <p><code class="inl">lessons_count = serializers.SerializerMethodField()</code> объявляет поле без типа: тип определит метод. В <code class="inl">fields</code> имя поля обязательно — иначе DRF не покажет его в ответе. В метод вторым аргументом приходит <code class="inl">obj</code> — тот самый курс, который сейчас превращается в JSON.</p>
+      <p>У <code class="inl">SerializerMethodField()</code> в скобках пусто: ему не нужен ни тип, ни модель. И это поле всегда только для чтения — клиент не может прислать вычисленное значение.</p>
 
       <div class="try">
         <div class="try__label">Задача 1 · название курса</div>
@@ -308,9 +146,105 @@ print(course.lessons.count())</code></pre>
     def get_course_title(self, obj):
         return obj.course.title</code></pre>
           </div>
-          <p>Поле объявлено, метод назван <code class="inl">get_course_title</code> по имени поля, а в <code class="inl">fields</code> добавлено <code class="inl">"course_title"</code>. Метод обращается к связанному курсу и берёт его название — в ответе появится строка.</p>
+          <p>Поле объявлено, метод назван <code class="inl">get_course_title</code> по имени поля, а в <code class="inl">fields</code> добавлено <code class="inl">"course_title"</code>. Метод обращается к связанному курсу и берёт его название.</p>
         </details>
       </div>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Поле-калькулятор</div>
+        <p>Метод может вернуть не только число. Например, строку «3 урока» или список названий. Тип значения DRF определит по тому, что вернул метод.</p>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Связанные записи уже есть</div>
+        <p><code class="inl">lessons</code> — это <code class="inl">related_name</code> из модели урока. Мы задали его в уроке 21, и теперь у каждого курса есть удобный доступ к своим урокам.</p>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Поле в классе</th><th>Метод</th></tr></thead>
+          <tbody>
+            <tr><td><code>lessons_count</code></td><td><code>get_lessons_count</code></td></tr>
+            <tr><td><code>course_title</code></td><td><code>get_course_title</code></td></tr>
+            <tr><td><code>is_published</code></td><td><code>get_is_published</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="shell">
+      <h2 class="h2"><span class="badge">🖥️</span>Что вернёт консоль?</h2>
+      <p>Запусти shell и посмотри на данные курса. Рядом с полями модели появится посчитанное число.</p>
+
+      <div class="predict">
+        <p class="predict__q">Сколько полей будет в ответе и какое число окажется в <code class="inl">lessons_count</code> у курса <code class="inl">pk=1</code>?</p>
+        <details class="answer"><summary>Проверить себя</summary><p>Пять полей, последнее — <code class="inl">'lessons_count': 3</code>. В базе у первого курса три урока.</p></details>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">python manage.py shell</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">from materials.models import Course
+from materials.serializers_methodfield import CourseSerializer
+
+print(CourseSerializer(Course.objects.get(pk=1)).data)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в shell</div>
+        <pre><code>{'id': 1, 'title': 'Python с нуля', 'description': 'Первый курс школы: от основ до практики', 'created_at': '2026-12-04T20:42:50.535141Z', 'lessons_count': 3}</code></pre>
+      </div>
+
+      <p>В ответе пять полей, и последнее — вычисляемое. Его не было ни в модели, ни в списке полей базы: значение появилось в момент сборки JSON.
+Порядок полей в ответе повторяет порядок в <code class="inl">fields</code>.</p>
+      <p>Если у курса нет ни одного урока, метод вернёт <code class="inl">0</code>, и поле всё равно появится. Ноль — тоже значение. Если поле забыто в <code class="inl">fields</code>, его в ответе не будет. Если не совпало имя метода, DRF упадёт с <code class="inl">AttributeError</code>, а не спрячет поле.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Метод вернул None</div>
+        <p>Тогда ключ в ответе будет, а значение — <code class="inl">null</code>. Это не ошибка: так DRF показывает «данных нет».</p>
+        <p>Ошибка появляется только тогда, когда метода с нужным именем нет вовсе.</p>
+      </div>
+    </section>
+
+    <section class="section" id="price">
+      <h2 class="h2"><span class="badge">⏱️</span>Сколько стоит вычисляемое поле?</h2>
+      <p>Метод выполняется для каждого объекта, который попадает в ответ. Если в списке сто курсов, <code>obj.lessons.count()</code> выполнится сто раз — по запросу на каждый.</p>
+
+      <div class="predict">
+        <p class="predict__q">Что напечатает <code class="inl">course.lessons.count()</code> для курса <code class="inl">pk=3</code> — 0, 2 или 3?</p>
+        <details class="answer"><summary>Проверить себя</summary><p><code class="inl">2</code>: у третьего курса два урока. Внутри метода происходит ровно этот подсчёт, только DRF вызывает его сам.</p></details>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">python manage.py shell</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">from materials.models import Course
+
+course = Course.objects.get(pk=3)
+print(course.lessons.count())</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в shell</div>
+        <pre><code>2</code></pre>
+      </div>
+
+      <div class="term">
+        <div class="term__word">Цена запроса</div>
+        <p>Вычисляемое поле работает в момент ответа. Если метод обращается к базе, то для каждого объекта в списке будет отдельное обращение.</p>
+        <p class="term__example">Список из ста курсов и <code class="inl">obj.lessons.count()</code> в методе означают сто дополнительных запросов.</p>
+      </div>
+
+      <p>Для карточки одного курса это незаметно. Для длинного списка запросы складываются, и ответ может тормозить. Поэтому вычисляемые поля с обращением к базе добавляют осознанно: задай себе вопрос «сколько запросов сделает этот ответ?».</p>
+      <p>Вычисляемое поле не участвует в проверке входящих данных. Его нельзя прислать в запросе и нельзя изменить через API — оно всегда собирается сервером заново.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Список — не один объект</div>
+        <p>Для одного курса метод вызывается один раз. Для списка — столько раз, сколько курсов в ответе. Один и тот же код в двух контроллерах даёт разную нагрузку.</p>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Сможешь посчитать сам?</h2>
+      <p>Две задачи на вычисляемые поля. Сначала реши сам, потом открывай ответ.</p>
 
       <div class="try">
         <div class="try__label">Задача 2 · предскажи ответ</div>
@@ -330,14 +264,14 @@ print(CourseSerializer(Course.objects.get(pk=1)).data)</code></pre>
             <div class="output__label">Что увидишь в shell</div>
             <pre><code>{'id': 1, 'title': 'Python с нуля', 'description': 'Первый курс школы: от основ до практики', 'created_at': '2026-12-04T20:42:50.535141Z', 'lessons_count': 3}</code></pre>
           </div>
-          <p>Если бы в <code class="inl">fields</code> не было <code class="inl">"lessons_count"</code>, поле пропало бы из ответа, хотя метод остался бы в классе. Список полей — главный переключатель.</p>
+          <p>Если бы в <code class="inl">fields</code> не было <code class="inl">"lessons_count"</code>, поле пропало бы из ответа, хотя метод остался бы в классе.</p>
         </details>
       </div>
 
       <div class="try">
         <div class="try__label">Задача 3 · найди ошибку</div>
-        <h3>Почему поле пустое</h3>
-        <p>Разработчик объявил вычисляемое поле и написал метод, но в ответе поле отсутствует. Найди две причины, которые могли к этому привести.</p>
+        <h3>Почему поля нет в ответе</h3>
+        <p>Разработчик объявил вычисляемое поле и написал метод, но в ответе поля нет. Найди одну причину.</p>
         <div class="codecard">
           <div class="codecard__bar"><span class="codecard__name">materials/serializers_methodfield.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
           <pre><code class="lang-python">class CourseSerializer(serializers.ModelSerializer):
@@ -347,12 +281,12 @@ print(CourseSerializer(Course.objects.get(pk=1)).data)</code></pre>
         model = Course
         fields = ["id", "title", "description", "created_at"]
 
-    def lessons_count(self, obj):
+    def get_lessons_count(self, obj):
         return obj.lessons.count()</code></pre>
         </div>
         <details class="answer">
           <summary>Показать ответ</summary>
-          <p>Первая причина — поле не добавлено в <code class="inl">fields</code>: без <code class="inl">"lessons_count"</code> в списке DRF не покажет его в ответе. Вторая — метод назван <code class="inl">lessons_count</code>, а должен называться <code class="inl">get_lessons_count</code>: по такому имени DRF ищет вычислитель.</p>
+          <p>Поле не добавлено в <code class="inl">fields</code>: без <code class="inl">"lessons_count"</code> в списке DRF не покажет его в ответе, хотя метод написан правильно.</p>
           <div class="codecard">
             <div class="codecard__bar"><span class="codecard__name">Как правильно</span><span class="codecard__badge">Python</span></div>
             <pre><code class="lang-python">class CourseSerializer(serializers.ModelSerializer):
@@ -365,26 +299,19 @@ print(CourseSerializer(Course.objects.get(pk=1)).data)</code></pre>
     def get_lessons_count(self, obj):
         return obj.lessons.count()</code></pre>
           </div>
-          <p>Нужны оба условия: имя поля в <code class="inl">fields</code> и метод <code class="inl">get_&lt;поле&gt;</code>. Забудешь поле в списке — его не будет в ответе. Забудешь метод — DRF упадёт с <code class="inl">AttributeError</code>, когда попробует его вызвать.</p>
-      <p>Совет: после правки сериализатора открой shell и напечатай <code class="inl">.data</code> — так ошибка в имени видна сразу, без запуска сервера.</p>
-      <p>Так же проверяй и новые поля: одно <code class="inl">print</code> экономит минуты догадок.</p>
+          <p>Нужны оба условия: имя поля в <code class="inl">fields</code> и метод <code class="inl">get_&lt;поле&gt;</code>. Если поле в списке есть, а метод назван иначе, DRF упадёт с <code class="inl">AttributeError</code>, когда попробует его вызвать.</p>
         </details>
       </div>
     </section>
 
     <section class="section" id="errors">
-      <h2 class="h2"><span class="badge">🚑</span>Что ломается в вычисляемых полях</h2>
+      <h2 class="h2"><span class="badge">🚑</span>Что ломается в вычисляемых полях?</h2>
       <p>Три ловушки. Первые две — про связь «поле ↔ метод ↔ fields», третья — про нагрузку на базу.</p>
-
-      <div class="note">
-        <div class="callout__title">💡 Проверяй по цепочке</div>
-        <p>Поле объявлено → метод назван <code class="inl">get_&lt;поле&gt;</code> → поле есть в <code class="inl">fields</code>. Если значение не появилось в ответе, иди по этой цепочке с начала: чаще всего рвётся одно из трёх звеньев.</p>
-      </div>
 
       <div class="errors">
         <div class="error-card">
           <div class="error-card__title">❌ Метод назван не get_&lt;поле&gt;</div>
-          <div class="error-card__row"><b>Причина:</b> для поля <code class="inl">lessons_count</code> написали метод <code class="inl">lessons_count</code> или <code class="inl">get_count</code>. DRF ищет строго <code class="inl">get_lessons_count</code> и не находит его.</div>
+          <div class="error-card__row"><b>Причина:</b> для поля <code class="inl">lessons_count</code> написали метод <code class="inl">lessons_count</code> или <code class="inl">get_count</code>. DRF ищет строго <code class="inl">get_lessons_count</code>; не найдя, падает с <code class="inl">AttributeError</code>.</div>
           <div class="error-card__row"><b>Лечение:</b> назови метод <code class="inl">get_</code> плюс имя поля: <code class="inl">get_lessons_count(self, obj)</code>.</div>
         </div>
         <div class="error-card">
@@ -395,13 +322,13 @@ print(CourseSerializer(Course.objects.get(pk=1)).data)</code></pre>
         <div class="error-card">
           <div class="error-card__title">❌ Тяжёлый запрос в методе</div>
           <div class="error-card__row"><b>Причина:</b> в методе ходим в базу за связанными данными. Для списка из ста объектов это сто дополнительных запросов.</div>
-          <div class="error-card__row"><b>Лечение:</b> держи метод лёгким, считай только нужное, а для больших списков проверяй число запросов. Способы ускорить разберём позже.</div>
+          <div class="error-card__row"><b>Лечение:</b> держи метод лёгким, считай только нужное, а для больших списков проверяй число запросов.</div>
         </div>
       </div>
     </section>
 
     <section class="section" id="quiz">
-      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+      <h2 class="h2"><span class="badge">🎯</span>Сможешь ответить?</h2>
 
       <div class="quiz" data-answer="b">
         <p class="quiz__q">Как должен называться метод для поля <code>lessons_count</code>?</p>
@@ -410,7 +337,7 @@ print(CourseSerializer(Course.objects.get(pk=1)).data)</code></pre>
           <button class="quiz__opt" type="button" data-opt="b" data-letter="Б"><code>get_lessons_count(self, obj)</code></button>
           <button class="quiz__opt" type="button" data-opt="v" data-letter="В"><code>count_lessons(self, obj)</code></button>
         </div>
-        <p class="quiz__why" hidden>DRF складывает имя метода из <code>get_</code> и имени поля: <code>get_lessons_count</code>. Любое другое имя он не найдёт, и поле останется без значения.</p>
+        <p class="quiz__why" hidden>DRF складывает имя метода из <code>get_</code> и имени поля: <code>get_lessons_count</code>. Любое другое имя он не найдёт и упадёт с <code class="inl">AttributeError</code>.</p>
       </div>
 
       <div class="quiz" data-answer="v">
@@ -433,9 +360,31 @@ print(CourseSerializer(Course.objects.get(pk=1)).data)</code></pre>
         <li>Имя вычисляемого поля обязательно добавляют в <code>fields</code>, иначе его не будет в ответе.</li>
         <li><code>obj.lessons.count()</code> считает связанные уроки; связь берётся из <code>related_name</code> модели.</li>
         <li>Цена вычисляемого поля — запрос к базе на каждый объект в ответе; для длинных списков это заметно.</li>
-        <li>Вычисляемые данные не хранят в модели, чтобы не синхронизировать счётчик с реальностью.</li>
       </ul>
     </div>
+
+    <section class="section" id="recap">
+      <h2 class="h2"><span class="badge">🧠</span>Понимаешь, почему так?</h2>
+      <div class="try">
+        <div class="try__label">Проверь понимание · три вопроса</div>
+        <h3>Ответь себе, потом открой</h3>
+
+        <details class="answer">
+          <summary>1. Почему <code>lessons_count</code> появляется в ответе, хотя его нет в модели?</summary>
+          <p>Поле объявлено в сериализаторе как <code>SerializerMethodField</code>, а значение готовит метод <code>get_lessons_count</code>. Модель и миграция не нужны.</p>
+        </details>
+
+        <details class="answer">
+          <summary>2. Что будет, если убрать <code>lessons_count</code> из <code>fields</code>, но оставить метод?</summary>
+          <p>Поле исчезнет из ответа. Метод останется в классе, но DRF не вызовет его: список <code>fields</code> решает, что показывать.</p>
+        </details>
+
+        <details class="answer">
+          <summary>3. Почему для списка из ста курсов этот метод дороже, чем для одного курса?</summary>
+          <p>Метод вызывается для каждого объекта. Для ста курсов <code>obj.lessons.count()</code> сделает сто запросов к базе, а не один.</p>
+        </details>
+      </div>
+    </section>
 
     <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
 

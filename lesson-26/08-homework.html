@@ -63,47 +63,95 @@
       </div>
     </div>
 
-    <div class="term">
-      <div class="term__word">Критерий приёмки</div>
-      <p>Проверяемое условие: что должно быть в проекте и как это увидеть. Не «сделать красиво», а «эндпоинт отвечает 202 и в логе worker есть succeeded».</p>
-      <p class="term__example">«В логе worker появилась строка succeeded для задачи рассылки».</p>
-    </div>
+    <p><b>Денис</b> пишет за час до сдачи: «Всё сделал в <code class="inl">develop</code>, PR открыть не могу. Beat запустил, но блокировка не сработала. И <code class="inl">.env</code> я закоммитил, чтобы ты увидел настройки».</p>
+    <p><b>Алиса</b> просит не паниковать и сначала открыть критерии. <b>Сергей</b> добавляет: «Секреты из истории убирают, а ветку заводят от <code class="inl">develop</code>».</p>
 
-    <div class="term">
-      <div class="term__word">Тест-кейс</div>
-      <p>Конкретный сценарий проверки: что сделать, что ожидать. По нему удобно проверять себя до сдачи.</p>
-      <p class="term__example">POST на адрес обновления курса → 202 и task_id.</p>
-    </div>
+    <section class="section" id="branch">
+      <h2 class="h2"><span class="badge">🌿</span>С чего начать и почему ветка важна?</h2>
+      <p>Домашка ответвляется от <code class="inl">develop</code>, а не от ветки урока. Так PR содержит только задание, без правок про Celery из урока.</p>
 
-    <div class="term">
-      <div class="term__word">Подписчик</div>
-      <p>Пользователь, подписанный на обновления курса. В проекте это связь между пользователем и курсом; рассылку делаем по ней.</p>
-      <p class="term__example">«Письмо уходит только подписчикам этого курса».</p>
-    </div>
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">Git</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">git switch develop
+git pull
+git switch -c homework</code></pre>
+      </div>
 
-    <div class="term">
-      <div class="term__word">«Спящий» пользователь</div>
-      <p>Пользователь, который давно не заходил: <code class="inl">last_login</code> старше месяца. По заданию его надо деактивировать.</p>
-      <p class="term__example">Периодическая задача проходит по таким пользователям и ставит <code>is_active=False</code>.</p>
-    </div>
+      <div class="predict">
+        <p class="predict__q">Что покажет <code>git status -sb</code> сразу после создания ветки?</p>
+        <details class="answer"><summary>Проверить себя</summary><p><code>## homework</code>: ветка создана, чужих правок в рабочей папке нет. Если строки с файлами есть, их сначала коммитят или откладывают.</p></details>
+      </div>
 
-    <div class="term">
-      <div class="term__word">.env</div>
-      <p>Файл с переменными окружения: адреса, пароли, настройки. Секреты и адреса инфраструктуры в коде не хранят.</p>
-      <p class="term__example"><code class="inl">CELERY_BROKER_URL=redis://127.0.0.1:6379/0</code></p>
-    </div>
+      <div class="output">
+        <div class="output__label">Реальный вывод git</div>
+        <pre><code>Already on 'develop'
+Switched to a new branch 'homework'
+## homework</code></pre>
+      </div>
 
-    <div class="term">
-      <div class="term__word">Pull request</div>
-      <p>Запрос на слияние ветки. Домашка сдаётся как PR из рабочей ветки в <code class="inl">develop</code>.</p>
-      <p class="term__example">База PR — <code class="inl">develop</code>, сравниваем <code class="inl">homework</code>.</p>
-    </div>
+      <div class="warn">
+        <div class="callout__title">⚠️ Проверь рабочее дерево</div>
+        <p>Если <code class="inl">git status</code> показывает незакоммиченные файлы из урока, закоммить или отложи их. Иначе в PR домашки попадут две задачи.</p>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Разминка · порядок шагов</div>
+        <h3>В каком порядке завести ветку?</h3>
+        <p>Ты на ветке <code class="inl">feature/celery</code> после урока. Нужно завести <code class="inl">homework</code> от свежего <code class="inl">develop</code>, сделать работу и отправить её на GitHub. Расставь шаги по порядку.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">Git</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-bash">git push -u origin homework
+git switch develop
+git switch -c homework
+git pull</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать ответ</summary>
+          <p>Сначала <code>git switch develop</code>, потом <code>git pull</code> — забираем свежие изменения. Дальше <code>git switch -c homework</code>. После коммитов — <code>git push -u origin homework</code>.</p>
+          <p>Главная ошибка — создать ветку от <code>feature/celery</code>: в PR попадут коммиты урока. Вторая — забыть <code>git pull</code>.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="goal">
+      <h2 class="h2"><span class="badge">🎯</span>Какие три задания нужно сделать?</h2>
+      <p>Каждое продолжает остановки урока. Рядом — где искать результат.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Задание</th><th>Что делаем</th><th>Где проверка</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>Celery, Redis и beat с настройками из <code>.env</code></td><td>worker запускается, видит задачи</td></tr>
+            <tr><td>2</td><td>асинхронная рассылка подписчикам при обновлении курса</td><td>202 и <code>task_id</code>, письмо в консоли</td></tr>
+            <tr><td>3</td><td>периодическая блокировка «спящих» пользователей</td><td>логи beat и worker, <code>is_active=False</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="term">
+        <div class="term__word">Критерий приёмки</div>
+        <p>Проверяемое условие: что должно быть в проекте и как это увидеть. Не «сделать красиво», а «эндпоинт отвечает 202 и в логе worker есть succeeded».</p>
+        <p class="term__example">«В логе worker появилась строка succeeded для задачи рассылки».</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">Тест-кейс</div>
+        <p>Конкретный сценарий проверки: что сделать, что ожидать. По нему удобно проверять себя до сдачи.</p>
+        <p class="term__example">POST на адрес обновления курса → 202 и task_id.</p>
+      </div>
+
+      <h3>Как выглядит путь заказа?</h3>
+      <figure class="art">
+        <img src="assets/maps/homework-pipeline.svg" alt="Схема домашки: контроллер, задача в Celery, брокер Redis, worker, backend результатов, периодика через beat и проверка в логах" width="1040" height="340" loading="lazy">
+        <figcaption>Полный путь домашки: контроллер → очередь → worker → результат; расписание идёт через beat.</figcaption>
+      </figure>
+      <p>Проверяй по цепочке: контроллер поставил задачу → сообщение легло в Redis → worker получил → статус <code class="inl">SUCCESS</code> в backend.</p>
+    </section>
 
     <section class="section" id="setup">
-      <h2 class="h2"><span class="badge">1️⃣</span>Задание 1 · Инфраструктура</h2>
+      <h2 class="h2"><span class="badge">1️⃣</span>Задание 1. Как подключить Celery и beat?</h2>
       <p>В проекте <code class="inl">school-api</code> нужно подключить Celery, настроить брокер через переменные окружения и убедиться, что worker видит задачи.</p>
 
-      <h3>Что должно быть в проекте</h3>
       <ul>
         <li>в зависимостях — <code class="inl">celery</code>, <code class="inl">redis</code>, <code class="inl">django-celery-beat</code>;</li>
         <li>приложение Celery и подключение его к Django;</li>
@@ -112,7 +160,12 @@
         <li>worker запускается и печатает список задач.</li>
       </ul>
 
-      <h3>Как проверить</h3>
+      <div class="term">
+        <div class="term__word">.env</div>
+        <p>Файл с переменными окружения: адреса, пароли, настройки. Секреты и адреса инфраструктуры в коде не хранят.</p>
+        <p class="term__example"><code class="inl">CELERY_BROKER_URL=redis://127.0.0.1:6379/0</code></p>
+      </div>
+
       <div class="table-wrap">
         <table class="table--compact">
           <thead><tr><th>Проверка</th><th>Ожидаемо</th></tr></thead>
@@ -132,18 +185,10 @@
     </section>
 
     <section class="section" id="email">
-      <h2 class="h2"><span class="badge">2️⃣</span>Задание 2 · Письмо при обновлении курса</h2>
+      <h2 class="h2"><span class="badge">2️⃣</span>Задание 2. Как отправить письмо подписчикам?</h2>
       <p>Когда курс обновляется, подписчикам уходит письмо. Синхронно это делать нельзя: почтовый сервер медленный, а подписчиков может быть много.</p>
+      <p>Коротко: задача отправляет письмо одному подписчику, вызывается из контроллера после сохранения, контроллер отвечает 202 и <code class="inl">task_id</code>, а в задачу уходят только простые значения.</p>
 
-      <h3>Что должно быть в проекте</h3>
-      <ul>
-        <li>задача, которая отправляет письмо <b>одному</b> подписчику;</li>
-        <li>вызов задачи из контроллера обновления курса — после успешного сохранения;</li>
-        <li>контроллер отвечает 202 и <code class="inl">task_id</code>, а не ждёт отправки;</li>
-        <li>в задачу передаются только простые значения.</li>
-      </ul>
-
-      <h3>Как проверить</h3>
       <div class="table-wrap">
         <table class="table--compact">
           <thead><tr><th>Проверка</th><th>Ожидаемо</th></tr></thead>
@@ -160,22 +205,16 @@
         <div class="callout__title">💡 Подсказка про подписчиков</div>
         <p>Список подписчиков можно получить в контроллере и ставить по задаче на каждого. Второй вариант — одна задача на рассылку, которая внутри проходит по подписчикам. Оба допустимы: главное, чтобы работа шла вне запроса.</p>
       </div>
+
+      <h3>Что даёт задание со звёздочкой?</h3>
+      <p>Письмо уходит только если курс не обновлялся больше четырёх часов. Сравнивай <code class="inl">timezone.now()</code> и поле с датой обновления; проверь курс, у которого дата не задана.</p>
     </section>
 
     <section class="section" id="periodic">
-      <h2 class="h2"><span class="badge">3️⃣</span>Задание 3 · Блокировка «спящих»</h2>
+      <h2 class="h2"><span class="badge">3️⃣</span>Задание 3. Как блокировать «спящих»?</h2>
       <p>Периодическая задача раз в сутки (или с другим разумным интервалом) проходит по пользователям, которые не заходили больше месяца, и деактивирует их.</p>
+      <p>Коротко: задача находит таких пользователей и ставит <code class="inl">is_active=False</code>; работает пачками и возвращает число деактивированных; расписание — в <code class="inl">CELERY_BEAT_SCHEDULE</code>, таймзоны Django и Celery совпадают.</p>
 
-      <h3>Что должно быть в проекте</h3>
-      <ul>
-        <li>задача с понятным именем, которая находит «спящих» и ставит <code class="inl">is_active=False</code>;</li>
-        <li>работа с пользователями пачками, а не «всё в памяти»;</li>
-        <li>расписание в <code class="inl">CELERY_BEAT_SCHEDULE</code> или через <code class="inl">PeriodicTask</code>;</li>
-        <li>таймзоны Django и Celery совпадают;</li>
-        <li>задача возвращает понятный результат: сколько пользователей деактивировано.</li>
-      </ul>
-
-      <h3>Как проверить</h3>
       <div class="table-wrap">
         <table class="table--compact">
           <thead><tr><th>Проверка</th><th>Ожидаемо</th></tr></thead>
@@ -194,24 +233,22 @@
       </div>
     </section>
 
-    <section class="section" id="star">
-      <h2 class="h2"><span class="badge">⭐</span>Задание со звёздочкой</h2>
-      <p>Усложнённая версия второго задания: письмо об обновлении курса отправляется только если курс не обновлялся больше четырёх часов. Иначе подписчики получают спам после каждой мелкой правки.</p>
-      <ul>
-        <li>в модели курса есть поле с датой обновления;</li>
-        <li>задача проверяет время последнего обновления и решает, отправлять ли письмо;</li>
-        <li>решение о рассылке не ломает обновление курса: если письмо не отправлено, курс всё равно сохранён.</li>
-      </ul>
-      <p>Сравнивай даты через <code class="inl">timezone.now()</code> и поле модели, а не через «сколько прошло по ощущениям». Проверь, что задача корректно обрабатывает курс, у которого дата обновления не задана.</p>
-    </section>
+    <section class="section" id="git">
+      <h2 class="h2"><span class="badge">📤</span>Что должно быть в PR и почему могут не принять?</h2>
+      <p>Перед сдачей пройди по чек-листу ниже. Потом — PR в <code class="inl">develop</code>.</p>
 
-    <section class="section" id="pipeline">
-      <h2 class="h2"><span class="badge">🔀</span>Как устроен путь заказа</h2>
-      <figure class="art">
-        <img src="assets/maps/homework-pipeline.svg" alt="Схема домашки: контроллер, задача в Celery, брокер Redis, worker, backend результатов, периодика через beat и проверка в логах" width="1040" height="340" loading="lazy">
-        <figcaption>Полный путь домашки: контроллер → очередь → worker → результат; расписание идёт через beat.</figcaption>
-      </figure>
-      <p>Проверяй не только «работает или нет», но и весь путь по шагам: контроллер поставил задачу → сообщение легло в Redis → worker получил → статус <code class="inl">SUCCESS</code> в backend. Если что-то не так, сразу понятно, где искать.</p>
+      <div class="term">
+        <div class="term__word">Pull request</div>
+        <p>Запрос на слияние ветки. Домашка сдаётся как PR из рабочей ветки в <code class="inl">develop</code>.</p>
+        <p class="term__example">База PR — <code class="inl">develop</code>, сравниваем <code class="inl">homework</code>.</p>
+      </div>
+
+      <ul>
+        <li>база <code class="inl">develop</code>, сравниваемая ветка — <code class="inl">homework</code>;</li>
+        <li>в описании: что сделано, какие проверки прошли, какие команды запускались;</li>
+        <li>README дополнен: как запустить worker и beat, какие переменные нужны;</li>
+        <li>никаких <code class="inl">.env</code>, дампов базы и временных файлов.</li>
+      </ul>
 
       <figure class="shot wide">
         <a href="assets/shots/s21-git-branch.webp" target="_blank" rel="noopener">
@@ -219,36 +256,6 @@
         </a>
         <figcaption><b>Рис. 1.</b> Ветка <code>homework</code> от <code>develop</code>: работа идёт отдельно от ветки урока.</figcaption>
       </figure>
-    </section>
-
-    <section class="section" id="git">
-      <h2 class="h2"><span class="badge">🌿</span>Ветка и сдача</h2>
-      <p>Сначала ветка <code class="inl">homework</code> от <code>develop</code>, потом работа. Так PR будет аккуратным: только файлы задания.</p>
-
-      <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-bash">git switch develop
-git pull
-git switch -c homework</code></pre>
-      </div>
-
-      <div class="output">
-        <div class="output__label">Реальный вывод git</div>
-        <pre><code>Already on 'develop'
-Switched to a new branch 'homework'
-## homework</code></pre>
-      </div>
-
-      <p>Перед сдачей пройди по чек-листу ниже и убедись, что проверки пройдены. Потом — PR.</p>
-
-      <h3>Что должно быть в PR</h3>
-      <ul>
-        <li>база <code class="inl">develop</code>, сравниваемая ветка — <code class="inl">homework</code>;</li>
-        <li>в описании: что сделано, какие проверки прошли, какие команды запускались;</li>
-        <li>README дополнен: как запустить worker и beat, какие переменные нужны;</li>
-        <li>никаких <code class="inl">.env</code>, дампов базы и временных файлов;</li>
-        <li>в списке файлов — только то, что относится к заданию.</li>
-      </ul>
 
       <figure class="shot wide">
         <a href="assets/shots/s22-pull-request.webp" target="_blank" rel="noopener">
@@ -257,14 +264,7 @@ Switched to a new branch 'homework'
         <figcaption><b>Рис. 2.</b> PR в <code>develop</code>: видно ветку, список файлов и кнопку создания.</figcaption>
       </figure>
 
-      <div class="tip">
-        <div class="callout__title">💡 Подсказка по ветке</div>
-        <p>Если ветка <code class="inl">homework</code> уже создана, переключайся на неё через <code class="inl">git switch homework</code>. Перед PR проверь, что рабочее дерево чистое и в изменениях нет лишнего.</p>
-      </div>
-    </section>
-
-    <section class="section" id="nope">
-      <h2 class="h2"><span class="badge">🙅</span>Почему могут не принять</h2>
+      <h3>Почему могут не принять?</h3>
       <div class="errors">
         <div class="error-card">
           <div class="error-card__title">❌ Настройки зашиты в код</div>
@@ -272,38 +272,18 @@ Switched to a new branch 'homework'
           <div class="error-card__row"><b>Как надо:</b> читать из окружения; в репозитории — пример конфигурации без секретов.</div>
         </div>
         <div class="error-card">
-          <div class="error-card__title">❌ Письмо отправляется синхронно</div>
-          <div class="error-card__row"><b>Что видно:</b> контроллер ждёт отправки и возвращает 200, в логе worker пусто.</div>
-          <div class="error-card__row"><b>Как надо:</b> контроллер ставит задачу и отвечает 202; отправка — в worker.</div>
-        </div>
-        <div class="error-card">
           <div class="error-card__title">❌ Задача без worker</div>
-          <div class="error-card__row"><b>Что видно:</b> в ответе 202 и <code>task_id</code>, но задач в логе нет; в Redis растёт очередь.</div>
+          <div class="error-card__row"><b>Что видно:</b> в ответе 202 и <code class="inl">task_id</code>, но задач в логе нет; в Redis растёт очередь.</div>
           <div class="error-card__row"><b>Как надо:</b> README с командой запуска worker; проверка, что задачи действительно выполняются.</div>
-        </div>
-        <div class="error-card">
-          <div class="error-card__title">❌ Периодика без beat</div>
-          <div class="error-card__row"><b>Что видно:</b> расписание прописано, но задачи не появляются.</div>
-          <div class="error-card__row"><b>Как надо:</b> запускать beat вместе с worker и указать это в README.</div>
         </div>
       </div>
     </section>
 
     <section class="section" id="hints">
-      <h2 class="h2"><span class="badge">🧩</span>Подсказки</h2>
+      <h2 class="h2"><span class="badge">🧩</span>Где подсмотреть порядок?</h2>
 
       <div class="try">
-        <div class="try__label">Подсказка 1 · Порядок работы</div>
-        <h3>С чего начать</h3>
-        <p>Инфраструктура → задачи → вызов из контроллера → расписание → проверки. Почему не наоборот?</p>
-        <details class="answer">
-          <summary>Показать разбор</summary>
-          <p>Потому что без работающего worker любая задача выглядит «поставленной, но невыполненной». Сначала убедись, что worker видит пустой список задач и подключается к Redis, и только потом пиши код задач.</p>
-        </details>
-      </div>
-
-      <div class="try">
-        <div class="try__label">Подсказка 2 · Проверка</div>
+        <div class="try__label">Подсказка 1 · Проверка</div>
         <h3>Как убедиться, что рассылка ушла</h3>
         <p>Какие три места показывают, что письмо реально отправилось?</p>
         <details class="answer">
@@ -313,7 +293,7 @@ Switched to a new branch 'homework'
       </div>
 
       <div class="try">
-        <div class="try__label">Подсказка 3 · Периодика</div>
+        <div class="try__label">Подсказка 2 · Периодика</div>
         <h3>Задача не срабатывает по расписанию</h3>
         <p>Что проверить в первую очередь: код, beat, таймзону или базу?</p>
         <details class="answer">
@@ -323,8 +303,56 @@ Switched to a new branch 'homework'
       </div>
     </section>
 
+    <section class="section" id="checklist">
+      <h2 class="h2"><span class="badge">☑️</span>Что проверить и отметить перед сдачей?</h2>
+      <p>Двенадцать пунктов — карта работы. Галочки сохраняются в браузере: можно закрыть страницу и вернуться.</p>
+
+      <details class="answer">
+        <summary>Открыть чек-лист из 12 пунктов</summary>
+        <div class="checklist">
+          <label class="check"><input type="checkbox" data-check="hw-01"><span><b>Ветка и база PR.</b> Рабочая ветка создана от <code class="inl">develop</code>, PR нацелен в <code class="inl">develop</code>.</span></label>
+          <label class="check"><input type="checkbox" data-check="hw-02"><span><b>Зависимости установлены.</b> Где смотреть: <code class="inl">celery</code>, <code class="inl">redis</code>, <code class="inl">django-celery-beat</code> в зависимостях проекта.</span></label>
+          <label class="check"><input type="checkbox" data-check="hw-03"><span><b>Приложение Celery подключено.</b> Где смотреть: файл приложения Celery, импорт в <code class="inl">__init__.py</code>, автопоиск задач.</span></label>
+          <label class="check"><input type="checkbox" data-check="hw-04"><span><b>Настройки читаются из .env.</b> Где смотреть: брокер, backend, таймзона; в репозитории нет файла с секретами.</span></label>
+          <label class="check"><input type="checkbox" data-check="hw-05"><span><b>Worker запускается и видит задачи.</b> Где смотреть: баннер с брокером, backend, разделом <code class="inl">[tasks]</code> и строкой <code class="inl">ready.</code></span></label>
+          <label class="check"><input type="checkbox" data-check="hw-06"><span><b>Есть задача отправки письма.</b> Где смотреть: задача принимает простые данные и возвращает понятный результат.</span></label>
+          <label class="check"><input type="checkbox" data-check="hw-07"><span><b>Рассылка вызывается из контроллера обновления курса.</b> Где смотреть: после сохранения, ответ 202 и <code class="inl">task_id</code>.</span></label>
+          <label class="check"><input type="checkbox" data-check="hw-08"><span><b>Письмо уходит подписчикам курса.</b> Где смотреть: лог worker и консоль письма; чужим адресам письма нет.</span></label>
+          <label class="check"><input type="checkbox" data-check="hw-09"><span><b>Есть периодическая задача блокировки.</b> Где смотреть: задача находит пользователей с давним <code class="inl">last_login</code>.</span></label>
+          <label class="check"><input type="checkbox" data-check="hw-10"><span><b>Расписание настроено и запускается.</b> Где смотреть: расписание в настройках или в моделях, логи beat и worker.</span></label>
+          <label class="check"><input type="checkbox" data-check="hw-11"><span><b>Проверены граничные случаи.</b> Где смотреть: активный пользователь не тронут, повтор не ломает данные.</span></label>
+          <label class="check"><input type="checkbox" data-check="hw-12"><span><b>README и PR.</b> Где смотреть: команды запуска worker и beat, переменные окружения, описание проверок и ссылка на PR.</span></label>
+        </div>
+      </details>
+
+      <div class="tip">
+        <div class="callout__title">🧮 Как читать чек-лист</div>
+        <p>Пункты 2–5 — инфраструктура, 6–8 — рассылка, 9–11 — периодика и безопасность, 12 — оформление сдачи.</p>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">redis-cli ping</code></pre>
+      </div>
+
+      <div class="predict">
+        <p class="predict__q">Что ответит Redis, если брокер запущен и доступен?</p>
+        <details class="answer"><summary>Проверить себя</summary><p><code>PONG</code>. Если команда не найдена, Redis не установлен; если ответа нет — процесс не запущен.</p></details>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Ответ Redis</div>
+        <pre><code>PONG</code></pre>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Без «красивых» проверок</div>
+        <p>Проверь то, что реально может сломаться: рассылку, повторный запуск, пустой список подписчиков, пользователя без <code class="inl">last_login</code>.</p>
+      </div>
+    </section>
+
     <section class="section" id="quiz">
-      <h2 class="h2"><span class="badge">🎯</span>Проверь себя перед сдачей</h2>
+      <h2 class="h2"><span class="badge">🎯</span>Сможешь проверить себя перед сдачей?</h2>
 
       <div class="quiz" data-answer="b">
         <p class="quiz__q">Что должно вернуть обновление курса, если рассылка ушла в Celery?</p>
@@ -345,109 +373,36 @@ Switched to a new branch 'homework'
         </div>
         <p class="quiz__why" hidden>Beat только отправляет задачу по расписанию. Выполняет её worker — значит, оба процесса должны быть запущены.</p>
       </div>
-    </section>
 
-    <section class="section" id="checklist">
-      <h2 class="h2"><span class="badge">☑️</span>Чек-лист: двенадцать пунктов</h2>
-      <p>Отмечай по мере готовности. Галочки сохраняются в браузере — можно закрыть страницу и вернуться.</p>
+      <div class="try">
+        <div class="try__label">Проверь понимание · три вопроса</div>
+        <h3>Ответь себе, потом открой</h3>
 
-      <div class="checklist">
-        <label class="check"><input type="checkbox" data-check="hw-01"><span><b>Ветка и база PR.</b> Рабочая ветка создана от <code class="inl">develop</code>, PR нацелен в <code class="inl">develop</code>.</span></label>
-        <label class="check"><input type="checkbox" data-check="hw-02"><span><b>Зависимости установлены.</b> Где смотреть: <code class="inl">celery</code>, <code class="inl">redis</code>, <code class="inl">django-celery-beat</code> в зависимостях проекта.</span></label>
-        <label class="check"><input type="checkbox" data-check="hw-03"><span><b>Приложение Celery подключено.</b> Где смотреть: файл приложения Celery, импорт в <code class="inl">__init__.py</code>, автопоиск задач.</span></label>
-        <label class="check"><input type="checkbox" data-check="hw-04"><span><b>Настройки читаются из .env.</b> Где смотреть: брокер, backend, таймзона; в репозитории нет файла с секретами.</span></label>
-        <label class="check"><input type="checkbox" data-check="hw-05"><span><b>Worker запускается и видит задачи.</b> Где смотреть: баннер с брокером, backend, разделом <code class="inl">[tasks]</code> и строкой <code class="inl">ready.</code></span></label>
-        <label class="check"><input type="checkbox" data-check="hw-06"><span><b>Есть задача отправки письма.</b> Где смотреть: задача принимает простые данные и возвращает понятный результат.</span></label>
-        <label class="check"><input type="checkbox" data-check="hw-07"><span><b>Рассылка вызывается из контроллера обновления курса.</b> Где смотреть: после сохранения, ответ 202 и <code class="inl">task_id</code>.</span></label>
-        <label class="check"><input type="checkbox" data-check="hw-08"><span><b>Письмо уходит подписчикам курса.</b> Где смотреть: лог worker и консоль письма; чужим адресам письма нет.</span></label>
-        <label class="check"><input type="checkbox" data-check="hw-09"><span><b>Есть периодическая задача блокировки.</b> Где смотреть: задача находит пользователей с давним <code class="inl">last_login</code>.</span></label>
-        <label class="check"><input type="checkbox" data-check="hw-10"><span><b>Расписание настроено и запускается.</b> Где смотреть: расписание в настройках или в моделях, логи beat и worker.</span></label>
-        <label class="check"><input type="checkbox" data-check="hw-11"><span><b>Проверены граничные случаи.</b> Где смотреть: активный пользователь не тронут, повтор не ломает данные.</span></label>
-        <label class="check"><input type="checkbox" data-check="hw-12"><span><b>README и PR.</b> Где смотреть: команды запуска worker и beat, переменные окружения, описание проверок и ссылка на PR.</span></label>
+        <details class="answer">
+          <summary>1. Почему Денис не смог открыть PR, хотя код был готов?</summary>
+          <p>Он работал в <code>develop</code>, а не в отдельной ветке. GitHub сравнивает ветки, и для PR нужна <code>homework</code>, созданная от <code>develop</code>.</p>
+        </details>
+
+        <details class="answer">
+          <summary>2. Beat запущен, а блокировка не сработала. Что проверить в первую очередь?</summary>
+          <p>Путь к задаче в расписании и раздел <code>[tasks]</code> worker. Затем — совпадение таймзон и то, что worker действительно запущен: beat только ставит задачу.</p>
+        </details>
+
+        <details class="answer">
+          <summary>3. Чем опасен <code>.env</code> в коммите и что делать, если он уже там?</summary>
+          <p>В историю попадают адреса и секреты. Файл убирают из репозитория и из истории, секреты меняют, а в проект добавляют пример конфигурации с пустыми значениями.</p>
+        </details>
       </div>
-
-      <div class="tip">
-        <div class="callout__title">🧮 Как читать чек-лист</div>
-        <p>Пункты 2–5 — инфраструктура, 6–8 — рассылка, 9–11 — периодика и безопасность, 12 — оформление сдачи.</p>
-      </div>
-    </section>
-
-
-    <section class="section" id="verify">
-      <h2 class="h2"><span class="badge">🔬</span>Как проверять себя</h2>
-      <p>Проверка домашки — это не «запустил, вроде работает». Пройди по цепочке так же, как на уроке, и запиши результат каждой проверки.</p>
-      <div class="table-wrap">
-        <table class="table--compact">
-          <thead><tr><th>Шаг</th><th>Команда / действие</th><th>Ожидаемо</th></tr></thead>
-          <tbody>
-            <tr><td>Брокер</td><td><code>redis-cli ping</code></td><td><code>PONG</code></td></tr>
-            <tr><td>Worker</td><td><code>celery -A school_api worker -l info -P solo</code></td><td>баннер и <code>ready.</code></td></tr>
-            <tr><td>Задачи</td><td>раздел <code>[tasks]</code></td><td>твои задачи в списке</td></tr>
-            <tr><td>Рассылка</td><td>POST обновления курса</td><td>202 и <code>task_id</code></td></tr>
-            <tr><td>Периодика</td><td><code>celery -A school_api beat -l info</code></td><td><code>Sending due task</code></td></tr>
-            <tr><td>Результат</td><td><code>redis-cli -n 1 keys "celery-task-meta-*"</code></td><td>ключи задач появились</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-bash">git status -sb
-git log --oneline -5</code></pre>
-      </div>
-
-      <p>Перед PR проверь, что в изменённых файлах нет секретов, а README объясняет запуск с нуля: какой сервис поднять, какую команду выполнить, какой результат ожидать.</p>
-
-      <div class="warn">
-        <div class="callout__title">⚠️ Без «красивых» проверок</div>
-        <p>Не надо придумывать идеальные сценарии. Проверь то, что реально может сломаться: рассылка, повторный запуск, пустой список подписчиков, пользователь без <code class="inl">last_login</code>.</p>
-      </div>
-
-      <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-bash">redis-cli -n 0 llen celery
-redis-cli -n 1 keys "celery-task-meta-*"</code></pre>
-      </div>
-
-      <div class="tip">
-        <div class="callout__title">💡 Пиши проверки в PR</div>
-        <p>В описании PR перечисли, что запускал и что увидел. Это экономит время тому, кто будет смотреть работу, и показывает, что проверка была настоящей.</p>
-      </div>
-    </section>
-
-    <section class="section" id="order">
-      <h2 class="h2"><span class="badge">🗺</span>Порядок сдачи</h2>
-      <ol class="steps">
-        <li class="step"><div class="step__title">Прогони чек-лист</div><p>Двенадцать пунктов ниже — это карта работы, а не формальность.</p></li>
-        <li class="step"><div class="step__title">Проверь README</div><p>Команды запуска worker и beat, переменные окружения, описание проверок.</p></li>
-        <li class="step"><div class="step__title">Собери изменения</div><p>Только файлы задания: задачи, настройки, контроллер, маршруты, README.</p></li>
-        <li class="step"><div class="step__title">Создай PR</div><p>База <code class="inl">develop</code>, описание с проверками, без лишних файлов.</p></li>
-      </ol>
-      <p>Если какой-то пункт не получился, лучше честно написать в PR, что именно не проверено, чем оставить пустое место.</p>
-      <p>Оформленная сдача — часть задания: без README и описания проверок работа считается неполной.</p>
-    </section>
-
-
-    <section class="section" id="readme">
-      <h2 class="h2"><span class="badge">📄</span>Что должно быть в README</h2>
-      <p>README читает тот, кто впервые открыл проект. Ему нужны команды, а не пересказ лекции.</p>
-      <ul>
-        <li>какие сервисы поднять (Redis, worker, beat) и какими командами;</li>
-        <li>какие переменные окружения нужны и что лежит в примере конфигурации;</li>
-        <li>как проверить, что рассылка и периодика работают;</li>
-        <li>где смотреть логи и статусы задач.</li>
-      </ul>
     </section>
 
     <div class="summary">
       <div class="summary__title">✓ Что должно получиться</div>
       <ul>
-        <li>Celery подключена к проекту, настройки берутся из окружения.</li>
-        <li>Worker запускается и видит задачи; в логе есть <code class="inl">ready.</code>.</li>
+        <li>Celery подключена, настройки берутся из окружения, worker видит задачи.</li>
         <li>При обновлении курса письмо уходит асинхронно, контроллер отвечает 202.</li>
         <li>Письмо получают только подписчики этого курса.</li>
-        <li>Периодическая задача деактивирует «спящих» и не трогает активных пользователей.</li>
-        <li>Beat и worker запускаются вместе, их логи чистые.</li>
+        <li>Периодическая задача деактивирует «спящих» и не трогает активных.</li>
+        <li>Beat и worker запускаются вместе, логи чистые.</li>
         <li>PR оформлен, README объясняет запуск, чек-лист пройден.</li>
       </ul>
     </div>

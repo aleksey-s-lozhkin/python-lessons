@@ -10,6 +10,12 @@
 <script defer src="assets/course.js"></script>
 <script defer src="assets/highlight.js"></script>
 <script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
 </head>
 <body data-page="permissions">
 <a class="skip-link" href="#main">К содержанию</a>
@@ -33,7 +39,7 @@
     <div>
       <div class="hero__eyebrow">Остановка 3 · Права доступа</div>
       <h1>Закрыть <span class="accent">зал</span></h1>
-      <p class="hero__lead">Пропуск научились выдавать. Теперь поставим охрану на двери: скажем API, какие эндпоинты открыты всем, а какие — только гостям с браслетом. И разберёмся, почему один отказ — это 401, а другой — 403.</p>
+      <p class="hero__lead">Пропуск выдавать научились. Теперь поставим охрану на двери: какие эндпоинты открыты всем, а какие — только гостям с браслетом. И разберёмся, почему один отказ — это 401, а другой — 403.</p>
       <div class="meta">
         <span class="chip">⏱ ~40 минут</span>
         <span class="chip">🐍 Python 3.12+</span>
@@ -54,278 +60,16 @@
       <div>
         <div class="analogy__label">Медянка объясняет</div>
         <p>У входа в зал стоит охранник. У него есть правила: с браслетом — проходи, без браслета — извини. Правила не зависят от гостя: они одни для всех, кто подходит к этой двери.</p>
-        <p>В DRF такие правила задаёт <code class="inl">permission_classes</code>. Это список классов-охранников, которые проверяют запрос перед тем, как контроллер начнёт работу. Разные двери могут охранять разные правила.</p>
+        <p>В DRF такие правила задаёт <code class="inl">permission_classes</code> — список классов-охранников, которые проверяют запрос до работы контроллера.</p>
       </div>
     </div>
 
-    <div class="term">
-      <div class="term__word">permission_classes</div>
-      <p>Атрибут контроллера со списком классов прав. DRF проверяет их до выполнения обработчика.</p>
-      <p class="term__example"><code class="inl">permission_classes = [permissions.IsAuthenticated]</code> — в этот контроллер пустят только с пропуском.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">AllowAny</div>
-      <p>Класс прав «пускать всех», включая анонимных. Ничего не проверяет и никого не останавливает.</p>
-      <p class="term__example">Подходит для входа, регистрации и получения токена — туда приходят без пропуска.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">IsAuthenticated</div>
-      <p>Класс «только с пропуском». Пускает любого авторизованного пользователя и отказывает анониму.</p>
-      <p class="term__example">Ставят на рабочие эндпоинты: курсы, уроки, профиль.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">IsAdminUser</div>
-      <p>Пускает только пользователей с признаком <code class="inl">is_staff=True</code> — персонал и администраторов.</p>
-      <p class="term__example">Подходит для служебных ручек, которые не должны видеть обычные гости.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">IsAuthenticatedOrReadOnly</div>
-      <p>Компромисс: читать можно всем, а менять — только с пропуском.</p>
-      <p class="term__example">GET открыт, POST и DELETE закрыты. Удобно для публичного каталога.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">DEFAULT_PERMISSION_CLASSES</div>
-      <p>Настройка DRF с правами по умолчанию. Действует на все контроллеры, где не указан свой список.</p>
-      <p class="term__example">Позволяет закрыть весь API одной настройкой, а открытые двери пометить явно.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">Анонимный пользователь</div>
-      <p>Посетитель без пропуска. В DRF у него есть объект <code class="inl">AnonymousUser</code>, и он не проходит проверку <code class="inl">IsAuthenticated</code>.</p>
-      <p class="term__example">Именно аноним получает 401 на закрытом эндпоинте.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">Список прав</div>
-      <p>В <code class="inl">permission_classes</code> можно перечислить несколько классов. Тогда запрос должен пройти проверку каждого.</p>
-      <p class="term__example"><code class="inl">[IsAuthenticated, IsAdminUser]</code> требует и пропуск, и признак персонала.</p>
-    </div>
+    <p><b>Сергей</b> добавляет в контроллер <code class="inl">permission_classes</code>, но сомневается: пускать всех или только с пропуском? <b>Алиса</b> просит оставить открытой выдачу токена, иначе приложение не войдёт. <b>Денис</b> напоминает: «Гость не должен видеть чужие курсы».</p>
+    <p>Значит, для каждой двери нужно решить, кого пускать. Этим и займёмся.</p>
 
     <section class="section" id="gate">
-      <h2 class="h2"><span class="badge">🚪</span>Ставим охрану на контроллер</h2>
+      <h2 class="h2"><span class="badge">🚪</span>Как закрыть дверь контроллера?</h2>
       <p>Права задаются прямо в контроллере — одним атрибутом. Список может содержать один класс или несколько; тогда проверяются все.</p>
-
-      <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-python">from rest_framework import generics, permissions
-
-from materials.models import Lesson
-from materials.serializers import LessonSerializer
-
-
-class LessonListCreateAPIView(generics.ListCreateAPIView):
-    queryset = Lesson.objects.all()
-    serializer_class = LessonSerializer
-    permission_classes = [permissions.IsAuthenticated]</code></pre>
-      </div>
-
-      <figure class="shot wide">
-        <a href="assets/shots/s08-views-is-authenticated.webp" target="_blank" rel="noopener">
-          <img src="assets/shots/focus/s08-views-is-authenticated.webp" alt="PyCharm: materials/views.py, в LessonListCreateAPIView и LessonDetailAPIView стоит permission_classes = [IsAuthenticated]" width="1280" height="760" loading="lazy">
-        </a>
-        <figcaption><b>Рис. 1.</b> <code>views.py</code>: у контроллеров <code>materials</code> стоит <code>permission_classes</code> с <code>IsAuthenticated</code>.</figcaption>
-      </figure>
-
-      <p>Строка <code class="inl">permission_classes = [permissions.IsAuthenticated]</code> значит: «пускай только тех, кого узнали по пропуску». Анонимный запрос получит отказ ещё до того, как контроллер начнёт искать уроки.</p>
-      <p>В файле у контроллеров есть и другие строки — про владельцев и права на объект. Их разберём на остановках 5 и 6, а сейчас важен сам атрибут прав.</p>
-
-      <div class="note">
-        <div class="callout__title">💡 Один атрибут — вся дверь</div>
-        <p><code class="inl">permission_classes</code> проверяется на входе, до работы кода. Если охранник не пустил, контроллер не выполнится вообще: ни запросов к базе, ни сериализатора.</p>
-      </div>
-
-      <p>Если классов несколько, они объединяются по «и»: пройти должен каждый. Это удобно, когда нужно проверить и вход, и роль, — например, пустить только персонал с пропуском.</p>
-
-      <div class="tip">
-        <div class="callout__title">🧰 Проверь порядок классов</div>
-        <p>Порядок в списке не важен, но читать его удобнее от общего к частному: сначала <code class="inl">IsAuthenticated</code>, потом более узкое условие. Так сразу видно, что дверь сначала требует вход.</p>
-      </div>
-    </section>
-
-    <section class="section" id="builtin">
-      <h2 class="h2"><span class="badge">🛡️</span>Четыре готовых охранника</h2>
-      <p>DRF уже содержит набор классов прав. В большинстве случаев своего писать не нужно — достаточно выбрать подходящий.</p>
-
-      <div class="table-wrap">
-        <table class="table--compact">
-          <thead><tr><th>Класс</th><th>Кого пускает</th><th>Где ставить</th></tr></thead>
-          <tbody>
-            <tr><td><code>AllowAny</code></td><td>всех, включая анонимов</td><td>вход, регистрация, токен</td></tr>
-            <tr><td><code>IsAuthenticated</code></td><td>любого авторизованного</td><td>рабочие эндпоинты</td></tr>
-            <tr><td><code>IsAdminUser</code></td><td>только <code>is_staff</code></td><td>служебные ручки</td></tr>
-            <tr><td><code>IsAuthenticatedOrReadOnly</code></td><td>читают все, меняют авторизованные</td><td>публичный каталог</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <figure class="art">
-        <img src="assets/maps/permissions-builtin.svg" alt="Схема встроенных классов прав DRF: AllowAny, IsAuthenticated, IsAdminUser, IsAuthenticatedOrReadOnly и кому какой подходит" width="1040" height="340" loading="lazy">
-        <figcaption>Четыре готовых правила охраны: от «пускать всех» до «менять только с пропуском».</figcaption>
-      </figure>
-
-      <p>Выбор класса — это ответ на вопрос «кто должен проходить в эту дверь». Для входа ответ — «все», для курсов — «только свои», для служебной ручки — «только персонал».</p>
-    </section>
-
-    <section class="section" id="endpoints">
-      <h2 class="h2"><span class="badge">🗺️</span>Какие двери оставить открытыми</h2>
-      <p>Закрыть всё подряд нельзя: клиенту негде будет получить пропуск. Поэтому часть эндпоинтов остаётся открытой. Регистрация в таблице помечена как «в домашке»: в проекте после урока 22 этого эндпоинта ещё нет, появится вместе с приложением <code class="inl">users</code>.</p>
-
-      <div class="table-wrap">
-        <table class="table--compact">
-          <thead><tr><th>Эндпоинт</th><th>Права</th><th>Почему</th></tr></thead>
-          <tbody>
-            <tr><td><code>POST /api/token/</code></td><td><code>AllowAny</code></td><td>сюда приходят без токена — за ним и приходят</td></tr>
-            <tr><td><code>POST /api/token/refresh/</code></td><td><code>AllowAny</code></td><td>refresh нужен, когда access уже истёк</td></tr>
-            <tr><td><code>POST /api/users/register/</code> <span class="small">(в домашке)</span></td><td><code>AllowAny</code></td><td>новый пользователь ещё не может войти</td></tr>
-            <tr><td><code>/api/courses/</code></td><td><code>IsAuthenticated</code></td><td>рабочие данные, только с пропуском</td></tr>
-            <tr><td><code>/api/lessons/</code></td><td><code>IsAuthenticated</code></td><td>то же: без пропуска не пускаем</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <p>Правило короткое: открыта только дорога к пропуску. Всё, что требует входа, закрыто. Это тот же принцип, что в ресторане: стойка выдачи браслетов у входа доступна всем, а зал — только гостям.</p>
-
-      <div class="note">
-        <div class="callout__title">💡 А админка?</div>
-        <p><code class="inl">/admin/</code> — отдельная дверь Django, не DRF. Там своя проверка входа и прав, и наш <code class="inl">permission_classes</code> на неё не влияет.</p>
-      </div>
-
-      <div class="warn">
-        <div class="callout__title">⚠️ Не закрой вход в раздевалку</div>
-        <p>Если поставить <code class="inl">IsAuthenticated</code> на <code class="inl">api/token/</code>, получится замкнутый круг: токен нельзя получить без токена. Двери выдачи пропуска всегда открыты.</p>
-      </div>
-    </section>
-
-    <section class="section" id="default">
-      <h2 class="h2"><span class="badge">⚙️</span>Права по умолчанию</h2>
-      <p>Проставлять права в каждом контроллере утомительно. Можно задать правило для всего API сразу — в настройках DRF.</p>
-
-      <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">school_api/settings.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-python">REST_FRAMEWORK = {
-    # ...
-    "DEFAULT_PERMISSION_CLASSES": [
-        "rest_framework.permissions.IsAuthenticated",
-    ],
-}</code></pre>
-      </div>
-
-      <p>С такой настройкой любой контроллер без своего <code class="inl">permission_classes</code> закрыт для анонимов. Открытые двери помечают явно — <code class="inl">AllowAny</code> на входе и регистрации.</p>
-      <p>В нашем проекте эта настройка не включена: права заданы в контроллерах. Так нагляднее видно, какой эндпоинт как охраняется, — и проще разбираться по шагам.</p>
-
-      <div class="note">
-        <div class="callout__title">💡 Два подхода</div>
-        <p>Свои права в каждом контроллере — гибко и заметно. Глобальная настройка — безопаснее по умолчанию: новый контроллер сразу закрыт, пока не разрешишь обратное. В больших проектах чаще выбирают второй подход.</p>
-      </div>
-    </section>
-
-    <section class="section" id="order">
-      <h2 class="h2"><span class="badge">🪜</span>В каком порядке проверяет охрана</h2>
-      <p>Когда запрос приходит на закрытый эндпоинт, DRF проверяет несколько вещей по очереди. Понимать порядок полезно: по коду ответа сразу видно, на какой ступени отказ.</p>
-
-      <div class="table-wrap">
-        <table class="table--compact">
-          <thead><tr><th>Ступень</th><th>Что проверяется</th><th>Отказ</th></tr></thead>
-          <tbody>
-            <tr><td>1</td><td>есть ли учётные данные</td><td>401</td></tr>
-            <tr><td>2</td><td>проходит ли запись права контроллера</td><td>403</td></tr>
-            <tr><td>3</td><td>существует ли объект</td><td>404</td></tr>
-            <tr><td>4</td><td>разрешены ли действия с этим объектом</td><td>403</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <p>Сначала сервер отвечает на вопрос «кто ты». Поэтому запрос без пропуска до проверки прав не доходит — и получает 401, а не 403.</p>
-      <p>Если пропуск есть, включаются права контроллера: можно ли вообще ходить в эту дверь. Потом сервер ищет объект и, если нашёл, проверяет права на него. Объектные проверки будут на остановке про владельца.</p>
-    </section>
-
-    <section class="section" id="statuses">
-      <h2 class="h2"><span class="badge">🚦</span>401 против 403</h2>
-      <p>Охрана отказывает по-разному. Код ответа показывает, на каком шаге отказ: гостя не узнали или узнали, но не разрешили.</p>
-
-      <div class="table-wrap">
-        <table class="table--compact">
-          <thead><tr><th>Код</th><th>Что значит</th><th>Пример</th></tr></thead>
-          <tbody>
-            <tr><td><b>401</b></td><td>пропуска нет или он просрочен</td><td>запрос без заголовка Authorization</td></tr>
-            <tr><td><b>403</b></td><td>пропуск есть, но прав не хватает</td><td>гость пытается сделать то, что нельзя</td></tr>
-            <tr><td><b>404</b></td><td>объекта нет или он скрыт</td><td>запрос к несуществующему номеру</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <figure class="art">
-        <img src="assets/maps/status-codes.svg" alt="Карта кодов ответов API: 200, 201, 204 — успех; 401 — нет пропуска, 403 — пропуск есть, но прав нет; 404 — объекта нет" width="1040" height="360" loading="lazy">
-        <figcaption>Коды ответов — диагноз охраны: 401 про пропуск, 403 про права, 404 про сам объект.</figcaption>
-      </figure>
-
-      <p>Первый пример — запрос к закрытому эндпоинту без заголовка. Сервер не знает, кто пришёл, и отвечает 401.</p>
-
-      <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">терминал</span><span class="codecard__badge">HTTP</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-bash">curl http://127.0.0.1:8000/api/courses/</code></pre>
-      </div>
-
-      <div class="output">
-        <div class="output__label">Ответ сервера</div>
-        <pre><code>{"detail":"Authentication credentials were not provided."}
-HTTP 401</code></pre>
-      </div>
-
-      <figure class="shot wide">
-        <a href="assets/shots/s09-curl-401.webp" target="_blank" rel="noopener">
-          <img src="assets/shots/focus/s09-curl-401.webp" alt="Терминал: curl /api/lessons/ без заголовка Authorization, в ответе 401 и detail Authentication credentials were not provided" width="1280" height="760" loading="lazy">
-        </a>
-        <figcaption><b>Рис. 2.</b> Запрос без пропуска (на кадре — <code>/api/lessons/</code>): 401 и сообщение о том, что учётные данные не переданы.</figcaption>
-      </figure>
-
-      <p>Второй пример — пропуск есть, но действие запрещено. Модератор с валидным токеном пробует создать курс и получает 403. Почему ему нельзя создавать, разберём на следующей остановке; сейчас важен сам код.</p>
-
-      <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">терминал</span><span class="codecard__badge">HTTP</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-bash">curl -X POST http://127.0.0.1:8000/api/courses/ -H "Authorization: Bearer $MODER_ACCESS" -H "Content-Type: application/json" -d '{"title": "Новый курс", "description": "Модератор не создаёт"}'</code></pre>
-      </div>
-
-      <div class="output">
-        <div class="output__label">Ответ сервера</div>
-        <pre><code>{"detail":"You do not have permission to perform this action."}
-HTTP 403</code></pre>
-      </div>
-
-      <p>Текст другой: сервер уже знает, кто пришёл, но действие не разрешает. Это и есть 403 — «пропуск видел, но сюда нельзя».</p>
-      <p>Третий пример — правка чужого объекта. Здесь тоже 403: пользователь авторизован, но проверка на объект не пропускает. Механику разберём на остановке про владельца.</p>
-
-      <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">терминал</span><span class="codecard__badge">HTTP</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-bash">curl -X PATCH http://127.0.0.1:8000/api/lessons/4/ -H "Authorization: Bearer $ACCESS" -H "Content-Type: application/json" -d '{"description": "Чужая правка"}'</code></pre>
-      </div>
-
-      <div class="output">
-        <div class="output__label">Ответ сервера</div>
-        <pre><code>{"detail":"You do not have permission to perform this action."}
-HTTP 403</code></pre>
-      </div>
-
-      <div class="tip">
-        <div class="callout__title">🧰 401 лечится входом, 403 — правами</div>
-        <p>Если клиент получил 401, ему нужно войти или обновить токен. Если 403 — вход уже есть, но действие запрещено: просить новый пропуск бесполезно, нужны другие права.</p>
-      </div>
-
-      <div class="note">
-        <div class="callout__title">💡 404 вместо 403</div>
-        <p>Иногда приложение отвечает 404 там, где могло бы ответить 403: так оно скрывает существование объекта. Для клиента это «нет такого», и лишней информации он не получает.</p>
-      </div>
-    </section>
-
-    <section class="section" id="practice">
-      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
-      <p>Три задачи по третьей остановке. Сначала реши сам, потом открывай ответ.</p>
-      <p>Проверяя себя, называй вслух, какой класс прав выбран и почему: это пригодится в домашке, где прав у контроллеров станет больше.</p>
 
       <div class="try">
         <div class="try__label">Задача 1 · закрой дверь</div>
@@ -350,6 +94,62 @@ HTTP 403</code></pre>
         </details>
       </div>
 
+      <div class="term">
+        <div class="term__word">permission_classes</div>
+        <p>Атрибут контроллера со списком классов прав. DRF проверяет их до выполнения обработчика.</p>
+        <p class="term__example"><code class="inl">permission_classes = [permissions.IsAuthenticated]</code> — в этот контроллер пустят только с пропуском.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">IsAuthenticated</div>
+        <p>Класс «только с пропуском». Пускает любого авторизованного пользователя и отказывает анониму.</p>
+        <p class="term__example">Ставят на рабочие эндпоинты: курсы, уроки, профиль.</p>
+      </div>
+
+      <p>Строка <code class="inl">permission_classes = [permissions.IsAuthenticated]</code> значит: «пускай только тех, кого узнали по пропуску». Анонимный запрос получит отказ ещё до того, как контроллер начнёт искать уроки.</p>
+      <p>Несколько классов объединяются по «и»: пройти должен каждый.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Один атрибут — вся дверь</div>
+        <p>Проверка идёт до работы кода: если охранник не пустил, контроллер не выполнится вообще — ни запросов к базе, ни сериализатора.</p>
+      </div>
+    </section>
+
+    <section class="section" id="builtin">
+      <h2 class="h2"><span class="badge">🛡️</span>Кого пускает каждый охранник?</h2>
+      <p>DRF уже содержит набор классов прав. В большинстве случаев своего писать не нужно — достаточно выбрать подходящий.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Класс</th><th>Кого пускает</th><th>Где ставить</th></tr></thead>
+          <tbody>
+            <tr><td><code>AllowAny</code></td><td>всех, включая анонимов</td><td>вход, регистрация, токен</td></tr>
+            <tr><td><code>IsAuthenticated</code></td><td>любого авторизованного</td><td>рабочие эндпоинты</td></tr>
+            <tr><td><code>IsAdminUser</code></td><td>только <code>is_staff</code></td><td>служебные ручки</td></tr>
+            <tr><td><code>IsAuthenticatedOrReadOnly</code></td><td>читают все, меняют авторизованные</td><td>публичный каталог</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <figure class="art">
+        <img src="assets/maps/permissions-builtin.svg" alt="Схема встроенных классов прав DRF: AllowAny, IsAuthenticated, IsAdminUser, IsAuthenticatedOrReadOnly и кому какой подходит" width="1040" height="340" loading="lazy">
+        <figcaption>Четыре готовых правила охраны: от «пускать всех» до «менять только с пропуском».</figcaption>
+      </figure>
+
+      <div class="term">
+        <div class="term__word">AllowAny</div>
+        <p>Класс прав «пускать всех», включая анонимных. Ничего не проверяет и никого не останавливает.</p>
+        <p class="term__example">Подходит для входа, регистрации и получения токена — туда приходят без пропуска.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">IsAuthenticatedOrReadOnly</div>
+        <p>Компромисс: читать можно всем, а менять — только с пропуском.</p>
+        <p class="term__example">GET открыт, POST и DELETE закрыты. Удобно для публичного каталога.</p>
+      </div>
+
+      <p>Класс выбирают по двери: вход — «все», курсы — «с пропуском», служебная ручка — «только персонал».</p>
+
       <div class="try">
         <div class="try__label">Задача 2 · выбери охранника</div>
         <h3>Каталог: читать всем, менять своим</h3>
@@ -361,8 +161,177 @@ HTTP 403</code></pre>
             <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span></div>
             <pre><code class="lang-python">permission_classes = [permissions.IsAuthenticatedOrReadOnly]</code></pre>
           </div>
-          <p>Если нужно наоборот — совсем без публичного чтения, — ставь <code class="inl">IsAuthenticated</code>. Главное, чтобы правило совпадало с задачей, а не было «на всякий случай».</p>
+          <p>Если нужно наоборот — совсем без публичного чтения, — ставь <code class="inl">IsAuthenticated</code>. Главное, чтобы правило совпадало с задачей.</p>
         </details>
+      </div>
+    </section>
+
+    <section class="section" id="endpoints">
+      <h2 class="h2"><span class="badge">🗺️</span>Какие двери оставить открытыми?</h2>
+      <p>Закрыть всё нельзя: клиенту негде получить пропуск, поэтому часть эндпоинтов открыта. Регистрация помечена «в домашке»: после урока 22 её ещё нет.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Эндпоинт</th><th>Права</th><th>Почему</th></tr></thead>
+          <tbody>
+            <tr><td><code>POST /api/token/</code></td><td><code>AllowAny</code></td><td>сюда приходят без токена — за ним и приходят</td></tr>
+            <tr><td><code>POST /api/token/refresh/</code></td><td><code>AllowAny</code></td><td>refresh нужен, когда access уже истёк</td></tr>
+            <tr><td><code>POST /api/users/register/</code> <span class="small">(в домашке)</span></td><td><code>AllowAny</code></td><td>новый пользователь ещё не может войти</td></tr>
+            <tr><td><code>/api/courses/</code></td><td><code>IsAuthenticated</code></td><td>рабочие данные, только с пропуском</td></tr>
+            <tr><td><code>/api/lessons/</code></td><td><code>IsAuthenticated</code></td><td>то же: без пропуска не пускаем</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Открыта только дорога к пропуску: стойка выдачи доступна всем, а зал — только гостям.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 А админка?</div>
+        <p><code class="inl">/admin/</code> — отдельная дверь Django, не DRF. Там своя проверка входа и прав, и наш <code class="inl">permission_classes</code> на неё не влияет.</p>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Не закрой вход в раздевалку</div>
+        <p>Если поставить <code class="inl">IsAuthenticated</code> на <code class="inl">api/token/</code>, получится замкнутый круг: токен нельзя получить без токена. Двери выдачи пропуска всегда открыты.</p>
+      </div>
+    </section>
+
+    <section class="section" id="default">
+      <h2 class="h2"><span class="badge">⚙️</span>Зачем права по умолчанию?</h2>
+      <p>Права в каждом контроллере прописывать утомительно. Можно задать правило для всего API сразу — в настройках DRF.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">school_api/settings.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">REST_FRAMEWORK = {
+    # ...
+    "DEFAULT_PERMISSION_CLASSES": [
+        "rest_framework.permissions.IsAuthenticated",
+    ],
+}</code></pre>
+      </div>
+
+      <p>С такой настройкой контроллер без своего <code class="inl">permission_classes</code> закрыт для анонимов, а открытые двери помечают <code class="inl">AllowAny</code>. В нашем проекте настройка не включена: права заданы в контроллерах.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Два подхода</div>
+        <p>Свои права в каждом контроллере — гибко и заметно. Глобальная настройка — безопаснее по умолчанию: новый контроллер сразу закрыт, пока не разрешишь обратное.</p>
+      </div>
+    </section>
+
+    <section class="section" id="order">
+      <h2 class="h2"><span class="badge">🪜</span>В каком порядке проверяет охрана?</h2>
+      <p>Когда запрос приходит на закрытый эндпоинт, DRF проверяет несколько вещей по очереди. По коду ответа сразу видно, на какой ступени отказ.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Ступень</th><th>Что проверяется</th><th>Отказ</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>есть ли учётные данные</td><td>401</td></tr>
+            <tr><td>2</td><td>проходит ли запись права контроллера</td><td>403</td></tr>
+            <tr><td>3</td><td>существует ли объект</td><td>404</td></tr>
+            <tr><td>4</td><td>разрешены ли действия с этим объектом</td><td>403</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Сначала сервер отвечает на «кто ты», поэтому запрос без пропуска до проверки прав не доходит и получает 401. Дальше — права контроллера и поиск объекта.</p>
+    </section>
+
+    <section class="section" id="statuses">
+      <h2 class="h2"><span class="badge">🚦</span>Чем 401 отличается от 403?</h2>
+      <p>Охрана отказывает по-разному. Код ответа показывает, на каком шаге отказ: гостя не узнали или узнали, но не разрешили.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Код</th><th>Что значит</th><th>Пример</th></tr></thead>
+          <tbody>
+            <tr><td><b>401</b></td><td>пропуска нет или он просрочен</td><td>запрос без заголовка Authorization</td></tr>
+            <tr><td><b>403</b></td><td>пропуск есть, но прав не хватает</td><td>гость пытается сделать то, что нельзя</td></tr>
+            <tr><td><b>404</b></td><td>объекта нет или он скрыт</td><td>запрос к несуществующему номеру</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <figure class="art">
+        <img src="assets/maps/status-codes.svg" alt="Карта кодов ответов API: 200, 201, 204 — успех; 401 — нет пропуска, 403 — пропуск есть, но прав нет; 404 — объекта нет" width="1040" height="360" loading="lazy">
+        <figcaption>Коды ответов — диагноз охраны: 401 про пропуск, 403 про права, 404 про сам объект.</figcaption>
+      </figure>
+
+      <p>Первый пример — запрос без заголовка: сервер не знает, кто пришёл, и отвечает 401.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">curl</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">curl.exe http://127.0.0.1:8000/api/courses/</code></pre>
+      </div>
+
+      <div class="predict">
+        <p class="predict__q">Запрос ушёл без заголовка <code>Authorization</code>. Какой код вернёт сервер?</p>
+        <details class="answer"><summary>Проверить себя</summary><p><code>401</code> и <code>{"detail":"Authentication credentials were not provided."}</code>. Сервер не знает, кто пришёл, поэтому отказ раньше проверки прав.</p></details>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Ответ сервера</div>
+        <pre><code>{"detail":"Authentication credentials were not provided."}
+HTTP 401</code></pre>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s09-curl-401.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s09-curl-401.webp" alt="Терминал: curl /api/lessons/ без заголовка Authorization, в ответе 401 и detail Authentication credentials were not provided" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Запрос без пропуска (на кадре — <code>/api/lessons/</code>): 401 и сообщение о том, что учётные данные не переданы.</figcaption>
+      </figure>
+
+      <p>Второй пример — пропуск есть, но действие запрещено: модератор с токеном пробует создать курс и получает 403. Почему — на следующей остановке.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 Это ответ демо-проекта</div>
+        <p>Оба 403 сняты в демо-проекте с настроенными правами. В твоём проекте на этом шаге ограничений ещё нет: тот же <code class="inl">POST</code> вернёт <b>201</b>. Права появятся на остановке 4, проверка владельца — на 5.</p>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">curl</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">curl.exe -X POST http://127.0.0.1:8000/api/courses/ -H "Authorization: Bearer $MODER_ACCESS" -H "Content-Type: application/json" -d '{"title": "Новый курс", "description": "Модератор не создаёт"}'</code></pre>
+      </div>
+
+      <div class="predict">
+        <p class="predict__q">Токен модератора валиден. Что ответит сервер на создание курса?</p>
+        <details class="answer"><summary>Проверить себя</summary><p><code>403</code> и <code>{"detail":"You do not have permission to perform this action."}</code>. Пользователь известен, но действие ему запрещено.</p></details>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Ответ сервера</div>
+        <pre><code>{"detail":"You do not have permission to perform this action."}
+HTTP 403</code></pre>
+      </div>
+
+      <p>Сервер уже знает, кто пришёл, но действие не разрешает. Это и есть 403 — «пропуск видел, но сюда нельзя».</p>
+      <p>Третий пример — тоже демо: чужой урок закрывает <code class="inl">IsOwner</code> (остановка 5). Без него <code class="inl">PATCH</code> вернёт 200.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">curl</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">curl.exe -X PATCH http://127.0.0.1:8000/api/lessons/4/ -H "Authorization: Bearer $ACCESS" -H "Content-Type: application/json" -d '{"description": "Чужая правка"}'</code></pre>
+      </div>
+
+      <div class="predict">
+        <p class="predict__q">В демо-проекте пользователь правит чужой урок. Что вернёт сервер и почему не 404?</p>
+        <details class="answer"><summary>Проверить себя</summary><p><code>403</code>: урок существует, пользователь известен, но прав на объект нет. 404 был бы, только если объекта не существует или его решили скрыть.</p></details>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Ответ сервера</div>
+        <pre><code>{"detail":"You do not have permission to perform this action."}
+HTTP 403</code></pre>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">🧰 401 лечится входом, 403 — правами</div>
+        <p>Если клиент получил 401, ему нужно войти или обновить токен. Если 403 — вход уже есть, но действие запрещено: просить новый пропуск бесполезно.</p>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 404 вместо 403</div>
+        <p>Иногда приложение отвечает 404 там, где могло бы ответить 403: так оно скрывает существование объекта.</p>
       </div>
 
       <div class="try">
@@ -372,24 +341,24 @@ HTTP 403</code></pre>
         <details class="answer">
           <summary>Показать ответ</summary>
           <p>а) <b>401</b> — сервер не знает, кто пришёл. б) <b>403</b> — пользователь известен, но прав нет. в) <b>404</b> — объекта с таким номером нет.</p>
-          <p>Запомни порядок: сначала проверяется пропуск (401), потом права (403), потом существование объекта (404). Поэтому с пустым заголовком ты не дойдёшь до проверки прав.</p>
+          <p>Сначала проверяется пропуск (401), потом права (403), потом объект (404).</p>
         </details>
       </div>
     </section>
 
     <section class="section" id="errors">
-      <h2 class="h2"><span class="badge">🚑</span>Что ломается с правами</h2>
+      <h2 class="h2"><span class="badge">🚑</span>Что ломается с правами?</h2>
       <p>Три ошибки, из-за которых охрана либо не работает, либо работает слишком строго.</p>
 
       <div class="errors">
         <div class="error-card">
           <div class="error-card__title">❌ Забыли permission_classes</div>
-          <div class="error-card__row"><b>Причина:</b> контроллер остался без прав. По умолчанию DRF пускает всех, поэтому закрытый эндпоинт внезапно открыт.</div>
-          <div class="error-card__row"><b>Лечение:</b> добавь список прав в контроллер или включи <code class="inl">DEFAULT_PERMISSION_CLASSES</code>, чтобы новые контроллеры закрывались сами.</div>
+          <div class="error-card__row"><b>Причина:</b> контроллер остался без прав. По умолчанию DRF пускает всех, и закрытый эндпоинт открыт.</div>
+          <div class="error-card__row"><b>Лечение:</b> добавь список прав в контроллер или включи <code class="inl">DEFAULT_PERMISSION_CLASSES</code>.</div>
         </div>
         <div class="error-card">
           <div class="error-card__title">❌ Закрыли вход и регистрацию</div>
-          <div class="error-card__row"><b>Причина:</b> <code class="inl">IsAuthenticated</code> поставили на <code class="inl">api/token/</code> или на регистрацию. Получить пропуск теперь нельзя, а без него не пройти.</div>
+          <div class="error-card__row"><b>Причина:</b> <code class="inl">IsAuthenticated</code> поставили на <code class="inl">api/token/</code> или на регистрацию. Получить пропуск теперь нельзя.</div>
           <div class="error-card__row"><b>Лечение:</b> у эндпоинтов выдачи токена и регистрации оставь <code class="inl">AllowAny</code>.</div>
         </div>
         <div class="error-card">
@@ -401,7 +370,7 @@ HTTP 403</code></pre>
     </section>
 
     <section class="section" id="quiz">
-      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+      <h2 class="h2"><span class="badge">🎯</span>Сможешь ответить?</h2>
 
       <div class="quiz" data-answer="b">
         <p class="quiz__q">Какой класс пускает в контроллер только авторизованных пользователей?</p>
@@ -433,9 +402,31 @@ HTTP 403</code></pre>
         <li><code class="inl">DEFAULT_PERMISSION_CLASSES</code> закрывает всё API сразу; открытые двери помечают явно.</li>
         <li>401 — нет пропуска или он просрочен; 403 — пропуск есть, но прав нет; 404 — объекта нет.</li>
         <li>Порядок проверок: аутентификация, права контроллера, затем объект.</li>
-        <li>Отдельные правила для групп и владельцев — на следующих остановках.</li>
       </ul>
     </div>
+
+    <section class="section" id="recap">
+      <h2 class="h2"><span class="badge">🧠</span>Понимаешь, почему так?</h2>
+      <div class="try">
+        <div class="try__label">Проверь понимание · три вопроса</div>
+        <h3>Ответь себе, потом открой</h3>
+
+        <details class="answer">
+          <summary>1. Аноним пришёл на <code>/api/lessons/</code>. Какой код он получит и почему не 403?</summary>
+          <p><code>401</code>: сервер не знает, кто пришёл. <code>403</code> был бы, если бы пользователь представился, но прав на действие не хватило. Проверка прав начинается только после входа.</p>
+        </details>
+
+        <details class="answer">
+          <summary>2. Зачем на <code>api/token/</code> стоит <code>AllowAny</code>? Что будет, если закрыть?</summary>
+          <p>Токен приходят получать без пропуска. С <code>IsAuthenticated</code> получится замкнутый круг: токен нельзя получить без токена, и войти не сможет никто.</p>
+        </details>
+
+        <details class="answer">
+          <summary>3. Клиент получил 403. Поможет ли новый access-токен?</summary>
+          <p>Нет. 403 значит, что сервер уже узнал пользователя, но действие ему запрещено. Новый токен даст тот же набор прав; нужны другие права или другой пользователь.</p>
+        </details>
+      </div>
+    </section>
 
     <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
 

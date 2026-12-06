@@ -10,6 +10,12 @@
 <script defer src="assets/course.js"></script>
 <script defer src="assets/highlight.js"></script>
 <script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
 </head>
 <body data-page="docs">
 <a class="skip-link" href="#main">К содержанию</a>
@@ -35,7 +41,7 @@
       <div>
         <div class="hero__eyebrow">Остановка 1 · Документация API</div>
         <h1>Меню,<span class="accent"> которое читают</span></h1>
-        <p class="hero__lead">У API из прошлого урока есть всё: курсы, уроки, права. Только узнать об этом можно, лишь открыв код. На этой остановке разберёмся, что такое документация API и как она рождается из обычных <b>docstring</b> и <b>help_text</b> — без отдельных файлов «для документации».</p>
+        <p class="hero__lead">У API из прошлого урока есть всё: курсы, уроки, права. Только узнать об этом можно, лишь открыв код. На этой остановке разберёмся, как документация рождается из обычных <b>docstring</b> и <b>help_text</b> — прямо в тех файлах, где живёт код.</p>
         <div class="meta">
           <span class="chip">⏱ ~40 минут</span>
           <span class="chip">🐍 Python 3.12+</span>
@@ -44,7 +50,7 @@
         </div>
       </div>
       <figure class="hero__art">
-        <img src="assets/img/docs-desk.webp" alt="Ресторанный столик: раскрытое меню с составом блюд, рядом блокнот с пометками и карандаш" width="1200" height="800">
+        <img src="assets/img/docs-desk.webp" alt="Ресторанный столик: раскрытое меню с составом блюд, рядом блокнот с пометками и карандаш" width="1200" height="800" loading="eager">
         <figcaption>Документация API — это меню: не «у нас вкусно», а состав, цена и аллергены.</figcaption>
       </figure>
     </header>
@@ -53,80 +59,24 @@
       <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
       <div>
         <div class="analogy__label">Медянка объясняет</div>
-        <p>В хорошем ресторане меню не ограничивается названием блюда. Там написано, что внутри, сколько весит порция, есть ли орехи и что делать, если у гостя аллергия. Документация API делает то же самое: рассказывает, какие поля приходят, какие обязательны и что вернётся в ответ.</p>
-        <p>И самое важное: меню не пишут отдельно от кухни. Повар меняет рецепт — меняется и меню. У нас так же: документация живёт рядом с кодом, а не в отдельном документе, который забывают обновить.</p>
+        <p>В хорошем ресторане меню не ограничивается названием блюда. Там написано, что внутри, сколько весит порция и есть ли орехи. Документация API делает то же самое: рассказывает, какие поля приходят, какие обязательны и что вернётся в ответ.</p>
+        <p>И меню не пишут отдельно от кухни. Повар меняет рецепт — меняется и меню. У нас так же: описание живёт рядом с кодом, а не в документе, который забывают обновить.</p>
       </div>
     </div>
 
-    <div class="term">
-      <div class="term__word">Документация</div>
-      <p>Комплекс текстов и схем, который описывает, что умеет программа, из каких частей состоит и как с ней работать.</p>
-      <p class="term__example">Без документации API понятен только автору кода — и то не через месяц.</p>
-    </div>
+    <p><b>Алиса</b> собирает экран «Курсы» и присылает в чат три вопроса подряд: «Какие поля обязательные? <code class="inl">lessons_count</code> — это число или строка? Почему на мой <code class="inl">POST</code> приходит 400?»</p>
+    <p><b>Сергей</b> открывает проект и понимает: ответить нечем — у контроллеров нет описаний, у полей нет подписей. <b>Денис</b> предлагает: «Давай запишем это в код, а не в переписку».</p>
 
     <div class="term">
-      <div class="term__word">API-документация</div>
+      <div class="term__word">Документация API</div>
       <p>Инструкция для тех, кто вызывает API: адреса, методы, поля, коды ответов и примеры запросов.</p>
       <p class="term__example">Фронтендер читает её вместо того, чтобы задавать вопросы в чате.</p>
     </div>
 
-    <div class="term">
-      <div class="term__word">Спецификация</div>
-      <p>Формальное описание API: не «примерно так», а точный перечень эндпоинтов, параметров и схем данных.</p>
-      <p class="term__example">Спецификацию можно проверить программой — и она не соврёт, в отличие от текста в вики.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">Docstring</div>
-      <p>Строка документации сразу после объявления класса или функции. Python и PyCharm показывают её при наведении.</p>
-      <p class="term__example">Генераторы документации тоже читают docstring — из него получается описание операции.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">help_text</div>
-      <p>Подпись к полю сериализатора. Она попадает в схему и превращается в описание поля.</p>
-      <p class="term__example">В Swagger UI рядом с полем видно: «Название урока, до 100 символов».</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">description</div>
-      <p>Текстовое описание операции или поля: что происходит и зачем это нужно.</p>
-      <p class="term__example">Описание операции помогает понять бизнес-смысл, а не только формат JSON.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">Схема API</div>
-      <p>Машиночитаемое описание всех эндпоинтов. Из неё строят Swagger UI, ReDoc и клиентские библиотеки.</p>
-      <p class="term__example">Одна схема — много способов показать её человеку.</p>
-    </div>
-
     <section class="section" id="why-docs">
-      <h2 class="h2"><span class="badge">📖</span>Зачем документировать API</h2>
-      <p>Документация нужна не «для галочки». У неё три живых потребителя: человек, который подключает фронтенд; ты сам через месяц; и инструменты вроде Swagger UI, которые не умеют читать мысли.</p>
-      <p>Когда документации нет, появляются одни и те же проблемы. Поля придумывают заново, обязательность угадывают, на ошибки <code class="inl">400</code> реагируют наугад. В итоге за каждый вопрос платит время разработчика — и хорошо, если вопрос вообще задают, а не пишут «не работает».</p>
-
-      <div class="principles principles--2x2">
-        <div class="principle">
-          <div class="principle__icon">🤝</div>
-          <h3>Договор с фронтендом</h3>
-          <p>Какие поля обязательны, что вернётся в ответ, какой код ошибки ждать. Спорить не о чем — всё записано.</p>
-        </div>
-        <div class="principle">
-          <div class="principle__icon">🧠</div>
-          <h3>Память проекта</h3>
-          <p>Через месяц ты не вспомнишь, почему у <code class="inl">lessons_count</code> формат строки. В схеме это будет видно.</p>
-        </div>
-        <div class="principle">
-          <div class="principle__icon">🔍</div>
-          <h3>Самопроверка</h3>
-          <p>Если поле не удаётся описать словами, скорее всего, с ним что-то не так: имя, тип или смысл.</p>
-        </div>
-        <div class="principle">
-          <div class="principle__icon">🚀</div>
-          <h3>Скорость входа</h3>
-          <p>Новый человек в команде подключается по документации, а не по звонкам автору.</p>
-        </div>
-      </div>
+      <h2 class="h2"><span class="badge">📖</span>Почему без неё фронтенд ломается?</h2>
+      <p>Без документации поля придумывают заново, обязательность угадывают, на ошибки <code class="inl">400</code> реагируют наугад. В итоге за каждый вопрос платит время разработчика — и хорошо, если вопрос вообще задают, а не пишут «не работает».</p>
+      <p>У документации три живых потребителя: человек, который подключает фронтенд; ты сам через месяц; и инструменты вроде Swagger UI, которые не умеют читать мысли.</p>
 
       <figure class="art">
         <img src="assets/maps/docs-flow.svg" alt="Схема: код с docstring и help_text превращается в OpenAPI-схему, а из неё получаются Swagger UI и ReDoc" width="1040" height="360" loading="lazy">
@@ -140,46 +90,42 @@
     </section>
 
     <section class="section" id="docstring">
-      <h2 class="h2"><span class="badge">✍️</span>Docstring в контроллере</h2>
-      <p>Начнём с docstring: у контроллера есть docstring. Генератор документации берёт его как описание операции. Посмотри на <code class="inl">CourseViewSet</code> из проекта — в нём уже есть методы, но нет ни одного пояснения.</p>
+      <h2 class="h2"><span class="badge">✍️</span>Что писать в docstring контроллера?</h2>
+      <p>Начнём с docstring: генератор документации берёт его как описание операции. Посмотри на <code class="inl">CourseViewSet</code> — методы в нём уже есть, а пояснений нет.</p>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-python">@extend_schema_view(
-    list=extend_schema(
-        summary="Список курсов",
-        description="Модератор видит все курсы, остальные — только свои.",
-        tags=["Курсы"],
-    ),
-)
-class CourseViewSet(viewsets.ModelViewSet):
+        <pre><code class="lang-python">class CourseViewSet(viewsets.ModelViewSet):
     """Курсы школы: список, создание, правка и удаление."""</code></pre>
       </div>
 
-      <p>Docstring отвечает на вопрос «что это за штука». Он виден в PyCharm при наведении и попадает в описание. Но docstring — это текст для человека, а не структура. Поэтому для полей и параметров есть отдельные инструменты.</p>
-
-      <div class="table-wrap">
-        <table class="table--compact">
-          <thead><tr><th>Где</th><th>Что пишем</th><th>Куда попадёт</th></tr></thead>
-          <tbody>
-            <tr><td>docstring класса</td><td>одна-две строки о смысле контроллера</td><td>описание операции в схеме</td></tr>
-            <tr><td><code>help_text</code> поля</td><td>что означает поле и какие ограничения</td><td>описание поля в схеме</td></tr>
-            <tr><td><code>description</code> операции</td><td>бизнес-правило: кто видит, что меняется</td><td>текст под заголовком операции</td></tr>
-            <tr><td><code>summary</code></td><td>короткое название действия</td><td>заголовок операции в Swagger UI</td></tr>
-          </tbody>
-        </table>
+      <div class="term">
+        <div class="term__word">Docstring</div>
+        <p>Строка документации сразу после объявления класса или функции. Python и PyCharm показывают её при наведении.</p>
+        <p class="term__example">Генераторы документации тоже читают docstring — из него получается описание операции.</p>
       </div>
 
-      <figure class="shot">
-        <a href="assets/shots/s11-docstring.webp" target="_blank" rel="noopener">
-          <img src="assets/shots/focus/s11-docstring.webp" alt="PyCharm: контроллер CourseViewSet с docstring и описанием операции, справа открыта подсказка" width="1280" height="760" loading="lazy">
-        </a>
-        <figcaption><b>Рис. 1.</b> Docstring и описание операции в контроллере: текст, который увидит читатель схемы.</figcaption>
-      </figure>
+      <p>Docstring отвечает на вопрос «что это за штука». Но это текст для человека, а не структура. Для полей и параметров есть отдельные инструменты.</p>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · docstring</div>
+        <h3>Опиши уроки словами</h3>
+        <p>Добавь <code class="inl">LessonListCreateAPIView</code> docstring: одна строка о том, что контроллер делает и чем отличается выдача для модератора. Затем проверь, что текст виден в схеме.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">class LessonListCreateAPIView(generics.ListCreateAPIView):
+    """Уроки школы: список с фильтром по курсу и создание урока."""</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>Docstring виден в PyCharm при наведении на класс. В описание операции он попадёт на остановке 2, когда соберём схему из кода.</p>
+          <p>Если рядом стоит ручное описание операции, побеждает оно — но это уже остановка 3.</p>
+        </details>
+      </div>
     </section>
 
     <section class="section" id="help-text">
-      <h2 class="h2"><span class="badge">🏷️</span>help_text у полей</h2>
+      <h2 class="h2"><span class="badge">🏷️</span>Как подписать поле, чтобы его поняли?</h2>
       <p>Самый дешёвый способ сделать схему полезной — подписать поля сериализатора. Это одна строка на поле, а в Swagger UI сразу видно, что вводить.</p>
 
       <div class="codecard">
@@ -202,7 +148,18 @@ class CourseViewSet(viewsets.ModelViewSet):
         fields = ["id", "course", "title", "description", "video_url"]</code></pre>
       </div>
 
-      <p>Для <code class="inl">CourseSerializer</code> подписаны название, описание и количество уроков. Проверить, что текст доехал до сериализатора, можно прямо в консоли:</p>
+      <div class="term">
+        <div class="term__word">help_text</div>
+        <p>Подпись к полю сериализатора. Она попадает в схему и превращается в описание поля.</p>
+        <p class="term__example">В Swagger UI рядом с полем видно: «Название урока, до 100 символов».</p>
+      </div>
+
+      <p>Проверить, что текст доехал до сериализатора, можно прямо в консоли.</p>
+
+      <div class="predict">
+        <p class="predict__q">Что вернёт <code class="inl">LessonSerializer().fields["title"].help_text</code>: строку с подписью, <code class="inl">None</code> или пустую строку?</p>
+        <details class="answer"><summary>Проверить себя</summary><p>Строку <code class="inl">'Название урока, до 100 символов'</code> — именно она попадёт в описание поля в схеме.</p></details>
+      </div>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">python manage.py shell</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
@@ -215,26 +172,17 @@ class CourseViewSet(viewsets.ModelViewSet):
         <pre><code>'Название урока, до 100 символов'</code></pre>
       </div>
 
-      <p>В сгенерированной схеме у поля появляется <code class="inl">description</code>. Вот фрагмент компонента <code class="inl">Lesson</code> из файла <code class="inl">schema.yml</code>:</p>
+      <p>В схеме у поля появится <code class="inl">description</code>. Сам вывод схемы разберём на остановке 2, а здесь важно, что подпись уже лежит в коде.</p>
 
-      <div class="output">
-        <div class="output__label">Фрагмент schema.yml</div>
-        <pre><code>        title:
-          type: string
-          description: Название урока, до 100 символов
-        description:
-          type: string
-          description: Короткое описание урока
-        video_url:
-          description: Ссылка на видео с уроком</code></pre>
+      <div class="predict">
+        <p class="predict__q">У <code class="inl">video_url</code> нет обязательности, но есть <code class="inl">help_text</code>. Появится ли у поля описание в схеме?</p>
+        <details class="answer"><summary>Проверить себя</summary><p>Да: <code class="inl">description: Ссылка на видео с уроком</code>. Обязательность и подпись — разные вещи, схема хранит обе.</p></details>
       </div>
 
-      <figure class="shot">
-        <a href="assets/shots/s12-help-text.webp" target="_blank" rel="noopener">
-          <img src="assets/shots/focus/s12-help-text.webp" alt="PyCharm: сериализаторы курса и урока с help_text у полей title, description и video_url" width="1280" height="760" loading="lazy">
-        </a>
-        <figcaption><b>Рис. 2.</b> <code>help_text</code> у полей сериализатора — будущие подписи в Swagger UI.</figcaption>
-      </figure>
+      <div class="note">
+        <div class="callout__title">💡 Обязательность и подпись — не одно и то же</div>
+        <p><code class="inl">required=False</code> убирает поле из списка обязательных, а <code class="inl">help_text</code> объясняет, что в него вписать. Одно не заменяет другое.</p>
+      </div>
 
       <div class="tip">
         <div class="callout__title">💡 Пиши для человека, а не для схемы</div>
@@ -242,9 +190,8 @@ class CourseViewSet(viewsets.ModelViewSet):
       </div>
     </section>
 
-
     <section class="section" id="serializers">
-      <h2 class="h2"><span class="badge">🧩</span>Сериализатор как источник схемы</h2>
+      <h2 class="h2"><span class="badge">🧩</span>Откуда схема знает про типы?</h2>
       <p>Схема строится не из текста, а из структуры: какие поля есть у сериализатора, какие обязательны, какие только для чтения. Поэтому документация начинается с честного сериализатора.</p>
 
       <div class="codecard">
@@ -264,7 +211,13 @@ class CourseViewSet(viewsets.ModelViewSet):
         fields = ["id", "title", "description", "created_at", "lessons_count", "lessons"]</code></pre>
       </div>
 
-      <p>Четыре вещи в этом коде важны для документации. <code class="inl">help_text</code> даёт подписи. <code class="inl">read_only=True</code> прямо говорит: «это поле сервер отдаёт, клиент его не присылает». <code class="inl">required=False</code> снимает поле из списка обязательных. А <code class="inl">SerializerMethodField</code> без типа превратится в строку — генератор честно предупредит об этом.</p>
+      <p>Четыре вещи в этом коде важны для документации. <code class="inl">help_text</code> даёт подписи. <code class="inl">read_only=True</code> говорит: «это поле сервер отдаёт, клиент его не присылает». <code class="inl">required=False</code> снимает поле из списка обязательных. А <code class="inl">SerializerMethodField</code> без типа превратится в строку — генератор честно предупредит об этом.</p>
+
+      <div class="term">
+        <div class="term__word">Схема API</div>
+        <p>Машиночитаемое описание всех эндпоинтов. Из неё строят Swagger UI, ReDoc и клиентские библиотеки.</p>
+        <p class="term__example">Одна схема — много способов показать её человеку.</p>
+      </div>
 
       <div class="table-wrap">
         <table class="table--compact">
@@ -277,72 +230,40 @@ class CourseViewSet(viewsets.ModelViewSet):
           </tbody>
         </table>
       </div>
-
-      <div class="note">
-        <div class="callout__title">💡 Описания — не украшение</div>
-        <p>Если у поля нет ни типа, ни подписи, читателю остаётся угадывать. Одна строка <code class="inl">help_text</code> экономит десять вопросов в чате.</p>
-      </div>
     </section>
 
     <section class="section" id="check">
-      <h2 class="h2"><span class="badge">🔎</span>Проверяем: описание попало в схему</h2>
-      <p>Описания из кода не нужно дублировать руками. Генератор сам соберёт их в схему — важно только, чтобы контроллер был зарегистрирован в маршрутах.</p>
-      <p>Вот как выглядит список уроков в <code class="inl">schema.yml</code> после того, как мы описали его через <code class="inl">extend_schema</code>:</p>
+      <h2 class="h2"><span class="badge">🔎</span>Как проверить подписи в коде?</h2>
+      <p>Подписи хранятся в объекте сериализатора. Их видно в shell — без сервера и без файла схемы: это тот же объект, из которого потом соберётся описание.</p>
 
-      <div class="output">
-        <div class="output__label">Фрагмент schema.yml</div>
-        <pre><code>  /api/lessons/:
-    get:
-      operationId: lessons_list
-      description: 'Модератор видит все уроки, остальные — только свои. Фильтр по
-        курсу: `?course=&lt;id&gt;`.'
-      summary: Список уроков
-      parameters:
-      - in: query
-        name: course
-        schema:
-          type: integer
-        description: id курса, чьи уроки нужны
-      tags:
-      - Уроки</code></pre>
+      <div class="predict">
+        <p class="predict__q">У поля <code class="inl">course</code> есть <code class="inl">help_text</code>?</p>
+        <details class="answer"><summary>Проверить себя</summary><p>Нет: поле не объявлено в классе и подпись ему не задана. У <code class="inl">title</code>, <code class="inl">description</code> и <code class="inl">video_url</code> подписи есть — они объявлены явно.</p></details>
       </div>
 
-      <p>Здесь видно главное: у операции есть <code class="inl">summary</code>, <code class="inl">description</code>, тег и описание параметра. Всё это появилось из кода, а не из отдельного документа.</p>
-
-      <div class="warn">
-        <div class="callout__title">⚠️ Схема не заменяет проверку</div>
-        <p>Сгенерированная схема может быть неполной: например, не знать про фильтры. Её обязательно открывают глазами — на остановке 4 этим и займёмся.</p>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Поле</th><th>help_text</th><th>Обязательное</th></tr></thead>
+          <tbody>
+            <tr><td><code>title</code></td><td>Название урока, до 100 символов</td><td>да</td></tr>
+            <tr><td><code>description</code></td><td>Короткое описание урока</td><td>нет</td></tr>
+            <tr><td><code>video_url</code></td><td>Ссылка на видео с уроком</td><td>нет</td></tr>
+            <tr><td><code>course</code></td><td>—</td><td>да</td></tr>
+          </tbody>
+        </table>
       </div>
+
+      <p>Так видно, что подписи заданы в коде, а у <code class="inl">course</code> её нет. Схему из этих данных соберём на остановке 2.</p>
     </section>
 
-
-      <div class="note">
-        <div class="callout__title">💡 Документация рядом с кодом</div>
-        <p>Не заводи отдельный файл «описание API.docx». Он устареет через неделю: код меняют, а файл — нет. <code class="inl">help_text</code> и docstring живут в той же строке, что и поле, поэтому обновляются вместе с ним.</p>
-      </div>
-    <section class="section" id="try">
-      <h2 class="h2"><span class="badge">🛠️</span>Пробуем сами</h2>
-
-      <div class="try">
-        <div class="try__label">Задача 1 · docstring</div>
-        <h3>Опиши уроки словами</h3>
-        <p>Добавь <code class="inl">LessonListCreateAPIView</code> docstring: одна строка о том, что контроллер делает и чем отличается выдача для модератора. Затем проверь, что текст виден в схеме.</p>
-        <div class="codecard">
-          <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
-          <pre><code class="lang-python">class LessonListCreateAPIView(generics.ListCreateAPIView):
-    """Уроки школы: список с фильтром по курсу и создание урока."""</code></pre>
-        </div>
-        <details class="answer">
-          <summary>Показать разбор</summary>
-          <p>Docstring попадает в описание операции. Но если рядом стоит <code class="inl">@extend_schema</code> с явным <code class="inl">description</code>, побеждает он: ручное описание считается главнее.</p>
-          <p>Проверка: <code class="inl">python manage.py spectacular --file schema.yml</code>, затем поиск в файле по <code class="inl">/api/lessons/</code>.</p>
-        </details>
-      </div>
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">🛠️</span>Сможешь описать сам?</h2>
+      <p>Две задачи. Сначала реши, потом открывай разбор.</p>
 
       <div class="try">
         <div class="try__label">Задача 2 · help_text</div>
         <h3>Подпиши поле course</h3>
-        <p>У поля <code class="inl">course</code> в <code class="inl">LessonSerializer</code> нет <code class="inl">help_text</code>. Добавь подпись «id курса, к которому относится урок» и проверь, как она выглядит в схеме.</p>
+        <p>У поля <code class="inl">course</code> в <code class="inl">LessonSerializer</code> нет <code class="inl">help_text</code>. Добавь подпись «id курса, к которому относится урок»; в схеме она появится на остановке 2.</p>
         <div class="codecard">
           <div class="codecard__bar"><span class="codecard__name">materials/serializers.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
           <pre><code class="lang-python">    course = serializers.PrimaryKeyRelatedField(
@@ -353,53 +274,59 @@ class CourseViewSet(viewsets.ModelViewSet):
         <details class="answer">
           <summary>Показать разбор</summary>
           <p><code class="inl">PrimaryKeyRelatedField</code> принимает <code class="inl">help_text</code> так же, как <code class="inl">CharField</code>. После генерации в схеме у поля появится описание.</p>
-          <p>Если вместо <code class="inl">description</code> пусто, проверь, что изменение попало в тот сериализатор, который указан у контроллера в <code class="inl">serializer_class</code>.</p>
+          <p>Если описания нет, проверь, что изменение попало в тот сериализатор, который указан у контроллера в <code class="inl">serializer_class</code>.</p>
         </details>
       </div>
 
       <div class="try">
-        <div class="try__label">Задача 3 · описание</div>
-        <h3>Добавь description операции</h3>
-        <p>Опиши в <code class="inl">@extend_schema</code> для создания урока бизнес-правило: «владелец берётся из токена, поле owner в запрос не входит». Почему это лучше, чем docstring?</p>
+        <div class="try__label">Задача 3 · ревизия полей</div>
+        <h3>Какие поля остались без подписи</h3>
+        <p>Открой <code class="inl">materials/serializers.py</code> и найди <code class="inl">LessonSerializer</code>. У каких полей нет <code class="inl">help_text</code> и почему?</p>
         <div class="codecard">
-          <div class="codecard__bar"><span class="codecard__name">фрагмент</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
-          <pre><code class="lang-python">    post=extend_schema(
-        summary="Создать урок",
-        description="Урок привязывается к курсу, владелец берётся из токена.",
-        tags=["Уроки"],
-    ),</code></pre>
+          <div class="codecard__bar"><span class="codecard__name">materials/serializers.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">class Meta:
+    model = Lesson
+    fields = ["id", "course", "title", "description", "video_url"]
+    extra_kwargs = {
+        "course": {"help_text": "id курса, к которому относится урок"},
+    }</code></pre>
         </div>
         <details class="answer">
           <summary>Показать разбор</summary>
-          <p><code class="inl">description</code> рядом с операцией читается точнее: видно, что это описание именно <code class="inl">POST</code>, а не всего контроллера. А docstring остаётся общим объяснением класса.</p>
-          <p>Если описание нужно всем методам сразу, его можно задать классу через <code class="inl">extend_schema</code>, но лучше не смешивать: у списка и создания разные правила.</p>
+          <p><code class="inl">course</code> уже подписан в <code class="inl">extra_kwargs</code>, а у <code class="inl">title</code>, <code class="inl">description</code> и <code class="inl">video_url</code> подписи стоят в объявлении полей. Без <code class="inl">help_text</code> остаётся только <code class="inl">id</code> — служебное поле, ему подпись не нужна.</p>
+          <p>Лечится там же, в сериализаторе: объявить поля с <code class="inl">help_text</code> или добавить подписи через <code class="inl">extra_kwargs</code>.</p>
         </details>
       </div>
     </section>
 
     <section class="section" id="errors">
-      <h2 class="h2"><span class="badge">🚧</span>Частые ошибки</h2>
+      <h2 class="h2"><span class="badge">🚧</span>Что ломается в описаниях?</h2>
       <div class="errors">
         <div class="error-card">
-          <div class="error-card__title">Описание есть в коде, а в схеме пусто</div>
-          <p>Чаще всего правка попала не в тот сериализатор: у контроллера указан другой <code class="inl">serializer_class</code>. Вторая причина — схема не перегенерирована.</p>
-          <p><b>Как поймать:</b> перегенерировать <code class="inl">schema.yml</code> и поискать текст по файлу.</p>
+          <div class="error-card__title">❌ Описание есть в коде, а поле его не видит</div>
+          <div class="error-card__row"><b>Причина:</b> правка попала не в тот сериализатор: у контроллера указан другой <code class="inl">serializer_class</code>. Или схема не перегенерирована.</div>
+          <div class="error-card__row"><b>Лечение:</b> сверить <code class="inl">serializer_class</code> у контроллера и проверить <code class="inl">fields["..."].help_text</code> в shell.</div>
         </div>
         <div class="error-card">
-          <div class="error-card__title">help_text написан, но не виден</div>
-          <p>У поля может быть своя декларация, которая перекрывает подпись. Например, поле объявлено как <code class="inl">SerializerMethodField</code> без <code class="inl">help_text</code>.</p>
-          <p><b>Как поймать:</b> проверить <code class="inl">LessonSerializer().fields["title"].help_text</code> в консоли.</p>
+          <div class="error-card__title">❌ help_text написан, но не виден</div>
+          <div class="error-card__row"><b>Причина:</b> у поля своя декларация, которая перекрывает подпись. Например, <code class="inl">SerializerMethodField</code> без <code class="inl">help_text</code>.</div>
+          <div class="error-card__row"><b>Лечение:</b> проверить <code class="inl">LessonSerializer().fields["title"].help_text</code> в консоли.</div>
         </div>
         <div class="error-card">
-          <div class="error-card__title">Docstring противоречит коду</div>
-          <p>Самый неприятный случай: описание обещает одно, а контроллер делает другое. Документация врёт — и это хуже, чем её отсутствие.</p>
-          <p><b>Как поймать:</b> после изменения правил перечитать описание и прогнать реальный запрос.</p>
+          <div class="error-card__title">❌ help_text потерялся после переопределения</div>
+          <div class="error-card__row"><b>Причина:</b> поле объявили в сериализаторе заново и не перенесли подпись. Старый <code class="inl">help_text</code> остался в истории, а в коде его нет.</div>
+          <div class="error-card__row"><b>Лечение:</b> сравнить объявление поля с моделью и вернуть <code class="inl">help_text</code>.</div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Docstring противоречит коду</div>
+          <div class="error-card__row"><b>Причина:</b> описание обещает одно, а контроллер делает другое. Документация врёт — это хуже, чем её отсутствие.</div>
+          <div class="error-card__row"><b>Лечение:</b> после изменения правил перечитать описание и прогнать реальный запрос.</div>
         </div>
       </div>
     </section>
 
     <section class="section" id="quiz">
-      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+      <h2 class="h2"><span class="badge">🎯</span>Сможешь ответить?</h2>
 
       <div class="quiz" data-answer="b">
         <div class="quiz__q">Что описывает docstring?</div>
@@ -422,19 +349,42 @@ class CourseViewSet(viewsets.ModelViewSet):
       </div>
     </section>
 
-    <section class="section" id="summary">
-      <div class="summary">
-        <div class="summary__title">Итоги остановки</div>
-        <ul>
-          <li>Документация API описывает адреса, поля, ответы и ошибки — это договор с теми, кто вызывает API.</li>
-          <li>Документация живёт в коде: docstring, <code class="inl">help_text</code> и <code class="inl">description</code>.</li>
-          <li><code class="inl">help_text</code> подписывает поле и попадает в описание поля в схеме.</li>
-          <li>Docstring задаёт смысл контроллера, но ручное описание операции важнее.</li>
-          <li>Описания проверяют в сгенерированной схеме, а не «на глаз».</li>
-          <li>Врать в документации хуже, чем не иметь её: обновляй текст вместе с кодом.</li>
-        </ul>
+    <section class="section" id="recap">
+      <h2 class="h2"><span class="badge">🧠</span>Понимаешь, почему так?</h2>
+      <div class="try">
+        <div class="try__label">Проверь понимание · три вопроса</div>
+        <h3>Ответь себе, потом открой</h3>
+
+        <details class="answer">
+          <summary>1. Почему <code>help_text</code> не попадает в ответ API?</summary>
+          <p>Это подпись для схемы и документации, а не данные объекта. Сериализатор берёт из модели значения полей, а <code class="inl">help_text</code> остаётся метаданным описания.</p>
+        </details>
+
+        <details class="answer">
+          <summary>2. Что увидит фронтенд, если у поля нет <code>help_text</code>?</summary>
+          <p>Поле продолжит работать, но в схеме у него не будет <code class="inl">description</code>. Читателю останется угадывать смысл по имени — а имя бывает обманчиво.</p>
+        </details>
+
+        <details class="answer">
+          <summary>3. Почему описание в отдельном документе устаревает быстрее?</summary>
+          <p>Код меняют в одном месте, а документ — в другом, и про второе забывают. Описание рядом с полем правится в том же коммите, поэтому реже расходится с реальностью.</p>
+        </details>
       </div>
     </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Запомни</div>
+      <ul>
+        <li>Документация API описывает адреса, поля, ответы и ошибки — это договор с теми, кто вызывает API.</li>
+        <li>Она живёт в коде: docstring, <code class="inl">help_text</code> и описание операции.</li>
+        <li><code class="inl">help_text</code> подписывает поле и попадает в описание поля в схеме.</li>
+        <li>Docstring задаёт смысл контроллера, но описание конкретной операции точнее.</li>
+        <li>Схема строится из сериализатора: типы, обязательность и подписи полей видны читателю.</li>
+        <li>Описания проверяют в сгенерированной схеме, а не «на глаз».</li>
+        <li>Врать в документации хуже, чем не иметь её: обновляй текст вместе с кодом.</li>
+        <li>Подпись поля проверяется в объекте сериализатора — сервер и файл схемы для этого не нужны.</li>
+      </ul>
+    </div>
 
     <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
 

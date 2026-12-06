@@ -10,6 +10,12 @@
 <script defer src="assets/course.js"></script>
 <script defer src="assets/highlight.js"></script>
 <script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
 </head>
 <body data-page="tests-setup">
 <a class="skip-link" href="#main">К содержанию</a>
@@ -32,8 +38,8 @@
   <header class="hero">
     <div>
       <div class="hero__eyebrow">Остановка 6 · Тест-кейсы</div>
-      <h1>Тест-<span class="accent">кейсы</span></h1>
-      <p class="hero__lead">Один тест — одна проверка. Но API состоит из многих сценариев: гость без пропуска, гость с пропуском, плохой заказ, чужой стол. Сегодня разложим проверки по кейсам, подготовим данные в <code>setUp</code> и измерим, сколько кода реально покрыто тестами.</p>
+      <h1>Один <span class="accent">тест-кейс</span> — одна проверка</h1>
+      <p class="hero__lead">API состоит из многих сценариев: гость без пропуска, гость с пропуском, плохой заказ, чужой стол. Сегодня разложим проверки по кейсам, подготовим данные в <code>setUp</code> и измерим, сколько кода реально покрыто тестами.</p>
       <div class="meta">
         <span class="chip">⏱ ~50 минут</span>
         <span class="chip">🐍 Python 3.12+</span>
@@ -58,44 +64,18 @@
       </div>
     </div>
 
+    <p><b>Алиса</b> просит проверить права перед демо: «Гость без токена, чужой урок, плохая ссылка — на каждый случай должен быть свой ответ, а не один общий тест».</p>
+    <p><b>Денис</b> признаётся: «Я в каждом тесте заново создаю пользователя и копирую одни и те же строки. Скоро запутаюсь, какой объект где».</p>
+    <p>Свежие данные на каждый тест и один сценарий на проверку — сегодняшняя тема.</p>
+
     <div class="term">
       <div class="term__word">setUp</div>
       <p>Метод, который выполняется перед каждым тестом класса. Готовит данные и ссылки.</p>
       <p class="term__example">Пользователь, курс, урок, адреса — создаются заново для каждого теста.</p>
     </div>
 
-    <div class="term">
-      <div class="term__word">tearDown</div>
-      <p>Метод, который выполняется после каждого теста. Нужен, если за тестом надо прибрать.</p>
-      <p class="term__example">Для тестовой базы обычно не нужен: Django очищает её сам.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">force_authenticate</div>
-      <p>Метод тестового клиента: выполняет запросы от имени указанного пользователя без токена.</p>
-      <p class="term__example"><code class="inl">self.client.force_authenticate(user=self.user)</code></p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">Тест-кейс</div>
-      <p>Один сценарий с данными, действием и ожидаемым результатом.</p>
-      <p class="term__example">«Без токена список уроков возвращает 401» — это тест-кейс.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">Покрытие (coverage)</div>
-      <p>Доля строк кода, которые выполнились во время тестов.</p>
-      <p class="term__example">91% — почти все строки проверены; <code class="inl">Missing</code> показывает, что осталось.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">assertIn</div>
-      <p>Проверка, что элемент есть внутри коллекции или ключ есть в словаре.</p>
-      <p class="term__example"><code class="inl">self.assertIn("video_url", response.data)</code></p>
-    </div>
-
     <section class="section" id="setup">
-      <h2 class="h2"><span class="badge">🍽️</span>Накрываем стол</h2>
+      <h2 class="h2"><span class="badge">🍽️</span>Зачем накрывать стол перед каждым тестом?</h2>
       <p>Все тесты класса пользуются одними и теми же объектами. Чтобы не создавать их в каждом методе, данные готовят в <code class="inl">setUp</code>.</p>
 
       <figure class="art">
@@ -124,25 +104,41 @@ class LessonAPITestCase(APITestCase):
         self.detail_url = reverse("lesson-detail", args=[self.lesson.pk])</code></pre>
       </div>
 
-      <figure class="shot wide">
-        <a href="assets/shots/s15-tests-setup.webp" target="_blank" rel="noopener">
-          <img src="assets/shots/focus/s15-tests-setup.webp" alt="PyCharm: materials/tests.py, метод setUp создаёт пользователя, курс, урок и адреса через reverse" width="1280" height="760" loading="lazy">
-        </a>
-        <figcaption><b>Рис. 1.</b> <code>setUp</code>: тестовые данные и адреса создаются перед каждым тестом.</figcaption>
-      </figure>
+      <p>Каждый тест начинается с чистого листа: <code class="inl">setUp</code> создаёт объекты заново, и тесты не мешают друг другу. Если один тест удалит урок, второй этого не заметит.</p>
+      <p>Пароль <code class="inl">test-pass-123</code> нигде не проверяется, но с ним пользователь может войти по-настоящему — это пригодится.</p>
 
-      <p>Почему именно так? Каждый тест начинается с чистого листа: <code class="inl">setUp</code> создаёт объекты заново, и тесты не мешают друг другу. Если один тест удалит урок, второй этого не заметит.</p>
-      <p>Пароль <code class="inl">test-pass-123</code> нигде не проверяется: <code class="inl">create_user</code> может создать пользователя и без пароля. Но с паролем пользователь может войти по-настоящему, а нам это пригодится. Это не секрет, а обычная строка для тестового пользователя.</p>
+      <div class="term">
+        <div class="term__word">tearDown</div>
+        <p>Метод, который выполняется после каждого теста. Нужен, если за тестом надо прибрать.</p>
+        <p class="term__example">Для тестовой базы обычно не нужен: Django очищает её сам.</p>
+      </div>
 
       <div class="note">
         <div class="callout__title">💡 Почему объекты в self</div>
         <p>Всё, что положили в <code class="inl">self</code> в <code class="inl">setUp</code>, доступно в каждом тесте: <code class="inl">self.course</code>, <code class="inl">self.lesson</code>, <code class="inl">self.user</code>. Это общий стол для методов класса.</p>
-      <p>Стол накрывают заново перед каждой пробой — и данные в <code class="inl">setUp</code> тоже создаются заново.</p>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · setUp</div>
+        <h3>Данные для удаления</h3>
+        <p>Напиши тест, который создаёт урок, удаляет его через API и проверяет, что в базе его больше нет.</p>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">materials/tests.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">    def test_delete_lesson(self):
+        self.client.force_authenticate(user=self.user)
+        response = self.client.delete(self.detail_url)
+        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
+        self.assertFalse(Lesson.objects.filter(pk=self.lesson.pk).exists())</code></pre>
+          </div>
+          <p><code class="inl">self.detail_url</code> уже создан в <code class="inl">setUp</code> — используй его, как в тесте прав.</p>
+        </details>
       </div>
     </section>
 
     <section class="section" id="cases">
-      <h2 class="h2"><span class="badge">🗂️</span>Тест-кейсы API</h2>
+      <h2 class="h2"><span class="badge">🗂️</span>Какие сценарии стоит проверить?</h2>
       <p>Для урока разумно проверить шесть ситуаций — по одной на каждый тест. У каждой свой ожидаемый статус.</p>
 
       <div class="table-wrap">
@@ -161,6 +157,12 @@ class LessonAPITestCase(APITestCase):
 
       <p>Посмотрим на кейс с правами. Пользователь <code class="inl">other</code> не владелец урока, поэтому запрос одной записи должен получить 403.</p>
 
+      <div class="term">
+        <div class="term__word">force_authenticate</div>
+        <p>Метод тестового клиента: выполняет запросы от имени указанного пользователя без токена.</p>
+        <p class="term__example"><code class="inl">self.client.force_authenticate(user=self.user)</code></p>
+      </div>
+
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">materials/tests.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
         <pre><code class="lang-python">    def test_detail_foreign_lesson_forbidden(self):
@@ -173,18 +175,34 @@ class LessonAPITestCase(APITestCase):
       </div>
 
       <p>Этот тест проверяет не сериализатор, а права доступа. Он ловит ошибку, если кто-то случайно ослабит permission-класс и пустит к чужим урокам.</p>
-      <p>Обрати внимание: второй пользователь создаётся прямо в тесте, а не в <code class="inl">setUp</code>. Он нужен только одному кейсу.</p>
+      <p>Второй пользователь создаётся прямо в тесте, а не в <code class="inl">setUp</code>: он нужен только одному кейсу.</p>
 
-      <div class="tip">
-        <div class="callout__title">🧰 Один кейс — один тест</div>
-        <p>Не стоит складывать в один тест и создание, и удаление, и права. Когда тест упадёт, по имени будет понятно, какой сценарий сломался.</p>
+      <div class="try">
+        <div class="try__label">Задача 2 · права</div>
+        <h3>Чужой урок нельзя изменить</h3>
+        <p>Напиши тест, который проверяет, что другой пользователь не может изменить чужой урок через PATCH.</p>
+        <details class="answer">
+          <summary>Показать ответ</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">materials/tests.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">    def test_patch_foreign_lesson_forbidden(self):
+        other = User.objects.create_user(
+            username="other-tester", password="test-pass-123"
+        )
+        self.client.force_authenticate(user=other)
+        response = self.client.patch(
+            self.detail_url, {"title": "Взлом"}, format="json"
+        )
+        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)</code></pre>
+          </div>
+          <p>Проверь ещё, что заголовок урока не изменился: <code class="inl">self.lesson.refresh_from_db()</code> и сравнение с прежним значением.</p>
+        </details>
       </div>
     </section>
 
     <section class="section" id="validation-tests">
-      <h2 class="h2"><span class="badge">✅</span>Тесты валидации</h2>
+      <h2 class="h2"><span class="badge">✅</span>Как проверить валидацию, не перепутав 400?</h2>
       <p>Валидаторы из первых остановок тоже нужно проверить: каждый ответ 400 — готовый тест-кейс.</p>
-
       <p>Проверка ссылки и проверка названия — два разных теста. Если объединить их в один, при падении будет непонятно, какое правило сломалось.</p>
 
       <div class="codecard">
@@ -218,12 +236,23 @@ class LessonAPITestCase(APITestCase):
     </section>
 
     <section class="section" id="coverage">
-      <h2 class="h2"><span class="badge">📊</span>Измеряем покрытие</h2>
+      <h2 class="h2"><span class="badge">📊</span>Сколько кода реально проверено тестами?</h2>
       <p>Тесты могут быть зелёными, но проверять только половину кода. Покрытие показывает, какие строки выполнились во время прогона.</p>
+
+      <div class="term">
+        <div class="term__word">Покрытие (coverage)</div>
+        <p>Доля строк кода, которые выполнились во время тестов.</p>
+        <p class="term__example">91% — почти все строки проверены; <code class="inl">Missing</code> показывает, что осталось.</p>
+      </div>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">терминал</span><span class="codecard__badge">Bash</span><button class="copy" type="button">Копировать</button></div>
         <pre><code class="lang-bash">coverage run --source='materials' manage.py test</code></pre>
+      </div>
+
+      <div class="predict">
+        <p class="predict__q">Что изменится в выводе тестов, если запустить их под <code>coverage</code>? Появится ли отчёт сразу?</p>
+        <details class="answer"><summary>Проверить себя</summary><p>Сам вывод тестов останется прежним: шесть точек, <code>Ran 6 tests</code>, <code>OK</code>. Отчёт появится только после второй команды — <code>coverage report</code>.</p></details>
       </div>
 
       <div class="output">
@@ -242,6 +271,11 @@ Destroying test database for alias 'default'...</code></pre>
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">терминал</span><span class="codecard__badge">Bash</span><button class="copy" type="button">Копировать</button></div>
         <pre><code class="lang-bash">coverage report</code></pre>
+      </div>
+
+      <div class="predict">
+        <p class="predict__q">Какой файл окажется самым слабым по покрытию? Будет ли <code>tests.py</code> на 100%?</p>
+        <details class="answer"><summary>Проверить себя</summary><p>Слабее всех <code>views.py</code> — 77%. <code>tests.py</code> на 100%: он весь выполняется во время прогона. Итог по приложению — <code>TOTAL 91%</code>.</p></details>
       </div>
 
       <div class="output">
@@ -270,17 +304,20 @@ TOTAL                                                      213     20    91%</co
         <a href="assets/shots/s16-coverage-report.webp" target="_blank" rel="noopener">
           <img src="assets/shots/focus/s16-coverage-report.webp" alt="Терминал: coverage report, таблица файлов приложения materials и итоговое покрытие 91% внизу" width="1280" height="760" loading="lazy">
         </a>
-        <figcaption><b>Рис. 2.</b> Покрытие по файлам: <code>TOTAL 91%</code>, видно, где остались непроверенные строки.</figcaption>
+        <figcaption><b>Рис. 1.</b> Покрытие по файлам: <code>TOTAL 91%</code>; видно, в каких файлах остались непроверенные строки.</figcaption>
       </figure>
 
-      <p>Три колонки: сколько строк в файле, сколько не выполнилось и какой процент покрыт. Хороший ориентир для учебного проекта — 80–90%. Гнаться за 100% не нужно: часть строк работает только в редких ситуациях.</p>
-      <p>Для тестового файла покрытие 100% — это нормально: он весь выполняется во время прогона. А вот <code class="inl">views.py</code> на 77% подсказывает, где ещё нет тестов.</p>
-
+      <p>Колонки: строк в файле, невыполненных строк, процент. Ориентир для учебного проекта — 80–90%; гнаться за 100% не нужно.</p>
       <p>Чтобы увидеть конкретные непроверенные строки, запускают отчёт с флагом <code class="inl">-m</code>.</p>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">терминал</span><span class="codecard__badge">Bash</span><button class="copy" type="button">Копировать</button></div>
         <pre><code class="lang-bash">coverage report -m</code></pre>
+      </div>
+
+      <div class="predict">
+        <p class="predict__q">Какие строки окажутся в колонке <code>Missing</code> у <code>views.py</code>? Это ошибки или что-то другое?</p>
+        <details class="answer"><summary>Проверить себя</summary><p>Строки <code>19-23, 26-29, 32, 46</code> — обновление и удаление, которые ещё не тестировали. Это не ошибки, а места без проверок.</p></details>
       </div>
 
       <div class="output">
@@ -307,54 +344,7 @@ TOTAL                                                      213     20    91%</co
 
       <div class="note">
         <div class="callout__title">💡 Куда смотреть в Missing</div>
-        <p>В <code class="inl">views.py</code> не покрыты строки обновления и удаления — мы их пока не тестировали. Это нормально: покрытие показывает, где ещё нет проверок, а не где ошибки.</p>
-      </div>
-    </section>
-
-    <section class="section" id="practice">
-      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
-      <p>Три задачи по шестой остановке. Сначала реши сам, потом открывай ответ.</p>
-      <p>Все три — про новые сценарии: удаление, изменение чужого объекта и рост покрытия.</p>
-      <p>Записывай ожидаемый статус до запуска теста — так проверка становится честной.</p>
-
-      <div class="try">
-        <div class="try__label">Задача 1 · setUp</div>
-        <h3>Данные для удаления</h3>
-        <p>Напиши тест, который создаёт урок, удаляет его через API и проверяет, что в базе его больше нет.</p>
-        <details class="answer">
-          <summary>Показать решение</summary>
-          <div class="codecard">
-            <div class="codecard__bar"><span class="codecard__name">materials/tests.py</span><span class="codecard__badge">Python</span></div>
-            <pre><code class="lang-python">    def test_delete_lesson(self):
-        self.client.force_authenticate(user=self.user)
-        response = self.client.delete(self.detail_url)
-        self.assertEqual(response.status_code, status.HTTP_204_NO_CONTENT)
-        self.assertFalse(Lesson.objects.filter(pk=self.lesson.pk).exists())</code></pre>
-          </div>
-          <p><code class="inl">self.detail_url</code> уже создан в <code class="inl">setUp</code> — используй его, как в тесте прав.</p>
-        </details>
-      </div>
-
-      <div class="try">
-        <div class="try__label">Задача 2 · права</div>
-        <h3>Чужой урок нельзя изменить</h3>
-        <p>Напиши тест, который проверяет, что другой пользователь не может изменить чужой урок через PATCH.</p>
-        <details class="answer">
-          <summary>Показать ответ</summary>
-          <div class="codecard">
-            <div class="codecard__bar"><span class="codecard__name">materials/tests.py</span><span class="codecard__badge">Python</span></div>
-            <pre><code class="lang-python">    def test_patch_foreign_lesson_forbidden(self):
-        other = User.objects.create_user(
-            username="other-tester", password="test-pass-123"
-        )
-        self.client.force_authenticate(user=other)
-        response = self.client.patch(
-            self.detail_url, {"title": "Взлом"}, format="json"
-        )
-        self.assertEqual(response.status_code, status.HTTP_403_FORBIDDEN)</code></pre>
-          </div>
-          <p>Проверь ещё, что заголовок урока не изменился: <code class="inl">self.lesson.refresh_from_db()</code> и сравнение с прежним значением.</p>
-        </details>
+        <p>В <code class="inl">views.py</code> не покрыты строки обновления и удаления — мы их пока не тестировали. Покрытие показывает, где ещё нет проверок, а не где ошибки.</p>
       </div>
 
       <div class="try">
@@ -370,8 +360,8 @@ TOTAL                                                      213     20    91%</co
     </section>
 
     <section class="section" id="errors">
-      <h2 class="h2"><span class="badge">🚑</span>Что ломается</h2>
-      <p>Три ошибки при работе с тест-кейсами: две — про изоляцию, одна — про покрытие. Все три проявляются не сразу, а на десятом-двадцатом тесте.</p>
+      <h2 class="h2"><span class="badge">🚑</span>Что ломается в тест-кейсах?</h2>
+      <p>Две ошибки про изоляцию, одна — про покрытие. Проявляются не сразу, а на десятом тесте.</p>
 
       <div class="errors">
         <div class="error-card">
@@ -393,10 +383,7 @@ TOTAL                                                      213     20    91%</co
     </section>
 
     <section class="section" id="quiz">
-      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
-
-      <p>Два вопроса: про момент запуска <code>setUp</code> и про колонку <code>Missing</code> в отчёте.</p>
-      <p>Оба ответа — про изоляцию и измерение: именно они отличают набор тестов от случайных проверок.</p>
+      <h2 class="h2"><span class="badge">🎯</span>Сможешь ответить?</h2>
 
       <div class="quiz" data-answer="b">
         <p class="quiz__q">Когда выполняется метод <code>setUp</code>?</p>
@@ -419,15 +406,28 @@ TOTAL                                                      213     20    91%</co
       </div>
     </section>
 
-    <div class="tip">
-      <div class="callout__title">🧰 Смотри на Missing раз в неделю</div>
-      <p>Один взгляд на <code class="inl">coverage report -m</code> подсказывает, какие сценарии ещё не проверены. Начинай с самых важных: права, создание, валидация.</p>
-    </div>
+    <section class="section" id="recap">
+      <h2 class="h2"><span class="badge">🧠</span>Понимаешь, почему так?</h2>
+      <div class="try">
+        <div class="try__label">Проверь понимание · три вопроса</div>
+        <h3>Ответь себе, потом открой</h3>
 
-    <div class="note">
-      <div class="callout__title">💡 Что дальше</div>
-      <p>Остался финальный прогон: подробный вывод тестов, проверка API в Postman, чек-лист качества и ветка для сдачи.</p>
-    </div>
+        <details class="answer">
+          <summary>1. Почему данные создают в <code>setUp</code>, а не один раз перед всем классом?</summary>
+          <p>Чтобы тесты были изолированы: каждый получает свежие объекты и не зависит от того, что сделал предыдущий. Один тест удалил урок — второй этого не заметит.</p>
+        </details>
+
+        <details class="answer">
+          <summary>2. Тест на плохую ссылку получил 400, но в ответе нет ключа <code>video_url</code>. Это успех?</summary>
+          <p>Нет. 400 могла дать другая проверка. Нужно убедиться, что сработало именно правило ссылки, поэтому тест проверяет и ключ поля.</p>
+        </details>
+
+        <details class="answer">
+          <summary>3. Coverage показывает 91%, а <code>views.py</code> — 77%. Что это значит для сдачи?</summary>
+          <p>Общий процент хороший, но обновление и удаление в <code>views.py</code> не проверены. Перед сдачей стоит добавить тесты на <code>PATCH</code> и <code>DELETE</code>, а не гнаться за 100% любой ценой.</p>
+        </details>
+      </div>
+    </section>
 
     <div class="summary">
       <div class="summary__title">✓ Запомни</div>

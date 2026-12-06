@@ -10,6 +10,12 @@
 <script defer src="assets/course.js"></script>
 <script defer src="assets/highlight.js"></script>
 <script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
 </head>
 <body data-page="homework">
 <a class="skip-link" href="#main">К содержанию</a>
@@ -33,7 +39,7 @@
     <div>
       <div class="hero__eyebrow">Остановка 8 · Домашка</div>
       <h1>Домашка: <span class="accent">начинка и счёт</span></h1>
-      <p class="hero__lead">Тот же <code class="inl">school-api</code>, новый спринт. У курса появится счётчик уроков и вложенный список, у школы — приложение <code class="inl">payments</code> с моделью <code class="inl">Payment</code> и фильтрами. Готового кода нет — есть критерии, шаги, тест-кейсы и подсказки.</p>
+      <p class="hero__lead">Тот же <code class="inl">school-api</code>, новый спринт: счётчик уроков, вложенный список и приложение <code class="inl">payments</code> с фильтрами. Готового кода нет — только критерии, шаги, тест-кейсы и подсказки.</p>
       <div class="meta">
         <span class="chip">⏱ ~100 минут</span>
         <span class="chip">🐍 Python 3.12+</span>
@@ -49,105 +55,73 @@
 
   <div class="narrow">
 
+    <p><b>Денис</b> пишет за час до дедлайна: «Сделал всё в <code class="inl">develop</code>, PR открыть не могу — GitHub предлагает <code class="inl">main</code>. Ещё начал с фильтров платежей, а таблицы ещё нет, поэтому проверять нечего».</p>
+    <p>Работа почти готова, а сдать не получается. Домашка — про такой спринт: сначала данные, потом сериализаторы, в конце фильтры и PR.</p>
+
     <div class="analogy">
       <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
       <div>
         <div class="analogy__label">Медянка объясняет</div>
-        <p>В прошлую смену мы собрали меню и фильтры. Теперь ресторан растёт: в карточке блюда пишут, сколько в нём порций, к основному блюду кладут гарнир, а на кассе появляются чеки.</p>
-        <p>Домашка — про такую смену. Счётчик уроков — как число порций, вложенные уроки — гарнир в тарелке, платежи — касса с журналом чеков, а фильтры помогают найти нужный чек по дате, курсу или способу оплаты.</p>
+        <p>Ресторан растёт: в карточке блюда пишут число порций, к блюду кладут гарнир, а на кассе появляются чеки.</p>
+        <p>Счётчик уроков — число порций, вложенные уроки — гарнир, платежи — касса с журналом чеков. Фильтры помогают найти чек по дате, курсу или способу оплаты.</p>
       </div>
-    </div>
-
-    <div class="term">
-      <div class="term__word">SerializerMethodField</div>
-      <p>Поле сериализатора, значение которого считает метод. Для поля <code class="inl">lessons_count</code> нужен метод <code class="inl">get_lessons_count</code>.</p>
-      <p class="term__example">Подходит для данных, которых нет в модели: суммы, количества, вычисленные значения.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">Вложенный сериализатор</div>
-      <p>Сериализатор внутри другого сериализатора: в ответе курса появляется список его уроков, а не числа.</p>
-      <p class="term__example">Параметр <code class="inl">many=True</code> говорит, что вложенных объектов много.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">Фикстура</div>
-      <p>Файл с данными в формате JSON, который загружают командой <code class="inl">loaddata</code>. Удобно, чтобы наполнить базу платежами без ручного ввода.</p>
-      <p class="term__example">Фикстура лежит в приложении, обычно в папке <code class="inl">fixtures/</code>.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">Кастомная команда</div>
-      <p>Своя команда <code class="inl">manage.py</code>: скрипт в приложении, который создаёт данные при запуске.</p>
-      <p class="term__example">Тоже способ наполнить базу; выбирай один — фикстуру или команду.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">choices</div>
-      <p>Список допустимых значений поля. Для способа оплаты — наличные и перевод; другие значения не пройдут проверку.</p>
-      <p class="term__example">В админке поле превращается в выпадающий список, а в API неверное значение даёт 400.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">DecimalField</div>
-      <p>Поле для денег: хранит число с фиксированным количеством знаков после запятой.</p>
-      <p class="term__example">Для суммы задают <code class="inl">max_digits</code> и <code class="inl">decimal_places</code> — деньги не любят округлений.</p>
     </div>
 
     <section class="section" id="what">
-      <h2 class="h2"><span class="badge">🎯</span>Что делаем в этом спринте</h2>
-      <p>База и API из урока 21–22 уже работают. Домашка добавляет то, чего в уроке не было: вычисляемое поле у курса, новое приложение с платежами и фильтрацию списка платежей.</p>
+      <h2 class="h2"><span class="badge">🎯</span>Что делаем в этом спринте?</h2>
 
-      <div class="table-wrap">
-        <table class="table--compact">
-          <thead><tr><th>Задание</th><th>Что делаем</th><th>Как понять, что готово</th></tr></thead>
-          <tbody>
-            <tr><td><b>1. Счётчик</b></td><td><code class="inl">lessons_count</code> через <code class="inl">SerializerMethodField</code></td><td>у каждого курса в JSON есть число уроков</td></tr>
-            <tr><td><b>2. Касса</b></td><td>приложение <code class="inl">payments</code>, модель <code class="inl">Payment</code>, миграция, админка, данные</td><td>платежи видны в админке и в базе</td></tr>
-            <tr><td><b>3. Начинка</b></td><td>уроки внутри ответа курса</td><td>один ответ отдаёт и счётчик, и список уроков</td></tr>
-            <tr><td><b>4. Журнал</b></td><td>список платежей: сортировка по дате и фильтры</td><td>работают <code class="inl">?ordering=</code> и <code class="inl">?course=</code></td></tr>
-            <tr><td><b>* История</b></td><td>платежи внутри профиля пользователя</td><td>в ответе пользователя есть список платежей</td></tr>
-          </tbody>
-        </table>
-      </div>
+      <p>В спринте четыре обязательных шага и один дополнительный:</p>
+      <ul>
+        <li>счётчик уроков в ответе курса;</li>
+        <li>приложение <code class="inl">payments</code> с моделью <code class="inl">Payment</code>;</li>
+        <li>вложенные уроки в <code class="inl">CourseSerializer</code>;</li>
+        <li>фильтры и сортировка списка платежей;</li>
+        <li>со звёздочкой — история платежей в профиле пользователя.</li>
+      </ul>
 
       <figure class="art">
         <img src="assets/maps/homework-pipeline.svg" alt="Схема домашки: ветка homework, модель Payment, фикстура, сериализаторы, фильтр и pull request" width="1040" height="340" loading="lazy">
         <figcaption>Путь домашки: ветка → <code class="inl">Payment</code> → фикстура → сериализаторы → фильтр → PR.</figcaption>
       </figure>
 
-      <div class="note">
-        <div class="callout__title">💡 Решений не будет</div>
-        <p>Модели, сериализаторы, контроллеры и маршруты пишешь сам. В тексте есть только требования, шаги проверки, тест-кейсы и подсказки под спойлерами. Сверяйся с критериями, а не с чужой веткой.</p>
+      <div class="try">
+        <div class="try__label">Разминка · разложи порядок</div>
+        <h3>С чего начать спринт</h3>
+        <p>Перед тобой пять шагов: фильтры платежей, модель <code class="inl">Payment</code> с миграцией, <code class="inl">lessons_count</code>, вложенные уроки, pull request. Расставь их по порядку и объясни почему.</p>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>Сначала модель и миграция: без таблицы платежей нечего фильтровать. Потом <code class="inl">lessons_count</code> и вложенные уроки — это сериализаторы курса, их можно делать параллельно с платежами. Затем фильтры списка платежей. В конце — README, проверка и PR.</p>
+          <p>Порядок опирается на зависимость: контроллер и фильтр не заработают без модели и данных.</p>
+        </details>
       </div>
     </section>
 
     <section class="section" id="criteria">
-      <h2 class="h2"><span class="badge">✅</span>Критерии приёмки</h2>
-      <p>Каждая строка — отдельное требование. Прочитай таблицу целиком до того, как писать код.</p>
+      <h2 class="h2"><span class="badge">✅</span>По каким критериям принимают?</h2>
 
       <div class="table-wrap">
         <table class="table--compact">
           <thead><tr><th>Группа</th><th>Что должно быть</th></tr></thead>
           <tbody>
-            <tr><td><b>Ветка</b></td><td>ветка <code class="inl">homework</code> создана от <code class="inl">develop</code>; PR открыт в <code class="inl">develop</code></td></tr>
-            <tr><td><b>Счётчик</b></td><td>в <code class="inl">CourseSerializer</code> есть <code class="inl">lessons_count</code>, значение равно числу уроков курса</td></tr>
-            <tr><td><b>Модель</b></td><td><code class="inl">Payment</code>: пользователь, дата оплаты, сумма, способ оплаты, курс и урок (оба могут быть пустыми)</td></tr>
-            <tr><td><b>Связи</b></td><td><code class="inl">user</code> ссылается на модель пользователя проекта через <code class="inl">settings.AUTH_USER_MODEL</code></td></tr>
-            <tr><td><b>База</b></td><td>миграция создана и применена; <code class="inl">Payment</code> зарегистрирован в админке</td></tr>
-            <tr><td><b>Данные</b></td><td>платежи заполнены фикстурой или кастомной командой, а не вручную через оболочку</td></tr>
-            <tr><td><b>Вложенность</b></td><td>ответ курса содержит и <code class="inl">lessons_count</code>, и список уроков вложенным сериализатором</td></tr>
-            <tr><td><b>Фильтры</b></td><td>список платежей сортируется по <code class="inl">paid_at</code> в обе стороны и фильтруется по курсу, уроку и способу оплаты</td></tr>
-            <tr><td><b>Проверка</b></td><td>все эндпоинты проверены в Postman; статусы и JSON совпали с тест-кейсами</td></tr>
-            <tr><td><b>Сдача</b></td><td>README дополнен, <code class="inl">runserver</code> без ошибок, ссылка на PR приложена</td></tr>
+            <tr><td><b>Ветка</b></td><td><code class="inl">homework</code> от <code class="inl">develop</code>; PR в <code class="inl">develop</code></td></tr>
+            <tr><td><b>Счётчик</b></td><td><code class="inl">lessons_count</code> в <code class="inl">CourseSerializer</code> равен числу уроков</td></tr>
+            <tr><td><b>Модель</b></td><td><code class="inl">Payment</code>: пользователь, дата, сумма, способ, курс и урок (оба могут быть пустыми)</td></tr>
+            <tr><td><b>База</b></td><td><code class="inl">AUTH_USER_MODEL</code>; миграция; админка; данные из фикстуры или команды</td></tr>
+            <tr><td><b>Вложенность</b></td><td>ответ курса содержит <code class="inl">lessons_count</code> и список уроков</td></tr>
+            <tr><td><b>Фильтры</b></td><td>сортировка по <code class="inl">paid_at</code> в обе стороны и фильтры по курсу, уроку, способу</td></tr>
           </tbody>
         </table>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Решений не будет</div>
+        <p>Модели, сериализаторы, контроллеры и маршруты пишешь сам. В тексте есть только требования, шаги проверки, тест-кейсы и подсказки под спойлерами.</p>
       </div>
     </section>
 
     <section class="section" id="gitflow">
-      <h2 class="h2"><span class="badge">🌿</span>Ветка homework по GitFlow</h2>
-      <p>Домашка не живёт в <code class="inl">develop</code> и тем более в <code class="inl">main</code>. Отдельная ветка от <code class="inl">develop</code>, работа в ней, возврат через pull request.</p>
+      <h2 class="h2"><span class="badge">🌿</span>Как завести ветку по GitFlow?</h2>
+      <p>Домашка не живёт в <code class="inl">develop</code> и тем более в <code class="inl">main</code>: отдельная ветка от <code class="inl">develop</code>, возврат через pull request.</p>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
@@ -155,6 +129,11 @@
 git pull
 git switch -c homework
 git branch</code></pre>
+      </div>
+
+      <div class="predict">
+        <p class="predict__q">Что покажет <code>git branch</code> и где будет звёздочка?</p>
+        <details class="answer"><summary>Проверить себя</summary><p>Список веток, а звёздочка — у <code>homework</code>: она создана последней и ты в ней находишься.</p></details>
       </div>
 
       <div class="output">
@@ -165,320 +144,219 @@ git branch</code></pre>
   main</code></pre>
       </div>
 
-      <p>Звёздочка показывает текущую ветку. Ветка <code class="inl">feature/serializers</code> осталась от урока — её не трогаем. Если ветки <code class="inl">develop</code> ещё нет, создай её от <code class="inl">main</code> и запушь.</p>
+      <p>Ветка <code class="inl">feature/serializers</code> осталась от урока. Если <code class="inl">develop</code> ещё нет, создай её от <code class="inl">main</code> и запушь.</p>
 
       <figure class="shot wide">
         <a href="assets/shots/s21-git-branch-hw.webp" target="_blank" rel="noopener">
           <img src="assets/shots/focus/s21-git-branch-hw.webp" alt="Диалог New Branch: имя ветки homework, создание от ветки develop" width="729" height="483" loading="lazy">
         </a>
-        <figcaption><b>Рис. 1.</b> Создаём ветку <code class="inl">homework</code> от <code class="inl">develop</code> в диалоге New Branch.</figcaption>
+        <figcaption><b>Рис. 1.</b> Создаём ветку <code>homework</code> от <code>develop</code> в диалоге New Branch.</figcaption>
       </figure>
-
-      <div class="tip">
-        <div class="callout__title">🧰 Коммить по заданиям</div>
-        <p>Один шаг — один коммит. Так в PR видна история, а если что-то сломается, легко вернуться. Перед коммитом смотри <code class="inl">git status</code> и не добавляй виртуальное окружение с файлом базы.</p>
-      </div>
     </section>
 
     <section class="section" id="task1">
-      <h2 class="h2"><span class="badge">1</span>Задание 1. Счётчик уроков</h2>
+      <h2 class="h2"><span class="badge">1</span>Как курс посчитает свои уроки?</h2>
       <p>Курс должен сам сообщать, сколько в нём уроков. Для этого в сериализатор добавляют вычисляемое поле: его значение считает метод по объекту курса.</p>
 
-      <p><b>Что сделать:</b></p>
-      <ol>
-        <li>В <code class="inl">CourseSerializer</code> объяви поле <code class="inl">lessons_count</code> типа <code class="inl">SerializerMethodField</code>.</li>
-        <li>Добавь метод <code class="inl">get_lessons_count</code>, который получает объект курса и возвращает количество его уроков.</li>
-        <li>Внеси <code class="inl">lessons_count</code> в список <code class="inl">fields</code> внутри <code class="inl">Meta</code>.</li>
-      </ol>
+      <div class="term">
+        <div class="term__word">SerializerMethodField</div>
+        <p>Поле сериализатора, значение которого считает метод. Для поля <code class="inl">lessons_count</code> нужен метод <code class="inl">get_lessons_count</code>.</p>
+        <p class="term__example">Подходит для данных, которых нет в модели: суммы, количества, вычисленные значения.</p>
+      </div>
 
-      <p><b>Что проверить:</b> в ответе курса появилось поле <code class="inl">lessons_count</code>; его значение совпадает с числом уроков этого курса; у курса без уроков стоит <code class="inl">0</code>, а не ошибка.</p>
-
-      <p><b>Тест-кейсы:</b></p>
-      <ul>
-        <li><code class="inl">GET /api/courses/</code> — у каждого элемента есть <code class="inl">lessons_count</code>.</li>
-        <li>У курса с тремя уроками значение равно <code class="inl">3</code>.</li>
-        <li>Создать новый курс без уроков — <code class="inl">lessons_count</code> равен <code class="inl">0</code>.</li>
-        <li>Добавить урок — число увеличилось на один.</li>
-      </ul>
+      <p><b>Что сделать:</b> объяви <code class="inl">lessons_count</code> в теле <code class="inl">CourseSerializer</code>, добавь метод <code class="inl">get_lessons_count</code> и внеси поле в <code class="inl">fields</code> внутри <code class="inl">Meta</code>.</p>
+      <p><b>Тест-кейсы:</b> у каждого элемента <code class="inl">GET /api/courses/</code> есть поле; у курса с тремя уроками значение <code class="inl">3</code>; у нового курса — <code class="inl">0</code>.</p>
 
       <details class="answer">
         <summary>Подсказка</summary>
-        <p>DRF ищет метод по имени поля: для <code class="inl">lessons_count</code> это <code class="inl">get_lessons_count</code>. Если имя метода другое, при сериализации придёт ошибка про значение поля.</p>
-        <p>Количество уроков берётся через обратную связь, которую мы задали в уроке 21: у курса уже есть <code class="inl">related_name</code>. Метод возвращает число, а не список.</p>
-        <p>Поле объявляется в теле класса, рядом с <code class="inl">Meta</code>, а не внутри <code class="inl">Meta</code>. И обязательно попадает в <code class="inl">fields</code>.</p>
+        <p>DRF ищет метод по имени поля: для <code class="inl">lessons_count</code> это <code class="inl">get_lessons_count</code>. Количество берётся через <code class="inl">related_name</code> из урока 21; метод возвращает число, а не список.</p>
+        <p>Поле объявляется в теле класса, рядом с <code class="inl">Meta</code>, и попадает в <code class="inl">fields</code>.</p>
       </details>
-
-      <p class="small">#serializermethodfield #courses #lessons_count</p>
     </section>
 
     <section class="section" id="task2">
-      <h2 class="h2"><span class="badge">2</span>Задание 2. Приложение payments и модель Payment</h2>
-      <p>Новая касса: приложение <code class="inl">payments</code> и модель <code class="inl">Payment</code>. Платёж может относиться к курсу, к уроку или к обоим сразу, поэтому оба поля связи необязательные.</p>
-
-      <p><b>Что сделать:</b></p>
-      <ol>
-        <li>Создай приложение <code class="inl">payments</code> и добавь его в <code class="inl">INSTALLED_APPS</code>.</li>
-        <li>Опиши модель <code class="inl">Payment</code> с полями из таблицы ниже.</li>
-        <li>Создай и примени миграции.</li>
-        <li>Зарегистрируй модель в <code class="inl">admin.py</code>, чтобы платежи было видно в админке.</li>
-        <li>Наполни базу данными через фикстуру или кастомную команду.</li>
-      </ol>
+      <h2 class="h2"><span class="badge">2</span>Как устроить кассу платежей?</h2>
+      <p>Новое приложение <code class="inl">payments</code> и модель <code class="inl">Payment</code>. Платёж может относиться к курсу, к уроку или к обоим сразу, поэтому оба поля связи необязательные.</p>
 
       <div class="table-wrap">
         <table class="table--compact">
           <thead><tr><th>Поле</th><th>Тип</th><th>Требование</th></tr></thead>
           <tbody>
-            <tr><td><code class="inl">user</code></td><td>внешний ключ</td><td>на модель пользователя проекта через <code class="inl">settings.AUTH_USER_MODEL</code></td></tr>
+            <tr><td><code class="inl">user</code></td><td>внешний ключ</td><td>на <code class="inl">settings.AUTH_USER_MODEL</code></td></tr>
             <tr><td><code class="inl">paid_at</code></td><td>дата и время</td><td>когда прошла оплата</td></tr>
             <tr><td><code class="inl">course</code></td><td>внешний ключ</td><td>на <code class="inl">Course</code>; может быть пустым</td></tr>
             <tr><td><code class="inl">lesson</code></td><td>внешний ключ</td><td>на <code class="inl">Lesson</code>; может быть пустым</td></tr>
-            <tr><td><code class="inl">amount</code></td><td>число с копейками</td><td>сумма платежа, <code class="inl">DecimalField</code></td></tr>
-            <tr><td><code class="inl">payment_method</code></td><td>выбор из списка</td><td>наличные или перевод на счёт</td></tr>
+            <tr><td><code class="inl">amount</code></td><td><code class="inl">DecimalField</code></td><td>сумма платежа</td></tr>
+            <tr><td><code class="inl">payment_method</code></td><td><code class="inl">choices</code></td><td>наличные или перевод на счёт</td></tr>
           </tbody>
         </table>
       </div>
 
-      <p><b>Что проверить:</b> миграция проходит; в админке появляется раздел платежей; платёж создаётся с пользователем, суммой и способом оплаты; платёж можно привязать к курсу, к уроку или к обоим; пустые <code class="inl">course</code> и <code class="inl">lesson</code> не мешают сохранению.</p>
+      <div class="term">
+        <div class="term__word">choices</div>
+        <p>Список допустимых значений поля. Для способа оплаты — наличные и перевод; другие значения не пройдут проверку.</p>
+        <p class="term__example">В админке поле превращается в выпадающий список, а в API неверное значение даёт 400.</p>
+      </div>
 
-      <p><b>Тест-кейсы:</b></p>
-      <ul>
-        <li><code class="inl">makemigrations payments</code> создаёт миграцию с одной моделью, без ошибок.</li>
-        <li><code class="inl">migrate</code> применяет её; в админке виден список платежей.</li>
-        <li>Платёж только за курс сохраняется, поле <code class="inl">lesson</code> пустое.</li>
-        <li>Платёж только за урок сохраняется, поле <code class="inl">course</code> пустое.</li>
-        <li>В админке у способа оплаты ровно два варианта из <code class="inl">choices</code>.</li>
-        <li>Данные из фикстуры или команды появились в базе и в админке.</li>
-      </ul>
+      <p><b>Что сделать:</b> создай приложение и добавь его в <code class="inl">INSTALLED_APPS</code>; опиши модель; сделай и примени миграции; зарегистрируй в админке; наполни базу фикстурой или командой.</p>
+      <p><b>Тест-кейсы:</b> <code class="inl">makemigrations payments</code> создаёт миграцию; <code class="inl">migrate</code> применяет её; у способа оплаты два варианта; платёж только за курс и только за урок сохраняются; данные из фикстуры видны в админке.</p>
+
+      <div class="term">
+        <div class="term__word">Фикстура</div>
+        <p>Файл с данными в формате JSON, который загружают командой <code class="inl">loaddata</code>. Удобно, чтобы наполнить базу без ручного ввода.</p>
+        <p class="term__example">Лежит в приложении, обычно в папке <code class="inl">fixtures/</code>.</p>
+      </div>
 
       <details class="answer">
         <summary>Подсказка</summary>
-        <p>Обязательность «может быть пустым» задаётся двумя параметрами: <code class="inl">null=True</code> для базы и <code class="inl">blank=True</code> для форм и админки. Только <code class="inl">blank</code> без <code class="inl">null</code> не спасёт.</p>
-        <p>Для способа оплаты сделай список пар «значение в базе — подпись». В админке появится выпадающий список, а в API значение проверяется автоматически.</p>
-        <p>Сумму храни в <code class="inl">DecimalField</code>: задай максимум цифр и два знака после запятой. Попробуй не хранить деньги во float — на копейках начнутся расхождения.</p>
-        <p>Данные удобно грузить фикстурой: положи JSON в приложение и загрузи командой <code class="inl">loaddata</code>. Если выбрал кастомную команду, вспомни урок 19 про ORM: команда создаёт объекты через менеджер модели.</p>
+        <p>«Может быть пустым» задаётся двумя параметрами: <code class="inl">null=True</code> для базы и <code class="inl">blank=True</code> для форм. Для способа оплаты сделай список пар «значение — подпись».</p>
+        <p>Сумму храни в <code class="inl">DecimalField</code>: во float на копейках начнутся расхождения. Данные грузи фикстурой через <code class="inl">loaddata</code> или командой через ORM (урок 19).</p>
       </details>
-
-      <p class="small">#payments #models #choices #fixtures</p>
     </section>
 
     <section class="section" id="task3">
-      <h2 class="h2"><span class="badge">3</span>Задание 3. Уроки внутри курса</h2>
-      <p>Один запрос к курсу должен отдавать всё блюдо с начинкой: и счётчик уроков, и сами уроки списком объектов, а не номерами.</p>
+      <h2 class="h2"><span class="badge">3</span>Как вложить уроки в ответ курса?</h2>
+      <p>Один запрос к курсу должен отдавать всё блюдо с начинкой: и счётчик, и сами уроки объектами, а не номерами.</p>
 
-      <p><b>Что сделать:</b></p>
-      <ol>
-        <li>Добавь в <code class="inl">CourseSerializer</code> поле <code class="inl">lessons</code> — вложенный <code class="inl">LessonSerializer</code> с <code class="inl">many=True</code>.</li>
-        <li>Сделай вложенное поле только для чтения, чтобы оно не мешало созданию курса.</li>
-        <li>Добавь <code class="inl">lessons</code> в список полей <code class="inl">Meta</code>.</li>
-        <li>Проверь ответ: в нём есть и <code class="inl">lessons_count</code>, и <code class="inl">lessons</code>.</li>
-      </ol>
+      <div class="term">
+        <div class="term__word">Вложенный сериализатор</div>
+        <p>Сериализатор внутри другого сериализатора: в ответе курса появляется список его уроков.</p>
+        <p class="term__example">Параметр <code class="inl">many=True</code> говорит, что вложенных объектов много.</p>
+      </div>
 
-      <p><b>Что проверить:</b> у курса в JSON появился массив <code class="inl">lessons</code>; в каждом уроке есть все его поля; массив пустой, если уроков нет; оба поля — счётчик и список — уживаются в одном ответе.</p>
-
-      <p><b>Тест-кейсы:</b></p>
-      <ul>
-        <li><code class="inl">GET /api/courses/1/</code> — в ответе есть <code class="inl">lessons_count</code> и <code class="inl">lessons</code>.</li>
-        <li>Длина массива <code class="inl">lessons</code> равна значению <code class="inl">lessons_count</code>.</li>
-        <li>У курса без уроков массив пустой, счётчик равен нулю.</li>
-        <li>Элементы массива — объекты с полями урока, а не числа.</li>
-      </ul>
+      <p><b>Что сделать:</b> добавь в <code class="inl">CourseSerializer</code> поле <code class="inl">lessons</code> — <code class="inl">LessonSerializer(many=True)</code>; поставь <code class="inl">read_only=True</code>; внеси поле в <code class="inl">Meta.fields</code>.</p>
+      <p><b>Тест-кейсы:</b> <code class="inl">GET /api/courses/1/</code> содержит <code class="inl">lessons_count</code> и <code class="inl">lessons</code>; длина массива равна счётчику; элементы — объекты, а не числа.</p>
 
       <details class="answer">
         <summary>Подсказка</summary>
-        <p>Вложенный сериализатор объявляется в теле класса до <code class="inl">Meta</code>. <code class="inl">many=True</code> означает «много уроков», а <code class="inl">read_only=True</code> — «только показывать, не принимать на вход».</p>
-        <p>Без <code class="inl">read_only</code> DRF попробует создать курс вместе с уроками и потребует явный метод <code class="inl">create</code> — это тема остановки 5. В домашке вложенность нужна только на чтение.</p>
-        <p>Порядок в ответе берётся из выборки связанных объектов. Если нужен особый порядок, его задают в модели через <code class="inl">Meta.ordering</code> — но в этом задании это не требуется.</p>
+        <p>Поле объявляется в теле класса до <code class="inl">Meta</code>. <code class="inl">many=True</code> — «много уроков», <code class="inl">read_only=True</code> — «только показывать».</p>
+        <p>Без <code class="inl">read_only</code> DRF потребует явный <code class="inl">create</code> — это тема остановки 5.</p>
       </details>
-
-      <p class="small">#nested #many_true #read_only</p>
     </section>
 
     <section class="section" id="task4">
-      <h2 class="h2"><span class="badge">4</span>Задание 4. Журнал платежей и фильтры</h2>
-      <p>Касса должна отдавать список платежей, который можно отсортировать по дате и отфильтровать по курсу, уроку и способу оплаты. Список платежей сделай доступным через API любым способом из уроков 21–22 — ViewSet с роутером или Generic-классом.</p>
+      <h2 class="h2"><span class="badge">4</span>Как фильтровать журнал платежей?</h2>
+      <p>Касса должна отдавать список платежей, который можно отсортировать по дате и отфильтровать по курсу, уроку и способу оплаты.</p>
 
-      <p><b>Что сделать:</b></p>
-      <ol>
-        <li>Создай сериализатор платежа и контроллер со списком платежей.</li>
-        <li>Пропиши маршрут так, чтобы список открывался по <code class="inl">/api/payments/</code>.</li>
-        <li>Подключи фильтрацию через <code class="inl">django-filter</code>: разреши точный фильтр по курсу, уроку и способу оплаты.</li>
-        <li>Включи сортировку по дате оплаты. Проверь оба направления: <code class="inl">?ordering=paid_at</code> и <code class="inl">?ordering=-paid_at</code>.</li>
-        <li>Проверь все комбинации в Postman.</li>
-      </ol>
-
-      <p><b>Что проверить:</b> список платежей открывается; сортировка меняет порядок в обе стороны; фильтр по курсу оставляет платежи этого курса; фильтр по уроку — платежи этого урока; фильтр по способу оплаты — только выбранный способ; неверное значение даёт 400.</p>
-
-      <p><b>Тест-кейсы:</b></p>
-      <ul>
-        <li><code class="inl">GET /api/payments/</code> — 200 и массив платежей.</li>
-        <li><code class="inl">?ordering=paid_at</code> — от ранних к поздним.</li>
-        <li><code class="inl">?ordering=-paid_at</code> — от поздних к ранним.</li>
-        <li><code class="inl">?course=1</code> — только платежи курса 1.</li>
-        <li><code class="inl">?lesson=2</code> — только платежи урока 2.</li>
-        <li><code class="inl">?payment_method=…</code> — только выбранный способ оплаты.</li>
-        <li>Несуществующий способ или курс — 400 с ошибкой поля.</li>
-      </ul>
+      <p><b>Что сделать:</b> создай сериализатор и контроллер; открой список по <code class="inl">/api/payments/</code>; подключи <code class="inl">django-filter</code> с полями <code class="inl">course</code>, <code class="inl">lesson</code>, <code class="inl">payment_method</code>; включи сортировку по <code class="inl">paid_at</code> и проверь оба направления.</p>
+      <p><b>Тест-кейсы:</b> <code class="inl">GET /api/payments/</code> — 200 и массив; <code class="inl">?ordering=paid_at</code> и <code class="inl">?ordering=-paid_at</code> — оба порядка; <code class="inl">?course=1</code>, <code class="inl">?lesson=2</code>, <code class="inl">?payment_method=…</code> — только совпадения; несуществующий способ или курс — 400.</p>
 
       <details class="answer">
         <summary>Подсказка</summary>
-        <p>Фильтрация платежей настраивается так же, как фильтр уроков по курсу на остановке 7: бэкенд фильтрации плюс список разрешённых полей. Сортировке нужен свой бэкенд — перечисли оба в списке бэкендов контроллера.</p>
-        <p>Поле <code class="inl">paid_at</code> — дата и время, поэтому сортировка по нему работает как по обычному полю. Если сортировка не меняет порядок, проверь список бэкендов: вероятно, в нём только фильтр.</p>
-        <p>Имена фильтров совпадают с именами полей модели: <code class="inl">course</code>, <code class="inl">lesson</code>, <code class="inl">payment_method</code>. Опечатка в имени поля даёт ошибку о неизвестном поле.</p>
+        <p>Настраивается как фильтр уроков по курсу на остановке 7: бэкенд фильтрации плюс список разрешённых полей. Сортировке нужен свой бэкенд — перечисли оба в списке.</p>
+        <p>Если сортировка не меняет порядок, проверь бэкенды. Имена фильтров совпадают с полями модели.</p>
       </details>
-
-      <p class="small">#django-filter #ordering #payments</p>
     </section>
 
     <section class="section" id="extra">
-      <h2 class="h2"><span class="badge">*</span>Дополнительное задание. История платежей</h2>
-      <p>Задание со звёздочкой, на приёмку основных работ не влияет. Смысл — увидеть вложенность с другой стороны: не уроки внутри курса, а платежи внутри пользователя.</p>
-
-      <p><b>Что сделать:</b> добавь в сериализатор пользователя вложенный список его платежей. Проверь, что в ответе пользователя появились его платежи, а чужие не попали.</p>
-
-      <p><b>Что проверить:</b> список платежей пользователя непустой, если платежи есть; суммы и даты совпадают с журналом; у пользователя без платежей список пустой.</p>
+      <h2 class="h2"><span class="badge">*</span>Как показать историю платежей?</h2>
+      <p>Задание со звёздочкой: не уроки внутри курса, а платежи внутри пользователя. Добавь в сериализатор пользователя вложенный список его платежей.</p>
+      <p><b>Что проверить:</b> список непустой, если платежи есть; суммы и даты совпадают с журналом; у пользователя без платежей список пустой.</p>
 
       <details class="answer">
         <summary>Подсказка</summary>
-        <p>Связь идёт через поле <code class="inl">user</code> в модели платежа. Обратное имя задаётся в модели через <code class="inl">related_name</code> — без него Django подставит имя по умолчанию.</p>
-        <p>Вложенный сериализатор платежа с <code class="inl">many=True</code> и <code class="inl">read_only=True</code> даёт список в ответе. Это та же техника, что с уроками, только с другой стороны связи.</p>
+        <p>Связь идёт через поле <code class="inl">user</code> в модели платежа. Обратное имя задаётся через <code class="inl">related_name</code>. Вложенный сериализатор платежа с <code class="inl">many=True</code> и <code class="inl">read_only=True</code> даёт список в ответе.</p>
       </details>
-
-      <p class="small">#nested #payments #users</p>
     </section>
 
     <section class="section" id="cases">
-      <h2 class="h2"><span class="badge">🧪</span>Таблица тест-кейсов</h2>
-      <p>Проверяй по таблице в Postman. Адреса записаны от корня <code class="inl">/api/</code>; тело нужно только для POST, PUT и PATCH, для GET тело пустое.</p>
+      <h2 class="h2"><span class="badge">🧪</span>Как проверить себя?</h2>
+      <p>Адреса — от корня <code class="inl">/api/</code>; тело нужно только для POST, PUT и PATCH.</p>
 
       <div class="table-wrap">
         <table class="table--compact">
           <thead><tr><th>Запрос</th><th>Тело</th><th>Статус</th><th>Что проверить</th></tr></thead>
           <tbody>
-            <tr><td><b>GET</b><br><code class="inl">courses/</code></td><td>—</td><td>200</td><td>у каждого курса есть <code class="inl">lessons_count</code></td></tr>
-            <tr><td><b>GET</b><br><code class="inl">courses/1/</code></td><td>—</td><td>200</td><td><code class="inl">lessons_count</code> и массив <code class="inl">lessons</code> в одном ответе</td></tr>
-            <tr><td><b>GET</b><br><code class="inl">courses/</code></td><td>—</td><td>200</td><td>длина <code class="inl">lessons</code> равна <code class="inl">lessons_count</code></td></tr>
-            <tr><td><b>GET</b><br><code class="inl">payments/</code></td><td>—</td><td>200</td><td>массив платежей с полями пользователя, суммы и способа</td></tr>
-            <tr><td><b>GET</b><br><code class="inl">payments/?ordering=paid_at</code></td><td>—</td><td>200</td><td>даты идут по возрастанию</td></tr>
-            <tr><td><b>GET</b><br><code class="inl">payments/?ordering=-paid_at</code></td><td>—</td><td>200</td><td>даты идут по убыванию</td></tr>
-            <tr><td><b>GET</b><br><code class="inl">payments/?course=1</code></td><td>—</td><td>200</td><td>все платежи относятся к курсу 1</td></tr>
-            <tr><td><b>GET</b><br><code class="inl">payments/?lesson=2</code></td><td>—</td><td>200</td><td>все платежи относятся к уроку 2</td></tr>
-            <tr><td><b>GET</b><br><code class="inl">payments/?payment_method=…</code></td><td>—</td><td>200</td><td>только выбранный способ оплаты</td></tr>
-            <tr><td><b>GET</b><br><code class="inl">payments/?payment_method=card</code></td><td>—</td><td>400</td><td>ошибка поля <code class="inl">payment_method</code></td></tr>
-            <tr><td><b>GET</b><br><code class="inl">payments/?course=999</code></td><td>—</td><td>400</td><td>значения нет среди доступных</td></tr>
-            <tr><td><b>GET</b><br><code class="inl">payments/999/</code></td><td>—</td><td>404</td><td>платежа с таким номером нет</td></tr>
+            <tr><td><b>GET</b> <code class="inl">courses/</code></td><td>—</td><td>200</td><td>у курса есть <code class="inl">lessons_count</code> и <code class="inl">lessons</code></td></tr>
+            <tr><td><b>GET</b> <code class="inl">courses/1/</code></td><td>—</td><td>200</td><td>длина <code class="inl">lessons</code> равна счётчику</td></tr>
+            <tr><td><b>GET</b> <code class="inl">payments/</code></td><td>—</td><td>200</td><td>массив с суммой и способом</td></tr>
+            <tr><td><b>GET</b> <code class="inl">payments/?ordering=paid_at</code></td><td>—</td><td>200</td><td>даты по возрастанию</td></tr>
+            <tr><td><b>GET</b> <code class="inl">payments/?ordering=-paid_at</code></td><td>—</td><td>200</td><td>даты по убыванию</td></tr>
+            <tr><td><b>GET</b> <code class="inl">payments/?course=1</code></td><td>—</td><td>200</td><td>только платежи курса 1</td></tr>
+            <tr><td><b>GET</b> <code class="inl">payments/?lesson=2</code></td><td>—</td><td>200</td><td>только платежи урока 2</td></tr>
+            <tr><td><b>GET</b> <code class="inl">payments/?payment_method=…</code></td><td>—</td><td>200</td><td>только выбранный способ</td></tr>
+            <tr><td><b>GET</b> <code class="inl">payments/?payment_method=card</code></td><td>—</td><td>400</td><td>ошибка поля</td></tr>
+            <tr><td><b>GET</b> <code class="inl">payments/?course=999</code></td><td>—</td><td>400</td><td>значения нет среди доступных</td></tr>
+            <tr><td><b>GET</b> <code class="inl">payments/999/</code></td><td>—</td><td>404</td><td>платежа нет</td></tr>
           </tbody>
         </table>
       </div>
 
+      <div class="predict">
+        <p class="predict__q">Почему <code>?course=999</code> даёт <code>400</code>, а <code>?search=php</code> — <code>200</code> и пустой список?</p>
+        <details class="answer"><summary>Проверить себя</summary><p>django-filter проверяет точное значение: <code>999</code> нет среди доступных курсов, поэтому ошибка поля. Поиск — другое: <code>?search=php</code> корректный запрос, просто совпадений нет, поэтому <code>[]</code> и <code>200</code>.</p></details>
+      </div>
+
       <div class="note">
         <div class="callout__title">💡 Номера и способы — условные</div>
-        <p>Номера курсов, уроков и платежей в твоей базе будут другими. Способ оплаты подставь тот, что выбрал в <code class="inl">choices</code>. Важен сценарий и ожидаемый статус, а не конкретное число.</p>
-      </div>
-    </section>
-
-    <section class="section" id="practice">
-      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
-      <p>Три разминки перед сдачей. Ответы — словами, без готового кода.</p>
-
-      <div class="try">
-        <div class="try__label">Задача 1 · Разложи порядок</div>
-        <h3>С чего начать спринт</h3>
-        <p>Перед тобой пять шагов: фильтры платежей, модель <code class="inl">Payment</code> с миграцией, <code class="inl">lessons_count</code>, вложенные уроки, pull request. Расставь их по порядку и объясни, почему такой порядок удобнее.</p>
-        <details class="answer">
-          <summary>Показать разбор</summary>
-          <p>Сначала модель и миграция: без таблицы платежей нечего фильтровать. Потом <code class="inl">lessons_count</code> и вложенные уроки — это работа с сериализаторами курса, её можно делать параллельно с платежами. Затем фильтры списка платежей. В конце — README, проверка и PR.</p>
-          <p>Порядок опирается на зависимость: контроллер и фильтр не заработают без модели и данных. Если начать с фильтра, придётся возвращаться к базе.</p>
-        </details>
+        <p>Номера в твоей базе будут другими. Способ оплаты подставь тот, что выбрал в <code class="inl">choices</code>. Важен сценарий и статус, а не конкретное число.</p>
       </div>
 
       <div class="try">
-        <div class="try__label">Задача 2 · Определи статус</div>
+        <div class="try__label">Задача 1 · определи статус</div>
         <h3>Что ответит сервер</h3>
-        <p>Назови код ответа для четырёх запросов: список платежей без параметров; <code class="inl">?ordering=-paid_at</code>; <code class="inl">?payment_method=card</code>, если такого способа нет в <code class="inl">choices</code>; <code class="inl">payments/999/</code> для платежа, которого нет.</p>
+        <p>Назови код для четырёх запросов: список платежей без параметров; <code class="inl">?ordering=-paid_at</code>; <code class="inl">?payment_method=card</code>, если такого способа нет; <code class="inl">payments/999/</code>.</p>
         <details class="answer">
           <summary>Показать разбор</summary>
-          <p>Список — <b>200</b>. Сортировка — <b>200</b>, меняется только порядок. Несуществующий способ оплаты — <b>400</b> с ошибкой поля. Отдельный платёж с чужим номером — <b>404</b>.</p>
-          <p>Пара «200 и правильный порядок» важнее самого статуса 200: статус не доказывает, что сортировка применилась. Сравни первый и последний элемент.</p>
-        </details>
-      </div>
-
-      <div class="try">
-        <div class="try__label">Задача 3 · Проверь PR</div>
-        <h3>Что смотреть перед отправкой</h3>
-        <p>Ты открыл PR. Назови пять вещей, которые стоит проверить в нём и в ветке до того, как отправить ссылку.</p>
-        <details class="answer">
-          <summary>Показать разбор</summary>
-          <p>База PR — <code class="inl">develop</code>, а не <code class="inl">main</code>. В diff нет виртуального окружения и файла базы. Миграция платежей лежит в ветке, а не только на твоей машине. README дополнен. Сервер запускается, а тест-кейсы из таблицы проходят.</p>
-          <p>Ещё одна мелочь: описание PR должно позволять понять работу без переписки — что сделано и что проверено. Пять строк хватает.</p>
+          <p>Список — <b>200</b>. Сортировка — <b>200</b>, меняется только порядок. Несуществующий способ — <b>400</b> с ошибкой поля. Отдельный платёж с чужим номером — <b>404</b>.</p>
+          <p>Статус 200 не доказывает, что сортировка применилась: сравни первый и последний элемент.</p>
         </details>
       </div>
     </section>
 
     <section class="section" id="checklist">
-      <h2 class="h2"><span class="badge">☑️</span>Чек-лист: двенадцать пунктов</h2>
-      <p>Отмечай по мере готовности. Галочки сохраняются в браузере — можно закрыть страницу и вернуться.</p>
+      <h2 class="h2"><span class="badge">☑️</span>Что отметить перед сдачей?</h2>
+      <p>Двенадцать пунктов. Галочки сохраняются в браузере.</p>
 
-      <div class="checklist">
-        <label class="check"><input type="checkbox" data-check="hw-01"><span><b>Ветка <code class="inl">homework</code> и PR в <code class="inl">develop</code>.</b> Где смотреть: база PR — <code class="inl">develop</code>; ветка создана от неё.</span></label>
-        <label class="check"><input type="checkbox" data-check="hw-02"><span><b><code class="inl">lessons_count</code> добавлен в <code class="inl">CourseSerializer</code>.</b> Где смотреть: поле объявлено через <code class="inl">SerializerMethodField</code> и стоит в <code class="inl">fields</code>.</span></label>
-        <label class="check"><input type="checkbox" data-check="hw-03"><span><b>Счётчик считает уроки своего курса.</b> Где смотреть: метод <code class="inl">get_lessons_count</code> возвращает количество, а не список; у курса без уроков — 0.</span></label>
-        <label class="check"><input type="checkbox" data-check="hw-04"><span><b>Приложение <code class="inl">payments</code> создано и подключено.</b> Где смотреть: папка приложения в проекте, название есть в <code class="inl">INSTALLED_APPS</code>.</span></label>
-        <label class="check"><input type="checkbox" data-check="hw-05"><span><b>Модель <code class="inl">Payment</code> с нужными полями.</b> Где смотреть: пользователь, дата, сумма, способ оплаты, курс и урок; у курса и урока — пустые значения разрешены.</span></label>
-        <label class="check"><input type="checkbox" data-check="hw-06"><span><b>Пользователь и оплата связаны правильно.</b> Где смотреть: внешний ключ на <code class="inl">settings.AUTH_USER_MODEL</code>; способ оплаты — <code class="inl">choices</code> из наличных и перевода.</span></label>
-        <label class="check"><input type="checkbox" data-check="hw-07"><span><b>Миграция применена, модель в админке.</b> Где смотреть: <code class="inl">showmigrations</code> без неприменённых; раздел платежей открывается в админке.</span></label>
-        <label class="check"><input type="checkbox" data-check="hw-08"><span><b>Данные загружены фикстурой или командой.</b> Где смотреть: платежи есть в админке, загрузка повторяется на чистой базе без ручного ввода.</span></label>
-        <label class="check"><input type="checkbox" data-check="hw-09"><span><b>Уроки вложены в ответ курса.</b> Где смотреть: <code class="inl">lessons</code> — массив объектов с полями урока, а не номера; поле только для чтения.</span></label>
-        <label class="check"><input type="checkbox" data-check="hw-10"><span><b>Один ответ отдаёт счётчик и уроки.</b> Где смотреть: <code class="inl">GET /api/courses/1/</code> содержит и <code class="inl">lessons_count</code>, и <code class="inl">lessons</code>.</span></label>
-        <label class="check"><input type="checkbox" data-check="hw-11"><span><b>Список платежей фильтруется и сортируется.</b> Где смотреть: работают <code class="inl">?ordering=paid_at</code>, <code class="inl">?ordering=-paid_at</code> и фильтры по курсу, уроку и способу оплаты.</span></label>
-        <label class="check"><input type="checkbox" data-check="hw-12"><span><b>README, <code class="inl">runserver</code> без ошибок, PR в <code class="inl">develop</code>.</b> Где смотреть: README дополнен, сервер стартует, ссылка на PR приложена.</span></label>
-      </div>
-
-      <div class="tip">
-        <div class="callout__title">🧮 Двенадцать пунктов — двенадцать требований</div>
-        <p>Пункты 2–3 — про счётчик, 4–8 — про платежи и данные, 9–10 — про вложенность, 11 — про фильтры. Пункт 12 финальный: он объединяет README, запуск сервера и PR.</p>
-      </div>
+      <details class="answer">
+        <summary>Открыть чек-лист из 12 пунктов</summary>
+        <div class="checklist">
+          <label class="check"><input type="checkbox" data-check="hw-01"><span><b>Ветка <code class="inl">homework</code> и PR в <code class="inl">develop</code>.</b></span></label>
+          <label class="check"><input type="checkbox" data-check="hw-02"><span><b><code class="inl">lessons_count</code> в <code class="inl">CourseSerializer</code>.</b> Поле и метод на месте.</span></label>
+          <label class="check"><input type="checkbox" data-check="hw-03"><span><b>Счётчик считает уроки курса.</b> У курса без уроков — 0.</span></label>
+          <label class="check"><input type="checkbox" data-check="hw-04"><span><b>Приложение <code class="inl">payments</code> подключено.</b> Есть в <code class="inl">INSTALLED_APPS</code>.</span></label>
+          <label class="check"><input type="checkbox" data-check="hw-05"><span><b>Модель <code class="inl">Payment</code> с нужными полями.</b> Курс и урок могут быть пустыми.</span></label>
+          <label class="check"><input type="checkbox" data-check="hw-06"><span><b>Пользователь и оплата связаны правильно.</b> <code class="inl">AUTH_USER_MODEL</code>; способ — <code class="inl">choices</code>.</span></label>
+          <label class="check"><input type="checkbox" data-check="hw-07"><span><b>Миграция и админка.</b> <code class="inl">showmigrations</code> чист; платежи открываются.</span></label>
+          <label class="check"><input type="checkbox" data-check="hw-08"><span><b>Данные из фикстуры или команды.</b> Повторяется на чистой базе.</span></label>
+          <label class="check"><input type="checkbox" data-check="hw-09"><span><b>Уроки вложены в ответ курса.</b> Массив объектов, только чтение.</span></label>
+          <label class="check"><input type="checkbox" data-check="hw-10"><span><b>Один ответ отдаёт счётчик и уроки.</b> Оба поля в <code class="inl">courses/1/</code>.</span></label>
+          <label class="check"><input type="checkbox" data-check="hw-11"><span><b>Платежи фильтруются и сортируются.</b> Работают <code class="inl">?ordering=paid_at</code> и фильтры.</span></label>
+          <label class="check"><input type="checkbox" data-check="hw-12"><span><b>README, <code class="inl">runserver</code>, PR.</b> Ссылка на PR приложена.</span></label>
+        </div>
+      </details>
     </section>
 
     <section class="section" id="reject">
-      <h2 class="h2"><span class="badge">🚫</span>Почему работу могут не принять</h2>
-      <p>Четыре причины, которые встречаются чаще всего. Проверь каждую до отправки ссылки на PR.</p>
+      <h2 class="h2"><span class="badge">🚫</span>Почему работу могут не принять?</h2>
 
       <div class="errors">
         <div class="error-card">
           <div class="error-card__title">❌ PR открыт в main вместо develop</div>
-          <div class="error-card__row"><b>Причина:</b> GitHub по умолчанию предлагает основную ветку. Работа уедет мимо <code class="inl">develop</code>.</div>
-          <div class="error-card__row"><b>Лечение:</b> нажми Edit рядом с base и выбери <code class="inl">develop</code>. Сравнение — с веткой <code class="inl">homework</code>.</div>
+          <div class="error-card__row"><b>Причина:</b> GitHub по умолчанию предлагает основную ветку.</div>
+          <div class="error-card__row"><b>Лечение:</b> нажми Edit рядом с base и выбери <code class="inl">develop</code>.</div>
         </div>
         <div class="error-card">
           <div class="error-card__title">❌ Вложенные уроки writable</div>
-          <div class="error-card__row"><b>Причина:</b> <code class="inl">lessons</code> принимает данные на вход, но метода <code class="inl">create</code> для вложенного создания нет. POST курса падает при сохранении.</div>
-          <div class="error-card__row"><b>Лечение:</b> поставь <code class="inl">read_only=True</code> у вложенного поля — в домашке уроки только показываются.</div>
-          <div class="error-card__row"><code class="inl">AssertionError: The `.create()` method does not support writable nested fields by default.</code></div>
+          <div class="error-card__row"><b>Причина:</b> <code class="inl">lessons</code> принимает данные, но своего <code class="inl">create</code> нет — POST падает.</div>
+          <div class="error-card__row"><b>Лечение:</b> поставь <code class="inl">read_only=True</code>: уроки только показываются.</div>
         </div>
         <div class="error-card">
           <div class="error-card__title">❌ Фильтры платежей не подключены</div>
-          <div class="error-card__row"><b>Причина:</b> поля фильтра перечислены, но бэкенда в контроллере нет. Параметры адреса молча игнорируются, ответ — 200 без фильтрации.</div>
-          <div class="error-card__row"><b>Лечение:</b> добавь бэкенд фильтрации в список контроллера и проверь ответ: объектов должно стать меньше.</div>
+          <div class="error-card__row"><b>Причина:</b> поля фильтра перечислены, а бэкенда в контроллере нет.</div>
+          <div class="error-card__row"><b>Лечение:</b> добавь бэкенд фильтрации и проверь, что объектов стало меньше.</div>
         </div>
         <div class="error-card">
           <div class="error-card__title">❌ Курс и урок в платеже обязательные</div>
-          <div class="error-card__row"><b>Причина:</b> у внешних ключей забыли <code class="inl">null=True</code> и <code class="inl">blank=True</code>. Тогда нельзя записать платёж только за курс или только за урок.</div>
-          <div class="error-card__row"><b>Лечение:</b> разреши пустые значения у обоих полей и проверь в админке: форма должна сохранять платёж с одним заполненным полем.</div>
+          <div class="error-card__row"><b>Причина:</b> у внешних ключей забыли <code class="inl">null=True</code> и <code class="inl">blank=True</code>.</div>
+          <div class="error-card__row"><b>Лечение:</b> разреши пустые значения у обоих полей.</div>
         </div>
       </div>
     </section>
 
     <section class="section" id="pr">
-      <h2 class="h2"><span class="badge">🚀</span>Как сдать pull request</h2>
-      <p>Работа лежит в ветке <code class="inl">homework</code>. Осталось отправить её в репозиторий, открыть PR и приложить результаты проверок.</p>
-
-      <p><b>Перед отправкой прогони и запиши:</b></p>
-      <ul>
-        <li><code class="inl">python manage.py runserver</code> — сервер стартует без ошибок;</li>
-        <li><code class="inl">python manage.py showmigrations</code> — все миграции применены;</li>
-        <li>тест-кейсы из таблицы — статусы и JSON совпали;</li>
-        <li><code class="inl">git status</code> — в коммит не попали лишние файлы.</li>
-      </ul>
+      <h2 class="h2"><span class="badge">🚀</span>Как сдать pull request?</h2>
+      <p>Перед отправкой прогони <code class="inl">runserver</code>, <code class="inl">showmigrations</code>, тест-кейсы и <code class="inl">git status</code>: база и <code class="inl">.venv</code> не в коммите.</p>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
@@ -488,30 +366,26 @@ git commit -m "Add payments, lessons_count and filters"
 git push -u origin homework</code></pre>
       </div>
 
-      <p>Дальше на GitHub: кнопка Compare &amp; pull request, база — <code class="inl">develop</code>, сравнение — с <code class="inl">homework</code>. В описании достаточно пяти строк:</p>
-      <ul>
-        <li>что реализовано: счётчик уроков, приложение платежей, вложенные уроки, фильтры;</li>
-        <li>какие поля у модели платежа и какие значения у способа оплаты;</li>
-        <li>откуда взялись данные: фикстура или кастомная команда;</li>
-        <li>какие эндпоинты проверены в Postman;</li>
-        <li>что сервер запускается без ошибок, миграции применены, README дополнен.</li>
-      </ul>
-
-      <figure class="shot wide">
-        <a href="assets/shots/s22-pull-request.webp" target="_blank" rel="noopener">
-          <img src="assets/shots/focus/s22-pull-request.webp" alt="GitHub: страница Compare changes, база develop и ветка homework, шесть изменённых файлов, кнопка Create pull request" width="1500" height="1230" loading="lazy">
-        </a>
-        <figcaption><b>Рис. 2.</b> Compare changes: база <code class="inl">develop</code>, сравнение с <code class="inl">homework</code>. Дальше — <b>Create pull request</b>.</figcaption>
-      </figure>
+      <p>Дальше на GitHub: <b>Compare &amp; pull request</b>, база — <code class="inl">develop</code>, сравнение — с <code class="inl">homework</code>. В PR: <code class="inl">payments/</code>, миграция, <code class="inl">serializers.py</code> и <code class="inl">views.py</code>. В описании: поля платежа, откуда данные, что проверено, README.</p>
 
       <div class="warn">
         <div class="callout__title">⚠️ Проверь базу PR</div>
-        <p>Самая обидная ошибка — работа готова, а PR открыт в <code class="inl">main</code>. Нажми Edit рядом с base и убедись, что там <code class="inl">develop</code>. Заодно проверь <code class="inl">git status</code>: в коммит не должны попасть виртуальное окружение и файл базы.</p>
+        <p>Самая обидная ошибка — работа готова, а PR открыт в <code class="inl">main</code>. Нажми Edit рядом с base и убедись, что там <code class="inl">develop</code>.</p>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · перед PR</div>
+        <h3>Что проверить до Create pull request?</h3>
+        <p>Работа готова, ты собираешься открыть PR. Назови минимум четыре проверки.</p>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>База PR — <code class="inl">develop</code>, сравнение — <code class="inl">homework</code>. В <code class="inl">git status</code> нет базы, <code class="inl">.venv</code> и <code class="inl">media</code>. Ветка запушена, на GitHub только твои файлы. Сервер стартует без предупреждений о миграциях.</p>
+        </details>
       </div>
     </section>
 
     <section class="section" id="quiz">
-      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+      <h2 class="h2"><span class="badge">🎯</span>Сможешь ответить?</h2>
 
       <div class="quiz" data-answer="b">
         <p class="quiz__q">Чем задаётся вычисляемое поле <code class="inl">lessons_count</code>?</p>
@@ -520,7 +394,7 @@ git push -u origin homework</code></pre>
           <button class="quiz__opt" type="button" data-opt="b" data-letter="Б"><code class="inl">SerializerMethodField</code> и методом <code class="inl">get_lessons_count</code></button>
           <button class="quiz__opt" type="button" data-opt="v" data-letter="В">фильтром <code class="inl">SearchFilter</code></button>
         </div>
-        <p class="quiz__why" hidden>Счётчика нет в модели, его считают на лету: <code class="inl">SerializerMethodField</code> вызывает метод с именем поля. Фильтры к количеству уроков отношения не имеют.</p>
+        <p class="quiz__why" hidden>Счётчика нет в модели, его считают на лету: <code class="inl">SerializerMethodField</code> вызывает метод с именем поля.</p>
       </div>
 
       <div class="quiz" data-answer="a">
@@ -530,22 +404,43 @@ git push -u origin homework</code></pre>
           <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">только поле <code class="inl">course</code> в модели</button>
           <button class="quiz__opt" type="button" data-opt="v" data-letter="В">параметр <code class="inl">?search=</code> в адресе</button>
         </div>
-        <p class="quiz__why" hidden>Нужны обе части: бэкенд фильтрации в контроллере и список полей для точной фильтрации. Одно поле в модели ничего не фильтрует, а <code class="inl">?search=</code> ищет по словам.</p>
+        <p class="quiz__why" hidden>Нужны обе части: бэкенд фильтрации в контроллере и список полей для точной фильтрации.</p>
       </div>
     </section>
 
     <div class="summary">
       <div class="summary__title">✓ Что ты теперь умеешь</div>
       <ul>
-        <li>Добавлять в сериализатор вычисляемое поле и считать его по объекту.</li>
-        <li>Создавать новое приложение, модель с внешними ключами и <code class="inl">choices</code>, миграцию и админку.</li>
-        <li>Наполнять базу фикстурой или кастомной командой, а не вручную.</li>
-        <li>Вкладывать уроки в ответ курса и отдавать счётчик и список в одном JSON.</li>
-        <li>Строить список платежей с сортировкой по дате в обе стороны.</li>
-        <li>Фильтровать платежи по курсу, уроку и способу оплаты через django-filter.</li>
-        <li>Сдавать работу по GitFlow: ветка от <code class="inl">develop</code>, PR в <code class="inl">develop</code>, проверка базы PR.</li>
+        <li>Считать <code class="inl">lessons_count</code> и вкладывать уроки в ответ курса.</li>
+        <li>Создавать приложение, модель с <code class="inl">choices</code>, миграцию и админку.</li>
+        <li>Наполнять базу фикстурой или кастомной командой.</li>
+        <li>Строить список платежей с сортировкой и фильтрами.</li>
+        <li>Сдавать работу по GitFlow: ветка от <code class="inl">develop</code>, PR в <code class="inl">develop</code>.</li>
       </ul>
     </div>
+
+    <section class="section" id="recap">
+      <h2 class="h2"><span class="badge">🧠</span>Понимаешь, почему так?</h2>
+      <div class="try">
+        <div class="try__label">Проверь понимание · три вопроса</div>
+        <h3>Ответь себе, потом открой</h3>
+
+        <details class="answer">
+          <summary>1. Почему lessons_count считают методом, а не полем модели?</summary>
+          <p>Число уроков уже выводится из связи. Отдельное поле дублировало бы данные и требовало обновления при каждом изменении. Метод считает значение в момент ответа.</p>
+        </details>
+
+        <details class="answer">
+          <summary>2. Почему в домашке вложенные уроки нужны с read_only=True?</summary>
+          <p>Уроки только показываются в ответе курса. Без <code>read_only</code> поле стало бы записываемым, и DRF без своего <code>create</code> выдал бы <code>AssertionError</code>.</p>
+        </details>
+
+        <details class="answer">
+          <summary>3. Денис открыл PR в main. Почему это проблема?</summary>
+          <p>Работа уедет мимо <code>develop</code>. В Compare changes он увидит базу <code>main</code> — её нужно поменять кнопкой Edit до создания PR.</p>
+        </details>
+      </div>
+    </section>
 
     <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
 

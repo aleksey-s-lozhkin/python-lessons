@@ -10,6 +10,12 @@
 <script defer src="assets/course.js"></script>
 <script defer src="assets/highlight.js"></script>
 <script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
 </head>
 <body data-page="scope">
 <a class="skip-link" href="#main">К содержанию</a>
@@ -58,49 +64,26 @@
       </div>
     </div>
 
+    <p><b>Алиса</b> открыла экран «Мои курсы» и увидела три курса, хотя создавала один. Два чужих пришли из того же <code class="inl">GET /api/courses/</code>: правку API уже запрещает, а показывать чужие данные продолжает.</p>
+    <p><b>Денис</b> на демо спрашивает: «А чей второй курс?» — и на экране автора появляется то, чего у автора быть не должно. Прятать нужно не кнопку, а саму выборку.</p>
+
     <div class="term">
       <div class="term__word">get_queryset()</div>
       <p>Метод контроллера, который возвращает выборку объектов для запроса. DRF берёт её за основу для списка и для поиска одного объекта.</p>
       <p class="term__example">Вернул <code class="inl">Course.objects.filter(owner=user)</code> — список сузился до своих курсов.</p>
     </div>
 
-    <div class="term">
-      <div class="term__word">queryset и get_queryset</div>
-      <p><code class="inl">queryset</code> — статичный атрибут «все объекты». <code class="inl">get_queryset</code> — метод, который может вернуть разный набор в зависимости от пользователя.</p>
-      <p class="term__example">Когда выборка зависит от <code class="inl">request.user</code>, нужен метод, а не атрибут.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">Область видимости</div>
-      <p>Набор объектов, которые пользователь вообще может увидеть. Всё, что вне области, для него не существует.</p>
-      <p class="term__example">Чужой курс не попадает в выборку — и запрос к нему вернёт <code class="inl">404</code>.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">Комбинирование прав</div>
-      <p>Классы прав можно связывать операторами: <code class="inl">&amp;</code> — «и», <code class="inl">|</code> — «или», <code class="inl">~</code> — «не».</p>
-      <p class="term__example"><code class="inl">IsAuthenticated &amp; ~IsModerator</code> — вошёл и не модератор.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">404 для чужого</div>
-      <p>Если объект не попал в выборку, DRF его не находит. Для клиента это <code class="inl">404 Not Found</code>, а не <code class="inl">403</code>.</p>
-      <p class="term__example">Чужой курс скрыт: сервер не признаётся, что такой объект вообще есть.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">Список и объект</div>
-      <p>Список ограничивает <code class="inl">get_queryset</code>, а правку одного объекта — <code class="inl">has_object_permission</code>. Это дополняющие проверки, а не замены.</p>
-      <p class="term__example">Список — «какие столики видно», объект — «можно ли за этот сесть».</p>
-    </div>
-
     <section class="section" id="why">
-      <h2 class="h2"><span class="badge">📋</span>Почему список — отдельная дверь</h2>
+      <h2 class="h2"><span class="badge">📋</span>Почему список — отдельная дверь?</h2>
       <p>Проверка <code class="inl">has_object_permission</code> работает с одним объектом. На список она не действует: DRF не проверяет каждый элемент отдельно, это было бы медленно и запутанно.</p>
       <p>Представь, что <code class="inl">GET /api/courses/</code> вернул все курсы школы, а правку чужого потом запретил. Формально данные защищены, но клиент уже увидел чужое — и получил <code class="inl">403</code> на действие, которого даже не видел. Так не делают.</p>
       <p>Правильнее сузить выборку: пусть чужого объекта для пользователя не существует. Тогда и список чистый, и запрос к чужому <code class="inl">id</code> честно вернёт <code class="inl">404</code>.</p>
 
-      <p>Так клиент вообще не узнаёт, что рядом есть чужие курсы. Меньше данных в ответе — меньше поводов ошибиться.</p>
+      <div class="term">
+        <div class="term__word">Область видимости</div>
+        <p>Набор объектов, которые пользователь вообще может увидеть. Всё, что вне области, для него не существует.</p>
+        <p class="term__example">Чужой курс не попадает в выборку — и запрос к нему вернёт <code class="inl">404</code>.</p>
+      </div>
 
       <div class="table-wrap">
         <table class="table--compact">
@@ -114,30 +97,34 @@
       </div>
     </section>
 
-    <section class="section" id="courses">
-      <h2 class="h2"><span class="badge">📜</span>Список курсов</h2>
-      <p>В <code class="inl">CourseViewSet</code> переопределяем <code class="inl">get_queryset</code>. Сначала смотрим на группы текущего пользователя: модератору — всё, остальным — только своё.</p>
-
+    <div class="try">
+      <div class="try__label">Задача 1 · меню курсов</div>
+      <h3>Сузь список курсов</h3>
+      <p>Переопредели <code class="inl">get_queryset</code> в <code class="inl">CourseViewSet</code>: модератору — все курсы, остальным — только свои.</p>
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-python">    def get_queryset(self):
+        <pre><code class="lang-python">class CourseViewSet(viewsets.ModelViewSet):
+    queryset = Course.objects.all()
+    serializer_class = CourseSerializer</code></pre>
+      </div>
+      <details class="answer">
+        <summary>Показать решение</summary>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span></div>
+          <pre><code class="lang-python">    def get_queryset(self):
         user = self.request.user
         if user.groups.filter(name="Модераторы").exists():
             return Course.objects.all()
         return Course.objects.filter(owner=user)</code></pre>
-      </div>
+        </div>
+        <p><code class="inl">request.user</code> — текущий пользователь. Метод возвращает <code class="inl">QuerySet</code>, поэтому поиск и сортировка из урока 22 продолжат работать.</p>
+      </details>
+    </div>
 
+    <section class="section" id="courses">
+      <h2 class="h2"><span class="badge">📜</span>Как работает эта выборка?</h2>
       <p>Две ветки — две области видимости. Модератор получает весь зал, обычный пользователь — только свои столики. <code class="inl">request.user</code> здесь доступен: метод вызывается на каждом запросе, когда пользователь уже определён.</p>
-
-      <figure class="shot figure">
-        <a href="assets/shots/s17-views-get-queryset.webp" target="_blank" rel="noopener">
-          <img src="assets/shots/focus/s17-views-get-queryset.webp" alt="PyCharm: метод get_queryset в CourseViewSet — модератору Course.objects.all(), остальным фильтр по owner" width="1280" height="760" loading="lazy">
-        </a>
-        <figcaption><b>Рис. 1.</b> <code>get_queryset()</code> в <code>CourseViewSet</code>: ветка для модератора и фильтр по владельцу.</figcaption>
-      </figure>
-
       <p>Метод возвращает <code class="inl">QuerySet</code>, а не список. Поэтому DRF может дальше применить к нему поиск и сортировку — они работают поверх уже сужённой выборки.</p>
-
 
       <figure class="art">
         <img src="assets/maps/scope-rules.svg" alt="Схема: роли и видимость — аноним, пользователь, модератор; комбинации прав и что попадает в список" width="1040" height="400" loading="lazy">
@@ -146,8 +133,8 @@
     </section>
 
     <section class="section" id="lessons">
-      <h2 class="h2"><span class="badge">📚</span>Список уроков</h2>
-      <p>С уроками та же история. В <code class="inl">LessonListCreateAPIView</code> выборка сужается по владельцу урока.</p>
+      <h2 class="h2"><span class="badge">📚</span>А с уроками так же?</h2>
+      <p>Да. В <code class="inl">LessonListCreateAPIView</code> выборка сужается по владельцу урока.</p>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
@@ -158,189 +145,7 @@
         return Lesson.objects.filter(owner=user)</code></pre>
       </div>
 
-      <p>Проверка группы повторяется — это нормально: у курсов и уроков может быть своя логика. Если одинаковых проверок станет много, их выносят в общий миксин, но это уже забота следующего этапа.</p>
-      <p>Дальше фильтр по курсу из урока 22 работает уже внутри сужённой выборки: <code class="inl">?course=1</code> не покажет чужой урок, даже если угадать <code class="inl">id</code> курса.</p>
-
-      <div class="note">
-        <div class="callout__title">💡 Одна проверка — одно место</div>
-        <p>Проверку группы можно вынести в общую функцию, если она повторяется в трёх-четырёх контроллерах. Пока контроллеров два, повтор читается легче, чем лишний слой.</p>
-      </div>
-
-      <div class="tip">
-        <div class="callout__title">🧰 Один запрос — один пользователь</div>
-        <p>Результат <code class="inl">get_queryset</code> не кэшируют между запросами: у каждого свой <code class="inl">request.user</code>. Метод вызывается заново — поэтому выдача и получается разной.</p>
-      </div>
-    </section>
-
-    <section class="section" id="check">
-      <h2 class="h2"><span class="badge">🧪</span>Кто что видит</h2>
-      <p>Проверим три роли. Аноним без токена не видит ничего; автор видит только свой курс; модератор — все три.</p>
-
-      <p>Ответы ниже сняты с одного и того же сервера. Меняется только токен в заголовке.</p>
-      <p>Сначала автор — у него в базе один курс.</p>
-
-      <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">curl</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-bash">$ curl http://127.0.0.1:8000/api/courses/ -H "Authorization: Bearer $ACCESS"</code></pre>
-      </div>
-
-      <div class="output">
-        <div class="output__label">Ответ сервера · автор</div>
-        <pre><code>[{"id":1,"title":"Python с нуля","description":"Первый курс школы: от основ до практики","created_at":"2026-12-04T20:42:50.535141Z","lessons_count":3,"lessons":[{"id":1,"course":1,"title":"Введение в Python","description":"Переменные, типы, вывод","video_url":""},{"id":2,"course":1,"title":"Коллекции","description":"Списки, словари, множества","video_url":""},{"id":3,"course":1,"title":"Функции","description":"Аргументы, возврат, области видимости","video_url":""}]}]</code></pre>
-      </div>
-
-      <p>Автор получил один курс — свой, вместе с уроками. Чужие курсы в ответ не попали.</p>
-
-      <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">curl</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-bash">$ curl http://127.0.0.1:8000/api/courses/ -H "Authorization: Bearer $MODER_ACCESS"</code></pre>
-      </div>
-
-      <div class="output">
-        <div class="output__label">Ответ сервера · модератор</div>
-        <pre><code>3 курса: Python с нуля, Django REST Framework, SQL для аналитика</code></pre>
-      </div>
-
-      <p>Модератор видит всё — как менеджер зала, который обходит весь зал. А без токена запрос не проходит даже до выборки:</p>
-
-      <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">curl</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-bash">$ curl http://127.0.0.1:8000/api/courses/</code></pre>
-      </div>
-
-      <div class="output">
-        <div class="output__label">Без токена</div>
-        <pre><code>{"detail":"Authentication credentials were not provided."}
-HTTP 401</code></pre>
-      </div>
-
-      <figure class="shot figure">
-        <a href="assets/shots/s18-curl-list-author.webp" target="_blank" rel="noopener">
-          <img src="assets/shots/focus/s18-curl-list-author.webp" alt="Терминал: GET /api/courses/ под обычным пользователем возвращает только его курс с уроками" width="1280" height="760" loading="lazy">
-        </a>
-        <figcaption><b>Рис. 2.</b> Автор в списке курсов видит только свой курс и его уроки.</figcaption>
-      </figure>
-
-      <div class="table-wrap">
-        <table class="table--compact">
-          <thead><tr><th>Роль</th><th>Список курсов</th><th>Чужой объект</th></tr></thead>
-          <tbody>
-            <tr><td>аноним</td><td><code>401</code></td><td><code>401</code></td></tr>
-            <tr><td>автор</td><td>только свои</td><td><code>404</code> — объекта нет в выборке</td></tr>
-            <tr><td>модератор</td><td>все</td><td>доступен</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <p>Обрати внимание: чужой <b>курс</b> при такой суженной выборке даёт <code class="inl">404</code>, а не <code class="inl">403</code>. Сервер не подсказывает, что объект существует: для пользователя его правда нет. У <code class="inl">LessonDetailAPIView</code> выборка не сужается, поэтому чужой урок отвечает <code class="inl">403</code> — это разбирали на остановке 5.</p>
-
-      <div class="note">
-        <div class="callout__title">💡 404 — это тоже защита</div>
-        <p>Скрывать объект полезнее, чем отвечать «он есть, но тебе нельзя»: по <code class="inl">403</code> можно перебирать <code class="inl">id</code> и узнавать, что существует. <code class="inl">404</code> не выдаёт даже факта существования.</p>
-      </div>
-    </section>
-
-    <section class="section" id="flow">
-      <h2 class="h2"><span class="badge">⚙️</span>Как это работает внутри</h2>
-      <p>Порядок такой же, как на предыдущих остановках, но между правами и ответом появляется шаг с выборкой.</p>
-
-      <div class="steps">
-        <div class="step">
-          <div class="step__title">Шаг 1. Вход</div>
-          <p>DRF определяет пользователя по токену. Аноним дальше не пройдёт: <code class="inl">IsAuthenticated</code> вернёт отказ.</p>
-        </div>
-        <div class="step">
-          <div class="step__title">Шаг 2. Права контроллера</div>
-          <p><code class="inl">has_permission</code> проверяет, можно ли вообще вызывать это действие.</p>
-        </div>
-        <div class="step">
-          <div class="step__title">Шаг 3. Выборка</div>
-          <p><code class="inl">get_queryset</code> возвращает объекты, доступные пользователю: модератору всё, остальным только свои.</p>
-        </div>
-        <div class="step">
-          <div class="step__title">Шаг 4. Объект</div>
-          <p>Для одного объекта DRF ищет его внутри выборки. Не нашёл — <code class="inl">404</code>, ещё до проверки владельца.</p>
-        </div>
-        <div class="step">
-          <div class="step__title">Шаг 5. Ответ</div>
-          <p>Найденные объекты уходят в сериализатор. В списке только то, что разрешила выборка.</p>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="roles">
-      <h2 class="h2"><span class="badge">👥</span>Один контроллер — разные меню</h2>
-      <p>Ничего не дублируется: тот же <code class="inl">CourseViewSet</code> и тот же сериализатор, а список у каждой роли свой. Это и есть область видимости.</p>
-
-      <div class="table-wrap">
-        <table class="table--compact">
-          <thead><tr><th>Роль</th><th>Что вернёт <code>get_queryset</code></th><th>Список</th></tr></thead>
-          <tbody>
-            <tr><td>аноним</td><td>до выборки не дойдёт</td><td><code>401</code></td></tr>
-            <tr><td>автор</td><td><code>Course.objects.filter(owner=user)</code></td><td>только свои</td></tr>
-            <tr><td>модератор</td><td><code>Course.objects.all()</code></td><td>все</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <p>Создание и правку по-прежнему решают права: область видимости отвечает за «что видно», а не за «что можно делать». И вместе они дают полную картину доступа.</p>
-
-      <p>Поэтому и проверять нужно оба слоя: список и правку по очереди.</p>
-    </section>
-
-    <section class="section" id="combine">
-      <h2 class="h2"><span class="badge">🧩</span>Комбинирование прав</h2>
-      <p>Иногда одно правило не описывает ситуацию. Тогда классы прав связывают операторами — так же, как условия в Python. Главное помнить приоритет: сначала <code class="inl">~</code>, потом <code class="inl">&amp;</code>, потом <code class="inl">|</code>.</p>
-
-      <div class="table-wrap">
-        <table class="table--compact">
-          <thead><tr><th>Выражение</th><th>Смысл</th><th>Где пригодится</th></tr></thead>
-          <tbody>
-            <tr><td><code>IsAuthenticated &amp; ~IsModerator</code></td><td>вошёл и не модератор</td><td>создание и удаление курса</td></tr>
-            <tr><td><code>IsModerator | IsOwner</code></td><td>модератор или владелец</td><td>правка объекта</td></tr>
-            <tr><td><code>IsAuthenticated &amp; (IsModerator | IsOwner)</code></td><td>вошёл и при этом модератор или владелец</td><td>строгая проверка на объект</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <p>Связка с тильдой уже стоит в <code class="inl">get_permissions</code> контроллера курсов. Второе выражение, <code class="inl">IsModerator | IsOwner</code>, пригодилось бы для правки объекта и читается так: «пропустить, если модератор <b>или</b> хозяин объекта».</p>
-
-      <p>Операторы работают как в Python, но с оговоркой: каждый класс прав — это условие, которое вернёт <code class="inl">True</code> или <code class="inl">False</code>. Поэтому выражение можно читать вслух.</p>
-      <p><code class="inl">IsAuthenticated &amp; ~IsModerator</code> звучит так: «пользователь вошёл и при этом не модератор». Ложна хотя бы одна часть — доступа нет.</p>
-
-      <div class="note">
-        <div class="callout__title">💡 Скобки решают</div>
-        <p>Сначала выполняется <code class="inl">~</code>, затем <code class="inl">&amp;</code>, затем <code class="inl">|</code>. Если сомневаешься, ставь скобки: <code class="inl">IsAuthenticated &amp; (IsModerator | IsOwner)</code> читается однозначно.</p>
-      </div>
-    </section>
-
-    <section class="section" id="practice">
-      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
-      <p>Три задачи на области видимости. Сначала попробуй сам, потом открывай ответ.</p>
-
-      <div class="try">
-        <div class="try__label">Задача 1 · меню курсов</div>
-        <h3>Сузь список курсов</h3>
-        <p>Переопредели <code class="inl">get_queryset</code> в <code class="inl">CourseViewSet</code>: модератору — все курсы, остальным — только свои.</p>
-        <div class="codecard">
-          <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
-          <pre><code class="lang-python">class CourseViewSet(viewsets.ModelViewSet):
-    queryset = Course.objects.all()
-    serializer_class = CourseSerializer</code></pre>
-        </div>
-        <details class="answer">
-          <summary>Показать решение</summary>
-          <div class="codecard">
-            <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span></div>
-            <pre><code class="lang-python">    def get_queryset(self):
-        user = self.request.user
-        if user.groups.filter(name="Модераторы").exists():
-            return Course.objects.all()
-        return Course.objects.filter(owner=user)</code></pre>
-          </div>
-          <p><code class="inl">request.user</code> — текущий пользователь. Метод возвращает <code class="inl">QuerySet</code>, поэтому поиск и сортировка из урока 22 продолжат работать.</p>
-        </details>
-      </div>
+      <p>Проверка группы повторяется — это нормально: у курсов и уроков может быть своя логика. Дальше фильтр по курсу из урока 22 работает уже внутри сужённой выборки: <code class="inl">?course=1</code> не покажет чужой урок, даже если угадать <code class="inl">id</code> курса.</p>
 
       <div class="try">
         <div class="try__label">Задача 2 · меню уроков</div>
@@ -367,6 +172,146 @@ HTTP 401</code></pre>
         </details>
       </div>
 
+      <div class="tip">
+        <div class="callout__title">🧰 Один запрос — один пользователь</div>
+        <p>Результат <code class="inl">get_queryset</code> не кэшируют между запросами: у каждого свой <code class="inl">request.user</code>. Метод вызывается заново — поэтому выдача и получается разной.</p>
+      </div>
+    </section>
+
+    <section class="section" id="check">
+      <h2 class="h2"><span class="badge">🧪</span>Кто что видит?</h2>
+      <p>Проверим три роли. Аноним без токена не видит ничего; автор видит только свой курс; модератор — все три. Ответы сняты с одного сервера, меняется только токен.</p>
+
+      <div class="term">
+        <div class="term__word">404 для чужого</div>
+        <p>Если объект не попал в выборку, DRF его не находит. Для клиента это <code class="inl">404 Not Found</code>, а не <code class="inl">403</code>.</p>
+        <p class="term__example">Чужой курс скрыт: сервер не признаётся, что такой объект вообще есть.</p>
+      </div>
+
+      <div class="predict">
+        <p class="predict__q">У автора в базе один курс. Сколько курсов он увидит в списке и почему?</p>
+        <details class="answer"><summary>Проверить себя</summary><p>Один — свой. Выборка <code>filter(owner=user)</code> отсекает чужие, поэтому в ответе только его курс вместе с уроками.</p></details>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">curl</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">curl.exe http://127.0.0.1:8000/api/courses/ -H "Authorization: Bearer $ACCESS"</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Ответ сервера · автор</div>
+        <pre><code>[{"id":1,"title":"Python с нуля","description":"Первый курс школы: от основ до практики","created_at":"2026-12-04T20:42:50.535141Z","lessons_count":3,"lessons":[{"id":1,"course":1,"title":"Введение в Python","description":"Переменные, типы, вывод","video_url":""},{"id":2,"course":1,"title":"Коллекции","description":"Списки, словари, множества","video_url":""},{"id":3,"course":1,"title":"Функции","description":"Аргументы, возврат, области видимости","video_url":""}]}]</code></pre>
+      </div>
+
+      <p>Автор получил один курс — свой, вместе с уроками. Чужие курсы в ответ не попали.</p>
+
+      <div class="predict">
+        <p class="predict__q">Сколько курсов вернёт тот же адрес под модератором?</p>
+        <details class="answer"><summary>Проверить себя</summary><p>Три: модератору <code>get_queryset</code> отдаёт <code>Course.objects.all()</code>. Сужения по владельцу для него нет.</p></details>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">curl</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">curl.exe http://127.0.0.1:8000/api/courses/ -H "Authorization: Bearer $MODER_ACCESS"</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Ответ сервера · модератор</div>
+        <pre><code>3 курса: Python с нуля, Django REST Framework, SQL для аналитика</code></pre>
+      </div>
+
+      <p>Модератор видит всё — как менеджер зала, который обходит весь зал. А без токена запрос не проходит даже до выборки.</p>
+
+      <div class="predict">
+        <p class="predict__q">Что вернёт список без заголовка авторизации: пустой список или ошибку?</p>
+        <details class="answer"><summary>Проверить себя</summary><p><code>401</code>: <code>IsAuthenticated</code> не пропустит анонима, до <code>get_queryset</code> дело не дойдёт.</p></details>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">curl</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">curl.exe http://127.0.0.1:8000/api/courses/</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Без токена</div>
+        <pre><code>{"detail":"Authentication credentials were not provided."}
+HTTP 401</code></pre>
+      </div>
+
+      <figure class="shot figure">
+        <a href="assets/shots/s18-curl-list-author.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s18-curl-list-author.webp" alt="Терминал: GET /api/courses/ под обычным пользователем возвращает только его курс с уроками" width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Автор в списке курсов видит только свой курс и его уроки.</figcaption>
+      </figure>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Роль</th><th>Список курсов</th><th>Чужой объект</th></tr></thead>
+          <tbody>
+            <tr><td>аноним</td><td><code>401</code></td><td><code>401</code></td></tr>
+            <tr><td>автор</td><td>только свои</td><td><code>404</code> — объекта нет в выборке</td></tr>
+            <tr><td>модератор</td><td>все</td><td>доступен</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Обрати внимание: чужой <b>курс</b> при такой суженной выборке даёт <code class="inl">404</code>, а не <code class="inl">403</code>. Сервер не подсказывает, что объект существует: для пользователя его правда нет. У <code class="inl">LessonDetailAPIView</code> выборка не сужается, поэтому чужой урок отвечает <code class="inl">403</code> — это разбирали на остановке 5.</p>
+
+      <div class="note">
+        <div class="callout__title">💡 404 — это тоже защита</div>
+        <p>Скрывать объект полезнее, чем отвечать «он есть, но тебе нельзя»: по <code class="inl">403</code> можно перебирать <code class="inl">id</code> и узнавать, что существует. <code class="inl">404</code> не выдаёт даже факта существования.</p>
+      </div>
+    </section>
+
+    <section class="section" id="flow">
+      <h2 class="h2"><span class="badge">⚙️</span>Как запрос доходит до объекта?</h2>
+      <p>Порядок такой же, как на предыдущих остановках, но между правами и ответом появляется шаг с выборкой.</p>
+
+      <div class="steps">
+        <div class="step">
+          <div class="step__title">Шаг 1. Вход</div>
+          <p>DRF определяет пользователя по токену. Аноним дальше не пройдёт: <code class="inl">IsAuthenticated</code> вернёт отказ.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Шаг 2. Права контроллера</div>
+          <p><code class="inl">has_permission</code> проверяет, можно ли вообще вызывать это действие.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Шаг 3. Выборка</div>
+          <p><code class="inl">get_queryset</code> возвращает объекты, доступные пользователю: модератору всё, остальным только свои.</p>
+        </div>
+        <div class="step">
+          <div class="step__title">Шаг 4. Объект</div>
+          <p>Для одного объекта DRF ищет его внутри выборки. Не нашёл — <code class="inl">404</code>, ещё до проверки владельца.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="combine">
+      <h2 class="h2"><span class="badge">🧩</span>Можно ли собрать правило из нескольких прав?</h2>
+      <p>Иногда одно правило не описывает ситуацию. Тогда классы прав связывают операторами — так же, как условия в Python. Главное помнить приоритет: сначала <code class="inl">~</code>, потом <code class="inl">&amp;</code>, потом <code class="inl">|</code>.</p>
+
+      <div class="term">
+        <div class="term__word">Комбинирование прав</div>
+        <p>Классы прав можно связывать операторами: <code class="inl">&amp;</code> — «и», <code class="inl">|</code> — «или», <code class="inl">~</code> — «не».</p>
+        <p class="term__example"><code class="inl">IsAuthenticated &amp; ~IsModerator</code> — вошёл и не модератор.</p>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Выражение</th><th>Смысл</th><th>Где пригодится</th></tr></thead>
+          <tbody>
+            <tr><td><code>IsAuthenticated &amp; ~IsModerator</code></td><td>вошёл и не модератор</td><td>создание и удаление курса</td></tr>
+            <tr><td><code>IsModerator | IsOwner</code></td><td>модератор или владелец</td><td>правка объекта</td></tr>
+            <tr><td><code>IsAuthenticated &amp; (IsModerator | IsOwner)</code></td><td>вошёл и при этом модератор или владелец</td><td>строгая проверка на объект</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Связка с тильдой уже стоит в <code class="inl">get_permissions</code> контроллера курсов. Второе выражение, <code class="inl">IsModerator | IsOwner</code>, пригодилось бы для правки объекта и читается так: «пропустить, если модератор <b>или</b> хозяин объекта».</p>
+      <p><code class="inl">IsAuthenticated &amp; ~IsModerator</code> звучит так: «пользователь вошёл и при этом не модератор». Ложна хотя бы одна часть — доступа нет.</p>
+
       <div class="try">
         <div class="try__label">Задача 3 · комбинация прав</div>
         <h3>Собери правило для создания</h3>
@@ -388,11 +333,16 @@ HTTP 401</code></pre>
           <p>Для правки объекта правило другое: <code class="inl">IsModerator | IsOwner</code> — «модератор или хозяин».</p>
         </details>
       </div>
+
+      <div class="note">
+        <div class="callout__title">💡 Скобки решают</div>
+        <p>Сначала выполняется <code class="inl">~</code>, затем <code class="inl">&amp;</code>, затем <code class="inl">|</code>. Если сомневаешься, ставь скобки: <code class="inl">IsAuthenticated &amp; (IsModerator | IsOwner)</code> читается однозначно.</p>
+      </div>
     </section>
 
     <section class="section" id="errors">
-      <h2 class="h2"><span class="badge">🚑</span>Что ломается со списком</h2>
-      <p>Три ошибки, из-за которых область видимости не работает.</p>
+      <h2 class="h2"><span class="badge">🚑</span>Что ломается со списком?</h2>
+      <p>Четыре ошибки, из-за которых область видимости не работает.</p>
 
       <div class="errors">
         <div class="error-card">
@@ -419,7 +369,7 @@ HTTP 401</code></pre>
     </section>
 
     <section class="section" id="quiz">
-      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+      <h2 class="h2"><span class="badge">🎯</span>Сможешь ответить?</h2>
 
       <div class="quiz" data-answer="v">
         <p class="quiz__q">Зачем в контроллере переопределяют <code>get_queryset</code>?</p>
@@ -454,6 +404,29 @@ HTTP 401</code></pre>
         <li>Приоритет: <code class="inl">~</code>, потом <code class="inl">&amp;</code>, потом <code class="inl">|</code>; сомневаешься — ставь скобки.</li>
       </ul>
     </div>
+
+    <section class="section" id="recap">
+      <h2 class="h2"><span class="badge">🧠</span>Понимаешь, почему так?</h2>
+      <div class="try">
+        <div class="try__label">Проверь понимание · три вопроса</div>
+        <h3>Ответь себе, потом открой</h3>
+
+        <details class="answer">
+          <summary>1. Денис запрашивает чужой курс по прямому <code>id</code> под своим токеном. Что вернёт сервер и почему не <code>403</code>?</summary>
+          <p><code>404</code>: чужой курс не попадает в выборку <code>get_queryset</code>, поэтому DRF его не находит. <code>403</code> был бы, если бы объект нашли, а потом запретили действие.</p>
+        </details>
+
+        <details class="answer">
+          <summary>2. Почему одного права на объект мало для списка?</summary>
+          <p>Права на объект проверяются уже после выдачи списка. Список успеет показать чужие данные, а клиент — узнать, что они существуют. Выборка должна отсекать чужое до сериализатора.</p>
+        </details>
+
+        <details class="answer">
+          <summary>3. Что вернёт список под модератором, если в <code>get_queryset</code> забыть ветку с группой?</summary>
+          <p>Только его собственные курсы: сработает ветка <code>filter(owner=user)</code>. Модератор увидит не весь зал, а свой столик — ошибка не в правах, а в выборке.</p>
+        </details>
+      </div>
+    </section>
 
     <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
 

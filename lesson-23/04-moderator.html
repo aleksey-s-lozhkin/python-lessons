@@ -10,6 +10,12 @@
 <script defer src="assets/course.js"></script>
 <script defer src="assets/highlight.js"></script>
 <script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
 </head>
 <body data-page="moderator">
 <a class="skip-link" href="#main">К содержанию</a>
@@ -53,58 +59,17 @@
       <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
       <div>
         <div class="analogy__label">Медянка объясняет</div>
-        <p>В ресторане у менеджера зала особый значок. С ним можно подойти к любому столику, поправить заказ и разобрать жалобу. Но кассу менеджер не открывает и новых официантов не нанимает — на это есть другие люди.</p>
-        <p>В API так же: <b>IsModerator</b> — это значок «менеджер зала». Он даёт доступ к чужим данным, но не ко всем действиям сразу. А кто именно носит значок, решает <b>группа</b> в базе.</p>
+        <p>У менеджера зала особый значок. С ним можно подойти к любому столику, поправить заказ и разобрать жалобу. Но кассу менеджер не открывает и новых официантов не нанимает.</p>
+        <p><b>IsModerator</b> — такой значок в API: доступ к чужим данным, но не ко всем действиям. А кто носит значок, решает <b>группа</b> в базе.</p>
       </div>
     </div>
 
-    <div class="term">
-      <div class="term__word">BasePermission</div>
-      <p>Базовый класс для своих правил доступа. От него наследуют, чтобы описать проверку «пускать или нет».</p>
-      <p class="term__example"><code class="inl">class IsModerator(permissions.BasePermission):</code> — своё правило на основе встроенного класса.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">has_permission</div>
-      <p>Метод проверки на входе в контроллер. Получает <code class="inl">request</code> и <code class="inl">view</code>, но не получает конкретный объект.</p>
-      <p class="term__example">Если метод вернул <code class="inl">False</code>, DRF не пустит к представлению и вернёт <code class="inl">403</code>.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">Группа</div>
-      <p>Встроенная модель Django <code class="inl">Group</code> — список пользователей с общим признаком. У группы есть имя, например «Модераторы».</p>
-      <p class="term__example">Пользователь <code class="inl">moder</code> состоит в группе «Модераторы» — значит, он получает значок менеджера зала.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">get_permissions()</div>
-      <p>Метод ViewSet, который собирает права для текущего запроса. Возвращает список уже созданных экземпляров классов прав.</p>
-      <p class="term__example">В нём можно менять набор прав в зависимости от действия: для создания один, для чтения другой.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">self.action</div>
-      <p>Имя действия, которое сейчас выполняет ViewSet: <code class="inl">list</code>, <code class="inl">retrieve</code>, <code class="inl">create</code>, <code class="inl">update</code>, <code class="inl">partial_update</code>, <code class="inl">destroy</code>.</p>
-      <p class="term__example">Для <code class="inl">create</code> модератора не пускают, а для <code class="inl">list</code> — пускают.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">Фикстура</div>
-      <p>Файл с данными в JSON, который загружают командой <code class="inl">loaddata</code>. Так группа и её состав появляются в проекте у всех одинаково.</p>
-      <p class="term__example"><code class="inl">python manage.py dumpdata auth.group --indent 2</code> сохраняет группы в JSON.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">403 и 401</div>
-      <p><code class="inl">401 Unauthorized</code> — пропуска нет: пользователь не вошёл или токен просрочен. <code class="inl">403 Forbidden</code> — пропуск есть, но именно это действие запрещено.</p>
-      <p class="term__example">Аноним получит <code class="inl">401</code>, модератор на создании курса — <code class="inl">403</code>.</p>
-    </div>
+    <p><b>Денис</b> получил значок модератора и решил, что теперь может всё: создал новый курс и удалил старый. <b>Алиса</b> говорит, что так нельзя: модератор правит чужое, но не создаёт и не удаляет. <b>Сергей</b> предлагает записать это правилом, а не держать в голове.</p>
 
     <section class="section" id="why">
-      <h2 class="h2"><span class="badge">🧐</span>Зачем свой класс, если есть встроенные</h2>
-      <p><code class="inl">IsAuthenticated</code> проверяет только факт входа. <code class="inl">IsAdminUser</code> — флаг <code class="inl">is_staff</code>, то есть «админ или никто». Модератор — это не админ: он не должен получать доступ в админку Django, но должен править чужой контент.</p>
-      <p>Такое отличие удобно хранить в данных, а не в коде. Список модераторов живёт в группе: сегодня в ней двое, завтра пятеро. Код при этом не меняется — проверка спрашивает базу.</p>
-      <p>Свой класс — это ещё и понятное имя. Читая <code class="inl">IsModerator</code>, сразу ясно, кого пускают, без разбора флагов и условий.</p>
+      <h2 class="h2"><span class="badge">🧐</span>Почему встроенных прав мало?</h2>
+      <p><code class="inl">IsAuthenticated</code> проверяет только факт входа. <code class="inl">IsAdminUser</code> — флаг <code class="inl">is_staff</code>, то есть «админ или никто». Модератор — не админ: ему не нужен доступ в админку Django, но нужно править чужой контент.</p>
+      <p>Список модераторов хранят в группе: код не меняется, когда состав растёт.</p>
 
       <div class="table-wrap">
         <table class="table--compact">
@@ -118,28 +83,50 @@
     </section>
 
     <section class="section" id="class">
-      <h2 class="h2"><span class="badge">🛡️</span>Класс IsModerator</h2>
-      <p>Свои права складывают в файл <code class="inl">materials/permissions.py</code>. Класс наследуют от <code class="inl">permissions.BasePermission</code> и переопределяют <code class="inl">has_permission</code>.</p>
+      <h2 class="h2"><span class="badge">🛡️</span>Что проверяет IsModerator?</h2>
+      <p>Права — в <code class="inl">materials/permissions.py</code>. Класс наследуют от <code class="inl">permissions.BasePermission</code> и переопределяют два метода.</p>
 
-      <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">materials/permissions.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-python">from rest_framework import permissions
+      <div class="try">
+        <div class="try__label">Задача 1 · класс IsModerator</div>
+        <h3>Напиши проверку группы</h3>
+        <p>В <code class="inl">materials/permissions.py</code> пока только импорт. Добавь класс <code class="inl">IsModerator</code>, который пропускает только тех, кто состоит в группе «Модераторы».</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">materials/permissions.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">from rest_framework import permissions</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">materials/permissions.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">from rest_framework import permissions
 
 
 class IsModerator(permissions.BasePermission):
     def has_permission(self, request, view):
+        return request.user.groups.filter(name="Модераторы").exists()
+
+    def has_object_permission(self, request, view, obj):
         return request.user.groups.filter(name="Модераторы").exists()</code></pre>
+          </div>
+        </details>
+        <p>Класс переопределяет два метода. <code class="inl">has_permission</code> срабатывает на входе — для списка и создания. <code class="inl">has_object_permission</code> — когда объект уже найден, то есть для правки и удаления. Проверку группы повторяем в обоих: иначе <code class="inl">~IsModerator</code> инвертирует объектную проверку по умолчанию и запретит удаление всем.</p>
       </div>
 
-      <p>Разберём одну строку. У текущего пользователя берём его группы, фильтруем по имени «Модераторы» и спрашиваем <code class="inl">.exists()</code> — есть ли хоть одна. Получается <code class="inl">True</code> или <code class="inl">False</code>, а DRF уже решает, пускать или нет.</p>
-      <p>Имя группы — обычная строка. Поэтому регистр и окончание важны: «Модераторы» и «модераторы» — разные группы.</p>
+      <div class="term">
+        <div class="term__word">BasePermission</div>
+        <p>Базовый класс для своих правил доступа. От него наследуют, чтобы описать проверку «пускать или нет».</p>
+        <p class="term__example"><code class="inl">class IsModerator(permissions.BasePermission):</code> — своё правило на основе встроенного класса.</p>
+      </div>
 
-      <figure class="shot figure">
-        <a href="assets/shots/s10-permissions-is-moderator.webp" target="_blank" rel="noopener">
-          <img src="assets/shots/focus/s10-permissions-is-moderator.webp" alt="PyCharm: файл materials/permissions.py с классом IsModerator, проверка request.user.groups.filter(name=&quot;Модераторы&quot;).exists()" width="1280" height="760" loading="lazy">
-        </a>
-        <figcaption><b>Рис. 1.</b> Класс <code>IsModerator</code> в <code>materials/permissions.py</code>: проверка группы через <code>filter(...).exists()</code>.</figcaption>
-      </figure>
+      <div class="term">
+        <div class="term__word">has_permission</div>
+        <p>Метод проверки на входе в контроллер. Получает <code class="inl">request</code> и <code class="inl">view</code>, но не получает конкретный объект.</p>
+        <p class="term__example">Если метод вернул <code class="inl">False</code>, DRF не пустит к представлению и вернёт <code class="inl">403</code>.</p>
+        <p class="term__example">Для правки и удаления DRF вызывает второй метод — <code class="inl">has_object_permission</code>.</p>
+      </div>
+
+      <p>У пользователя берём группы, фильтруем по имени «Модераторы» и спрашиваем <code class="inl">.exists()</code> — есть ли хоть одна. Получается <code class="inl">True</code> или <code class="inl">False</code>, а DRF решает, пускать или нет.</p>
+      <p>Имя группы — строка: регистр и окончание важны, «Модераторы» и «модераторы» — разные группы.</p>
 
       <div class="tip">
         <div class="callout__title">🧰 Почему exists(), а не count()</div>
@@ -148,14 +135,21 @@ class IsModerator(permissions.BasePermission):
 
       <div class="note">
         <div class="callout__title">💡 Почему рядом ставят IsAuthenticated</div>
-        <p>У анонимного пользователя групп нет, поэтому <code class="inl">IsModerator</code> вернёт <code class="inl">False</code>. Это безопасно, но непонятно клиенту: лучше сначала проверить вход, а потом группу. Комбинации прав разберём на остановке 6.</p>
+        <p>У анонимного пользователя групп нет, поэтому <code class="inl">IsModerator</code> вернёт <code class="inl">False</code>. Лучше сначала проверить вход, а потом группу.</p>
       </div>
     </section>
 
     <section class="section" id="group">
-      <h2 class="h2"><span class="badge">👥</span>Группа и фикстура</h2>
-      <p>Самое приятное: для модераторов не нужно писать ни модели, ни миграции. Группы и связи «пользователь — группа» уже есть в Django. Их заводят через админку: создают группу «Модераторы» и добавляют в неё пользователя <code class="inl">moder</code>.</p>
-      <p>Проверить состав можно в консоли. Команда ниже возвращает имена всех, кто носит значок.</p>
+      <h2 class="h2"><span class="badge">👥</span>Откуда берётся группа?</h2>
+      <p>Модераторам не нужны ни модели, ни миграции: группы и связи уже есть в Django. Их заводят через админку — создают «Модераторы» и добавляют <code class="inl">moder</code>.</p>
+
+      <div class="term">
+        <div class="term__word">Группа</div>
+        <p>Встроенная модель Django <code class="inl">Group</code> — список пользователей с общим признаком. У группы есть имя, например «Модераторы».</p>
+        <p class="term__example">Пользователь <code class="inl">moder</code> состоит в группе «Модераторы» — значит, получает значок менеджера зала.</p>
+      </div>
+
+      <p>Состав проверяют в консоли: команда вернёт имена всех со значком.</p>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">python manage.py shell</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
@@ -163,16 +157,26 @@ class IsModerator(permissions.BasePermission):
 &gt;&gt;&gt; list(Group.objects.get(name="Модераторы").user_set.values_list("username", flat=True))</code></pre>
       </div>
 
+      <div class="predict">
+        <p class="predict__q">Сколько имён вернёт команда, если в группу добавили только <code>moder</code>?</p>
+        <details class="answer"><summary>Проверить себя</summary><p>Одно: <code>['moder']</code>. В группе пока один человек.</p></details>
+      </div>
+
       <div class="output">
         <div class="output__label">Ответ консоли</div>
         <pre><code>['moder']</code></pre>
       </div>
 
-      <p>В группе один человек. Чтобы состав не заводили заново на каждой машине, группы сохраняют в фикстуру. Это обычный JSON, который лежит в репозитории.</p>
+      <p>Чтобы состав не заводили заново, группы сохраняют в фикстуру — JSON в репозитории.</p>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
         <pre><code class="lang-bash">python manage.py dumpdata auth.group --indent 2</code></pre>
+      </div>
+
+      <div class="predict">
+        <p class="predict__q">Что окажется в файле: только группа или ещё и пользователи с паролями?</p>
+        <details class="answer"><summary>Проверить себя</summary><p>Только группа: имя и пустой список прав. Пользователей в этой фикстуре нет — их заводят отдельно.</p></details>
       </div>
 
       <div class="output">
@@ -189,139 +193,12 @@ class IsModerator(permissions.BasePermission):
 ]</code></pre>
       </div>
 
-      <p>Восстанавливают такой файл командой <code class="inl">python manage.py loaddata groups.json</code>. Пустой список <code class="inl">permissions</code> — нормально: группе не нужны права Django, она нужна только нашему классу.</p>
-
-      <div class="note">
-        <div class="callout__title">💡 Фикстура не заменяет админку</div>
-        <p>Пользователей и паролей в <code class="inl">groups.json</code> нет — только группы. Аккаунты заводят отдельно, а группу подключают файлом, чтобы состав совпадал у всей команды.</p>
-      </div>
+      <p>Восстанавливают файл командой <code class="inl">python manage.py loaddata groups.json</code>. Пустой список <code class="inl">permissions</code> — нормально: группе не нужны права Django, она нужна только нашему классу.</p>
     </section>
 
     <section class="section" id="actions">
-      <h2 class="h2"><span class="badge">🚦</span>Права по действиям</h2>
-      <p>Модератору можно смотреть и править, но нельзя создавать и удалять. Один общий <code class="inl">permission_classes</code> этого не выразит — нужно решение, зависящее от действия. Его принимает <code class="inl">get_permissions()</code>.</p>
-
-      <p>Такое правило удобно держать рядом с действиями: читаешь контроллер и сразу видишь, кто что может. Ниже — рабочий метод из проекта.</p>
-
-      <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-python">    def get_permissions(self):
-        if self.action in ("create", "destroy"):
-            self.permission_classes = [permissions.IsAuthenticated &amp; ~IsModerator]
-        else:
-            self.permission_classes = [permissions.IsAuthenticated]
-        return [permission() for permission in self.permission_classes]</code></pre>
-      </div>
-
-      <p>Читаем по шагам. Для <code class="inl">create</code> и <code class="inl">destroy</code> ставим связку: вошёл <b>и</b> не модератор. Для остальных действий — «вошёл». Затем список превращается в экземпляры: DRF ждёт объекты, а не классы.</p>
-
-      <div class="table-wrap">
-        <table class="table--compact">
-          <thead><tr><th>Действие</th><th>Кто пройдёт</th><th>Что это значит</th></tr></thead>
-          <tbody>
-            <tr><td><code>list</code>, <code>retrieve</code></td><td>любой вошедший</td><td>модератор смотрит чужое</td></tr>
-            <tr><td><code>update</code>, <code>partial_update</code></td><td>любой вошедший</td><td>модератор правит чужое</td></tr>
-            <tr><td><code>create</code>, <code>destroy</code></td><td>вошедший, но не модератор</td><td>модератор получает 403</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <figure class="shot figure">
-        <a href="assets/shots/s11-views-get-permissions.webp" target="_blank" rel="noopener">
-          <img src="assets/shots/focus/s11-views-get-permissions.webp" alt="PyCharm: метод get_permissions в CourseViewSet, проверка self.action на create и destroy" width="1280" height="760" loading="lazy">
-        </a>
-        <figcaption><b>Рис. 2.</b> <code>get_permissions()</code> в <code>CourseViewSet</code>: для <code>create</code> и <code>destroy</code> — <code>IsAuthenticated &amp; ~IsModerator</code>.</figcaption>
-      </figure>
-
-      <div class="note">
-        <div class="callout__title">💡 Почему правила собраны в одном методе</div>
-        <p><code class="inl">get_permissions</code> держит все правила контроллера рядом: видно, какое действие и кем разрешено. Так проще заметить дыру, чем когда проверки разбросаны по классам.</p>
-      </div>
-
-      <figure class="art">
-        <img src="assets/maps/moderator-action-map.svg" alt="Схема: действия ViewSet и роли — аноним, пользователь, модератор; галочки и запреты на create, retrieve, update, destroy" width="1040" height="400" loading="lazy">
-        <figcaption>Карта действий: что разрешено анониму, обычному пользователю и модератору.</figcaption>
-      </figure>
-
-      <div class="tip">
-        <div class="callout__title">🧰 Зачем тильда</div>
-        <p><code class="inl">~IsModerator</code> — это инверсия: «не модератор». В связке с <code class="inl">&amp;</code> получается «вошедший <b>и</b> не модератор». Без тильды модератор как раз прошёл бы к созданию.</p>
-      </div>
-    </section>
-
-    <section class="section" id="check">
-      <h2 class="h2"><span class="badge">🧪</span>Проверяем: модератор и создание</h2>
-      <p>У модератора есть токен, значит <code class="inl">IsAuthenticated</code> он проходит. Но на создании курса срабатывает вторая половина связки — и DRF отвечает отказом.</p>
-
-      <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">curl</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-bash">$ curl -X POST http://127.0.0.1:8000/api/courses/ -H "Authorization: Bearer $MODER_ACCESS" -H "Content-Type: application/json" -d '{"title": "Новый курс", "description": "Модератор не создаёт"}'</code></pre>
-      </div>
-
-      <div class="output">
-        <div class="output__label">Ответ сервера</div>
-        <pre><code>{"detail":"You do not have permission to perform this action."}
-HTTP 403</code></pre>
-      </div>
-
-      <p>Так и должно быть: пропуск есть, но действие запрещено. А чтение под тем же токеном работает — модератор видит все три курса.</p>
-
-      <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">curl</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-bash">$ curl http://127.0.0.1:8000/api/courses/ -H "Authorization: Bearer $MODER_ACCESS"</code></pre>
-      </div>
-
-      <div class="output">
-        <div class="output__label">Ответ сервера</div>
-        <pre><code>3 курса: Python с нуля, Django REST Framework, SQL для аналитика</code></pre>
-      </div>
-
-      <figure class="shot figure">
-        <a href="assets/shots/s12-curl-moder-create-403.webp" target="_blank" rel="noopener">
-          <img src="assets/shots/focus/s12-curl-moder-create-403.webp" alt="Терминал: модератор отправляет POST на /api/courses/ и получает 403 с текстом You do not have permission to perform this action." width="1280" height="760" loading="lazy">
-        </a>
-        <figcaption><b>Рис. 3.</b> Модератор пытается создать курс: сервер отвечает <code>403</code> и текстом отказа.</figcaption>
-      </figure>
-
-      <p>Клиенту полезно различать эти коды: на <code class="inl">401</code> можно обновить токен и повторить, на <code class="inl">403</code> повторять бессмысленно — прав не появится.</p>
-
-      <div class="table-wrap">
-        <table class="table--compact">
-          <thead><tr><th>Код</th><th>Когда</th><th>Что видит клиент</th></tr></thead>
-          <tbody>
-            <tr><td><code>401</code></td><td>токена нет или он просрочен</td><td><code>Authentication credentials were not provided.</code></td></tr>
-            <tr><td><code>403</code></td><td>токен есть, но действие запрещено</td><td><code>You do not have permission to perform this action.</code></td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="section" id="practice">
-      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
-      <p>Три задачи на свой пермишен. Сначала попробуй сам, потом открывай ответ: так ошибки запоминаются лучше.</p>
-
-      <div class="try">
-        <div class="try__label">Задача 1 · класс IsModerator</div>
-        <h3>Напиши проверку группы</h3>
-        <p>В <code class="inl">materials/permissions.py</code> пока пусто. Добавь класс <code class="inl">IsModerator</code>, который пропускает только тех, кто состоит в группе «Модераторы».</p>
-        <div class="codecard">
-          <div class="codecard__bar"><span class="codecard__name">materials/permissions.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
-          <pre><code class="lang-python">from rest_framework import permissions</code></pre>
-        </div>
-        <details class="answer">
-          <summary>Показать решение</summary>
-          <div class="codecard">
-            <div class="codecard__bar"><span class="codecard__name">materials/permissions.py</span><span class="codecard__badge">Python</span></div>
-            <pre><code class="lang-python">from rest_framework import permissions
-
-
-class IsModerator(permissions.BasePermission):
-    def has_permission(self, request, view):
-        return request.user.groups.filter(name="Модераторы").exists()</code></pre>
-          </div>
-          <p>Наследуемся от <code class="inl">BasePermission</code> и переопределяем <code class="inl">has_permission</code>. Возвращаем результат <code class="inl">.exists()</code> — булево значение, ничего больше не нужно.</p>
-        </details>
-      </div>
+      <h2 class="h2"><span class="badge">🚦</span>Как разрешить разное для разных действий?</h2>
+      <p>Модератору можно смотреть и править, но нельзя создавать и удалять. Один общий <code class="inl">permission_classes</code> этого не выразит — нужно решение по действию.</p>
 
       <div class="try">
         <div class="try__label">Задача 2 · права по действиям</div>
@@ -344,18 +221,105 @@ class IsModerator(permissions.BasePermission):
             self.permission_classes = [permissions.IsAuthenticated]
         return [permission() for permission in self.permission_classes]</code></pre>
           </div>
-          <p>В конце важно создать экземпляры: <code class="inl">permission()</code>, а не отдать классы напрямую. DRF вызывает у каждого элемента <code class="inl">has_permission</code>, и это работает у объекта, а не у класса.</p>
+          <p>В конце важно создать экземпляры: <code class="inl">permission()</code>, а не отдать классы напрямую. Для входа DRF вызывает <code class="inl">has_permission</code>, а когда объект уже найден — <code class="inl">has_object_permission</code>.</p>
         </details>
       </div>
+
+      <div class="term">
+        <div class="term__word">get_permissions()</div>
+        <p>Метод ViewSet, который собирает права для текущего запроса. Возвращает список уже созданных экземпляров классов прав.</p>
+        <p class="term__example">В нём можно менять набор прав в зависимости от действия: для создания один, для чтения другой.</p>
+      </div>
+
+      <p>Читаем по шагам. Для <code class="inl">create</code> и <code class="inl">destroy</code> ставим связку: вошёл <b>и</b> не модератор. Для остальных действий — «вошёл». Затем список превращается в экземпляры: DRF ждёт объекты, а не классы. Имя действия лежит в <code class="inl">self.action</code>.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Действие</th><th>Кто пройдёт</th><th>Что это значит</th></tr></thead>
+          <tbody>
+            <tr><td><code>list</code>, <code>retrieve</code></td><td>любой вошедший</td><td>модератор смотрит чужое</td></tr>
+            <tr><td><code>update</code>, <code>partial_update</code></td><td>любой вошедший</td><td>модератор правит чужое</td></tr>
+            <tr><td><code>create</code>, <code>destroy</code></td><td>вошедший, но не модератор</td><td>модератор получает 403</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <figure class="art">
+        <img src="assets/maps/moderator-action-map.svg" alt="Схема: действия ViewSet и роли — аноним, пользователь, модератор; галочки и запреты на create, retrieve, update, destroy" width="1040" height="400" loading="lazy">
+        <figcaption>Карта действий: что разрешено анониму, обычному пользователю и модератору.</figcaption>
+      </figure>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Зачем тильда</div>
+        <p><code class="inl">~IsModerator</code> — инверсия: «не модератор». В связке с <code class="inl">&amp;</code> получается «вошедший <b>и</b> не модератор». Без тильды модератор прошёл бы к созданию.</p>
+      </div>
+    </section>
+
+    <section class="section" id="check">
+      <h2 class="h2"><span class="badge">🧪</span>Что получит модератор на создание?</h2>
+      <p>У модератора есть токен, значит <code class="inl">IsAuthenticated</code> он проходит. Но на создании курса срабатывает вторая половина связки — и DRF отвечает отказом.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">curl</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">curl.exe -X POST http://127.0.0.1:8000/api/courses/ -H "Authorization: Bearer $MODER_ACCESS" -H "Content-Type: application/json" -d '{"title": "Новый курс", "description": "Модератор не создаёт"}'</code></pre>
+      </div>
+
+      <div class="predict">
+        <p class="predict__q">Модератор с валидным токеном создаёт курс. Какой код вернёт сервер?</p>
+        <details class="answer"><summary>Проверить себя</summary><p><code>403</code>: пропуск есть, но действие запрещено. Не 401 — пользователь известен.</p></details>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Ответ сервера</div>
+        <pre><code>{"detail":"You do not have permission to perform this action."}
+HTTP 403</code></pre>
+      </div>
+
+      <figure class="shot wide">
+        <a href="assets/shots/s12-curl-moder-create-403.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s12-curl-moder-create-403.webp" alt="Терминал: модератор отправляет POST на /api/courses/ и получает 403 с текстом You do not have permission to perform this action." width="1280" height="760" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> Модератор пытается создать курс: сервер отвечает <code>403</code> и текстом отказа.</figcaption>
+      </figure>
+
+      <p>А чтение под тем же токеном работает — модератор видит все три курса.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">curl</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">curl.exe http://127.0.0.1:8000/api/courses/ -H "Authorization: Bearer $MODER_ACCESS"</code></pre>
+      </div>
+
+      <div class="predict">
+        <p class="predict__q">Сколько курсов увидит модератор в списке?</p>
+        <details class="answer"><summary>Проверить себя</summary><p>Все три: <code>Python с нуля</code>, <code>Django REST Framework</code>, <code>SQL для аналитика</code>. Чтение модератору разрешено.</p></details>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Ответ сервера</div>
+        <pre><code>3 курса: Python с нуля, Django REST Framework, SQL для аналитика</code></pre>
+      </div>
+
+      <p>Коды полезно различать: на <code class="inl">401</code> можно обновить токен и повторить, на <code class="inl">403</code> повторять бессмысленно — прав не появится.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Код</th><th>Когда</th><th>Что видит клиент</th></tr></thead>
+          <tbody>
+            <tr><td><code>401</code></td><td>токена нет или он просрочен</td><td><code>Authentication credentials were not provided.</code></td></tr>
+            <tr><td><code>403</code></td><td>токен есть, но действие запрещено</td><td><code>You do not have permission to perform this action.</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Проверишь на своей машине?</h2>
+      <p>Последняя задача — завести группу и сохранить её для всей команды.</p>
 
       <div class="try">
         <div class="try__label">Задача 3 · группа и фикстура</div>
         <h3>Заведи группу и сохрани её в файл</h3>
         <p>Создай в админке группу «Модераторы», добавь в неё пользователя <code class="inl">moder</code>, проверь состав и сохрани группы в фикстуру.</p>
-        <div class="codecard">
-          <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
-          <pre><code class="lang-bash">python manage.py shell</code></pre>
-        </div>
         <details class="answer">
           <summary>Показать ответ</summary>
           <p>В админке: <b>Groups → Add group</b>, имя «Модераторы». Затем в карточке пользователя <code class="inl">moder</code> выбери группу и сохрани.</p>
@@ -365,10 +329,7 @@ class IsModerator(permissions.BasePermission):
             <pre><code class="lang-python">&gt;&gt;&gt; from django.contrib.auth.models import Group
 &gt;&gt;&gt; list(Group.objects.get(name="Модераторы").user_set.values_list("username", flat=True))</code></pre>
           </div>
-          <div class="output">
-            <div class="output__label">Ответ консоли</div>
-            <pre><code>['moder']</code></pre>
-          </div>
+          <p>Ответ консоли: <code class="inl">['moder']</code>.</p>
           <p>Фикстура сохраняется командой:</p>
           <div class="codecard">
             <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span></div>
@@ -380,7 +341,7 @@ class IsModerator(permissions.BasePermission):
     </section>
 
     <section class="section" id="errors">
-      <h2 class="h2"><span class="badge">🚑</span>Что ломается с модераторами</h2>
+      <h2 class="h2"><span class="badge">🚑</span>Что ломается с модераторами?</h2>
       <p>Три ситуации, из-за которых значок не работает.</p>
 
       <div class="errors">
@@ -391,24 +352,24 @@ class IsModerator(permissions.BasePermission):
         </div>
         <div class="error-card">
           <div class="error-card__title">❌ Модератор спокойно создаёт курсы</div>
-          <div class="error-card__row"><b>Причина:</b> в связке потерялась тильда: <code class="inl">IsAuthenticated &amp; IsModerator</code> пропускает именно модераторов, хотя задумано наоборот.</div>
-          <div class="error-card__row"><b>Лечение:</b> проверь знак: <code class="inl">~IsModerator</code> — «не модератор». Для <code class="inl">create</code> и <code class="inl">destroy</code> нужна именно инверсия.</div>
+          <div class="error-card__row"><b>Причина:</b> в связке потерялась тильда: <code class="inl">IsAuthenticated &amp; IsModerator</code> пропускает именно модераторов.</div>
+          <div class="error-card__row"><b>Лечение:</b> проверь знак: <code class="inl">~IsModerator</code> — «не модератор». Для <code class="inl">create</code> и <code class="inl">destroy</code> нужна инверсия.</div>
         </div>
         <div class="error-card">
           <div class="error-card__title">❌ get_permissions отдаёт классы, а не экземпляры</div>
-          <div class="error-card__row"><b>Причина:</b> вернули <code class="inl">self.permission_classes</code> напрямую. DRF ждёт объекты и вызывает у них <code class="inl">has_permission</code>, а у класса этот вызов идёт иначе.</div>
-          <div class="error-card__row"><b>Лечение:</b> собери список экземпляров: <code class="inl">return [permission() for permission in self.permission_classes]</code>. Скобки после имени — обязательны.</div>
+          <div class="error-card__row"><b>Причина:</b> вернули <code class="inl">self.permission_classes</code> напрямую. DRF ждёт объекты и вызывает у них проверки прав.</div>
+          <div class="error-card__row"><b>Лечение:</b> собери список экземпляров: <code class="inl">return [permission() for permission in self.permission_classes]</code>. Скобки обязательны.</div>
         </div>
       </div>
 
       <div class="note">
         <div class="callout__title">💡 Проверяй на трёх ролях</div>
-        <p>Аноним, обычный пользователь и модератор — минимальный набор, на котором видно, работают ли правила. Прогоняй его после каждой правки <code class="inl">get_permissions</code>.</p>
+        <p>Аноним, обычный пользователь и модератор — минимальный набор, на котором видно, работают ли правила.</p>
       </div>
     </section>
 
     <section class="section" id="quiz">
-      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+      <h2 class="h2"><span class="badge">🎯</span>Сможешь ответить?</h2>
 
       <div class="quiz" data-answer="b">
         <p class="quiz__q">В чём разница между <code>401</code> и <code>403</code>?</p>
@@ -434,15 +395,37 @@ class IsModerator(permissions.BasePermission):
     <div class="summary">
       <div class="summary__title">✓ Запомни</div>
       <ul>
-        <li><b>Свой пермишен</b> — класс от <code class="inl">permissions.BasePermission</code> с методом <code class="inl">has_permission</code>.</li>
+        <li><b>Свой пермишен</b> — класс от <code class="inl">permissions.BasePermission</code> с методами <code class="inl">has_permission</code> и <code class="inl">has_object_permission</code>.</li>
         <li><code class="inl">IsModerator</code> проверяет группу: <code class="inl">request.user.groups.filter(name="Модераторы").exists()</code>.</li>
-        <li>Модераторов хранят в <b>группе Django</b>, а не в отдельном поле: состав меняется через админку.</li>
+        <li>Модераторов хранят в <b>группе Django</b>: состав меняется через админку.</li>
         <li><b>Фикстура</b> <code class="inl">auth.group</code> переносит группу в репозиторий, <code class="inl">loaddata</code> восстанавливает её.</li>
         <li><code class="inl">get_permissions()</code> выбирает права по <code class="inl">self.action</code>: для <code class="inl">create</code>/<code class="inl">destroy</code> — <code class="inl">IsAuthenticated &amp; ~IsModerator</code>, для остальных — <code class="inl">IsAuthenticated</code>.</li>
         <li>Возвращать нужно <b>экземпляры</b>: <code class="inl">[permission() for permission in ...]</code>.</li>
-        <li><code class="inl">401</code> — нет пропуска, <code class="inl">403</code> — пропуск есть, но действие запрещено.</li>
       </ul>
     </div>
+
+    <section class="section" id="recap">
+      <h2 class="h2"><span class="badge">🧠</span>Понимаешь, почему так?</h2>
+      <div class="try">
+        <div class="try__label">Проверь понимание · три вопроса</div>
+        <h3>Ответь себе, потом открой</h3>
+
+        <details class="answer">
+          <summary>1. Модератор на создание курса получает 403. Значит ли это, что его токен не сработал?</summary>
+          <p>Нет. Токен валиден, и <code class="inl">IsAuthenticated</code> модератор проходит. Отказ даёт вторая половина связки — <code class="inl">~IsModerator</code>. Это 403, а не 401.</p>
+        </details>
+
+        <details class="answer">
+          <summary>2. Что случится, если в <code>get_permissions()</code> убрать тильду?</summary>
+          <p>Связка станет <code class="inl">IsAuthenticated &amp; IsModerator</code>: к созданию и удалению пройдёт только модератор — ровно наоборот. Обычный пользователь получит 403.</p>
+        </details>
+
+        <details class="answer">
+          <summary>3. Почему имя группы проверяют строкой, а не отдельным полем пользователя?</summary>
+          <p>Состав группы меняется в админке без правки кода: сегодня в ней один человек, завтра пятеро. Отдельное поле пришлось бы обновлять вручную у каждого пользователя.</p>
+        </details>
+      </div>
+    </section>
 
     <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
 
@@ -452,6 +435,6 @@ class IsModerator(permissions.BasePermission):
     </footer>
   </div>
 </main>
-<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>

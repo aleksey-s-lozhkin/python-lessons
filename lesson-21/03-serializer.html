@@ -10,6 +10,12 @@
 <script defer src="assets/course.js"></script>
 <script defer src="assets/highlight.js"></script>
 <script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
 </head>
 <body data-page="serializer">
 <a class="skip-link" href="#main">К содержанию</a>
@@ -33,7 +39,7 @@
     <div>
       <div class="hero__eyebrow">Остановка 3 · Сериализация</div>
       <h1>Переводчик заказов: <span class="accent">ModelSerializer</span></h1>
-      <p class="hero__lead">В базе живут объекты Python, а по сети едет JSON. Кто-то должен перевести одно в другое и не потерять поля. Этот кто-то — сериализатор, и в DRF его пишут в несколько строк.</p>
+      <p class="hero__lead">В базе живут объекты Python, а по сети едет JSON. Перевести одно в другое — работа сериализатора, и в DRF это несколько строк.</p>
       <div class="meta">
         <span class="chip">⏱ ~45 минут</span>
         <span class="chip">🐍 Python 3.12+</span>
@@ -43,7 +49,7 @@
     </div>
     <figure class="hero__art">
       <img src="assets/img/serializer-translator.webp" alt="Переводчик между двумя бланками: два листа бумаги и перо" width="1200" height="800">
-      <figcaption>Сериализатор — переводчик: один и тот же заказ на языке модели и на языке JSON.</figcaption>
+      <figcaption>Сериализатор — переводчик: один заказ на языке модели и на языке JSON.</figcaption>
     </figure>
   </header>
 
@@ -58,72 +64,37 @@
       </div>
     </div>
 
-    <div class="term">
-      <div class="term__word">Сериализация</div>
-      <p>Перевод структуры данных в формат, который можно передать по сети. В DRF — превращение объекта модели в JSON.</p>
-      <p class="term__example">Курс из базы становится словарём <code class="inl">{"id": 1, "title": "Python с нуля", ...}</code>, а затем строкой JSON.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">Десериализация</div>
-      <p>Обратный перевод: из JSON или словаря — в данные, с которыми умеет работать приложение. Иногда с сохранением в базу.</p>
-      <p class="term__example">Клиент присылает <code class="inl">{"title": "Django REST Framework"}</code> — сериализатор проверяет данные и готовит их к созданию курса.</p>
-    </div>
+    <p><b>Алиса</b> показывает карточку курса: «В ответе только <code class="inl">id</code> и <code class="inl">title</code>, а для карточки нужны <code class="inl">description</code>, <code class="inl">preview</code> и <code class="inl">created_at</code>. При этом <code class="inl">id</code> и дату клиент присылать не должен: их выставляет база».</p>
+    <p>Сервер отдаёт то, что описано в сериализаторе. Нужен слой, который решает, какие поля видны и какие можно принимать.</p>
 
     <div class="term">
       <div class="term__word">Сериализатор</div>
-      <p>Класс, который описывает, какие поля участвуют в обмене и как их проверять. Один класс работает в обе стороны: и на чтение, и на запись.</p>
-      <p class="term__example"><code class="inl">CourseSerializer(course)</code> — сериализатор с готовым объектом; <code class="inl">CourseSerializer(data=data)</code> — с входящими данными.</p>
+      <p>Класс, который описывает, какие поля участвуют в обмене и как их проверять. Класс работает в обе стороны.</p>
+      <p class="term__example"><code class="inl">CourseSerializer(course)</code> — готовый объект; <code class="inl">CourseSerializer(data=data)</code> — входящие данные.</p>
     </div>
 
     <div class="term">
-      <div class="term__word">class Meta</div>
-      <p>Вложенный класс внутри сериализатора. Содержит настройки: с какой моделью работать и какие поля отдавать.</p>
-      <p class="term__example">Внутри <code class="inl">Meta</code> пишут <code class="inl">model = Course</code> и список <code class="inl">fields</code>.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">read_only</div>
-      <p>Пометка поля: его можно показать в ответе, но нельзя принять из запроса и изменить.</p>
-      <p class="term__example"><code class="inl">id</code> и <code class="inl">created_at</code> удобно держать только на чтение: их выставляет база, а не клиент.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">is_valid()</div>
-      <p>Метод, который проверяет входящие данные по правилам полей. Возвращает <code class="inl">True</code>, если всё заполнено правильно, и <code class="inl">False</code>, если нет.</p>
-      <p class="term__example">Без успешного <code class="inl">is_valid()</code> нельзя ни смотреть <code class="inl">validated_data</code>, ни вызывать <code class="inl">save()</code>.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">validated_data</div>
-      <p>Словарь с проверенными и приведёнными к нужным типам данными. Появляется после успешной проверки.</p>
-      <p class="term__example">Строки из JSON здесь уже готовы лечь в поля модели — например, <code class="inl">{'title': 'Django REST Framework'}</code>.</p>
+      <div class="term__word">Сериализация</div>
+      <p>Перевод объекта модели в данные для ответа. Обратный перевод — десериализация: из JSON в проверенные поля модели.</p>
+      <p class="term__example">Курс из базы становится словарём <code class="inl">{"id": 1, "title": "Python с нуля", ...}</code>.</p>
     </div>
 
     <section class="section" id="why">
-      <h2 class="h2"><span class="badge">📝</span>Зачем переводить заказ</h2>
-      <p>Модель <code class="inl">Course</code> — это Python-объект. У него есть поля, методы и связи с базой. Клиенту такой объект не отдать: по сети едет текст, обычно JSON.</p>
-      <p>А ещё у модели есть поля, которые клиенту знать не нужно или нельзя менять. Например, <code class="inl">created_at</code> выставляет база при создании. Если отдавать модель «как есть», клиент увидит лишнее и сможет попытаться изменить то, что не должен.</p>
+      <h2 class="h2"><span class="badge">📝</span>Почему модель нельзя отдавать как есть?</h2>
+      <p>Модель <code class="inl">Course</code> — объект Python, по сети едет текст. Показывать можно почти всё, а принимать — не всё: <code class="inl">id</code> и <code class="inl">created_at</code> выставляет база. Отдашь модель как есть — клиент увидит поля, которые нельзя принимать, и попробует их менять.</p>
 
       <figure class="art">
         <img src="assets/maps/serializer-flow.svg" alt="Схема сериализации: модель Course превращается сериализатором в JSON, а встречный JSON проверяется и превращается в данные для модели" width="1040" height="360" loading="lazy">
-        <figcaption>Модель → сериализатор → JSON и обратно: один класс обслуживает оба направления.</figcaption>
+        <figcaption>Модель → сериализатор → JSON и обратно: один класс на оба направления.</figcaption>
       </figure>
 
-      <p>Сериализатор решает три задачи: выбирает поля, переводит типы и проверяет данные. Поэтому и говорят, что он отвечает за шаблон ответа.</p>
+      <p>Сериализатор выбирает поля, переводит типы и проверяет данные.</p>
 
-      <div class="note">
-        <div class="callout__title">💡 Два направления — один класс</div>
-        <p>Сериализация — модель в JSON. Десериализация — JSON в проверенные данные модели. В DRF для обоих направлений пишут один класс-сериализатор, а не два.</p>
-      </div>
-
-      <p>Клиенту не важно, как устроена модель внутри. Ему нужен стабильный набор полей: <code class="inl">id</code>, <code class="inl">title</code>, <code class="inl">description</code>. Если завтра в модели появится служебное поле, ответ API не должен меняться без твоего решения.</p>
-      <p>Сериализатор и становится этим решением: он фиксирует, что видно снаружи. Меняется модель — меняется список полей в одном месте, а не в каждом контроллере.</p>
     </section>
 
     <section class="section" id="model-serializer">
-      <h2 class="h2"><span class="badge">📐</span>CourseSerializer на ModelSerializer</h2>
-      <p>Создай файл <code class="inl">materials/serializers.py</code>. Наследуй сериализатор от <code class="inl">serializers.ModelSerializer</code> и опиши в <code class="inl">Meta</code>, с какой моделью он работает и какие поля отдавать.</p>
+      <h2 class="h2"><span class="badge">📐</span>Что делает ModelSerializer?</h2>
+      <p>Создай <code class="inl">materials/serializers.py</code>: наследуйся от <code class="inl">serializers.ModelSerializer</code> и опиши в <code class="inl">Meta</code> модель и поля.</p>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">materials/serializers.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
@@ -144,50 +115,79 @@ class LessonSerializer(serializers.ModelSerializer):
         fields = ["id", "course", "title", "description", "preview", "video_url"]</code></pre>
       </div>
 
-      <figure class="shot wide">
-        <a href="assets/shots/s08-modelserializer-code.webp" target="_blank" rel="noopener">
-          <img src="assets/shots/focus/s08-modelserializer-code.webp" alt="PyCharm: файл serializers.py с CourseSerializer на ModelSerializer, внутри class Meta модель Course и список fields" width="1350" height="561" loading="lazy">
-        </a>
-        <figcaption><b>Рис. 1.</b> <code>CourseSerializer</code> наследуется от <code>ModelSerializer</code>, а в <code>class Meta</code> указаны модель и список полей.</figcaption>
-      </figure>
-
-      <p>Что здесь что. <code class="inl">model = Course</code> говорит, из какой модели брать поля. <code class="inl">fields</code> — список полей, которые попадут в обмен. Имена полей должны совпадать с именами полей модели.</p>
-
-      <figure class="art art--narrow">
-        <img src="assets/img/serializer-fields.webp" alt="Бланк заказа с пустыми строками для полей: название, описание, превью" width="1200" height="800" loading="lazy">
-        <figcaption><code>fields</code> — как строки в бланке: перечисляют, какие поля заполнять и показывать.</figcaption>
-      </figure>
-
-      <p>Дальше DRF делает работу сам. Для каждого поля он определяет тип: <code class="inl">title</code> — строка, <code class="inl">created_at</code> — дата и время, <code class="inl">preview</code> — картинка. А методы создания и обновления получаются готовыми: их не нужно писать.</p>
+      <div class="term">
+        <div class="term__word">class Meta</div>
+        <p>Вложенный класс внутри сериализатора. Содержит настройки: с какой моделью работать и какие поля отдавать.</p>
+        <p class="term__example">Внутри <code class="inl">Meta</code> пишут <code class="inl">model = Course</code> и список <code class="inl">fields</code>.</p>
+      </div>
 
       <figure class="art">
         <img src="assets/maps/modelserializer-map.svg" alt="Схема ModelSerializer: class Meta связывает модель Course, список fields и поля только для чтения" width="1040" height="340" loading="lazy">
-        <figcaption><code>class Meta</code> — пульт управления сериализатором: модель, поля и поля только для чтения.</figcaption>
+        <figcaption><code>class Meta</code> — пульт управления: модель, поля и поля только для чтения (на схеме — <code>preview</code>).</figcaption>
       </figure>
 
-      <p>Сравни с ручной работой. Без <code class="inl">ModelSerializer</code> пришлось бы для каждого поля объявить свой тип, а потом ещё написать методы <code class="inl">create</code> и <code class="inl">update</code> — собрать объект, переложить значения, сохранить. <code class="inl">ModelSerializer</code> выводит всё это из модели.</p>
+      <p>Дальше DRF сам определяет типы, а <code class="inl">create</code> и <code class="inl">update</code> готовы.</p>
 
-      <figure class="art">
-        <img src="assets/img/modelserializer-blank.webp" alt="Трафарет-линейка, повторяющий форму бумажной модели: готовый контур для новых заказов" width="1200" height="800" loading="lazy">
-        <figcaption>Модель — форма заказа, <code>ModelSerializer</code> — трафарет по этой форме: поля уже вырезаны.</figcaption>
-      </figure>
+      <div class="try">
+        <div class="try__label">Задача 1 · сократи ответ</div>
+        <h3>Оставь в ответе только id и title</h3>
+        <p>Нужны только номер и название. Поправь <code class="inl">CourseSerializer</code>, чтобы в JSON попадали эти два поля.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">materials/serializers.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">class CourseSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Course
+        fields = ["id", "title", "description", "preview", "created_at"]</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать решение</summary>
+          <div class="codecard">
+            <div class="codecard__bar"><span class="codecard__name">materials/serializers.py</span><span class="codecard__badge">Python</span></div>
+            <pre><code class="lang-python">class CourseSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Course
+        fields = ["id", "title"]</code></pre>
+          </div>
+          <p><code class="inl">fields</code> — шаблон ответа: убрали поле — оно исчезло из JSON.</p>
+        </details>
+      </div>
+    </section>
 
-      <div class="tip">
-        <div class="callout__title">🧰 Список полей — не весь словарь</div>
-        <p>В <code class="inl">fields</code> попадает только то, что нужно API. Если поле не нужно клиенту, его не добавляют в список. Если поле нужно показать, но нельзя менять, его помечают <code class="inl">read_only</code>.</p>
+    <section class="section" id="readonly">
+      <h2 class="h2"><span class="badge">🔒</span>Какие поля нельзя принимать?</h2>
+      <p>Скрыть поле совсем — убрать его из <code class="inl">fields</code>. Но <code class="inl">id</code> и <code class="inl">created_at</code> нужно показывать и нельзя принимать: их выставляет база.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">materials/serializers.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class CourseSerializer(serializers.ModelSerializer):
+    class Meta:
+        model = Course
+        fields = ["id", "title", "description", "preview", "created_at"]
+        read_only_fields = ["id", "created_at"]</code></pre>
       </div>
 
-      <p>Поля <code class="inl">id</code> и <code class="inl">created_at</code> DRF и так считает полями только для чтения: номер выдаёт база, время создаётся автоматически. Клиент увидит их в ответе, но не сможет передать в запросе. Если понадобится пометить поле явно, у сериализатора для этого есть параметр <code class="inl">read_only=True</code>.</p>
+      <p><code class="inl">id</code> и <code class="inl">created_at</code> и так только для чтения, но явная пометка фиксирует контракт: поле видно в ответе, из запроса его отбросят.</p>
+
+      <div class="term">
+        <div class="term__word">read_only</div>
+        <p>Пометка поля: его можно показать в ответе, но нельзя принять из запроса и изменить. Поле остаётся в JSON.</p>
+        <p class="term__example"><code class="inl">read_only_fields = ["id", "created_at"]</code> — служебные поля видит клиент, но не может их прислать.</p>
+      </div>
 
       <div class="warn">
-        <div class="callout__title">⚠️ Список полей общий на оба направления</div>
-        <p>Если поле есть в <code class="inl">fields</code>, оно попадает в ответ. В запросе DRF принимает его тоже — кроме полей, помеченных <code class="inl">read_only</code> и вычисляемых автоматически. Поэтому служебные поля важно держать только для чтения: иначе клиент сможет присылать их сам.</p>
+        <div class="callout__title">⚠️ read_only не прячет поле</div>
+        <p>Убрать поле из ответа можно только через <code class="inl">fields</code> или <code class="inl">exclude</code>. <code class="inl">read_only</code> запрещает запись, а не показ.</p>
       </div>
     </section>
 
     <section class="section" id="serialize">
-      <h2 class="h2"><span class="badge">➡️</span>Сериализация: из модели в JSON</h2>
-      <p>Проверим на живом объекте. Создадим курс в Django shell и попросим сериализатор перевести его в данные для ответа.</p>
+      <h2 class="h2"><span class="badge">➡️</span>Как модель превращается в JSON?</h2>
+      <p>Создадим курс в shell и попросим сериализатор перевести его в данные.</p>
+
+      <div class="predict">
+        <p class="predict__q">Что вернёт <code>serializer.data</code> — словарь или строку JSON? Какие поля в нём окажутся?</p>
+        <details class="answer"><summary>Проверить себя</summary><p>Словарь Python со всеми полями из <code>fields</code>; <code>preview</code> будет <code>None</code> — картинки нет.</p></details>
+      </div>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">poetry run python manage.py shell</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
@@ -207,26 +207,22 @@ print(serializer.data)</code></pre>
 {'id': 1, 'title': 'Python с нуля', 'description': 'Первый курс школы', 'preview': None, 'created_at': '2026-12-04T19:06:49.841966Z'}</code></pre>
       </div>
 
-      <p>Сериализатор получил объект <code class="inl">course</code> и вернул словарь: все поля из <code class="inl">fields</code> на своих местах. <code class="inl">preview</code> равно <code class="inl">None</code>, потому что картинки у курса нет.</p>
-      <p>Свойство <code class="inl">.data</code> — результат сериализации. В контроллере его передают в <code class="inl">Response</code>, и клиент получает JSON. Для списка объектов сериализатору добавляют <code class="inl">many=True</code>: тогда он переведёт каждый курс по очереди.</p>
-
-      <figure class="shot wide">
-        <a href="assets/shots/s09-shell-serializer.webp" target="_blank" rel="noopener">
-          <img src="assets/shots/focus/s09-shell-serializer.webp" alt="PyCharm: окно Python Console с созданием курса и выводом serializer.data, is_valid и validated_data" width="1350" height="1161" loading="lazy">
-        </a>
-        <figcaption><b>Рис. 2.</b> В консоли: <code>serializer.data</code> показывает поля курса, <code>is_valid()</code> и <code>validated_data</code> — проверку входящих данных.</figcaption>
-      </figure>
+      <p>Сериализатор вернул словарь. <code class="inl">.data</code> передают в <code class="inl">Response</code>, для списка — <code class="inl">many=True</code>.</p>
 
       <div class="warn">
         <div class="callout__title">⚠️ .data — только для чтения</div>
-        <p><code class="inl">serializer.data</code> удобно смотреть, но менять через него модель нельзя. Это снимок данных для ответа, а не сами поля объекта.</p>
+        <p><code class="inl">serializer.data</code> — снимок для ответа, а не поля объекта: менять модель через него нельзя.</p>
       </div>
     </section>
 
     <section class="section" id="deserialize">
-      <h2 class="h2"><span class="badge">⬅️</span>Десериализация: из JSON в модель</h2>
-      <p>Обратное направление начинается с <code class="inl">data=</code>. Сериализатор получает словарь от клиента и сначала проверяет его методом <code class="inl">is_valid()</code>.</p>
-      <p>Если данные в порядке, появляется <code class="inl">validated_data</code> — проверенный словарь. Затем <code class="inl">save()</code> сохраняет объект: внутри срабатывает готовый <code class="inl">create</code>, который <code class="inl">ModelSerializer</code> собрал из модели.</p>
+      <h2 class="h2"><span class="badge">⬅️</span>Что происходит при is_valid()?</h2>
+      <p>Обратное направление: <code class="inl">data=</code>, проверка <code class="inl">is_valid()</code>, <code class="inl">validated_data</code> и <code class="inl">save()</code>.</p>
+
+      <div class="predict">
+        <p class="predict__q">Что вернёт <code>is_valid()</code> и что окажется в <code class="inl">validated_data</code>?</p>
+        <details class="answer"><summary>Проверить себя</summary><p><code>True</code>, а в словаре — только <code>title</code> и <code>description</code>: <code>id</code> и <code>created_at</code> клиент не присылал.</p></details>
+      </div>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">poetry run python manage.py shell</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
@@ -244,30 +240,43 @@ new_serializer.save()</code></pre>
 &lt;Course: Django REST Framework&gt;</code></pre>
       </div>
 
-      <p>Три шага по порядку. <code class="inl">is_valid()</code> вернул <code class="inl">True</code> — обязательное поле <code class="inl">title</code> на месте, типы подходят. <code class="inl">validated_data</code> показывает, что именно уйдёт в модель. <code class="inl">save()</code> создал курс: в выводе видно его строковое представление.</p>
-      <p>Порядок нарушать нельзя. Если вызвать <code class="inl">save()</code> до проверки, DRF сообщит, что данные ещё не проверены. Если данные плохие, <code class="inl">is_valid()</code> вернёт <code class="inl">False</code>, а <code class="inl">validated_data</code> и <code class="inl">save()</code> станут недоступны.</p>
-
-      <p>В этом случае ошибки лежат в <code class="inl">serializer.errors</code>. Это словарь: имя поля и список сообщений. Его удобно вернуть клиенту как есть — он сразу увидит, какое поле заполнить.</p>
+      <p><code class="inl">is_valid()</code> вернул <code class="inl">True</code>: <code class="inl">title</code> на месте, типы подходят. <code class="inl">validated_data</code> показывает, что уйдёт в модель, <code class="inl">save()</code> создал курс.</p>
+      <p><code class="inl">save()</code> до проверки падает с <code class="inl">AssertionError</code>. На плохих данных <code class="inl">is_valid()</code> вернёт <code class="inl">False</code>, замечания — в <code class="inl">serializer.errors</code>.</p>
 
       <div class="tip">
         <div class="callout__title">🧰 Ошибки — тоже данные</div>
-        <p>Проверка не выбрасывает исключение, а складывает замечания в <code class="inl">.errors</code>. Поэтому контроллер может спокойно ответить клиенту понятным JSON со статусом <code class="inl">400</code>, а не упасть с ошибкой.</p>
+        <p>Проверка складывает замечания в <code class="inl">.errors</code>: контроллер ответит <code class="inl">400</code>.</p>
       </div>
 
       <div class="note">
         <div class="callout__title">💡 save() знает, что делать</div>
-        <p>Сериализатор, созданный с <code class="inl">data=</code>, ничего не знает о старом объекте — <code class="inl">save()</code> создаст новый. Если передать ему готовый объект и вызвать <code class="inl">save()</code>, сработает <code class="inl">update</code>: DRF сам выберет нужное действие.</p>
+        <p>С <code class="inl">data=</code> <code class="inl">save()</code> создаст новый объект, а с готовым объектом сработает <code class="inl">update</code>.</p>
       </div>
     </section>
 
+      <figure class="shot wide">
+        <a href="assets/shots/s09-shell-serializer.webp" target="_blank" rel="noopener">
+          <img src="assets/shots/focus/s09-shell-serializer.webp" alt="PyCharm: окно Python Console с созданием курса и выводом serializer.data, is_valid и validated_data" width="1350" height="1161" loading="lazy">
+        </a>
+        <figcaption><b>Рис. 1.</b> В консоли три состояния: <code>serializer.data</code>, <code>is_valid()</code> и <code>validated_data</code>.</figcaption>
+      </figure>
+
     <section class="section" id="api">
-      <h2 class="h2"><span class="badge">🚀</span>Сериализатор в работе API</h2>
-      <p>В контроллере всё складывается вместе. На чтение сериализатор переводит курсы в данные для <code class="inl">Response</code>. На запись — проверяет входящий JSON и сохраняет курс.</p>
-      <p>Создаём курс через API: клиент присылает JSON, сервер отвечает <code class="inl">201 Created</code> и объектом с присвоенным номером.</p>
+      <h2 class="h2"><span class="badge">🚀</span>Что сериализатор делает в API?</h2>
+      <p>В контроллере сериализатор переводит курсы в <code class="inl">Response</code>, а на запись проверяет JSON и сохраняет.</p>
+
+      <p>Предскажи ответ сервера, потом запускай.</p>
+
+      <div class="predict">
+        <p class="predict__q">Что вернёт <code>POST /api/courses/</code> с названием и описанием: код и тело?</p>
+        <details class="answer"><summary>Проверить себя</summary><p><code>201 Created</code> и JSON нового курса: <code>id</code> и <code>created_at</code> добавила база.</p></details>
+      </div>
+
+      <p>В PowerShell — <code class="inl">curl.exe</code>: голый <code class="inl">curl</code> — псевдоним <code class="inl">Invoke-WebRequest</code>.</p>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">curl · POST</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-bash">curl -X POST http://127.0.0.1:8000/api/courses/ -H "Content-Type: application/json" -d '{"title": "SQL для аналитика", "description": "Курс по базам данных"}'</code></pre>
+        <pre><code class="lang-bash">curl.exe -X POST http://127.0.0.1:8000/api/courses/ -H "Content-Type: application/json" -d '{"title": "SQL для аналитика", "description": "Курс по базам данных"}'</code></pre>
       </div>
 
       <div class="output">
@@ -278,19 +287,16 @@ Content-Type: application/json
 {"id":3,"title":"SQL для аналитика","description":"Курс по базам данных","preview":null,"created_at":"2026-12-04T19:07:00.834872Z"}</code></pre>
       </div>
 
-      <figure class="shot wide">
-        <a href="assets/shots/s10-postman-post.webp" target="_blank" rel="noopener">
-          <img src="assets/shots/focus/s10-postman-post.webp" alt="Postman: POST-запрос к /api/courses/ с JSON-телом, ответ 201 Created и созданный курс" width="1650" height="678" loading="lazy">
-        </a>
-        <figcaption><b>Рис. 3.</b> Тот же запрос в Postman: вкладка Body с JSON, кнопка Send и ответ <code>201 Created</code>.</figcaption>
-      </figure>
+      <p>Если обязательного поля не хватает, сериализатор не пропустит запрос. Предскажи ответ.</p>
 
-      <p>Обрати внимание на ответ: в нём есть поля, которых клиент не присылал, — <code class="inl">id</code>, <code class="inl">preview</code> и <code class="inl">created_at</code>. Их добавил сервер: номер выдала база, время создания проставила модель, а превью осталось пустым. Клиент получил полную картину созданного объекта.</p>
-      <p>Если обязательного поля не хватает, сериализатор не пропустит запрос. Сервер ответит <code class="inl">400</code> и перечислит, чего не хватает:</p>
+      <div class="predict">
+        <p class="predict__q">Клиент не прислал обязательное поле <code>course</code>. Что покажет проверка?</p>
+        <details class="answer"><summary>Проверить себя</summary><p><code>is_valid()</code> вернёт <code>False</code>, а в <code>errors</code> появится <code>{"course": ["This field is required."]}</code>. Сервер ответит <code>400</code> и назовёт поле — клиенту не нужно угадывать.</p></details>
+      </div>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">curl · PUT</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-bash">curl -X PUT http://127.0.0.1:8000/api/lessons/1/ -H "Content-Type: application/json" -d '{"title": "Без курса"}'</code></pre>
+        <pre><code class="lang-bash">curl.exe -X PUT http://127.0.0.1:8000/api/lessons/1/ -H "Content-Type: application/json" -d '{"title": "Без курса"}'</code></pre>
       </div>
 
       <div class="output">
@@ -301,46 +307,22 @@ Content-Type: application/json
 {"course":["This field is required."]}</code></pre>
       </div>
 
-      <p>В теле ответа — имя поля и понятное сообщение. Это работа <code class="inl">is_valid()</code>: он нашёл проблему и не дал сохранить неполный урок. Клиенту не нужно угадывать, что не так.</p>
+      <p>В теле — имя поля: <code class="inl">is_valid()</code> не дал сохранить неполный урок.</p>
 
       <div class="tip">
         <div class="callout__title">🧰 Один класс — весь обмен</div>
-        <p>Список курсов, один курс, создание, изменение — везде работает один и тот же <code class="inl">CourseSerializer</code>. Контроллер решает, что сделать, а сериализатор — как перевести данные в обе стороны.</p>
+        <p>Список, курс, создание, изменение — один <code class="inl">CourseSerializer</code>.</p>
       </div>
     </section>
 
     <section class="section" id="practice">
-      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
-      <p>Три задачи на сериализатор. Две про поля и одну про порядок проверки. Открывай ответ после попытки.</p>
-
-      <div class="try">
-        <div class="try__label">Задача 1 · сократи ответ</div>
-        <h3>Оставь в ответе только id и title</h3>
-        <p>Клиенту для списка курсов нужны только номер и название. Поправь <code class="inl">CourseSerializer</code>, чтобы в JSON попадали только эти два поля.</p>
-        <div class="codecard">
-          <div class="codecard__bar"><span class="codecard__name">materials/serializers.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
-          <pre><code class="lang-python">class CourseSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Course
-        fields = ["id", "title", "description", "preview", "created_at"]</code></pre>
-        </div>
-        <details class="answer">
-          <summary>Показать решение</summary>
-          <div class="codecard">
-            <div class="codecard__bar"><span class="codecard__name">materials/serializers.py</span><span class="codecard__badge">Python</span></div>
-            <pre><code class="lang-python">class CourseSerializer(serializers.ModelSerializer):
-    class Meta:
-        model = Course
-        fields = ["id", "title"]</code></pre>
-          </div>
-          <p>Список <code class="inl">fields</code> — это и есть шаблон ответа. Убрали поле из списка — оно исчезло из JSON. Если понадобится вернуть описание, достаточно дописать <code class="inl">"description"</code> обратно.</p>
-        </details>
-      </div>
+      <h2 class="h2"><span class="badge">✍️</span>Что будет в консоли?</h2>
+      <p>Две задачи: предскажи вывод, потом ответ.</p>
 
       <div class="try">
         <div class="try__label">Задача 2 · предскажи вывод</div>
         <h3>Что напечатает проверка данных</h3>
-        <p>Курс создан, сериализатор готов. Прочитай код и скажи, что появится в консоли на каждой строке.</p>
+        <p>Прочитай код и скажи, что появится в консоли.</p>
         <div class="codecard">
           <div class="codecard__bar"><span class="codecard__name">poetry run python manage.py shell</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
           <pre><code class="lang-python">data = {"title": "Django REST Framework", "description": "API для школы"}
@@ -350,7 +332,7 @@ print(new_serializer.validated_data)</code></pre>
         </div>
         <details class="answer">
           <summary>Показать решение</summary>
-          <p>Оба обязательных по смыслу поля пришли, <code class="inl">description</code> в модели может быть пустым. Проверка пройдёт, а <code class="inl">validated_data</code> покажет данные, готовые к сохранению.</p>
+          <p>Оба поля пришли, <code class="inl">description</code> может быть пустым. Проверка пройдёт, <code class="inl">validated_data</code> покажет данные для сохранения.</p>
           <div class="output">
             <div class="output__label">Что увидишь в shell</div>
             <pre><code>True
@@ -363,7 +345,7 @@ print(new_serializer.validated_data)</code></pre>
       <div class="try">
         <div class="try__label">Задача 3 · найди ошибку</div>
         <h3>Почему save() не сработал</h3>
-        <p>Разработчик хотел создать курс, но код упал. Найди нарушение порядка и объясни, как правильно.</p>
+        <p>Код упал. Найди нарушение порядка.</p>
         <div class="codecard">
           <div class="codecard__bar"><span class="codecard__name">poetry run python manage.py shell</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
           <pre><code class="lang-python">data = {"title": "Новый курс"}
@@ -372,7 +354,7 @@ serializer.save()</code></pre>
         </div>
         <details class="answer">
           <summary>Показать ответ</summary>
-          <p>Пропущена проверка <code class="inl">is_valid()</code>. DRF не даёт сохранить непроверенные данные: <code>save()</code> падает с <code>AssertionError: You must call `.is_valid()` before calling `.save()`</code>. Сначала проверка, потом сохранение.</p>
+          <p>Пропущена проверка <code class="inl">is_valid()</code>: <code>save()</code> падает с <code>AssertionError: You must call `.is_valid()` before calling `.save()`</code>.</p>
           <div class="codecard">
             <div class="codecard__bar"><span class="codecard__name">Как правильно</span><span class="codecard__badge">Python</span></div>
             <pre><code class="lang-python">data = {"title": "Новый курс"}
@@ -380,20 +362,20 @@ serializer = CourseSerializer(data=data)
 if serializer.is_valid():
     serializer.save()</code></pre>
           </div>
-          <p>Сначала <code class="inl">is_valid()</code>, потом <code class="inl">save()</code>. Если проверка не прошла, ошибки лежат в <code class="inl">serializer.errors</code> — их и возвращают клиенту со статусом <code class="inl">400</code>.</p>
+          <p>Сначала <code class="inl">is_valid()</code>, потом <code class="inl">save()</code>. Ошибки — в <code class="inl">serializer.errors</code>.</p>
         </details>
       </div>
     </section>
 
     <section class="section" id="errors">
-      <h2 class="h2"><span class="badge">🚑</span>Что путают в сериализаторах</h2>
-      <p>Три ловушки. Все они про то, что сериализатор — это ещё и договор с моделью: имена полей и порядок шагов важны.</p>
+      <h2 class="h2"><span class="badge">🚑</span>Что путают в сериализаторах?</h2>
+      <p>Три ловушки: имена полей и порядок шагов важны.</p>
 
       <div class="errors">
         <div class="error-card">
           <div class="error-card__title">❌ Поле не из модели</div>
           <div class="error-card__row"><b>Причина:</b> в <code class="inl">fields</code> написали имя, которого нет у модели. <code>ModelSerializer</code> ищет поле в модели и не находит.</div>
-          <div class="error-card__row"><b>Лечение:</b> сверь список со полями модели: <code class="inl">id</code>, <code class="inl">title</code>, <code class="inl">description</code>, <code class="inl">preview</code>, <code class="inl">created_at</code>. Имена — точь-в-точь.</div>
+          <div class="error-card__row"><b>Лечение:</b> сверь список с полями модели: <code class="inl">id</code>, <code class="inl">title</code>, <code class="inl">description</code>, <code class="inl">preview</code>, <code class="inl">created_at</code>. Имена — точь-в-точь.</div>
         </div>
         <div class="error-card">
           <div class="error-card__title">❌ save() без проверки</div>
@@ -406,15 +388,15 @@ if serializer.is_valid():
           <div class="error-card__row"><b>Лечение:</b> добавь <code class="inl">model = Course</code> первой строкой в <code class="inl">Meta</code>. Модель — источник и полей, и методов сохранения.</div>
         </div>
         <div class="error-card">
-          <div class="error-card__title">❌ Изменяемый id</div>
-          <div class="error-card__row"><b>Причина:</b> сняли <code class="inl">read_only</code> с поля <code class="inl">id</code> и разрешили клиенту присылать номер. Клиент может попытаться переписать чужой объект.</div>
-          <div class="error-card__row"><b>Лечение:</b> оставь <code class="inl">id</code> и <code class="inl">created_at</code> только для чтения: <code class="inl">read_only=True</code> или не включай их в данные запроса.</div>
+          <div class="error-card__title">❌ Надежда снять read_only с id</div>
+          <div class="error-card__row"><b>Причина:</b> <code class="inl">id</code> — <code class="inl">AutoField</code>, он read-only по природе. Убрать его из <code class="inl">read_only_fields</code> бесполезно: клиент всё равно не сможет прислать номер.</div>
+          <div class="error-card__row"><b>Лечение:</b> для вычисляемых полей задавай <code class="inl">read_only=True</code> явно. <code class="inl">id</code> и <code class="inl">created_at</code> держи в <code class="inl">read_only_fields</code> — контракт виден в коде.</div>
         </div>
       </div>
     </section>
 
     <section class="section" id="quiz">
-      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+      <h2 class="h2"><span class="badge">🎯</span>Сможешь ответить?</h2>
 
       <div class="quiz" data-answer="b">
         <p class="quiz__q">Что задаёт <code>class Meta</code> внутри <code>ModelSerializer</code>?</p>
@@ -423,7 +405,7 @@ if serializer.is_valid():
           <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Модель и список полей, которые участвуют в обмене</button>
           <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Адрес, по которому API отвечает клиенту</button>
         </div>
-        <p class="quiz__why" hidden>В <code>Meta</code> сериализатора пишут <code>model</code> и <code>fields</code>. Настройки базы живут в <code>settings.py</code>, а адрес задаётся маршрутом.</p>
+        <p class="quiz__why" hidden>В <code>Meta</code> пишут <code>model</code> и <code>fields</code>. База настраивается в <code>settings.py</code>, адрес — маршрутом.</p>
       </div>
 
       <div class="quiz" data-answer="v">
@@ -433,22 +415,42 @@ if serializer.is_valid():
           <button class="quiz__opt" type="button" data-opt="b" data-letter="Б"><code>validated_data</code> → <code>save()</code> → <code>is_valid()</code></button>
           <button class="quiz__opt" type="button" data-opt="v" data-letter="В"><code>is_valid()</code> → <code>validated_data</code> → <code>save()</code></button>
         </div>
-        <p class="quiz__why" hidden>Сначала проверка <code>is_valid()</code>, затем проверенные данные в <code>validated_data</code>, и только потом сохранение <code>save()</code>. Обратный порядок DRF не пропустит.</p>
+        <p class="quiz__why" hidden>Сначала <code>is_valid()</code>, затем <code>validated_data</code>, потом <code>save()</code>.</p>
       </div>
     </section>
 
     <div class="summary">
       <div class="summary__title">✓ Запомни</div>
       <ul>
-        <li><b>Сериализация</b> — модель в JSON; <b>десериализация</b> — JSON в проверенные данные модели.</li>
-        <li><code>CourseSerializer</code> наследуют от <code>serializers.ModelSerializer</code>: поля и типы он берёт из модели.</li>
-        <li>В <code>class Meta</code> указывают <code>model</code> и <code>fields</code> — шаблон того, что попадёт в ответ.</li>
-        <li>Поля <code>id</code> и <code>created_at</code> — только для чтения; при необходимости это задают через <code>read_only</code>.</li>
-        <li>Порядок обратного перевода: <code>is_valid()</code> → <code>validated_data</code> → <code>save()</code>.</li>
-        <li><code>ModelSerializer</code> сам создаёт методы <code>create</code> и <code>update</code>: руками описывать каждое поле и сохранение не нужно.</li>
-        <li>Если данных не хватает, API отвечает <code>400</code> и называет поле — это работа проверки сериализатора.</li>
+        <li>В <code>class Meta</code> указывают <code>model</code> и <code>fields</code> — шаблон ответа.</li>
+        <li><code>id</code> и <code>created_at</code> помечают <code>read_only_fields</code>: клиент их видит, но не присылает.</li>
+        <li>Порядок: <code>is_valid()</code> → <code>validated_data</code> → <code>save()</code>.</li>
+        <li><code>ModelSerializer</code> сам создаёт <code>create</code> и <code>update</code>, а на плохие данные отвечает <code>400</code>.</li>
       </ul>
     </div>
+
+    <section class="section" id="recap">
+      <h2 class="h2"><span class="badge">🧠</span>Понимаешь, почему так?</h2>
+      <div class="try">
+        <div class="try__label">Проверь понимание · три вопроса</div>
+        <h3>Ответь себе, потом открой</h3>
+
+        <details class="answer">
+          <summary>1. Зачем нужен <code>validated_data</code>, если есть исходный словарь?</summary>
+          <p>Исходный словарь не проверен и не приведён к типам. <code>validated_data</code> — результат проверки: разрешённые поля, нужные типы.</p>
+        </details>
+
+        <details class="answer">
+          <summary>2. Почему <code>save()</code> вызывают без аргументов?</summary>
+          <p>Сериализатор знает данные и модель из <code>Meta</code>: <code>save()</code> сам вызовет <code>create</code> или <code>update</code>.</p>
+        </details>
+
+        <details class="answer">
+          <summary>3. Клиент прислал лишнее поле, которого нет в <code>fields</code>. Что произойдёт?</summary>
+          <p>DRF его проигнорирует: в <code>validated_data</code> лишнего не будет. Ошибка — только когда обязательного поля не хватает.</p>
+        </details>
+      </div>
+    </section>
 
     <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
 

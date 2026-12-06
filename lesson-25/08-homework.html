@@ -10,6 +10,12 @@
 <script defer src="assets/course.js"></script>
 <script defer src="assets/highlight.js"></script>
 <script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
 </head>
 <body data-page="homework">
 <a class="skip-link" href="#main">К содержанию</a>
@@ -44,7 +50,7 @@
         </div>
       </div>
       <figure class="hero__art">
-        <img src="assets/img/homework-docs.webp" alt="Стол с готовым проектом: папка с документацией, ноутбук со схемой API и карточка тестовой оплаты" width="1200" height="800">
+        <img src="assets/img/homework-docs.webp" alt="Стол с готовым проектом: папка с документацией, ноутбук со схемой API и карточка тестовой оплаты" width="1200" height="800" loading="eager">
         <figcaption>Домашка — это смена, где всё должно работать вместе: документация, схема и оплата.</figcaption>
       </figure>
     </header>
@@ -54,9 +60,12 @@
       <div>
         <div class="analogy__label">Медянка объясняет</div>
         <p>Перед сдачей смены управляющий не спрашивает «ты старался?». Он смотрит по списку: меню на месте, касса сходится, ключи в сейфе. Домашку тоже принимают по критериям. Поэтому сначала прочитай их, потом делай — так не придётся переделывать.</p>
-        <p>И ещё: оплата через Stripe — это обычная интеграция. Тестовый режим нужен, чтобы пройти весь путь без настоящих денег. Никаких живых ключей и реальных платежей в учебном проекте.</p>
+        <p>Оплата через Stripe — обычная интеграция. Тестовый режим нужен, чтобы пройти весь путь без настоящих денег. Никаких живых ключей и реальных платежей в учебном проекте.</p>
       </div>
     </div>
+
+    <p><b>Денис</b> пишет за час до дедлайна: «Сделал всё в <code class="inl">develop</code>, PR открыть не могу — GitHub предлагает <code class="inl">main</code>. Документацию сверстал, но схема почему-то без оплаты. А ключ Stripe я положил в <code class="inl">settings.py</code>, так быстрее».</p>
+    <p>Работа почти готова, а сдать нельзя: ветка не та, схема неполная, секрет в коде. <b>Алиса</b> просит сначала прочитать критерии, <b>Сергей</b> — проверить ветку. С них и начнём.</p>
 
     <div class="term">
       <div class="term__word">Критерий приёмки</div>
@@ -64,44 +73,19 @@
       <p class="term__example">«Документация доступна по адресу» — критерий. «Сделать красиво» — нет.</p>
     </div>
 
-    <div class="term">
-      <div class="term__word">Тест-кейс</div>
-      <p>Короткий сценарий проверки: что сделать, что ожидать.</p>
-      <p class="term__example">«POST без токена → 401». Один тест-кейс — одна проверка.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">Pull request</div>
-      <p>Предложение влить ветку домашки в <code class="inl">develop</code>, где видно дифф и историю.</p>
-      <p class="term__example">В PR не должно быть кода урока и мусорных файлов.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">Тестовый режим Stripe</div>
-      <p>Песочница платёжной системы: тестовые ключи, тестовые карты, настоящих списаний нет.</p>
-      <p class="term__example">Ключи берутся из <code class="inl">.env</code>, в git не попадают.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">Checkout Session</div>
-      <p>Сессия оплаты: Stripe создаёт её по цене и отдаёт ссылку на страницу оплаты.</p>
-      <p class="term__example">Именно ссылку возвращает наш API, чтобы фронтенд перенаправил пользователя.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">Price в копейках</div>
-      <p>Сумма для Stripe передаётся целым числом в минимальной единице валюты.</p>
-      <p class="term__example">1 999 рублей — это <code class="inl">199900</code>, а не <code class="inl">1999</code>.</p>
-    </div>
-
     <section class="section" id="branch">
-      <h2 class="h2"><span class="badge">🌿</span>Шаг 0. Ветка домашки</h2>
+      <h2 class="h2"><span class="badge">🌿</span>С чего начать и почему ветка важна?</h2>
       <p>Домашка ответвляется от <code class="inl">develop</code>, а не от ветки урока. Так PR содержит только задание, без правок про документацию и CORS.</p>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">Git</span><button class="copy" type="button">Копировать</button></div>
         <pre><code class="lang-bash">git switch develop
 git switch -c homework</code></pre>
+      </div>
+
+      <div class="predict">
+        <p class="predict__q">Что покажет <code>git status</code> сразу после создания ветки?</p>
+        <details class="answer"><summary>Проверить себя</summary><p><code>On branch homework</code> и <code>nothing to commit, working tree clean</code>: ветка создана, чужих правок в рабочей папке нет.</p></details>
       </div>
 
       <div class="output">
@@ -115,21 +99,54 @@ On branch homework
 nothing to commit, working tree clean</code></pre>
       </div>
 
-      <figure class="shot">
-        <a href="assets/shots/s21-git-branch-hw.webp" target="_blank" rel="noopener">
-          <img src="assets/shots/focus/s21-git-branch-hw.webp" alt="PyCharm: терминал, выполнены git switch develop и git switch -c homework, создана ветка homework" width="1280" height="760" loading="lazy">
-        </a>
-        <figcaption><b>Рис. 1.</b> Ветка <code>homework</code> от <code>develop</code>: рабочее дерево чистое, чужих правок нет.</figcaption>
-      </figure>
-
       <div class="warn">
         <div class="callout__title">⚠️ Проверь рабочее дерево</div>
         <p>Если <code class="inl">git status</code> показывает незакоммиченные файлы из урока, закоммить или отложи их. Иначе в PR домашки попадут две задачи.</p>
       </div>
+
+      <div class="try">
+        <div class="try__label">Разминка · порядок шагов</div>
+        <h3>В каком порядке завести ветку?</h3>
+        <p>Ты на ветке <code class="inl">feature/docs</code> после урока. Нужно завести <code class="inl">homework</code> от свежего <code class="inl">develop</code>, сделать работу и отправить её на GitHub. Расставь шаги по порядку.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">Git</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-bash">git push -u origin homework
+git switch develop
+git switch -c homework
+git pull</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать ответ</summary>
+          <p>Сначала <code>git switch develop</code>, потом <code>git pull</code> — забираем свежие изменения. Дальше <code>git switch -c homework</code>. После коммитов — <code>git push -u origin homework</code>.</p>
+          <p>Главная ошибка — создать ветку от <code>feature/docs</code>: в PR попадут коммиты урока. Вторая — забыть <code>git pull</code>.</p>
+        </details>
+      </div>
+    </section>
+
+    <section class="section" id="goal">
+      <h2 class="h2"><span class="badge">🎯</span>Какие три задания нужно сделать?</h2>
+      <p>Каждое продолжает остановки урока. Рядом — где искать результат.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Задание</th><th>Что делаем</th><th>Где проверка</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>документация всех эндпоинтов в коде</td><td><code>/api/docs/</code>, описания и ошибки</td></tr>
+            <tr><td>2</td><td>вывод схемы и витрин документации</td><td><code>/api/schema/</code>, <code>/api/redoc/</code>, файл</td></tr>
+            <tr><td>3</td><td>оплата курса через Stripe в тестовом режиме</td><td>ссылка на оплату и сохранённый платёж</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="term">
+        <div class="term__word">Тестовый режим Stripe</div>
+        <p>Песочница платёжной системы: тестовые ключи, тестовые карты, настоящих списаний нет.</p>
+        <p class="term__example">Ключи берутся из <code class="inl">.env</code>, в git не попадают.</p>
+      </div>
     </section>
 
     <section class="section" id="task1">
-      <h2 class="h2"><span class="badge">1</span>Задание 1. Документация проекта</h2>
+      <h2 class="h2"><span class="badge">1</span>Задание 1. Как оформить документацию?</h2>
       <p>Нужно оформить документацию так, чтобы по ней можно было подключиться к API, не открывая код. Начни с повторной генерации схемы и пройди по каждому эндпоинту.</p>
 
       <div class="checklist">
@@ -149,7 +166,7 @@ nothing to commit, working tree clean</code></pre>
     </section>
 
     <section class="section" id="task2">
-      <h2 class="h2"><span class="badge">2</span>Задание 2. Вывод документации</h2>
+      <h2 class="h2"><span class="badge">2</span>Задание 2. Где документация должна открываться?</h2>
       <p>Документация должна быть доступна по адресам и корректно генерироваться в файл. Здесь проверяют не только наличие страницы, но и содержимое схемы.</p>
 
       <div class="table-wrap">
@@ -172,6 +189,11 @@ nothing to commit, working tree clean</code></pre>
 (Get-Content schema.yml).Count</code></pre>
       </div>
 
+      <div class="predict">
+        <p class="predict__q">Сколько строк окажется в <code>schema.yml</code> у проекта из урока?</p>
+        <details class="answer"><summary>Проверить себя</summary><p><code>688</code> строк. Если число сильно меньше, часть маршрутов не попала в схему.</p></details>
+      </div>
+
       <div class="output">
         <div class="output__label">Сколько строк в schema.yml</div>
         <pre><code>688</code></pre>
@@ -181,8 +203,8 @@ nothing to commit, working tree clean</code></pre>
     </section>
 
     <section class="section" id="task3">
-      <h2 class="h2"><span class="badge">3</span>Задание 3. Оплата через Stripe</h2>
-      <p>Третье задание — подключить оплату курса. Это интеграция: наш API вызывает API Stripe и сохраняет результат у себя. Всё делается в тестовом режиме, без реальных денег.</p>
+      <h2 class="h2"><span class="badge">3</span>Задание 3. Как подключить оплату через Stripe?</h2>
+      <p>Третье задание — интеграция: наш API вызывает API Stripe и сохраняет результат у себя. Всё в тестовом режиме, без реальных денег.</p>
 
       <figure class="art">
         <img src="assets/maps/homework-pipeline.svg" alt="Схема оплаты: наш API создаёт продукт, цену и checkout session в Stripe, сохраняет ссылку и отдаёт её клиенту" width="1040" height="340" loading="lazy">
@@ -196,6 +218,12 @@ nothing to commit, working tree clean</code></pre>
         <div class="step"><div class="step__title">4. Ошибки</div><p>Если Stripe ответил ошибкой — вернуть понятный ответ, не раскрывая ключей и внутренних деталей.</p></div>
       </div>
 
+      <div class="term">
+        <div class="term__word">Checkout Session</div>
+        <p>Сессия оплаты: Stripe создаёт её по цене и отдаёт ссылку на страницу оплаты.</p>
+        <p class="term__example">Именно ссылку возвращает наш API, чтобы фронтенд перенаправил пользователя.</p>
+      </div>
+
       <div class="table-wrap">
         <table class="table--compact">
           <thead><tr><th>Шаг Stripe</th><th>Что отправляем</th><th>Что сохраняем</th></tr></thead>
@@ -206,6 +234,8 @@ nothing to commit, working tree clean</code></pre>
           </tbody>
         </table>
       </div>
+
+      <p>Сумма для Stripe — целое число в минимальной единице валюты: 1 999 рублей — это <code class="inl">199900</code>, а не <code class="inl">1999</code>.</p>
 
       <div class="warn">
         <div class="callout__title">⚠️ Ключи только тестовые</div>
@@ -218,7 +248,8 @@ nothing to commit, working tree clean</code></pre>
       </div>
     </section>
 
-
+    <section class="section" id="plan">
+      <h2 class="h2"><span class="badge">⏱️</span>Сколько времени закладывать?</h2>
       <div class="table-wrap">
         <table class="table--compact">
           <thead><tr><th>Этап</th><th>Сколько времени</th><th>Что должно быть готово</th></tr></thead>
@@ -230,9 +261,17 @@ nothing to commit, working tree clean</code></pre>
           </tbody>
         </table>
       </div>
+    </section>
+
     <section class="section" id="tests">
-      <h2 class="h2"><span class="badge">🧪</span>Тест-кейсы для самопроверки</h2>
+      <h2 class="h2"><span class="badge">🧪</span>Как проверить себя по тест-кейсам?</h2>
       <p>Пройди таблицу до сдачи. Если хотя бы один пункт красный — задание ещё не готово.</p>
+
+    <div class="term">
+      <div class="term__word">Тест-кейс</div>
+      <p>Короткий сценарий проверки: что сделать, что ожидать.</p>
+      <p class="term__example">«POST без токена → 401». Один тест-кейс — одна проверка.</p>
+    </div>
 
       <div class="table-wrap">
         <table class="table--compact">
@@ -251,11 +290,12 @@ nothing to commit, working tree clean</code></pre>
           </tbody>
         </table>
       </div>
-    </section>
 
       <p>Если что-то из таблицы не готово, не начинай следующий этап: документация без схемы бессмысленна, а оплата без сохранённой ссылки не работает.</p>
+    </section>
+
     <section class="section" id="pr">
-      <h2 class="h2"><span class="badge">📤</span>Проверка и pull request</h2>
+      <h2 class="h2"><span class="badge">📤</span>Что проверить перед pull request?</h2>
       <p>Перед PR прогони проект и убедись, что всё запускается с чистыми настройками. Затем отправь ветку и открой pull request в <code class="inl">develop</code>.</p>
 
       <div class="codecard">
@@ -267,6 +307,11 @@ git commit -m "docs: документация API и оплата Stripe"
 git push -u origin homework</code></pre>
       </div>
 
+      <div class="predict">
+        <p class="predict__q">Что ответит <code>manage.py check</code>, если настройки и миграции в порядке?</p>
+        <details class="answer"><summary>Проверить себя</summary><p><code>System check identified no issues (0 silenced).</code> — проект стартует без предупреждений.</p></details>
+      </div>
+
       <div class="output">
         <div class="output__label">Проверка проекта перед PR</div>
         <pre><code>System check identified no issues (0 silenced).</code></pre>
@@ -276,7 +321,7 @@ git push -u origin homework</code></pre>
         <a href="assets/shots/s22-pull-request.webp" target="_blank" rel="noopener">
           <img src="assets/shots/focus/s22-pull-request.webp" alt="GitHub: pull request из ветки homework в develop с описанием домашки и списком изменений" width="1280" height="760" loading="lazy">
         </a>
-        <figcaption><b>Рис. 2.</b> Pull request домашки: ветка <code>homework</code> → <code>develop</code>, только файлы задания.</figcaption>
+        <figcaption><b>Рис. 1.</b> Pull request домашки: ветка <code>homework</code> → <code>develop</code>, только файлы задания.</figcaption>
       </figure>
 
       <div class="table-wrap">
@@ -293,83 +338,28 @@ git push -u origin homework</code></pre>
     </section>
 
     <section class="section" id="accept">
-      <h2 class="h2"><span class="badge">📋</span>Чек-лист сдачи</h2>
-      <div class="checklist">
-        <label class="check"><input type="checkbox" data-check="hw-01"> 1. Документация всех эндпоинтов оформлена в коде</label>
-        <label class="check"><input type="checkbox" data-check="hw-02"> 2. <code>/api/schema/</code> отдаёт валидную схему</label>
-        <label class="check"><input type="checkbox" data-check="hw-03"> 3. <code>/api/docs/</code> и <code>/api/redoc/</code> открываются</label>
-        <label class="check"><input type="checkbox" data-check="hw-04"> 4. Генерация в файл проходит без предупреждений</label>
-        <label class="check"><input type="checkbox" data-check="hw-05"> 5. Нестандартные параметры описаны вручную</label>
-        <label class="check"><input type="checkbox" data-check="hw-06"> 6. Модель платежа связана с пользователем и курсом</label>
-        <label class="check"><input type="checkbox" data-check="hw-07"> 7. Сумма передаётся в копейках</label>
-        <label class="check"><input type="checkbox" data-check="hw-08"> 8. Сохраняются <code>price_id</code>, <code>session_id</code> и ссылка</label>
-        <label class="check"><input type="checkbox" data-check="hw-09"> 9. Ошибки Stripe обработаны</label>
-        <label class="check"><input type="checkbox" data-check="hw-10"> 10. Ключи только тестовые и только в <code>.env</code></label>
-        <label class="check"><input type="checkbox" data-check="hw-11"> 11. <code>manage.py check</code> чистый</label>
-        <label class="check"><input type="checkbox" data-check="hw-12"> 12. PR в <code>develop</code> без лишних файлов</label>
-      </div>
+      <h2 class="h2"><span class="badge">📋</span>Что отметить перед сдачей?</h2>
+      <details class="answer">
+        <summary>Открыть чек-лист из 12 пунктов</summary>
+        <div class="checklist">
+        <label class="check"><input type="checkbox" data-check="hw-01"><span>1. Документация всех эндпоинтов оформлена в коде</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-02"><span>2. <code>/api/schema/</code> отдаёт валидную схему</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-03"><span>3. <code>/api/docs/</code> и <code>/api/redoc/</code> открываются</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-04"><span>4. Генерация в файл проходит без предупреждений</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-05"><span>5. Нестандартные параметры описаны вручную</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-06"><span>6. Модель платежа связана с пользователем и курсом</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-07"><span>7. Сумма передаётся в копейках</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-08"><span>8. Сохраняются <code>price_id</code>, <code>session_id</code> и ссылка</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-09"><span>9. Ошибки Stripe обработаны</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-10"><span>10. Ключи только тестовые и только в <code>.env</code></span></label>
+        <label class="check"><input type="checkbox" data-check="hw-11"><span>11. <code>manage.py check</code> чистый</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-12"><span>12. PR в <code>develop</code> без лишних файлов</span></label>
+        </div>
+      </details>
     </section>
-
-    <section class="section" id="recap">
-      <h2 class="h2"><span class="badge">📌</span>Коротко о главном</h2>
-      <p>Домашка проверяет три вещи: документацию, её вывод и оплату в тестовом режиме.</p>
-      <p>Ветка <code class="inl">homework</code> — только от <code class="inl">develop</code>, PR без файлов урока и без секретов.</p>
-      <p>Документация оформляется в коде; схема должна открываться и генерироваться без предупреждений.</p>
-      <p>Оплата: product, price в копейках, checkout session, сохранённые <code class="inl">price_id</code> и ссылка.</p>
-      <p>Перед сдачей пройди тест-кейсы и чек-лист из 12 пунктов.</p>
-    </section>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
     <section class="section" id="try">
-      <h2 class="h2"><span class="badge">🛠️</span>Тренировка перед сдачей</h2>
+      <h2 class="h2"><span class="badge">🛠️</span>Что потренировать перед сдачей?</h2>
 
       <div class="try">
         <div class="try__label">Задача 1 · критерии</div>
@@ -392,7 +382,7 @@ git push -u origin homework</code></pre>
         <p>Сравни список маршрутов в <code class="inl">urls.py</code> со списком <code class="inl">paths</code> в схеме. Есть ли адрес, которого нет в документации? Если да — почему?</p>
         <div class="codecard">
           <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">curl</span><button class="copy" type="button">Копировать</button></div>
-          <pre><code class="lang-bash">curl -s http://127.0.0.1:8000/api/schema/ | Select-String "^  /api/"</code></pre>
+          <pre><code class="lang-bash">curl.exe -s http://127.0.0.1:8000/api/schema/ | Select-String "^  /api/"</code></pre>
         </div>
         <details class="answer">
           <summary>Показать разбор</summary>
@@ -418,7 +408,7 @@ git push -u origin homework</code></pre>
     </section>
 
     <section class="section" id="errors">
-      <h2 class="h2"><span class="badge">🚧</span>Почему работу не примут</h2>
+      <h2 class="h2"><span class="badge">🚧</span>Почему работу не примут?</h2>
       <div class="errors">
         <div class="error-card">
           <div class="error-card__title">Документация есть, но не открывается</div>
@@ -444,7 +434,7 @@ git push -u origin homework</code></pre>
     </section>
 
     <section class="section" id="quiz">
-      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+      <h2 class="h2"><span class="badge">🎯</span>Сможешь ответить?</h2>
 
       <div class="quiz" data-answer="b">
         <div class="quiz__q">В какой ветке делают домашку?</div>
@@ -467,19 +457,40 @@ git push -u origin homework</code></pre>
       </div>
     </section>
 
-    <section class="section" id="summary">
-      <div class="summary">
-        <div class="summary__title">Итоги домашки</div>
-        <ul>
-          <li>Домашка — отдельная ветка <code class="inl">homework</code> от <code class="inl">develop</code>, PR только с файлами задания.</li>
-          <li>Документация оформляется в коде: docstring, <code class="inl">help_text</code>, теги, описания и параметры.</li>
-          <li>Схема должна открываться по адресам и генерироваться в файл без предупреждений.</li>
-          <li>Оплата — это интеграция: product → price в копейках → checkout session → сохранённая ссылка.</li>
-          <li>Ошибки Stripe обрабатываются, ключи живут только в <code class="inl">.env</code> и только тестовые.</li>
-          <li>Перед сдачей пройди тест-кейсы и чек-лист из 12 пунктов.</li>
-        </ul>
+    <section class="section" id="recap">
+      <h2 class="h2"><span class="badge">🧠</span>Понимаешь, почему так?</h2>
+      <div class="try">
+        <div class="try__label">Проверь понимание · три вопроса</div>
+        <h3>Ответь себе, потом открой</h3>
+
+        <details class="answer">
+          <summary>1. Почему Денис не смог открыть PR, хотя код был готов?</summary>
+          <p>Он работал в <code>develop</code>, а не в отдельной ветке. GitHub сравнивает ветки, и для PR нужна ветка <code>homework</code>, созданная от <code>develop</code>.</p>
+        </details>
+
+        <details class="answer">
+          <summary>2. Схема открывается, но оплаты в ней нет. Что проверить в первую очередь?</summary>
+          <p>Подключён ли маршрут оплаты и есть ли у контроллера <code>serializer_class</code>. Без сериализатора генератор не может описать операцию и пропускает её.</p>
+        </details>
+
+        <details class="answer">
+          <summary>3. Денис передал в Stripe <code>1999</code> вместо <code>199900</code>. Что увидит покупатель?</summary>
+          <p>Цену в сто раз меньше: Stripe считает сумму в копейках. Ошибку поймает тест-кейс: сравнить сумму в модели и в запросе к Stripe.</p>
+        </details>
       </div>
     </section>
+
+    <div class="summary">
+      <div class="summary__title">Итоги домашки</div>
+      <ul>
+        <li>Домашка — отдельная ветка <code class="inl">homework</code> от <code class="inl">develop</code>, PR только с файлами задания.</li>
+        <li>Документация оформляется в коде: docstring, <code class="inl">help_text</code>, теги и описания.</li>
+        <li>Схема должна открываться по адресам и генерироваться в файл без предупреждений.</li>
+        <li>Оплата — интеграция: product → price в копейках → checkout session → сохранённая ссылка.</li>
+        <li>Ошибки Stripe обрабатываются, ключи живут только в <code class="inl">.env</code> и только тестовые.</li>
+        <li>Перед сдачей пройди тест-кейсы и чек-лист из 12 пунктов.</li>
+      </ul>
+    </div>
 
     <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
 

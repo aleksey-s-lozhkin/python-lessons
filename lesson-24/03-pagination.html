@@ -10,6 +10,12 @@
 <script defer src="assets/course.js"></script>
 <script defer src="assets/highlight.js"></script>
 <script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
 </head>
 <body data-page="pagination">
 <a class="skip-link" href="#main">К содержанию</a>
@@ -58,56 +64,17 @@
       </div>
     </div>
 
+    <p><b>Алиса</b> открывает экран «Курсы» в приложении: «Пока курсов мало, всё быстро. Но список растёт, и клиент каждый раз ждёт весь JSON, даже если видит первые карточки».</p>
+    <p><b>Денис</b> предлагает отдавать список порциями, а <b>Сергей</b> уже видел в чужом API параметр <code class="inl">?page=2</code>: «Клиенту нужно знать, сколько всего страниц и куда идти дальше».</p>
+
     <div class="term">
       <div class="term__word">Пагинация</div>
       <p>Разбиение большого списка на страницы фиксированного размера.</p>
       <p class="term__example">Вместо тысячи объектов клиент получает двадцать и знает, как попросить остальные.</p>
     </div>
 
-    <div class="term">
-      <div class="term__word">PageNumberPagination</div>
-      <p>Встроенный пагинатор DRF: страницы нумеруются, клиент передаёт номер параметром <code class="inl">page</code>.</p>
-      <p class="term__example">Самый понятный вариант: <code class="inl">?page=2</code>.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">page_size</div>
-      <p>Количество объектов на одной странице. Задаётся в классе пагинатора.</p>
-      <p class="term__example">В нашем проекте для курсов — <code class="inl">page_size = 2</code>.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">page_size_query_param</div>
-      <p>Имя параметра запроса, которым клиент может попросить другой размер страницы.</p>
-      <p class="term__example"><code class="inl">page_size_query_param = "page_size"</code> — значит, работает <code class="inl">?page_size=1</code>.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">max_page_size</div>
-      <p>Верхний предел размера страницы. Клиент не может запросить больше.</p>
-      <p class="term__example">Без ограничения кто-нибудь попросит <code class="inl">?page_size=100000</code> и снова получит всё.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">count, next, previous</div>
-      <p>Три служебных поля в ответе пагинатора.</p>
-      <p class="term__example"><code class="inl">count</code> — всего записей, <code class="inl">next</code>/<code class="inl">previous</code> — ссылки на соседние страницы.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">page</div>
-      <p>Параметр запроса с номером страницы. Нумеруются с единицы.</p>
-      <p class="term__example"><code class="inl">/api/courses/?page=2</code> — вторая страница списка.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">results</div>
-      <p>Поле ответа, в котором лежит список объектов текущей страницы.</p>
-      <p class="term__example">Клиент читает данные из <code class="inl">results</code>, а не из корня ответа.</p>
-    </div>
-
     <section class="section" id="why">
-      <h2 class="h2"><span class="badge">🤔</span>Зачем делить список</h2>
+      <h2 class="h2"><span class="badge">🤔</span>Зачем резать список на страницы?</h2>
       <p>Пока курсов три, разницы нет. Но представь, что их тысяча и у каждого вложенные уроки. Один ответ на такой список займёт мегабайты, база будет долго выбирать строки, а клиент — разбирать гигантский JSON.</p>
       <p>Пагинация решает три задачи: ответ остаётся маленьким, время ответа предсказуемым, а клиент получает удобную навигацию. Статус при этом остаётся 200 — это не ошибка, а успешный ответ с частью данных.</p>
 
@@ -116,8 +83,8 @@
         <figcaption>Список режется на страницы: у каждой свой набор записей и ссылки на соседей.</figcaption>
       </figure>
 
-      <p>Страница — это не только экономия. Это ещё и единица навигации: пользователь видит «1 из 3» и понимает, где он. Поэтому пагинацию показывают в интерфейсе, а не прячут внутри.</p>
-      <p>Есть и вторая причина: стабильность. По одному огромному ответу сложно заметить проблему — а по странице видно, что записей стало больше или меньше. Клиент получает предсказуемый кусок данных.</p>
+      <p>Страница — это ещё и единица навигации: пользователь видит «1 из 3» и понимает, где он. Поэтому пагинацию показывают в интерфейсе, а не прячут внутри.</p>
+      <p>Есть и вторая причина: стабильность. По странице видно, что записей стало больше или меньше, а клиент получает предсказуемый кусок данных.</p>
 
       <div class="note">
         <div class="callout__title">💡 Пагинация и фильтры</div>
@@ -126,8 +93,14 @@
     </section>
 
     <section class="section" id="paginators">
-      <h2 class="h2"><span class="badge">📄</span>Класс пагинатора</h2>
-      <p>Пагинатор — обычный класс, который наследуется от встроенного. В нём настраивают размер страницы и параметры запроса.</p>
+      <h2 class="h2"><span class="badge">📄</span>Как настроить пагинатор?</h2>
+      <p>Пагинатор — обычный класс, который наследуется от встроенного. В нём настраивают размер страницы и параметры запроса. Создай файл <code class="inl">materials/paginators.py</code>.</p>
+
+      <div class="term">
+        <div class="term__word">PageNumberPagination</div>
+        <p>Встроенный пагинатор DRF: страницы нумеруются, клиент передаёт номер параметром <code class="inl">page</code>.</p>
+        <p class="term__example">Самый понятный вариант: <code class="inl">?page=2</code>.</p>
+      </div>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">materials/paginators.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
@@ -139,62 +112,65 @@ class CoursePagination(PageNumberPagination):
 
     page_size = 2
     page_size_query_param = "page_size"
-    max_page_size = 10</code></pre>
+    max_page_size = 10
+
+
+class LessonPagination(PageNumberPagination):
+    """Страницы для списка уроков: по 3 урока."""
+
+    page_size = 3</code></pre>
       </div>
 
-      <figure class="shot wide">
-        <a href="assets/shots/s07-paginators-file.webp" target="_blank" rel="noopener">
-          <img src="assets/shots/focus/s07-paginators-file.webp" alt="PyCharm: materials/paginators.py, классы CoursePagination и LessonPagination с настройками page_size и max_page_size" width="1280" height="760" loading="lazy">
-        </a>
-        <figcaption><b>Рис. 1.</b> <code>paginators.py</code>: два пагинатора — для курсов и для уроков.</figcaption>
-      </figure>
+      <div class="term">
+        <div class="term__word">Размер страницы</div>
+        <p><code class="inl">page_size</code> задаёт размер по умолчанию, <code class="inl">page_size_query_param</code> разрешает клиенту попросить другой, а <code class="inl">max_page_size</code> ограничивает просьбы сверху.</p>
+        <p class="term__example"><code class="inl">page_size_query_param = "page_size"</code> — значит, работает <code class="inl">?page_size=1</code>.</p>
+      </div>
 
-      <p>Три настройки — три уровня контроля. <code class="inl">page_size</code> — размер по умолчанию. <code class="inl">page_size_query_param</code> разрешает клиенту попросить другой размер. <code class="inl">max_page_size</code> ограничивает просьбы разумным пределом.</p>
+      <p>Три настройки — три уровня контроля. Без <code class="inl">max_page_size</code> кто-нибудь попросит <code class="inl">?page_size=100000</code> и снова получит всё: пагинация превратится в фикцию.</p>
 
       <div class="tip">
         <div class="callout__title">🧰 Один класс — один список</div>
-        <p>Курсы и уроки листаются по-разному: у курсов крупные карточки с уроками, у уроков — компактные строки. Поэтому в проекте два пагинатора, а не один общий.</p>
-      </div>
-
-      <div class="warn">
-        <div class="callout__title">⚠️ max_page_size важнее, чем кажется</div>
-        <p>Если разрешить клиенту любой <code class="inl">page_size</code>, один запрос <code class="inl">?page_size=100000</code> вернёт весь список. Пагинация превратится в фикцию, а сервер получит ту самую нагрузку, от которой мы уходили.</p>
+        <p>Курсы и уроки листаются по-разному: у курсов крупные карточки с уроками, у уроков — компактные строки. Поэтому в проекте два пагинатора, а не один общий. Второй класс уже лежит в файле, но к контроллеру мы его подключим на следующей остановке.</p>
       </div>
     </section>
 
-    <section class="section" id="usage">
-      <h2 class="h2"><span class="badge">🔎</span>Параметры запроса</h2>
-      <p>Всё управление пагинацией идёт через строку запроса. Вот что клиент может попросить.</p>
-
-      <div class="table-wrap">
-        <table class="table--compact">
-          <thead><tr><th>Запрос</th><th>Что получит</th></tr></thead>
-          <tbody>
-            <tr><td><code>/api/courses/</code></td><td>первую страницу размера по умолчанию</td></tr>
-            <tr><td><code>/api/courses/?page=2</code></td><td>вторую страницу</td></tr>
-            <tr><td><code>/api/courses/?page_size=1</code></td><td>страницу из одного объекта</td></tr>
-            <tr><td><code>/api/courses/?page=99</code></td><td>ошибку: такой страницы нет</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <p>Обрати внимание: параметр называется так, как задано в <code class="inl">page_size_query_param</code>. Если написать в классе другое имя, работать будет именно оно — за это отвечает настройка.</p>
-
-      <p>Параметры можно комбинировать с фильтрами и поиском: сначала работает фильтр, потом пагинация. Например, <code class="inl">?course=1&page=2</code> вернёт вторую страницу уроков первого курса.</p>
-
-      <div class="tip">
-        <div class="callout__title">🧰 Проверяй в Postman</div>
-        <p>В Postman параметры удобно держать в Query Params: меняешь <code class="inl">page</code> — видишь новую страницу. Ссылки из <code class="inl">next</code> тоже можно открыть прямо в Postman.</p>
-      </div>
-    </section>
+    <div class="try">
+      <div class="try__label">Задача 1 · размер страницы</div>
+      <h3>По три курса</h3>
+      <p>Настрой пагинатор так, чтобы по умолчанию на странице было три курса, а клиент мог попросить от одного до двадцати.</p>
+      <details class="answer">
+        <summary>Показать решение</summary>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">materials/paginators.py</span><span class="codecard__badge">Python</span></div>
+          <pre><code class="lang-python">class CoursePagination(PageNumberPagination):
+    page_size = 3
+    page_size_query_param = "page_size"
+    max_page_size = 20</code></pre>
+        </div>
+        <p>Проверь: <code class="inl">?page=1</code> отдаст три курса, <code class="inl">?page_size=2</code> — два, а <code class="inl">?page_size=99</code> всё равно не больше двадцати.</p>
+        <p>Если поменять <code class="inl">page_size</code>, но забыть про <code class="inl">max_page_size</code>, клиент снова сможет попросить весь список. Настройки работают в паре.</p>
+      </details>
+    </div>
 
     <section class="section" id="json">
-      <h2 class="h2"><span class="badge">🧾</span>Как выглядит ответ</h2>
+      <h2 class="h2"><span class="badge">🧾</span>Как выглядит ответ?</h2>
       <p>Посмотрим на реальный ответ. У пользователя <code class="inl">author</code> пять курсов, страница — по два.</p>
 
+      <div class="term">
+        <div class="term__word">Ответ пагинатора</div>
+        <p>Четыре поля: <code class="inl">count</code> — всего записей, <code class="inl">next</code> и <code class="inl">previous</code> — ссылки на соседние страницы, <code class="inl">results</code> — объекты текущей страницы.</p>
+        <p class="term__example">Клиент читает данные из <code class="inl">results</code>, а не из корня ответа.</p>
+      </div>
+
+      <div class="predict">
+        <p class="predict__q">Всего пять курсов, на странице по два. Что будет в <code class="inl">count</code>, <code class="inl">previous</code> и сколько объектов окажется в <code class="inl">results</code> на первой странице?</p>
+        <details class="answer"><summary>Проверить себя</summary><p><code class="inl">count</code> — 5, <code class="inl">previous</code> — <code class="inl">null</code>, в <code class="inl">results</code> — 2 курса. <code class="inl">next</code> ведёт на вторую страницу.</p></details>
+      </div>
+
       <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">терминал</span><span class="codecard__badge">HTTP</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-bash">curl "http://127.0.0.1:8000/api/courses/" -H "Authorization: Bearer $ACCESS"</code></pre>
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">curl · GET</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">curl.exe "http://127.0.0.1:8000/api/courses/" -H "Authorization: Bearer $ACCESS"</code></pre>
       </div>
 
       <div class="output">
@@ -203,31 +179,29 @@ class CoursePagination(PageNumberPagination):
 HTTP 200</code></pre>
       </div>
 
-      <p>Четыре поля: <code class="inl">count</code> — всего пять курсов, <code class="inl">next</code> — ссылка на вторую страницу, <code class="inl">previous</code> — <code class="inl">null</code>, потому что мы на первой, <code class="inl">results</code> — сами объекты.</p>
       <p>Внутри объектов всё как раньше: курс, описание, вложенные уроки. Сериализатор не пришлось менять — пагинатор оборачивает готовый список.</p>
+      <p>Ссылки в <code class="inl">next</code> и <code class="inl">previous</code> абсолютные — с доменом и всеми параметрами. Это удобно для мобильных клиентов: им не нужно самим собирать адрес.</p>
 
       <figure class="shot wide">
         <a href="assets/shots/s08-curl-page1.webp" target="_blank" rel="noopener">
           <img src="assets/shots/focus/s08-curl-page1.webp" alt="Терминал: GET api/courses, ответ 200 и JSON пагинации с count 5, next на вторую страницу и results" width="1280" height="760" loading="lazy">
         </a>
-        <figcaption><b>Рис. 2.</b> Первая страница: <code>count</code>, ссылка <code>next</code> и два курса в <code>results</code>.</figcaption>
+        <figcaption><b>Рис. 1.</b> Первая страница: <code>count</code>, ссылка <code>next</code> и два курса в <code>results</code>.</figcaption>
       </figure>
-
-      <p>Ссылки в <code class="inl">next</code> и <code class="inl">previous</code> абсолютные — с доменом и всеми параметрами. Это удобно для мобильных клиентов: им не нужно самим собирать адрес.</p>
-
-      <div class="tip">
-        <div class="callout__title">🧰 Читай next, а не собирай URL сам</div>
-        <p>В ссылке <code class="inl">next</code> уже есть все параметры запроса. Клиенту достаточно открыть её, чтобы получить следующую страницу, — не нужно вручную дописывать <code class="inl">?page=2</code>.</p>
-      </div>
     </section>
 
     <section class="section" id="page">
-      <h2 class="h2"><span class="badge">➡️</span>Вторая страница</h2>
-      <p>Номер страницы передаётся параметром <code class="inl">page</code>. На второй странице <code class="inl">previous</code> указывает назад, а <code class="inl">next</code> — вперёд.</p>
+      <h2 class="h2"><span class="badge">➡️</span>Что меняется на второй странице?</h2>
+      <p>Номер страницы передаётся параметром <code class="inl">page</code>. На второй странице оба соседа уже существуют: <code class="inl">previous</code> указывает назад, а <code class="inl">next</code> — вперёд.</p>
+
+      <div class="predict">
+        <p class="predict__q">Пять курсов, по два на странице. Что окажется в <code class="inl">previous</code> и <code class="inl">next</code> на второй странице?</p>
+        <details class="answer"><summary>Проверить себя</summary><p><code class="inl">previous</code> — ссылка на первую страницу, <code class="inl">next</code> — на третью. В <code class="inl">results</code> — курсы 3 и 4.</p></details>
+      </div>
 
       <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">терминал</span><span class="codecard__badge">HTTP</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-bash">curl "http://127.0.0.1:8000/api/courses/?page=2" -H "Authorization: Bearer $ACCESS"</code></pre>
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">curl · GET</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">curl.exe "http://127.0.0.1:8000/api/courses/?page=2" -H "Authorization: Bearer $ACCESS"</code></pre>
       </div>
 
       <div class="output">
@@ -240,15 +214,10 @@ HTTP 200</code></pre>
         <a href="assets/shots/s09-curl-page2.webp" target="_blank" rel="noopener">
           <img src="assets/shots/focus/s09-curl-page2.webp" alt="Терминал: GET api/courses?page=2, ответ 200 с previous на первую страницу и next на третью" width="1280" height="760" loading="lazy">
         </a>
-        <figcaption><b>Рис. 3.</b> Вторая страница: появились обе ссылки — <code>previous</code> и <code>next</code>.</figcaption>
+        <figcaption><b>Рис. 2.</b> Вторая страница: появились обе ссылки — <code>previous</code> и <code>next</code>.</figcaption>
       </figure>
 
-      <p>Последняя страница — третья: в ней останется один курс. У неё <code class="inl">next</code> будет <code class="inl">null</code>. Так клиент понимает, что список закончился.</p>
-
-      <div class="tip">
-        <div class="callout__title">🧰 Проверь последнюю страницу</div>
-        <p>Обязательно открой последнюю страницу: именно там видно, что <code class="inl">next</code> равен <code class="inl">null</code>, а <code class="inl">count</code> не изменился. Это лучший способ убедиться, что пагинатор посчитал всё правильно.</p>
-      </div>
+      <p>Последняя страница — третья: в ней останется один курс, а <code class="inl">next</code> станет <code class="inl">null</code>. Так клиент понимает, что список закончился.</p>
 
       <div class="note">
         <div class="callout__title">💡 Сколько всего страниц</div>
@@ -257,28 +226,34 @@ HTTP 200</code></pre>
     </section>
 
     <section class="section" id="lessons">
-      <h2 class="h2"><span class="badge">🎓</span>Страницы у уроков</h2>
-      <p>Пагинация нужна не только курсам. У автора одиннадцать уроков — отдавать их одним куском тоже неудобно. Для уроков в проекте отдельный пагинатор с размером три.</p>
+      <h2 class="h2"><span class="badge">🎓</span>А если список — уроки?</h2>
+      <p>Пагинация нужна не только курсам. У автора одиннадцать уроков — отдавать их одним куском тоже неудобно. Для уроков в проекте второй пагинатор: <code class="inl">LessonPagination</code> с размером три.</p>
+      <p>Класс уже лежит в <code class="inl">paginators.py</code>, но сам по себе он ничего не делает. Чтобы список уроков стал страницами, класс нужно подключить к контроллеру — это следующая остановка. Сейчас уроки ещё отдаются одним массивом.</p>
 
-      <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">терминал</span><span class="codecard__badge">HTTP</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-bash">curl "http://127.0.0.1:8000/api/lessons/" -H "Authorization: Bearer $ACCESS"</code></pre>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Список</th><th>Класс</th><th>Размер страницы</th></tr></thead>
+          <tbody>
+            <tr><td>курсы</td><td><code>CoursePagination</code></td><td>2</td></tr>
+            <tr><td>уроки</td><td><code>LessonPagination</code></td><td>3</td></tr>
+          </tbody>
+        </table>
       </div>
 
-      <div class="output">
-        <div class="output__label">Ответ сервера</div>
-        <pre><code>{"count":11,"next":"http://127.0.0.1:8000/api/lessons/?page=2","previous":null,"results":[{"id":1,"course":1,"title":"Введение в Python","description":"Переменные, типы, вывод","video_url":""},{"id":2,"course":1,"title":"Коллекции","description":"Списки, словари, множества","video_url":""},{"id":3,"course":1,"title":"Функции","description":"Аргументы, возврат, области видимости","video_url":""}]}
-HTTP 200</code></pre>
+      <div class="note">
+        <div class="callout__title">💡 Зачем второй пагинатор</div>
+        <p>Размер страницы выбирают по смыслу: курсов немного и они тяжёлые, поэтому по два; уроков больше и они легче, поэтому по три. Если позже появится другой список, для него заведут третий пагинатор — и это нормально.</p>
       </div>
 
-      <p>Одиннадцать уроков, по три на страницу — четыре страницы. Первая показывает три урока и ссылку <code class="inl">next</code> на вторую.</p>
-      <p>Размер страницы выбирают по смыслу: курсов немного и они тяжёлые, поэтому по два; уроков больше и они легче, поэтому по три.</p>
-      <p>Если позже появится другой список, для него заведут третий пагинатор — и это нормально.</p>
+      <div class="tip">
+        <div class="callout__title">🧰 Читай next, а не собирай URL сам</div>
+        <p>Когда пагинатор подключён, в ссылке <code class="inl">next</code> уже есть все параметры запроса. Клиенту достаточно открыть её, чтобы получить следующую страницу, — не нужно вручную дописывать <code class="inl">?page=2</code>.</p>
+      </div>
     </section>
 
     <section class="section" id="behind">
-      <h2 class="h2"><span class="badge">⚙️</span>Как это работает внутри</h2>
-      <p>В дженериках пагинация включается сама, как только указан <code class="inl">pagination_class</code>. Но полезно знать, что происходит под капотом: два метода делают всю работу.</p>
+      <h2 class="h2"><span class="badge">⚙️</span>Что происходит внутри?</h2>
+      <p>В дженериках пагинация включается сама, как только указан <code class="inl">pagination_class</code>. Под капотом два метода делают всю работу.</p>
       <p><code class="inl">paginate_queryset()</code> берёт готовый queryset и возвращает объекты только текущей страницы. <code class="inl">get_paginated_response()</code> оборачивает сериализованные данные в словарь с <code class="inl">count</code>, <code class="inl">next</code>, <code class="inl">previous</code>.</p>
 
       <div class="codecard">
@@ -290,7 +265,6 @@ HTTP 200</code></pre>
     return self.get_paginated_response(serializer.data)</code></pre>
       </div>
 
-      <p>Эти же методы вызываются внутри <code class="inl">ListAPIView</code> и <code class="inl">ModelViewSet</code>, когда у контроллера есть пагинатор. Поэтому обычно писать их не нужно — достаточно настроить класс.</p>
       <p>Порядок шагов внутри дженерика такой: фильтрация → пагинация → сериализация → обёртка в <code class="inl">count</code>/<code class="inl">next</code>/<code class="inl">previous</code>. Полезно держать эту цепочку в голове при отладке.</p>
 
       <div class="warn">
@@ -300,28 +274,8 @@ HTTP 200</code></pre>
     </section>
 
     <section class="section" id="practice">
-      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
-      <p>Три задачи по третьей остановке. Сначала реши сам, потом открывай ответ.</p>
-      <p>В задачах проверяй себя на числах: пять записей, размер два — сколько страниц, что в <code class="inl">next</code>, что в <code class="inl">previous</code>. Так пагинация запоминается быстрее.</p>
-      <p>Ответы короткие, но за ними стоит весь механизм DRF: queryset, пагинатор, обёртка ответа.</p>
-
-      <div class="try">
-        <div class="try__label">Задача 1 · размер страницы</div>
-        <h3>По три курса</h3>
-        <p>Настрой пагинатор так, чтобы по умолчанию на странице было три курса, а клиент мог попросить от одного до двадцати.</p>
-        <details class="answer">
-          <summary>Показать решение</summary>
-          <div class="codecard">
-            <div class="codecard__bar"><span class="codecard__name">materials/paginators.py</span><span class="codecard__badge">Python</span></div>
-            <pre><code class="lang-python">class CoursePagination(PageNumberPagination):
-    page_size = 3
-    page_size_query_param = "page_size"
-    max_page_size = 20</code></pre>
-          </div>
-          <p>Проверь: <code class="inl">?page=1</code> отдаст три курса, <code class="inl">?page_size=2</code> — два, а <code class="inl">?page_size=99</code> всё равно не больше двадцати.</p>
-          <p>Если поменять <code class="inl">page_size</code>, но забыть про <code class="inl">max_page_size</code>, клиент снова сможет попросить весь список. Настройки работают в паре.</p>
-        </details>
-      </div>
+      <h2 class="h2"><span class="badge">✍️</span>Сможешь решить сам?</h2>
+      <p>Две задачи. Сначала реши сам, потом открывай ответ.</p>
 
       <div class="try">
         <div class="try__label">Задача 2 · навигация</div>
@@ -341,15 +295,14 @@ HTTP 200</code></pre>
         <details class="answer">
           <summary>Показать ответ</summary>
           <p>В контроллер — <code class="inl">views.py</code>: у класса контроллера указывают <code class="inl">pagination_class = CoursePagination</code>. Модели и маршруты про пагинацию ничего не знают.</p>
-          <p>Следующая остановка как раз про подключение — и про альтернативы в настройках.</p>
           <p>Запомни цепочку: класс в <code class="inl">paginators.py</code>, подключение в <code class="inl">views.py</code>, запрос с параметрами от клиента.</p>
         </details>
       </div>
     </section>
 
     <section class="section" id="errors">
-      <h2 class="h2"><span class="badge">🚑</span>Что ломается</h2>
-      <p>Три ошибки, из-за которых пагинация не включается или удивляет. Первые две — про настройку, третья — про то, что клиент ждал другой формат ответа.</p>
+      <h2 class="h2"><span class="badge">🚑</span>Что ломается в пагинации?</h2>
+      <p>Четыре ошибки, из-за которых пагинация не включается или удивляет. Первые две — про настройку, третья — про формат ответа, четвёртая — про номер страницы.</p>
 
       <div class="errors">
         <div class="error-card">
@@ -376,10 +329,8 @@ HTTP 200</code></pre>
     </section>
 
     <section class="section" id="quiz">
-      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
-
+      <h2 class="h2"><span class="badge">🎯</span>Сможешь ответить?</h2>
       <p>Два вопроса: один про нумерацию и содержимое страницы, второй — про защиту от огромного размера.</p>
-      <p>Если сомневаешься, посчитай на бумаге: пять записей по два — страницы 1, 2 и 3. Это быстрее, чем гадать.</p>
 
       <div class="quiz" data-answer="b">
         <p class="quiz__q">Что вернёт <code>?page=2</code>, если всего записей пять, а размер страницы — два?</p>
@@ -402,26 +353,28 @@ HTTP 200</code></pre>
       </div>
     </section>
 
-    <div class="note">
-      <div class="callout__title">📋 Чек-лист пагинации</div>
-      <ul>
-        <li>Класс пагинатора лежит в отдельном файле <code class="inl">paginators.py</code>.</li>
-        <li>Указаны <code class="inl">page_size</code>, <code class="inl">page_size_query_param</code> и <code class="inl">max_page_size</code>.</li>
-        <li>Контроллер подключает пагинатор через <code class="inl">pagination_class</code>.</li>
-        <li>Список отсортирован, иначе страницы могут повторяться.</li>
-        <li>Клиент читает <code class="inl">results</code>, а не корень ответа.</li>
-      </ul>
-    </div>
+    <section class="section" id="recap">
+      <h2 class="h2"><span class="badge">🧠</span>Понимаешь, почему так?</h2>
+      <div class="try">
+        <div class="try__label">Проверь понимание · три вопроса</div>
+        <h3>Ответь себе, потом открой</h3>
 
-    <div class="tip">
-      <div class="callout__title">🧰 Одна привычка</div>
-      <p>Каждый раз, когда добавляешь пагинатор, проверь три запроса: первую страницу, вторую и страницу за пределами. Три запроса — и ты знаешь о пагинации всё.</p>
-    </div>
+        <details class="answer">
+          <summary>1. Почему у третьей страницы next пустой?</summary>
+          <p><code>count</code> — общее число записей по всему запросу, он не меняется от страницы к странице. <code>next</code> равен <code>null</code>, потому что следующей страницы нет: на третьей остался один курс.</p>
+        </details>
 
-    <div class="note">
-      <div class="callout__title">💡 Что дальше</div>
-      <p>Теперь подключим пагинатор к контроллерам и посмотрим на альтернативы: глобальную настройку, лимиты и курсоры.</p>
-    </div>
+        <details class="answer">
+          <summary>2. Почему нельзя запросить весь список?</summary>
+          <p>Потому что в классе задан <code>max_page_size = 10</code>. Клиент может просить больше двух, но не больше десяти — иначе один запрос снова получил бы весь список.</p>
+        </details>
+
+        <details class="answer">
+          <summary>3. Что сломается у старого клиента?</summary>
+          <p>В корне ответа теперь объект с <code>count</code>, <code>next</code>, <code>previous</code> и <code>results</code>. Код, который брал <code>response.data[0]</code>, упадёт: данные лежат в <code>results</code>.</p>
+        </details>
+      </div>
+    </section>
 
     <div class="summary">
       <div class="summary__title">✓ Запомни</div>

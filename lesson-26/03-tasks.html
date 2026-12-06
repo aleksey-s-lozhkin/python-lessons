@@ -63,45 +63,19 @@
       </div>
     </div>
 
-    <div class="term">
-      <div class="term__word">@shared_task</div>
-      <p>Декоратор, который превращает обычную функцию в задачу Celery. «Shared» — потому что задача может использоваться в нескольких приложениях проекта.</p>
-      <p class="term__example"><code class="inl">@shared_task\ndef add_numbers(x, y): ...</code></p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">.delay()</div>
-      <p>Самый короткий способ отправить задачу в очередь. Аргументы внутри <code class="inl">delay()</code> попадают в функцию.</p>
-      <p class="term__example"><code class="inl">add_numbers.delay(4, 6)</code></p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">.apply_async()</div>
-      <p>Более гибкий вызов: можно передать <code class="inl">countdown</code>, <code class="inl">eta</code>, очередь и другие параметры.</p>
-      <p class="term__example"><code class="inl">build_course_report.apply_async(args=[1], countdown=5)</code></p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">AsyncResult</div>
-      <p>Объект-номерок, который возвращает <code class="inl">delay()</code>. По нему видно статус задачи и её результат.</p>
-      <p class="term__example"><code class="inl">result = add_numbers.delay(4, 6)</code></p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">Статусы</div>
-      <p><code class="inl">PENDING</code> — ещё не началась, <code class="inl">STARTED</code> — выполняется, <code class="inl">SUCCESS</code> — готово, <code class="inl">FAILURE</code> — упало.</p>
-      <p class="term__example"><code class="inl">result.status</code></p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">countdown и eta</div>
-      <p>Отложенный запуск: <code class="inl">countdown</code> — через сколько секунд, <code class="inl">eta</code> — конкретное время.</p>
-      <p class="term__example"><code class="inl">apply_async(args=[1], countdown=5)</code></p>
-    </div>
+    <p><b>Денис</b> обновил курс и ждёт, пока страница сохранится. <b>Сергей</b> смотрит в код: письмо подписчикам вызывается прямо в контроллере, поэтому ответ держится, пока не ответит почтовый сервер.</p>
+    <p><b>Алиса</b> добавляет: если сервер почты задумался, страница просто висит. Нужно, чтобы контроллер только ставил заказ, а письмо отправлялось на кухне.</p>
+    <p>Соберём два рецепта и один заказ с задержкой: объявим задачу, отправим её и научимся читать номерок.</p>
 
     <section class="section" id="define">
-      <h2 class="h2"><span class="badge">📋</span>Объявляем задачу</h2>
+      <h2 class="h2"><span class="badge">📋</span>Как объявить задачу, чтобы Celery её нашёл?</h2>
       <p>Задача — обычная функция Python, только с декоратором. Кладём её в <code class="inl">tasks.py</code> того приложения, к которому она относится логически: письма — в <code class="inl">users</code> или <code class="inl">materials</code>, отчёты — в <code class="inl">materials</code>.</p>
+
+      <div class="term">
+        <div class="term__word">@shared_task</div>
+        <p>Декоратор, который превращает обычную функцию в задачу Celery. «Shared» — потому что задача может использоваться в нескольких приложениях проекта.</p>
+        <p class="term__example"><code class="inl">@shared_task\ndef add_numbers(x, y): ...</code></p>
+      </div>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">materials/tasks.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
@@ -131,22 +105,36 @@ def send_course_update_email(course_id, email):
         <li>задача не должна принимать объекты Django, только простые значения: <code class="inl">id</code>, строки, числа. Объект внутри worker восстановить нельзя.</li>
       </ul>
 
-      <figure class="shot wide">
-        <a href="assets/shots/s07-tasks-py.webp" target="_blank" rel="noopener">
-          <img src="assets/shots/focus/s07-tasks-py.webp" alt="PyCharm: файл materials/tasks.py, декораторы shared_task над функциями add_numbers и send_course_update_email" width="1280" height="760" loading="lazy">
-        </a>
-        <figcaption><b>Рис. 1.</b> <code>tasks.py</code> приложения: две задачи с <code>@shared_task</code>. Worker найдёт их сам при старте.</figcaption>
-      </figure>
-
       <div class="warn">
         <div class="callout__title">⚠️ Параметры — только простые данные</div>
         <p>Передавай <code class="inl">user_id</code>, а не <code class="inl">user</code>; <code class="inl">course_id</code>, а не <code class="inl">course</code>. Сообщение сериализуется в JSON, и объект модели туда не поместится корректно.</p>
       </div>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · Вызов</div>
+        <h3>Найди правильный вызов</h3>
+        <p>Что не так с каждым вариантом: <code class="inl">add_numbers(4, 6)</code>, <code class="inl">add_numbers.delay(4, 6)</code>, <code class="inl">delay(add_numbers, 4, 6)</code>? Какой из них действительно ставит задачу в очередь?</p>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>Первый выполнит функцию прямо сейчас, синхронно. Второй — правильный: <code class="inl">delay()</code> ставит задачу в очередь. Третий не сработает: <code class="inl">delay</code> — метод задачи, а не отдельная функция.</p>
+        </details>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">Проверка</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-bash">redis-cli -n 0 llen celery</code></pre>
+        </div>
+      </div>
+
     </section>
 
     <section class="section" id="delay">
-      <h2 class="h2"><span class="badge">🚀</span>Отправляем заказ</h2>
+      <h2 class="h2"><span class="badge">🚀</span>Как отправить заказ на кухню?</h2>
       <p>Заказ отправляется из shell, из контроллера — из любого места, где есть доступ к задаче. Простейший вызов — <code class="inl">.delay()</code>.</p>
+
+      <div class="term">
+        <div class="term__word">.delay()</div>
+        <p>Самый короткий способ отправить задачу в очередь. Аргументы внутри <code class="inl">delay()</code> попадают в функцию.</p>
+        <p class="term__example"><code class="inl">add_numbers.delay(4, 6)</code></p>
+      </div>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">PowerShell · shell</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
@@ -156,6 +144,11 @@ result = add_numbers.delay(4, 6)
 print("task_id:", result.id)
 print("status:", result.status)
 print("result:", result.get(timeout=10))</code></pre>
+      </div>
+
+      <div class="predict">
+        <p class="predict__q">Что вернёт <code class="inl">add_numbers.delay(4, 6)</code>: число <code>10</code>, объект с <code>task_id</code> и статусом или <code>None</code>?</p>
+        <details class="answer"><summary>Проверить себя</summary><p>Объект <code>AsyncResult</code>: <code>task_id</code> и статус <code>PENDING</code>. Число <code>10</code> появится позже — его вернёт <code>get()</code>.</p></details>
       </div>
 
       <div class="output">
@@ -169,23 +162,22 @@ result: 10</code></pre>
       <p>Сразу после вызова статус <code class="inl">PENDING</code>: задача только легла в очередь. Через мгновение worker её забрал и выполнил, поэтому <code class="inl">get()</code> вернул <code class="inl">10</code>. <code class="inl">get()</code> — блокирующий, он ждёт результат; в контроллере его вызывать не надо.</p>
 
       <figure class="shot wide">
-        <a href="assets/shots/s08-delay-result.webp" target="_blank" rel="noopener">
-          <img src="assets/shots/focus/s08-delay-result.webp" alt="Терминал: вызов add_numbers.delay(4, 6), task_id, статус PENDING и результат 10" width="1280" height="760" loading="lazy">
-        </a>
-        <figcaption><b>Рис. 2.</b> <code>delay()</code> вернул <code>AsyncResult</code>: номерок задачи, статус и результат <code>10</code>.</figcaption>
-      </figure>
-
-      <figure class="shot wide">
         <a href="assets/shots/s09-worker-succeeded.webp" target="_blank" rel="noopener">
           <img src="assets/shots/focus/s09-worker-succeeded.webp" alt="Терминал worker: задача materials.tasks.add_numbers получена и выполнена, в логе строка succeeded in ... : 10" width="1280" height="760" loading="lazy">
         </a>
-        <figcaption><b>Рис. 3.</b> В логе worker видно ту же задачу: <code>received</code>, затем <code>succeeded in …: 10</code>.</figcaption>
+        <figcaption><b>Рис. 1.</b> В логе worker видно ту же задачу: <code>received</code>, затем <code>succeeded in …: 10</code>.</figcaption>
       </figure>
     </section>
 
     <section class="section" id="result">
-      <h2 class="h2"><span class="badge">🔢</span>Что можно спросить у номерка</h2>
+      <h2 class="h2"><span class="badge">🔢</span>Что можно спросить у номерка?</h2>
       <p><code class="inl">AsyncResult</code> — не «результат», а способ его достать. У объекта есть несколько полезных методов.</p>
+
+      <div class="term">
+        <div class="term__word">AsyncResult</div>
+        <p>Объект-номерок, который возвращает <code class="inl">delay()</code>. По нему видно статус задачи и её результат.</p>
+        <p class="term__example"><code class="inl">result = add_numbers.delay(4, 6)</code></p>
+      </div>
 
       <div class="table-wrap">
         <table class="table--compact">
@@ -207,7 +199,7 @@ result: 10</code></pre>
     </section>
 
     <section class="section" id="email">
-      <h2 class="h2"><span class="badge">✉️</span>Задача с побочным эффектом</h2>
+      <h2 class="h2"><span class="badge">✉️</span>Как отправить письмо, не заставляя пользователя ждать?</h2>
       <p>Письмо — классический пример: пользователь не должен ждать почтовый сервер. В демо письмо печатается в консоль worker, но путь тот же, что и с настоящим SMTP.</p>
 
       <div class="codecard">
@@ -228,6 +220,11 @@ result: письмо отправлено на author@example.com</code></pre>
 
       <p>А вот что в это время пишет worker. Строка <code class="inl">received</code> — задача пришла, <code class="inl">succeeded</code> — выполнена, и в конце возвращённое значение.</p>
 
+      <div class="predict">
+        <p class="predict__q">Что worker напишет про письмо: <code>received</code> и <code>succeeded</code>, только <code>received</code> или ошибку SMTP?</p>
+        <details class="answer"><summary>Проверить себя</summary><p>Обе строки: задача получена и выполнена, в конце — возвращённая строка «письмо отправлено…». В демо письмо печатается в консоль worker.</p></details>
+      </div>
+
       <div class="output">
         <div class="output__label">Фрагмент лога worker</div>
         <pre><code>[2026-12-05 10:57:39,925: INFO/MainProcess] Task materials.tasks.send_course_update_email[92fcfa31-82c5-43bf-92fb-f9a538e22e31] received
@@ -241,8 +238,14 @@ result: письмо отправлено на author@example.com</code></pre>
     </section>
 
     <section class="section" id="later">
-      <h2 class="h2"><span class="badge">⏳</span>Заказ не сейчас</h2>
+      <h2 class="h2"><span class="badge">⏳</span>Что делать, если заказ нужен не сейчас?</h2>
       <p>Иногда задачу нужно выполнить не сразу, а через время. Для этого у <code class="inl">apply_async</code> есть <code class="inl">countdown</code> (через сколько секунд) и <code class="inl">eta</code> (конкретный момент). Подробная практика — на остановке 4, здесь — знакомство.</p>
+
+      <div class="term">
+        <div class="term__word">.apply_async()</div>
+        <p>Более гибкий вызов: можно передать <code class="inl">countdown</code>, <code class="inl">eta</code>, очередь и другие параметры.</p>
+        <p class="term__example"><code class="inl">build_course_report.apply_async(args=[1], countdown=5)</code></p>
+      </div>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">PowerShell · shell</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
@@ -251,6 +254,11 @@ result: письмо отправлено на author@example.com</code></pre>
 result = build_course_report.apply_async(args=[1], countdown=5)
 print("task_id:", result.id)
 print("status сразу:", result.status)</code></pre>
+      </div>
+
+      <div class="predict">
+        <p class="predict__q">Задача поставлена с <code class="inl">countdown=5</code>. Что покажет статус сразу после вызова и через две секунды?</p>
+        <details class="answer"><summary>Проверить себя</summary><p>Сразу и через две секунды — <code>PENDING</code>: задача ждёт своего часа. <code>STARTED</code> появится, когда worker начнёт выполнение.</p></details>
       </div>
 
       <div class="output">
@@ -273,20 +281,6 @@ result: {'course_id': 1, 'title': 'Python с нуля', 'lessons': 3}</code></pr
 
     <section class="section" id="practice">
       <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
-
-      <div class="try">
-        <div class="try__label">Задача 1 · Вызов</div>
-        <h3>Найди правильный вызов</h3>
-        <p>Что не так с каждым вариантом: <code class="inl">add_numbers(4, 6)</code>, <code class="inl">add_numbers.delay(4, 6)</code>, <code class="inl">delay(add_numbers, 4, 6)</code>? Какой из них действительно ставит задачу в очередь?</p>
-        <details class="answer">
-          <summary>Показать разбор</summary>
-          <p>Первый выполнит функцию прямо сейчас, синхронно. Второй — правильный: <code class="inl">delay()</code> ставит задачу в очередь. Третий не сработает: <code class="inl">delay</code> — метод задачи, а не отдельная функция.</p>
-        </details>
-        <div class="codecard">
-          <div class="codecard__bar"><span class="codecard__name">Проверка</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
-          <pre><code class="lang-bash">redis-cli -n 0 llen celery</code></pre>
-        </div>
-      </div>
 
       <div class="try">
         <div class="try__label">Задача 2 · Результат</div>
@@ -319,7 +313,7 @@ result.successful()</code></pre>
     </section>
 
     <section class="section" id="errors">
-      <h2 class="h2"><span class="badge">🚫</span>Частые ошибки</h2>
+      <h2 class="h2"><span class="badge">🚫</span>Что ломается при работе с задачами?</h2>
       <div class="errors">
         <div class="error-card">
           <div class="error-card__title">❌ Задача не найдена</div>
@@ -345,7 +339,7 @@ result.successful()</code></pre>
     </section>
 
     <section class="section" id="quiz">
-      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+      <h2 class="h2"><span class="badge">🎯</span>Сможешь ответить?</h2>
 
       <div class="quiz" data-answer="b">
         <p class="quiz__q">Что вернёт <code class="inl">add_numbers.delay(4, 6)</code>?</p>
@@ -370,7 +364,7 @@ result.successful()</code></pre>
 
 
     <section class="section" id="naming">
-      <h2 class="h2"><span class="badge">🏷</span>Имя задачи — часть контракта</h2>
+      <h2 class="h2"><span class="badge">🏷</span>Почему имя задачи — часть контракта?</h2>
       <p>Celery передаёт в очередь не код, а строку: имя задачи и аргументы. Поэтому имя модуля и функции важнее, чем кажется: переименовал файл — сломались сообщения, которые уже лежат в Redis.</p>
 
       <div class="table-wrap">
@@ -398,7 +392,7 @@ result.successful()</code></pre>
     </section>
 
     <section class="section" id="exceptions">
-      <h2 class="h2"><span class="badge">💥</span>Что будет при ошибке в задаче</h2>
+      <h2 class="h2"><span class="badge">💥</span>Что будет при ошибке в задаче?</h2>
       <p>Если внутри задачи вылетит исключение, процесс worker не умрёт. Задача завершится статусом <code class="inl">FAILURE</code>, в лог попадёт traceback, а результат будет содержать текст ошибки.</p>
 
       <ol class="steps">
@@ -418,7 +412,7 @@ result.successful()</code></pre>
 
 
     <section class="section" id="errors-in-task">
-      <h2 class="h2"><span class="badge">🧯</span>Ошибка видна не в браузере</h2>
+      <h2 class="h2"><span class="badge">🧯</span>Почему ошибку не видно в браузере?</h2>
       <p>Привычка «открыть страницу и посмотреть» здесь не работает: ошибка задачи происходит в отдельном процессе. Поэтому первым делом — лог worker, а не консоль браузера.</p>
       <div class="table-wrap">
         <table class="table--compact">
@@ -430,6 +424,29 @@ result.successful()</code></pre>
             <tr><td>Ответ контроллера</td><td>только 202 и <code>task_id</code>, ошибок тут нет</td></tr>
           </tbody>
         </table>
+      </div>
+    </section>
+
+    <section class="section" id="recap">
+      <h2 class="h2"><span class="badge">🧠</span>Понимаешь, почему так?</h2>
+      <div class="try">
+        <div class="try__label">Проверь понимание · три вопроса</div>
+        <h3>Ответь себе, потом открой</h3>
+
+        <details class="answer">
+          <summary>1. Что вернёт <code class="inl">send_course_update_email.delay(1, "author@example.com")</code> сразу, а что — через несколько секунд?</summary>
+          <p>Сразу — <code>AsyncResult</code> с <code>task_id</code> и статусом <code>PENDING</code>. Через несколько секунд задача выполнится, и <code>get()</code> вернёт строку «письмо отправлено на author@example.com».</p>
+        </details>
+
+        <details class="answer">
+          <summary>2. Почему в контроллере нельзя вызывать <code class="inl">get()</code>?</summary>
+          <p><code>get()</code> блокирующий: он ждёт, пока задача выполнится. Если вызвать его в контроллере, пользователь снова будет ждать всю работу, и вся асинхронность пропадёт. Контроллер должен вернуть 202 и <code>task_id</code>.</p>
+        </details>
+
+        <details class="answer">
+          <summary>3. Что будет, если передать в задачу объект <code class="inl">course</code>, а не <code class="inl">course_id</code>?</summary>
+          <p>Сообщение сериализуется в JSON, а объект модели туда не поместится корректно: задача упадёт или получит неполные данные. Внутри worker объект нужно заново достать из базы по <code>id</code>.</p>
+        </details>
       </div>
     </section>
 

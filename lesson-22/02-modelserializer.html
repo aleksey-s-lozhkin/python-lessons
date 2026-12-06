@@ -10,6 +10,12 @@
 <script defer src="assets/course.js"></script>
 <script defer src="assets/highlight.js"></script>
 <script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
 </head>
 <body data-page="modelserializer">
 <a class="skip-link" href="#main">К содержанию</a>
@@ -33,7 +39,7 @@
     <div>
       <div class="hero__eyebrow">Остановка 2 · ModelSerializer</div>
       <h1>Бланк, вырезанный <span class="accent">по модели</span></h1>
-      <p class="hero__lead">Ручной бланк мы заполняли сами. Теперь возьмём трафарет: у модели уже есть список полей и типы, остаётся сказать сериализатору, с какой моделью работать и что показывать.</p>
+      <p class="hero__lead">Ручной бланк мы заполняли сами. Теперь возьмём трафарет: у модели уже есть поля и типы — скажем сериализатору, с какой моделью работать.</p>
       <div class="meta">
         <span class="chip">⏱ ~40 минут</span>
         <span class="chip">🐍 Python 3.12+</span>
@@ -53,10 +59,13 @@
       <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
       <div>
         <div class="analogy__label">Медянка объясняет</div>
-        <p>В ручном бланке мы рисовали каждую строку и подписывали её. Долго, зато можно нарисовать что угодно. Но если бланк должен повторять карточку блюда, проще взять трафарет и обвести карточку.</p>
-        <p><b>ModelSerializer</b> — такой трафарет. Он смотрит на модель, сам выписывает поля и типы, а методы создания и обновления прикладывает готовыми. Тебе остаётся указать модель и список полей.</p>
+        <p>В ручном бланке мы рисовали каждую строку и подписывали её. Но если бланк должен повторять карточку блюда, проще взять трафарет и обвести карточку.</p>
+        <p><b>ModelSerializer</b> — такой трафарет. Он смотрит на модель, сам выписывает поля и типы, а методы создания и обновления прикладывает готовыми.</p>
       </div>
     </div>
+
+    <p><b>Алиса</b> просит бланк курса к завтрашнему показу. <b>Сергей</b> отвечает: «Ручной <code class="inl">LessonSerializer</code> — тридцать строк, и на каждый новый бланк писать <code class="inl">create</code> и <code class="inl">update</code>?»</p>
+    <p><b>Денис</b> предлагает: «Модель уже знает свои поля. Пусть сериализатор прочитает её сам — тогда бланк станет короче, а ошибок с именами будет меньше».</p>
 
     <div class="term">
       <div class="term__word">ModelSerializer</div>
@@ -64,38 +73,8 @@
       <p class="term__example">Наследуют от <code class="inl">serializers.ModelSerializer</code> и добавляют вложенный <code class="inl">class Meta</code>.</p>
     </div>
 
-    <div class="term">
-      <div class="term__word">class Meta</div>
-      <p>Вложенный класс с настройками сериализатора. В нём указывают модель и правила показа полей.</p>
-      <p class="term__example">Если <code class="inl">Meta</code> нет, DRF не поймёт, из какой модели брать поля, и сериализатор не заработает.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">fields</div>
-      <p>Список полей, которые участвуют в обмене. Можно перечислить явно или поставить строку <code class="inl">"__all__"</code> — тогда попадут все поля модели.</p>
-      <p class="term__example"><code class="inl">fields = ["id", "title", "description"]</code> — только эти три поля; <code class="inl">fields = "__all__"</code> — все.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">read_only_fields</div>
-      <p>Список полей в <code class="inl">Meta</code>, которые нужно только показывать. Работает как <code class="inl">read_only=True</code> у каждого поля, но записывается одной строкой.</p>
-      <p class="term__example"><code class="inl">read_only_fields = ["created_at"]</code> — дата создания видна в ответе, но не принимается в запросе.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">extra_kwargs</div>
-      <p>Словарь тонких настроек полей в <code class="inl">Meta</code>. Позволяет поменять свойство поля, не объявляя поле заново.</p>
-      <p class="term__example">Одной строкой: <code class="inl">extra_kwargs = {"title": {"required": False}}</code>.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">serializer_class</div>
-      <p>Атрибут контроллера, который говорит, какой сериализатор использовать для запросов.</p>
-      <p class="term__example"><code class="inl">serializer_class = LessonSerializer</code> — в паре с <code class="inl">queryset</code> этого достаточно для списка и создания.</p>
-    </div>
-
     <section class="section" id="meta">
-      <h2 class="h2"><span class="badge">🧾</span>class Meta вместо ручных полей</h2>
+      <h2 class="h2"><span class="badge">🧾</span>Что заменит ручной бланк?</h2>
       <p>Открой <code class="inl">materials/serializers_all_fields.py</code> и опиши два сериализатора. В первом — все поля урока, во втором — явный список полей курса и дата создания только для чтения.</p>
 
       <div class="codecard">
@@ -118,189 +97,13 @@ class CourseSerializer(serializers.ModelSerializer):
         read_only_fields = ["created_at"]</code></pre>
       </div>
 
-      <figure class="shot wide">
-        <a href="assets/shots/s05-modelserializer-code.webp" target="_blank" rel="noopener">
-          <img src="assets/shots/focus/s05-modelserializer-code.webp" alt="PyCharm: файл serializers_all_fields.py с LessonSerializer на ModelSerializer, fields равен all, и CourseSerializer с read_only_fields" width="1350" height="591" loading="lazy">
-        </a>
-        <figcaption><b>Рис. 1.</b> <code>ModelSerializer</code> и <code>class Meta</code>: у урока все поля, у курса — явный список и <code>read_only_fields</code>.</figcaption>
-      </figure>
-
-      <p>Что даёт <code class="inl">class Meta</code>. <code class="inl">model = Lesson</code> — источник полей и типов. <code class="inl">fields</code> — какие из них показывать. Всё остальное DRF сделает сам.</p>
-
-      <figure class="art">
-        <img src="assets/maps/modelserializer-map.svg" alt="Схема ModelSerializer: class Meta связывает модель, список fields и read_only_fields, а create и update получаются готовыми" width="1040" height="340" loading="lazy">
-        <figcaption><code>class Meta</code> — пульт: <code>model</code>, <code>fields</code>, <code>read_only_fields</code>; методы сохранения приходят готовыми.</figcaption>
-      </figure>
-
-      <div class="note">
-        <div class="callout__title">💡 Сравни с прошлой остановкой</div>
-        <p>Ручной бланк занимал десятки строк: пять полей, <code>create</code>, <code>update</code>. Модельный — четыре строки. Поля и сохранение взялись из модели, остались только настройки показа.</p>
+      <div class="term">
+        <div class="term__word">class Meta</div>
+        <p>Вложенный класс с настройками сериализатора. В нём указывают модель и правила показа полей.</p>
+        <p class="term__example">Если <code class="inl">Meta</code> нет, DRF не поймёт, из какой модели брать поля, и сериализатор не заработает.</p>
       </div>
 
-      <div class="tip">
-        <div class="callout__title">🧰 Типы полей тоже из модели</div>
-        <p><code class="inl">title</code> в модели — <code class="inl">CharField(max_length=100)</code>, значит и в сериализаторе будет строка с тем же ограничением. <code class="inl">created_at</code> — дата и время. Описывать типы заново не нужно.</p>
-      </div>
-    </section>
-
-    <section class="section" id="all-fields">
-      <h2 class="h2"><span class="badge">📦</span>Все поля и явный список</h2>
-      <p><code class="inl">fields = "__all__"</code> удобно, когда сериализатор — полная копия модели. Посмотри, что вернёт урок из базы.</p>
-
-      <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">python manage.py shell</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-python">from materials.models import Lesson
-from materials.serializers_all_fields import LessonSerializer
-
-print(LessonSerializer(Lesson.objects.get(pk=1)).data)</code></pre>
-      </div>
-
-      <div class="output">
-        <div class="output__label">Что увидишь в shell</div>
-        <pre><code>{'id': 1, 'title': 'Введение в Python', 'description': 'Переменные, типы, вывод', 'preview': None, 'video_url': '', 'course': 1}</code></pre>
-      </div>
-
-      <p>В ответе оказались все поля модели: номер, название, описание, превью, ссылка на видео и номер курса. Картинку мы не заполняли — она стала <code class="inl">None</code>. Пустая ссылка на видео — пустой строкой.</p>
-      <p>Порядок полей DRF выбрал сам, и это нормально: клиенту важен набор полей, а не их порядок в словаре. Имена и типы взяты из модели, поэтому расходиться с базой они не могут.</p>
-      <p>Явный список работает иначе: в ответ попадают только перечисленные поля. У курса мы оставили <code class="inl">id</code>, <code class="inl">title</code>, <code class="inl">description</code> и <code class="inl">created_at</code>, а <code class="inl">preview</code> в бланк не включали.</p>
-
-      <p>Обрати внимание на поле <code class="inl">course</code>. В ответе оно равно числу <code class="inl">1</code>, а не объекту курса. Так <code>ModelSerializer</code> показывает связь по умолчанию: номер связанного объекта. На остановке 4 научимся разворачивать его в данные.</p>
-      <p>Поле <code class="inl">preview</code> тоже досталось из модели, хотя урок без картинки. Именно поэтому <code class="inl">"__all__"</code> стоит применять осознанно: ответ повторяет модель целиком.</p>
-
-      <div class="note">
-        <div class="callout__title">💡 Когда «__all__» удобен</div>
-        <p>Для внутренней админки или учебного проекта, где важна скорость, <code class="inl">"__all__"</code> экономит время. Для публичного API явный список надёжнее: он фиксирует контракт и не меняется от правок модели.</p>
-      </div>
-
-      <figure class="shot wide">
-        <a href="assets/shots/s06-shell-all-fields.webp" target="_blank" rel="noopener">
-          <img src="assets/shots/focus/s06-shell-all-fields.webp" alt="Python Console в PyCharm: вывод data сериализатора со всеми полями урока" width="1545" height="156" loading="lazy">
-        </a>
-        <figcaption><b>Рис. 2.</b> В консоли: <code>.data</code> модельного сериализатора — сразу все поля урока, включая <code>preview</code> и <code>course</code>.</figcaption>
-      </figure>
-
-      <div class="warn">
-        <div class="callout__title">⚠️ «__all__» — для закрытого API осторожно</div>
-        <p>Строка <code class="inl">fields = "__all__"</code> удобна, но в ответ попадут все поля — включая те, что появятся в модели позже. Для API, куда смотрит клиент, лучше явный список: что добавили в модель, то не утекло в ответ автоматически. Подробно про безопасность — в уроке 25.</p>
-      </div>
-    </section>
-
-    <section class="section" id="compare">
-      <h2 class="h2"><span class="badge">⚖️</span>Модельный против ручного</h2>
-      <p>Сравним два бланка на двух разных уроках. Ручной сериализатор из прошлой остановки возвращает похожие данные — но за них пришлось написать поля, <code>create</code> и <code>update</code>.</p>
-
-      <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">python manage.py shell</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-python">from materials.models import Lesson
-from materials.serializers_manual import LessonSerializer as ManualLessonSerializer
-
-print(ManualLessonSerializer(Lesson.objects.get(pk=6)).data)</code></pre>
-      </div>
-
-      <div class="output">
-        <div class="output__label">Что увидишь в shell</div>
-        <pre><code>{'id': 6, 'course': 2, 'title': 'Тесты и качество', 'description': 'Пишем первые тесты', 'video_url': ''}</code></pre>
-      </div>
-
-      <p>Ручной бланк вернул ровно пять полей — те, что мы объявили. Модельный на том же уроке вернул бы шесть: к ним добавилось бы <code class="inl">preview</code> из модели. Так что разница есть не только в цене, но и в наборе: модельный повторяет модель целиком, ручной — только список.</p>
-
-      <p>Даже обновление у ручного требует своего метода. Вот его результат — объект меняется, но этот код написан руками:</p>
-
-      <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">python manage.py shell</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-python">lesson = Lesson.objects.get(pk=6)
-update_serializer = ManualLessonSerializer(lesson, data={"course": 2, "title": "Тесты и качество API"})
-update_serializer.is_valid()
-print(update_serializer.save())</code></pre>
-      </div>
-
-      <div class="output">
-        <div class="output__label">Что увидишь в shell</div>
-        <pre><code>&lt;Lesson: Тесты и качество API&gt;</code></pre>
-      </div>
-
-      <p>У модельного сериализатора <code>update()</code> и <code>create()</code> уже есть. Поэтому в проекте для обычного CRUD оставляют <code>ModelSerializer</code>, а ручной берут, когда структура действительно своя.</p>
-
-      <p>Не стоит считать ручной бланк «правильным», а модельный «ленивым». Это два инструмента под разные задачи: один даёт полный контроль, второй экономит силы там, где контроль не нужен.</p>
-
-      <div class="tip">
-        <div class="callout__title">🧰 Набор полей задаёт сериализатор</div>
-        <p>Сравни два ответа выше: у модельного есть <code class="inl">preview</code>, у ручного его нет — потому что в бланке это поле не объявлено. Значения тоже про разные уроки, поэтому не совпадают. Выбор сериализатора — это выбор, какие поля увидят клиенты и сколько кода ты напишешь.</p>
-      </div>
-
-      <div class="table-wrap">
-        <table class="table--compact">
-          <thead><tr><th>Что</th><th>Ручной Serializer</th><th>ModelSerializer</th></tr></thead>
-          <tbody>
-            <tr><td>Поля</td><td>объявляются вручную</td><td>берутся из модели</td></tr>
-            <tr><td>Проверка типов</td><td>по объявленным полям</td><td>по полям модели</td></tr>
-            <tr><td><code>create()</code>/<code>update()</code></td><td>пишешь сам</td><td>готовы</td></tr>
-            <tr><td>Гибкость</td><td>полная</td><td>в рамках модели</td></tr>
-            <tr><td>Когда выбирать</td><td>нестандартные данные</td><td>обычный CRUD</td></tr>
-          </tbody>
-        </table>
-      </div>
-    </section>
-
-    <section class="section" id="settings">
-      <h2 class="h2"><span class="badge">🎛️</span>read_only_fields и extra_kwargs</h2>
-      <p>У модельного сериализатора тоже можно настраивать поля — не объявляя их заново. Для этого в <code class="inl">Meta</code> есть два инструмента.</p>
-      <p><code class="inl">read_only_fields</code> — список полей, которые только показываются. У курса так помечена дата создания: её выставляет база, клиент не должен присылать её в запросе.</p>
-      <p><code class="inl">extra_kwargs</code> — словарь для остальных настроек поля. Если нужно поменять одно свойство, его не переписывают целиком, а добавляют одной строкой.</p>
-
-      <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">фрагмент Meta</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-python">class Meta:
-    model = Course
-    fields = ["id", "title", "description", "created_at"]
-    read_only_fields = ["created_at"]
-    extra_kwargs = {"title": {"required": False}}</code></pre>
-      </div>
-
-      <p>Первые три строки — рабочий бланк курса. Строка <code class="inl">extra_kwargs</code> показывает приём: настройки можно менять точечно, не трогая остальные поля. В нашем проекте название курса обязательно, поэтому эту строку мы не добавляем — она здесь как образец синтаксиса.</p>
-      <p>Без <code class="inl">read_only_fields</code> клиент мог бы прислать дату создания, и она попала бы в проверенные данные. База всё равно поставила бы своё время, а лишняя настройка только запутала бы запрос.</p>
-
-      <div class="tip">
-        <div class="callout__title">🧰 read_only_fields или read_only=True</div>
-        <p>Для полей модели удобнее <code class="inl">read_only_fields</code> в <code class="inl">Meta</code>: одна строка на весь список. <code class="inl">read_only=True</code> пригодится для поля, которое объявляют вручную — например, вычисляемого. О вычисляемых полях — на следующей остановке.</p>
-      </div>
-    </section>
-
-    <section class="section" id="controller">
-      <h2 class="h2"><span class="badge">🧩</span>serializer_class в контроллере</h2>
-      <p>Сериализатор сам по себе ни к чему не подключён. Контроллеру говорят, какой класс использовать, атрибутом <code class="inl">serializer_class</code>.</p>
-
-      <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-python">from rest_framework import generics
-
-from materials.models import Lesson
-from materials.serializers import LessonSerializer
-
-
-class LessonListCreateAPIView(generics.ListCreateAPIView):
-    queryset = Lesson.objects.all()
-    serializer_class = LessonSerializer</code></pre>
-      </div>
-
-      <p>Двух атрибутов достаточно: <code class="inl">queryset</code> говорит, откуда брать объекты, <code class="inl">serializer_class</code> — как их переводить в JSON и обратно. Для списка DRF применит сериализатор с <code class="inl">many=True</code> сам.</p>
-      <p>Если сменить сериализатор на другой класс, изменится и ответ контроллера. Сам контроллер при этом останется прежним — это и есть польза отдельного бланка.</p>
-      <p>Так модель, бланк и контроллер остаются тремя отдельными деталями, которые можно менять по одной.</p>
-
-      <div class="note">
-        <div class="callout__title">💡 Один бланк — разные контроллеры</div>
-        <p>Один и тот же <code class="inl">LessonSerializer</code> можно указать и в контроллере списка, и в контроллере одной записи. Меняется контроллер и маршрут, а бланк остаётся общим.</p>
-      </div>
-
-      <div class="warn">
-        <div class="callout__title">⚠️ serializer_class — это класс, а не объект</div>
-        <p>В атрибут пишут имя класса без скобок: <code class="inl">serializer_class = LessonSerializer</code>. Контроллер сам создаст сериализатор, когда придёт запрос, — создавать его вручную в этом атрибуте не нужно.</p>
-      </div>
-    </section>
-
-    <section class="section" id="practice">
-      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
-      <p>Три задачи на модельный сериализатор. Сначала реши сам, потом открывай ответ.</p>
+      <p><code class="inl">model</code> — источник полей и типов. <code class="inl">fields</code> — какие из них показывать. Всё остальное DRF сделает сам, включая сохранение.</p>
 
       <div class="try">
         <div class="try__label">Задача 1 · переведи бланк</div>
@@ -324,9 +127,168 @@ class LessonListCreateAPIView(generics.ListCreateAPIView):
         model = Lesson
         fields = "__all__"</code></pre>
           </div>
-          <p>Поля и типы DRF взял из модели. Методы <code class="inl">create</code> и <code class="inl">update</code> тоже получились готовыми, поэтому удалять нечего — их не нужно писать. Если ответ должен быть короче, замени <code class="inl">"__all__"</code> на явный список.</p>
+          <p>Поля и типы DRF взял из модели. Методы <code class="inl">create</code> и <code class="inl">update</code> тоже получились готовыми. Если ответ должен быть короче, замени <code class="inl">"__all__"</code> на явный список.</p>
         </details>
       </div>
+
+      <figure class="art">
+        <img src="assets/maps/modelserializer-map.svg" alt="Схема ModelSerializer: class Meta связывает модель, список fields и read_only_fields, а create и update получаются готовыми" width="1040" height="340" loading="lazy">
+        <figcaption><code>class Meta</code> — пульт: <code>model</code>, <code>fields</code>, <code>read_only_fields</code>; методы сохранения приходят готовыми.</figcaption>
+      </figure>
+
+      <div class="tip">
+        <div class="callout__title">🧰 Типы полей тоже из модели</div>
+        <p><code class="inl">title</code> в модели — <code class="inl">CharField(max_length=100)</code>, значит и в сериализаторе будет строка с тем же ограничением. <code class="inl">created_at</code> — дата и время. Описывать типы заново не нужно.</p>
+      </div>
+    </section>
+
+    <section class="section" id="all-fields">
+      <h2 class="h2"><span class="badge">📦</span>Что вернёт fields = "__all__"?</h2>
+      <p><code class="inl">fields = "__all__"</code> удобно, когда сериализатор — полная копия модели. Посмотри, что вернёт урок из базы.</p>
+
+      <div class="predict">
+        <p class="predict__q">Сколько полей окажется в ответе и будет ли среди них <code class="inl">preview</code>?</p>
+        <details class="answer"><summary>Проверить себя</summary><p>Шесть: <code class="inl">id</code>, <code class="inl">title</code>, <code class="inl">description</code>, <code class="inl">preview</code>, <code class="inl">video_url</code>, <code class="inl">course</code>. <code class="inl">preview</code> есть, потому что это поле модели, даже если картинки нет.</p></details>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">python manage.py shell</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">from materials.models import Lesson
+from materials.serializers_all_fields import LessonSerializer
+
+print(LessonSerializer(Lesson.objects.get(pk=1)).data)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в shell</div>
+        <pre><code>{'id': 1, 'title': 'Введение в Python', 'description': 'Переменные, типы, вывод', 'preview': None, 'video_url': '', 'course': 1}</code></pre>
+      </div>
+
+      <p>Картинку мы не заполняли — она стала <code class="inl">None</code>. Пустая ссылка на видео — пустой строкой. Поле <code class="inl">course</code> равно числу <code class="inl">1</code>, а не объекту курса: так <code class="inl">ModelSerializer</code> показывает связь по умолчанию. На остановке 4 научимся разворачивать его в данные.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ «__all__» — осторожно для публичного API</div>
+        <p>В ответ попадут все поля — включая те, что появятся в модели позже. Для API, куда смотрит клиент, лучше явный список: что добавили в модель, то не утекло в ответ автоматически.</p>
+      </div>
+    </section>
+
+    <section class="section" id="compare">
+      <h2 class="h2"><span class="badge">⚖️</span>Чем модельный отличается от ручного?</h2>
+      <p>Сравним два бланка на разных уроках, чтобы не мешать результаты: ручной — на уроке 4, модельный — на уроке 1. Ручной сериализатор из прошлой остановки возвращает похожие данные — но за них пришлось написать поля, <code>create</code> и <code>update</code>.</p>
+
+      <div class="predict">
+        <p class="predict__q">Сколько полей вернёт ручной бланк — пять или шесть?</p>
+        <details class="answer"><summary>Проверить себя</summary><p>Пять: только объявленные в классе. <code class="inl">preview</code> в ручном бланке нет, поэтому шестого поля не будет.</p></details>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">python manage.py shell</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">from materials.models import Lesson
+from materials.serializers_manual import LessonSerializer as ManualLessonSerializer
+
+print(ManualLessonSerializer(Lesson.objects.get(pk=4)).data)</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в shell</div>
+        <pre><code>{'id': 4, 'course': 2, 'title': 'REST и HTTP', 'description': 'Ресурсы, методы, статусы', 'video_url': ''}</code></pre>
+      </div>
+
+      <p>Ручной бланк на уроке 4 вернул ровно пять полей — те, что мы объявили. Модельный на уроке 1 вернул шесть: к ним добавилось <code class="inl">preview</code>. Разница и в цене, и в наборе; поэтому и сравниваем на разных уроках.</p>
+
+      <div class="predict">
+        <p class="predict__q">Что вернёт <code>print(update_serializer.save())</code> у ручного бланка?</p>
+        <details class="answer"><summary>Проверить себя</summary><p><code class="inl">&lt;Lesson: Тесты и качество API&gt;</code> — тот же объект после обновления. Метод <code class="inl">update()</code> написан руками.</p></details>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">python manage.py shell</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">lesson = Lesson.objects.get(pk=6)
+update_serializer = ManualLessonSerializer(lesson, data={"course": 2, "title": "Тесты и качество API"})
+update_serializer.is_valid()
+print(update_serializer.save())</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что увидишь в shell</div>
+        <pre><code>&lt;Lesson: Тесты и качество API&gt;</code></pre>
+      </div>
+
+      <p>Поэтому для обычного CRUD оставляют <code>ModelSerializer</code>, а ручной берут, когда структура действительно своя.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что</th><th>Ручной Serializer</th><th>ModelSerializer</th></tr></thead>
+          <tbody>
+            <tr><td>Поля</td><td>объявляются вручную</td><td>берутся из модели</td></tr>
+            <tr><td><code>create()</code>/<code>update()</code></td><td>пишешь сам</td><td>готовы</td></tr>
+            <tr><td>Гибкость</td><td>полная</td><td>в рамках модели</td></tr>
+            <tr><td>Когда выбирать</td><td>нестандартные данные</td><td>обычный CRUD</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="settings">
+      <h2 class="h2"><span class="badge">🎛️</span>Как точечно настроить поля?</h2>
+      <p>У модельного сериализатора тоже можно настраивать поля — не объявляя их заново. Для этого в <code class="inl">Meta</code> есть два инструмента.</p>
+
+      <div class="term">
+        <div class="term__word">read_only_fields</div>
+        <p>Список полей в <code class="inl">Meta</code>, которые нужно только показывать. Работает как <code class="inl">read_only=True</code> у каждого поля, но записывается одной строкой.</p>
+        <p class="term__example"><code class="inl">read_only_fields = ["created_at"]</code> — дата создания видна в ответе, но не принимается в запросе.</p>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">фрагмент Meta</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">class Meta:
+    model = Course
+    fields = ["id", "title", "description", "created_at"]
+    read_only_fields = ["created_at"]</code></pre>
+      </div>
+
+      <p><code class="inl">read_only_fields</code> — список полей, которые только показываются: дату создания выставляет база. <code class="inl">extra_kwargs</code> — словарь для точечных настроек поля в <code class="inl">Meta</code>; в нашем проекте он не нужен, потому что название курса обязательно.</p>
+
+      <div class="tip">
+        <div class="callout__title">🧰 read_only_fields или read_only=True</div>
+        <p>Для полей модели удобнее <code class="inl">read_only_fields</code> в <code class="inl">Meta</code>: одна строка на весь список. <code class="inl">read_only=True</code> пригодится для поля, которое объявляют вручную — например, вычисляемого.</p>
+      </div>
+    </section>
+
+    <section class="section" id="controller">
+      <h2 class="h2"><span class="badge">🧩</span>Где сериализатор подключается?</h2>
+      <p>Сериализатор сам по себе ни к чему не подключён. Контроллеру говорят, какой класс использовать, атрибутом <code class="inl">serializer_class</code>.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">from rest_framework import generics
+
+from materials.models import Lesson
+from materials.serializers_all_fields import LessonSerializer
+
+
+class LessonListCreateAPIView(generics.ListCreateAPIView):
+    queryset = Lesson.objects.all()
+    serializer_class = LessonSerializer</code></pre>
+      </div>
+
+      <div class="term">
+        <div class="term__word">serializer_class</div>
+        <p>Атрибут контроллера, который говорит, какой сериализатор использовать для запросов.</p>
+        <p class="term__example"><code class="inl">serializer_class = LessonSerializer</code> — в паре с <code class="inl">queryset</code> этого достаточно для списка и создания.</p>
+      </div>
+
+      <p>Двух атрибутов достаточно: <code class="inl">queryset</code> говорит, откуда брать объекты, <code class="inl">serializer_class</code> — как их переводить в JSON и обратно. Для списка DRF применит сериализатор с <code class="inl">many=True</code> сам.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ serializer_class — это класс, а не объект</div>
+        <p>В атрибут пишут имя класса без скобок: <code class="inl">serializer_class = LessonSerializer</code>. Контроллер сам создаст сериализатор, когда придёт запрос.</p>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">✍️</span>Сможешь сократить ответ?</h2>
+      <p>Две задачи на модельный сериализатор. Сначала реши, потом открывай ответ.</p>
 
       <div class="try">
         <div class="try__label">Задача 2 · сократи ответ</div>
@@ -348,7 +310,7 @@ class LessonListCreateAPIView(generics.ListCreateAPIView):
         model = Lesson
         fields = ["id", "title", "course"]</code></pre>
           </div>
-          <p>Явный список — это и есть шаблон ответа. Убрали поле из списка — оно исчезло из JSON. Заодно такой список защищает от случайных новых полей модели: клиент увидит только то, что перечислено.</p>
+          <p>Явный список — это и есть шаблон ответа. Убрали поле из списка — оно исчезло из JSON.</p>
         </details>
       </div>
 
@@ -364,7 +326,7 @@ class LessonListCreateAPIView(generics.ListCreateAPIView):
         </div>
         <details class="answer">
           <summary>Показать ответ</summary>
-          <p>В <code class="inl">Meta</code> не хватает <code class="inl">model = Lesson</code>. Без модели <code class="inl">ModelSerializer</code> не знает, откуда брать поля и как сохранять объект, поэтому падает при первом же использовании.</p>
+          <p>В <code class="inl">Meta</code> не хватает <code class="inl">model = Lesson</code>. Без модели <code>ModelSerializer</code> не знает, откуда брать поля и как сохранять объект, поэтому падает при первом же использовании.</p>
           <div class="codecard">
             <div class="codecard__bar"><span class="codecard__name">Как правильно</span><span class="codecard__badge">Python</span></div>
             <pre><code class="lang-python">class LessonSerializer(serializers.ModelSerializer):
@@ -378,8 +340,7 @@ class LessonListCreateAPIView(generics.ListCreateAPIView):
     </section>
 
     <section class="section" id="errors">
-      <h2 class="h2"><span class="badge">🚑</span>Что ломается в ModelSerializer</h2>
-      <p>Три ловушки. Первые две — про связь с моделью, третья — про жадный список полей.</p>
+      <h2 class="h2"><span class="badge">🚑</span>Что ломается в ModelSerializer?</h2>
 
       <div class="errors">
         <div class="error-card">
@@ -395,13 +356,13 @@ class LessonListCreateAPIView(generics.ListCreateAPIView):
         <div class="error-card">
           <div class="error-card__title">❌ «__all__» отдаёт лишнее</div>
           <div class="error-card__row"><b>Причина:</b> поставили <code class="inl">fields = "__all__"</code> и забыли, что в модели есть служебные поля. Клиент видит всё, а новое поле появится в ответе без ведома разработчика.</div>
-          <div class="error-card__row"><b>Лечение:</b> для публичного API — явный список полей. Служебное — в <code class="inl">read_only_fields</code> или вовсе не включай. Безопасность — тема урока 25.</div>
+          <div class="error-card__row"><b>Лечение:</b> для публичного API — явный список полей. Служебное — в <code class="inl">read_only_fields</code> или вовсе не включай.</div>
         </div>
       </div>
     </section>
 
     <section class="section" id="quiz">
-      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+      <h2 class="h2"><span class="badge">🎯</span>Сможешь ответить?</h2>
 
       <div class="quiz" data-answer="b">
         <p class="quiz__q">Что обязательно указать в <code>class Meta</code> модельного сериализатора?</p>
@@ -433,9 +394,31 @@ class LessonListCreateAPIView(generics.ListCreateAPIView):
         <li><code>read_only_fields</code> помечает поля «только показывать» — одной строкой на весь список.</li>
         <li><code>extra_kwargs</code> меняет настройки отдельного поля, не объявляя его заново.</li>
         <li>В контроллере сериализатор подключают атрибутом <code>serializer_class</code> вместе с <code>queryset</code>.</li>
-        <li>Ручной бланк нужен для нестандартных данных, модельный — для обычного CRUD по модели.</li>
       </ul>
     </div>
+
+    <section class="section" id="recap">
+      <h2 class="h2"><span class="badge">🧠</span>Понимаешь, почему так?</h2>
+      <div class="try">
+        <div class="try__label">Проверь понимание · три вопроса</div>
+        <h3>Ответь себе, потом открой</h3>
+
+        <details class="answer">
+          <summary>1. Почему модельный бланк вернул шесть полей, а ручной — пять?</summary>
+          <p><code>ModelSerializer</code> взял весь набор из модели, включая <code>preview</code>. Ручной показывает только объявленные поля — их пять.</p>
+        </details>
+
+        <details class="answer">
+          <summary>2. Почему <code>read_only_fields</code> удобнее, чем объявлять поле заново?</summary>
+          <p>У <code>created_at</code> уже стоит <code>auto_now_add</code>, поэтому поле и так недоступно для записи. Список в <code>Meta</code> фиксирует контракт явно и не дублирует объявление поля.</p>
+        </details>
+
+        <details class="answer">
+          <summary>3. Почему <code>serializer_class</code> пишут без скобок?</summary>
+          <p>Это ссылка на класс, а не готовый объект. Контроллер сам создаст сериализатор на каждый запрос и передаст ему данные.</p>
+        </details>
+      </div>
+    </section>
 
     <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
 

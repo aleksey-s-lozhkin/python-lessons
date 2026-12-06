@@ -1,6 +1,6 @@
 // Сгенерировано tools/gen-series-sw.cjs — не править руками.
 // Пересобрать после любой правки страниц: node tools/gen-series-sw.cjs
-const VERSION = "218d5624";
+const VERSION = "d23c0714";
 const CACHE = "python-series-v" + VERSION;
 const MEDIA = "python-series-media-v1";
 const PRECACHE = [

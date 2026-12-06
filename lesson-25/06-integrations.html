@@ -10,6 +10,12 @@
 <script defer src="assets/course.js"></script>
 <script defer src="assets/highlight.js"></script>
 <script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
 </head>
 <body data-page="integrations">
 <a class="skip-link" href="#main">К содержанию</a>
@@ -35,7 +41,7 @@
       <div>
         <div class="hero__eyebrow">Остановка 6 · Интеграции</div>
         <h1>Курьеры<span class="accent"> между сервисами</span></h1>
-        <p class="hero__lead">Документация помогает людям. А ещё по ней удобно ходить программам: наш API могут вызывать фронтенд, мобильное приложение и другие сервисы. Сегодня разберём, как Python общается с чужим API через <b>requests</b>, чем полезны SDK и адаптеры и почему всё чаще берут асинхронные клиенты.</p>
+        <p class="hero__lead">Документация помогает людям. А ещё по ней удобно ходить программам: наш API могут вызывать фронтенд, мобильное приложение и другие сервисы. Разберём, как Python общается с чужим API через <b>requests</b>, чем полезны SDK и адаптеры и почему без таймаута одна интеграция вешает всю страницу.</p>
         <div class="meta">
           <span class="chip">⏱ ~45 минут</span>
           <span class="chip">🐍 Python 3.12+</span>
@@ -44,7 +50,7 @@
         </div>
       </div>
       <figure class="hero__art">
-        <img src="assets/img/integration-pipes.webp" alt="Курьерская труба между двумя ресторанами: заказы передаются из одного здания в другое" width="1200" height="800">
+        <img src="assets/img/integration-pipes.webp" alt="Курьерская труба между двумя ресторанами: заказы передаются из одного здания в другое" width="1200" height="800" loading="eager">
         <figcaption>Интеграция — курьер: сервисы обмениваются данными по HTTP.</figcaption>
       </figure>
     </header>
@@ -53,10 +59,13 @@
       <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
       <div>
         <div class="analogy__label">Медянка объясняет</div>
-        <p>Ресторан не всё делает сам: рыбу привозит один поставщик, зелень — другой, посуду — третий. С каждым есть договор: что заказываем, в каком формате присылаем заявку и что делать, если поставщик опоздал. Интеграция — это тот же договор, только по HTTP.</p>
-        <p>В Python роль курьера чаще всего играет <code class="inl">requests</code>: он умеет отправить запрос, дождаться ответа и превратить JSON в словарь. Всё остальное — дисциплина: заголовки, таймауты, обработка ошибок.</p>
+        <p>Ресторан не всё делает сам: рыбу привозит один поставщик, зелень — другой, посуду — третий. С каждым есть договор: что заказываем, в каком формате присылаем заявку и что делать, если поставщик опоздал. Интеграция — тот же договор, только по HTTP.</p>
+        <p>В Python роль курьера чаще всего играет <code class="inl">requests</code>: он отправит запрос, дождётся ответа и превратит JSON в словарь. Всё остальное — дисциплина: заголовки, таймауты, обработка ошибок.</p>
       </div>
     </div>
+
+    <p><b>Алиса</b> открывает фронтенд и ждёт список курсов. Сорок секунд крутится спиннер, потом ошибка. <b>Денис</b> писал интеграцию: <code class="inl">requests.get</code> к внешнему сервису проверки видео — без <code class="inl">timeout</code>. Чужой сервис не ответил, и запрос ждал столько, сколько ему вздумается.</p>
+    <p><b>Сергей</b> говорит: «Твой код не сломался, он просто слишком терпеливый». Сегодня разберём, как ходить в чужие API так, чтобы их медленность не становилась нашей.</p>
 
     <div class="term">
       <div class="term__word">requests</div>
@@ -64,69 +73,10 @@
       <p class="term__example">Подходит и для своего API, и для чужого сервиса.</p>
     </div>
 
-    <div class="term">
-      <div class="term__word">SDK</div>
-      <p>Готовая библиотека от поставщика сервиса: внутри те же HTTP-запросы, но с удобными методами.</p>
-      <p class="term__example">SDK экономит код, но привязывает проект к конкретной версии библиотеки.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">Адаптер</div>
-      <p>Свой тонкий слой поверх чужого API: приводит ответы к формату проекта.</p>
-      <p class="term__example">Позволяет заменить поставщика, не переписывая контроллеры.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">Вебхук</div>
-      <p>Обратный запрос: не мы звоним сервису, а сервис присылает уведомление на наш адрес.</p>
-      <p class="term__example">Так платёжные системы сообщают, что платёж прошёл.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">Таймаут</div>
-      <p>Сколько максимально ждать ответ. Без таймаута код может висеть бесконечно.</p>
-      <p class="term__example">Во <code class="inl">requests</code> — параметр <code class="inl">timeout</code>, обычно 5–10 секунд.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">raise_for_status</div>
-      <p>Метод, который бросает исключение, если сервер ответил ошибкой <code class="inl">4xx</code> или <code class="inl">5xx</code>.</p>
-      <p class="term__example">Без него код продолжит разбирать тело ошибки как будто всё хорошо.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">Асинхронный клиент</div>
-      <p>Библиотека вроде <code class="inl">httpx</code> или <code class="inl">aiohttp</code>, которая не блокирует приложение, пока ждёт ответ.</p>
-      <p class="term__example">Полезно, когда запросов много и они идут параллельно.</p>
-    </div>
-
     <section class="section" id="why">
-      <h2 class="h2"><span class="badge">🔌</span>Зачем сервисам разговаривать</h2>
+      <h2 class="h2"><span class="badge">🔌</span>Зачем сервисам разговаривать?</h2>
       <p>Учебный проект можно собрать в одном месте: курсы, уроки, пользователи. В реальности за одной кнопкой часто стоят три сервиса: свой API, платёжная система и внешний справочник. Кто-то должен их соединить.</p>
-      <p>Интеграция — это не «магия». Это HTTP-запрос в нужный адрес, с нужными заголовками, телом и обработкой ответа. Отличие от браузера одно: между нашими сервисами нет браузера, поэтому CORS здесь ни при чём.</p>
-
-      <div class="principles principles--2x2">
-        <div class="principle">
-          <div class="principle__icon">📡</div>
-          <h3>HTTP-клиент</h3>
-          <p><code class="inl">requests</code> умеет методы, заголовки, параметры, JSON и таймауты.</p>
-        </div>
-        <div class="principle">
-          <div class="principle__icon">📦</div>
-          <h3>SDK</h3>
-          <p>Готовые методы вместо ручного HTTP. Быстрее, но зависимость сильнее.</p>
-        </div>
-        <div class="principle">
-          <div class="principle__icon">🧩</div>
-          <h3>Адаптер</h3>
-          <p>Свой слой перевода: проект не знает, кто именно поставщик.</p>
-        </div>
-        <div class="principle">
-          <div class="principle__icon">🪝</div>
-          <h3>Вебхук</h3>
-          <p>Сервис сам сообщает о событии, когда оно произошло.</p>
-        </div>
-      </div>
+      <p>Интеграция — не «магия». Это HTTP-запрос в нужный адрес, с нужными заголовками, телом и обработкой ответа. Отличие от браузера одно: между нашими сервисами нет браузера, поэтому CORS здесь ни при чём.</p>
 
       <figure class="art">
         <img src="assets/maps/integration-flow.svg" alt="Схема интеграции: наш сервис через HTTP-клиент обращается к чужому API, получает JSON и превращает его в свои данные" width="1040" height="380" loading="lazy">
@@ -134,14 +84,65 @@
       </figure>
     </section>
 
-    <section class="section" id="requests">
-      <h2 class="h2"><span class="badge">📬</span>Первый запрос через requests</h2>
-      <p>Поставим библиотеку и напишем небольшой скрипт: сначала получим токен для своего API, потом список курсов, а в конце обратимся к внешнему сервису и проверим, что параметры доехали.</p>
+    <section class="section" id="timeout">
+      <h2 class="h2"><span class="badge">⏳</span>Почему один чужой сервис вешает всю страницу?</h2>
+      <p>По умолчанию <code class="inl">requests</code> готов ждать ответа бесконечно. Пока он ждёт, Django-воркер занят и не обрабатывает другие запросы. Один медленный поставщик превращается в очередь из пользователей.</p>
+
+      <div class="term">
+        <div class="term__word">Таймаут</div>
+        <p>Сколько максимально ждать ответ. Без таймаута код может висеть бесконечно.</p>
+        <p class="term__example">Во <code class="inl">requests</code> — параметр <code class="inl">timeout</code>, обычно 5–10 секунд.</p>
+      </div>
+
+      <p>Сначала поставим библиотеку. Затем проверь на себе: поставь таймаут в одну миллисекунду и поймай исключение. Так ты увидишь, что происходит с Денисом, только быстро.</p>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">Poetry</span><button class="copy" type="button">Копировать</button></div>
         <pre><code class="lang-bash">poetry add requests</code></pre>
       </div>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · ошибка</div>
+        <h3>Поймай таймаут</h3>
+        <p>Поставь в запросе <code class="inl">timeout=0.001</code> и обработай исключение. Объясни, почему нельзя оставлять <code class="inl">timeout=None</code>.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">скрипт</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">import requests
+from requests.exceptions import Timeout
+
+try:
+    response = requests.get("https://httpbin.org/get", timeout=0.001)
+except Timeout:
+    print("Не дождались ответа")</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>Без таймаута поток может ждать ответа неограниченно долго: в Django это заблокирует воркер, в скрипте — зависнет вся обработка.</p>
+          <p>Разумный таймаут для внешнего API — 5–10 секунд. Если сервис постоянно тормозит, это повод пересмотреть интеграцию, а не увеличивать ожидание.</p>
+        </details>
+      </div>
+
+      <p>Второй обязательный страж — <code class="inl">raise_for_status()</code>. Он бросает исключение, если сервер ответил <code class="inl">4xx</code> или <code class="inl">5xx</code>. Без него код продолжит разбирать тело ошибки как будто всё хорошо.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">фрагмент</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">import requests
+from requests.exceptions import RequestException
+
+try:
+    response = requests.get("https://api.example.com/data", timeout=10)
+    response.raise_for_status()
+    data = response.json()
+except RequestException as error:
+    print("Сервис недоступен:", error)</code></pre>
+      </div>
+
+      <p><code class="inl">RequestException</code> — общий родитель ошибок <code class="inl">requests</code>: сюда попадут таймаут, ошибка соединения и HTTP-ошибка после <code class="inl">raise_for_status</code>. Ловить каждую по отдельности нужно редко.</p>
+    </section>
+
+    <section class="section" id="requests">
+      <h2 class="h2"><span class="badge">📬</span>Как выглядит первый запрос?</h2>
+      <p>Библиотека уже стоит. Напишем небольшой скрипт: сначала получим токен для своего API, потом список курсов, а в конце обратимся к внешнему сервису и проверим, что параметры доехали.</p>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">tools/external_client.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
@@ -170,7 +171,12 @@ def get_courses(access_token: str) -> list[dict]:
     return response.json()</code></pre>
       </div>
 
-      <p>Обрати внимание на три вещи: <code class="inl">json=</code> сам ставит <code class="inl">Content-Type</code>, <code class="inl">headers=</code> передаёт токен, а <code class="inl">timeout=10</code> не даёт зависнуть навсегда. <code class="inl">raise_for_status()</code> превращает ответ <code class="inl">4xx</code> или <code class="inl">5xx</code> в исключение, чтобы код не продолжил работу с ошибкой.</p>
+      <p>Обрати внимание на три вещи: <code class="inl">json=</code> сам ставит <code class="inl">Content-Type</code>, <code class="inl">headers=</code> передаёт токен, а <code class="inl">timeout=10</code> не даёт зависнуть навсегда.</p>
+
+      <div class="predict">
+        <p class="predict__q">Сколько курсов увидит скрипт в ответе и что он напечатает про User-Agent?</p>
+        <details class="answer"><summary>Проверить себя</summary><p>Один курс — «Python с нуля». <code>requests</code> подставляет свой User-Agent, поэтому проверка покажет <code>True</code>.</p></details>
+      </div>
 
       <div class="output">
         <div class="output__label">Что выведет скрипт</div>
@@ -183,21 +189,19 @@ User-Agent содержит python-requests: True</code></pre>
 
       <p>Вот что вернул свой API на запрос списка уроков. Скрипт получил JSON и разобрал его в список словарей:</p>
 
+      <div class="predict">
+        <p class="predict__q">Сколько объектов будет в списке уроков и какие поля окажутся у каждого?</p>
+        <details class="answer"><summary>Проверить себя</summary><p>Три урока. У каждого — <code>id</code>, <code>course</code>, <code>title</code>, <code>description</code> и <code>video_url</code>.</p></details>
+      </div>
+
       <div class="output">
         <div class="output__label">Ответ GET /api/lessons/</div>
         <pre><code>[{"id":1,"course":1,"title":"Введение в Python","description":"Переменные и типы: правка владельца","video_url":""},{"id":2,"course":1,"title":"Коллекции","description":"Списки, словари, множества","video_url":""},{"id":3,"course":1,"title":"Функции","description":"Аргументы, возврат, области видимости","video_url":""}]</code></pre>
       </div>
-
-      <figure class="shot">
-        <a href="assets/shots/s18-requests-script.webp" target="_blank" rel="noopener">
-          <img src="assets/shots/focus/s18-requests-script.webp" alt="PyCharm: скрипт external_client.py с функции get_access_token, get_courses и вызовом requests.get" width="1280" height="760" loading="lazy">
-        </a>
-        <figcaption><b>Рис. 1.</b> Скрипт интеграции: токен, запрос к своему API и обращение к внешнему сервису.</figcaption>
-      </figure>
     </section>
 
     <section class="section" id="params">
-      <h2 class="h2"><span class="badge">🎛️</span>Заголовки, параметры, тело</h2>
+      <h2 class="h2"><span class="badge">🎛️</span>Куда попадают заголовки, параметры и тело?</h2>
       <p>Почти весь код интеграции — это передача данных в правильное место. У <code class="inl">requests</code> для этого есть четыре параметра, и путать их не стоит.</p>
 
       <div class="table-wrap">
@@ -229,6 +233,11 @@ print(echo["args"])</code></pre>
 
       <p>Внешний сервис вернул параметры обратно — значит, запрос собрался правильно. В реальном API на этом месте был бы курс валют или статус платежа.</p>
 
+      <div class="predict">
+        <p class="predict__q">Что напечатает <code>print(echo["args"])</code>, если параметр передан как <code>service=school-api</code>?</p>
+        <details class="answer"><summary>Проверить себя</summary><p><code>{'service': 'school-api'}</code>: httpbin возвращает query-параметры в поле <code>args</code> как словарь.</p></details>
+      </div>
+
       <div class="output">
         <div class="output__label">Ответ внешнего сервиса</div>
         <pre><code>{'service': 'school-api'}</code></pre>
@@ -238,53 +247,19 @@ print(echo["args"])</code></pre>
         <a href="assets/shots/s19-postman-integration.webp" target="_blank" rel="noopener">
           <img src="assets/shots/focus/s19-postman-integration.webp" alt="Postman: запрос к внешнему сервису с параметрами и заголовками, в ответе JSON" width="1280" height="760" loading="lazy">
         </a>
-        <figcaption><b>Рис. 2.</b> Тот же запрос в Postman: удобно проверить адрес и параметры до написания кода.</figcaption>
+        <figcaption><b>Рис. 1.</b> Тот же запрос в Postman: удобно проверить адрес и параметры до написания кода.</figcaption>
       </figure>
     </section>
 
-      <div class="note">
-        <div class="callout__title">💡 Ответ чужого сервиса — не ваш формат</div>
-        <p>Даже если API поставщика отдаёт красивые поля, не раздавай их клиенту напрямую. Переведи в свой формат в адаптере: иначе смена поставщика станет переписыванием фронтенда.</p>
-      </div>
-    <section class="section" id="errors-handling">
-      <h2 class="h2"><span class="badge">🛡️</span>Ошибки и таймауты</h2>
-      <p>Чужой сервис — самое ненадёжное место в проекте. Он может не ответить, ответить медленно, вернуть <code class="inl">500</code> или прислать не тот JSON. Код обязан это пережить.</p>
-
-      <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">фрагмент</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-python">from requests.exceptions import RequestException
-
-try:
-    response = requests.get("https://api.example.com/data", timeout=10)
-    response.raise_for_status()
-    data = response.json()
-except RequestException as error:
-    print("Сервис недоступен:", error)</code></pre>
-      </div>
-
-      <p><code class="inl">RequestException</code> — общий родитель ошибок <code class="inl">requests</code>: сюда попадут таймаут, ошибка соединения и HTTP-ошибка после <code class="inl">raise_for_status</code>. Ловить каждую по отдельности нужно редко.</p>
-
-      <div class="table-wrap">
-        <table class="table--compact">
-          <thead><tr><th>Что случилось</th><th>Как узнать</th><th>Что делать</th></tr></thead>
-          <tbody>
-            <tr><td>Сервис молчит</td><td>исключение таймаута</td><td>повторить позже, показать ошибку</td></tr>
-            <tr><td>Ответ <code>400</code></td><td><code>raise_for_status</code></td><td>проверить данные запроса</td></tr>
-            <tr><td>Ответ <code>500</code></td><td><code>raise_for_status</code></td><td>это проблема сервиса, не наша</td></tr>
-            <tr><td>Не JSON</td><td><code>response.json()</code></td><td>не разбирать вслепую</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div class="warn">
-        <div class="callout__title">⚠️ Не логируй токены</div>
-        <p>В заголовке <code class="inl">Authorization</code> лежит секрет. Если писать полный запрос в лог, токен попадёт в файлы и чужие глаза. Логируй адрес и код ответа, а не заголовки целиком.</p>
-      </div>
-    </section>
-
     <section class="section" id="approaches">
-      <h2 class="h2"><span class="badge">🧰</span>SDK, адаптеры, async, вебхуки</h2>
+      <h2 class="h2"><span class="badge">🧰</span>SDK, адаптер или вебхук — что выбрать?</h2>
       <p><code class="inl">requests</code> — базовый инструмент, но не единственный. Выбор зависит от того, сколько интеграций и насколько сервис важен.</p>
+
+      <div class="term">
+        <div class="term__word">SDK</div>
+        <p>Готовая библиотека от поставщика сервиса: внутри те же HTTP-запросы, но с удобными методами.</p>
+        <p class="term__example">SDK экономит код, но привязывает проект к конкретной версии библиотеки.</p>
+      </div>
 
       <div class="steps">
         <div class="step"><div class="step__title">SDK</div><p>Если поставщик даёт официальную библиотеку, она сэкономит код. Минус — зависимость от чужого релиза.</p></div>
@@ -293,101 +268,24 @@ except RequestException as error:
         <div class="step"><div class="step__title">Вебхук</div><p>Сервис сам звонит на наш адрес. Нужен, когда ждать ответа бессмысленно: платёж подтвердится позже.</p></div>
       </div>
 
-      <p>В учебном проекте достаточно <code class="inl">requests</code> и сервисной функции. В следующем уроке, когда речь пойдёт об отложенных задачах, появится ещё один способ — фоновая обработка. Пока держи в голове, что она бывает.</p>
+      <p>В учебном проекте достаточно <code class="inl">requests</code> и сервисной функции. Вызов чужого API держи в отдельном модуле <code class="inl">services.py</code>: контроллер остаётся про HTTP, а интеграция — про бизнес. Тестировать и менять поставщика проще.</p>
 
       <div class="note">
-        <div class="callout__title">💡 Сервисная функция — не view</div>
-        <p>Вызов чужого API лучше держать в отдельной функции модуля <code class="inl">services.py</code>. Контроллер тогда остаётся про HTTP, а интеграция — про бизнес. Тестировать и менять такого поставщика проще.</p>
-      </div>
-    </section>
-
-
-    <section class="section" id="service">
-      <h2 class="h2"><span class="badge">🧩</span>Где держать интеграцию</h2>
-      <p>Код, который ходит в чужой сервис, лучше не распылять по контроллерам. Иначе при смене поставщика придётся править десять мест, а тестировать интеграцию без сети станет невозможно.</p>
-
-      <div class="table-wrap">
-        <table class="table--compact">
-          <thead><tr><th>Слой</th><th>Что делает</th><th>Чего не делает</th></tr></thead>
-          <tbody>
-            <tr><td>контроллер</td><td>принимает запрос, проверяет права</td><td>не знает адресов чужого API</td></tr>
-            <tr><td><code>services.py</code></td><td>вызывает чужой API, разбирает ответ</td><td>не отвечает клиенту напрямую</td></tr>
-            <tr><td>адаптер</td><td>переводит ответ в формат проекта</td><td>не хранит ключи в коде</td></tr>
-            <tr><td>модель</td><td>хранит результат и идентификаторы</td><td>не вызывает <code>requests</code></td></tr>
-          </tbody>
-        </table>
+        <div class="callout__title">💡 Ответ чужого сервиса — не ваш формат</div>
+        <p>Даже если API поставщика отдаёт красивые поля, не раздавай их клиенту напрямую. Переведи в свой формат в адаптере: иначе смена поставщика станет переписыванием фронтенда.</p>
       </div>
 
-      <p>Такой слой удобно проверять отдельно: функцию <code class="inl">create_payment()</code> можно вызвать из теста и подменить HTTP-ответ заглушкой. Контроллер при этом остаётся тонким и не знает, что внутри.</p>
-
-      <div class="tip">
-        <div class="callout__title">💡 Ключи — из окружения</div>
-        <p>Токен внешнего сервиса читается из переменных окружения, как и <code class="inl">SECRET_KEY</code>. В коде не должно быть ни одного реального ключа — об этом подробно на следующей остановке.</p>
+      <div class="warn">
+        <div class="callout__title">⚠️ Не логируй токены</div>
+        <p>В заголовке <code class="inl">Authorization</code> лежит секрет. Если писать полный запрос в лог, токен попадёт в файлы и чужие глаза. Логируй адрес и код ответа, а не заголовки целиком.</p>
       </div>
     </section>
-    <section class="section" id="recap">
-      <h2 class="h2"><span class="badge">📌</span>Коротко о главном</h2>
-      <p>Интеграция — это HTTP-запрос по договору: адрес, метод, заголовки, тело, разбор ответа.</p>
-      <p><code class="inl">requests</code> закрывает 90% задач: <code class="inl">json=</code>, <code class="inl">headers=</code>, <code class="inl">params=</code>, <code class="inl">timeout=</code>.</p>
-      <p><code class="inl">raise_for_status()</code> и таймаут обязательны: чужой сервис может ошибаться и тормозить.</p>
-      <p>Вызовы чужого API держи в <code class="inl">services.py</code>, а не в контроллере: проще менять поставщика и тестировать.</p>
-      <p>Вебхук — обратный запрос; его проверяют подписью и делают идемпотентным.</p>
-    </section>
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
 
     <section class="section" id="try">
-      <h2 class="h2"><span class="badge">🛠️</span>Пробуем сами</h2>
+      <h2 class="h2"><span class="badge">🛠️</span>Что проверить в своём клиенте?</h2>
 
       <div class="try">
-        <div class="try__label">Задача 1 · список уроков</div>
+        <div class="try__label">Задача 2 · список уроков</div>
         <h3>Получи уроки через requests</h3>
         <p>Допиши функцию <code class="inl">get_lessons</code>, которая получает уроки курса с фильтром <code class="inl">?course=1</code>, и выведи количество.</p>
         <div class="codecard">
@@ -409,24 +307,10 @@ except RequestException as error:
         </details>
       </div>
 
-      <div class="try">
-        <div class="try__label">Задача 2 · ошибка</div>
-        <h3>Поймай таймаут</h3>
-        <p>Поставь в запросе <code class="inl">timeout=0.001</code> и обработай исключение. Объясни, почему нельзя оставлять <code class="inl">timeout=None</code>.</p>
-        <div class="codecard">
-          <div class="codecard__bar"><span class="codecard__name">скрипт</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
-          <pre><code class="lang-python">from requests.exceptions import Timeout
-
-try:
-    response = requests.get("https://httpbin.org/get", timeout=0.001)
-except Timeout:
-    print("Не дождались ответа")</code></pre>
-        </div>
-        <details class="answer">
-          <summary>Показать разбор</summary>
-          <p>Без таймаута поток может ждать ответа неограниченно долго: в Django это заблокирует воркер, в скрипте — зависнет вся обработка.</p>
-          <p>Разумный таймаут для внешнего API — 5–10 секунд. Если сервис постоянно тормозит, это повод пересмотреть интеграцию, а не увеличивать ожидание.</p>
-        </details>
+      <div class="term">
+        <div class="term__word">Вебхук</div>
+        <p>Обратный запрос: не мы звоним сервису, а сервис присылает уведомление на наш адрес.</p>
+        <p class="term__example">Так платёжные системы сообщают, что платёж прошёл.</p>
       </div>
 
       <div class="try">
@@ -446,7 +330,7 @@ except Timeout:
     </section>
 
     <section class="section" id="errors">
-      <h2 class="h2"><span class="badge">🚧</span>Частые ошибки</h2>
+      <h2 class="h2"><span class="badge">🚧</span>Что ломается в интеграциях?</h2>
       <div class="errors">
         <div class="error-card">
           <div class="error-card__title">Забыли таймаут</div>
@@ -467,7 +351,7 @@ except Timeout:
     </section>
 
     <section class="section" id="quiz">
-      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+      <h2 class="h2"><span class="badge">🎯</span>Сможешь ответить?</h2>
 
       <div class="quiz" data-answer="b">
         <div class="quiz__q">Что делает <code class="inl">raise_for_status()</code>?</div>
@@ -490,19 +374,40 @@ except Timeout:
       </div>
     </section>
 
-    <section class="section" id="summary">
-      <div class="summary">
-        <div class="summary__title">Итоги остановки</div>
-        <ul>
-          <li>Интеграция — это HTTP-запрос по договору: адрес, заголовки, тело, разбор ответа.</li>
-          <li><code class="inl">requests</code> умеет методы, параметры, JSON, заголовки и таймауты.</li>
-          <li><code class="inl">json=</code> и <code class="inl">data=</code> — разные форматы тела; для JSON-API бери первый: он ставит <code class="inl">Content-Type</code> сам.</li>
-          <li><code class="inl">raise_for_status()</code> и таймаут обязательны для внешних вызовов.</li>
-          <li>SDK, адаптеры и async-клиенты выбирают под задачу, а не «потому что модно».</li>
-          <li>Вебхук — обратное уведомление от сервиса; его надо проверять и делать идемпотентным.</li>
-        </ul>
+    <section class="section" id="recap">
+      <h2 class="h2"><span class="badge">🧠</span>Понимаешь, почему так?</h2>
+      <div class="try">
+        <div class="try__label">Проверь понимание · три вопроса</div>
+        <h3>Ответь себе, потом открой</h3>
+
+        <details class="answer">
+          <summary>1. Забыли <code>raise_for_status()</code>. Что будет?</summary>
+          <p>Скорее всего, словарь с полем <code>detail</code> или HTML-страницу ошибки — но код будет вести себя так, будто данные настоящие. Поэтому сначала проверяют статус, потом разбирают JSON.</p>
+        </details>
+
+        <details class="answer">
+          <summary>2. Почему <code>params=</code> и <code>json=</code> нельзя менять местами?</summary>
+          <p><code>params</code> уходит в query-строку адреса, а <code>json</code> — в тело запроса с заголовком <code>Content-Type: application/json</code>. Если положить данные не туда, сервер их не найдёт или не примет.</p>
+        </details>
+
+        <details class="answer">
+          <summary>3. Денис поставил таймаут 60 секунд «чтобы наверняка». Что не так?</summary>
+          <p>Пока идёт ожидание, Django-воркер занят. Минута ожидания на каждого пользователя — это очередь и зависший фронтенд. Для внешнего API разумнее 5–10 секунд и понятная ошибка.</p>
+        </details>
       </div>
     </section>
+
+    <div class="summary">
+      <div class="summary__title">Итоги остановки</div>
+      <ul>
+        <li>Интеграция — это HTTP-запрос по договору: адрес, заголовки, тело, разбор ответа.</li>
+        <li><code class="inl">requests</code> умеет методы, параметры, JSON, заголовки и таймауты.</li>
+        <li><code class="inl">json=</code> и <code class="inl">data=</code> — разные форматы тела; для JSON-API бери первый.</li>
+        <li><code class="inl">raise_for_status()</code> и таймаут обязательны для внешних вызовов.</li>
+        <li>Вызовы чужого API держи в <code class="inl">services.py</code>, а не в контроллере.</li>
+        <li>Вебхук — обратное уведомление; его проверяют подписью и делают идемпотентным.</li>
+      </ul>
+    </div>
 
     <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
 

@@ -39,7 +39,7 @@
     <div>
       <div class="hero__eyebrow">Остановка 5 · Периодические задачи</div>
       <h1>Будильник кухни: <span class="accent">celery beat</span></h1>
-      <p class="hero__lead">Отложенная задача запускается один раз. А бывает работа, которую надо делать каждый день: рассылка, уборка, проверка «спящих» пользователей. Для этого рядом с worker работает планировщик <b>beat</b>: он смотрит на расписание и сам ставит задачи в очередь.</p>
+      <p class="hero__lead">Отложенная задача запускается один раз. А рассылку надо делать каждый день. Для этого рядом с worker работает планировщик <b>beat</b>: он смотрит на расписание и сам ставит задачи в очередь.</p>
       <div class="meta">
         <span class="chip">⏱ ~30 минут</span>
         <span class="chip">⏰ beat</span>
@@ -58,10 +58,14 @@
       <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
       <div>
         <div class="analogy__label">Медянка объясняет</div>
-        <p>У повара есть список: в 9:00 замесить тесто, в 12:00 проверить холодильник, каждый час выносить мусор. Сам список — это расписание, а будильник — beat.</p>
-        <p>Важно: будильник только звонит. Готовит всё равно повар — worker. Поэтому beat и worker запускают вместе: один будит, другой делает.</p>
+        <p>У повара есть список: в 9:00 замесить тесто, в 12:00 проверить холодильник, каждый час вынести мусор. Список — это расписание, а будильник — beat.</p>
+        <p>Будильник только звонит. Готовит повар — worker. Поэтому их запускают вместе: один будит, другой делает.</p>
       </div>
     </div>
+
+    <p><b>Алиса</b> просит: «Дайджест курса должен приходить каждый день в девять утра. Вчера не пришёл, и я не поняла почему».</p>
+    <p><b>Сергей</b> уже добавил задачу и расписание, <b>Денис</b> запустил beat. В логе появилось только <code class="inl">beat: Starting...</code>, а задач не было: worker в этот момент не работал.</p>
+    <p>Расписание — это ещё не выполнение. Разберём, кто в этой паре что делает.</p>
 
     <div class="term">
       <div class="term__word">Периодическая задача</div>
@@ -75,33 +79,34 @@
       <p class="term__example"><code class="inl">celery -A school_api beat -l info</code> (для расписания из базы — с флагом <code class="inl">--scheduler</code>).</p>
     </div>
 
-    <div class="term">
-      <div class="term__word">CELERY_BEAT_SCHEDULE</div>
-      <p>Настройка в <code class="inl">settings.py</code>: словарь задач и их расписаний. Быстрый способ завести периодику.</p>
-      <p class="term__example"><code class="inl">{"daily-digest": {"task": "...", "schedule": 30.0}}</code></p>
-    </div>
+    <section class="section" id="run">
+      <h2 class="h2"><span class="badge">⏰</span>Кто ставит задачу, а кто её выполняет?</h2>
+      <p>Периодика требует двух запущенных процессов. Если забыть beat — задачи не появятся по расписанию. Если забыть worker — появятся, но останутся в очереди.</p>
 
-    <div class="term">
-      <div class="term__word">IntervalSchedule</div>
-      <p>Модель из <code class="inl">django-celery-beat</code>: интервал «каждые N секунд/минут/часов». Нужна, когда расписание заводят через админку.</p>
-      <p class="term__example"><code class="inl">IntervalSchedule.objects.get_or_create(every=30, period=...)</code></p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">PeriodicTask</div>
-      <p>Модель с записью «какую задачу запускать по какому расписанию». Удобно править без перезапуска кода.</p>
-      <p class="term__example"><code class="inl">PeriodicTask.objects.create(name=..., task=..., interval=...)</code></p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">crontab</div>
-      <p>Расписание в формате «минута, час, день, месяц, день недели». Для сложных правил вроде «по будням в 9:00».</p>
-      <p class="term__example"><code class="inl">crontab(minute=0, hour=9, day_of_week="mon-fri")</code></p>
-    </div>
+      <div class="try">
+        <div class="try__label">Задача 1 · Два процесса</div>
+        <h3>Кто что делает</h3>
+        <p>Запущен только beat. Что увидят пользователи? Запущен только worker? Что нужно, чтобы периодика работала?</p>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>С одним beat задачи появляются в очереди, но никто их не выполняет. С одним worker очередь пуста или в ней старые задачи, но новых по расписанию не появляется. Нужны оба: beat ставит, worker выполняет.</p>
+        </details>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-bash">celery -A school_api worker -l info -P solo</code></pre>
+        </div>
+      </div>
+    </section>
 
     <section class="section" id="schedule">
-      <h2 class="h2"><span class="badge">🗓</span>Расписание в настройках</h2>
-      <p>Для начала — самый короткий путь: описать задачу и интервал прямо в <code class="inl">settings.py</code>. Запись — словарь: ключ это имя расписания, значение — задача и когда её запускать.</p>
+      <h2 class="h2"><span class="badge">🗓</span>Где записать расписание?</h2>
+      <p>Самый короткий путь — описать задачу и интервал прямо в <code class="inl">settings.py</code>. Запись — словарь: ключ это имя расписания, значение — задача и когда её запускать.</p>
+
+      <div class="term">
+        <div class="term__word">CELERY_BEAT_SCHEDULE</div>
+        <p>Настройка в <code class="inl">settings.py</code>: словарь задач и их расписаний. Быстрый способ завести периодику.</p>
+        <p class="term__example"><code class="inl">{"daily-digest": {"task": "...", "schedule": 30.0}}</code></p>
+      </div>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">school_api/settings.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
@@ -114,12 +119,12 @@
       </div>
 
       <ul>
-        <li><code class="inl">task</code> — полный путь к задаче <b>строкой</b>: <code class="inl">materials.tasks.build_daily_digest</code>;</li>
+        <li><code class="inl">task</code> — полный путь к задаче <b>строкой</b>;</li>
         <li><code class="inl">schedule</code> — число секунд, <code class="inl">timedelta</code> или объект <code class="inl">crontab</code>;</li>
-        <li>имя ключа (<code class="inl">daily-digest</code>) — всего лишь название расписания, оно появится в логах.</li>
+        <li>имя ключа (<code class="inl">daily-digest</code>) — название расписания, оно появится в логах.</li>
       </ul>
 
-      <p>Сама задача — обычная, уже знакомая нам <code class="inl">@shared_task</code>. Никакого особого декоратора для периодики не нужно.</p>
+      <p>Сама задача — обычная, уже знакомая <code class="inl">@shared_task</code>. Отдельного декоратора для периодики нет.</p>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">materials/tasks.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
@@ -130,23 +135,6 @@ def build_daily_digest():
         "users": User.objects.count(),
     }</code></pre>
       </div>
-
-      <figure class="shot wide">
-        <a href="assets/shots/s13-beat-settings.webp" target="_blank" rel="noopener">
-          <img src="assets/shots/focus/s13-beat-settings.webp" alt="PyCharm: блок CELERY_BEAT_SCHEDULE в settings.py с задачей build_daily_digest и расписанием" width="1280" height="760" loading="lazy">
-        </a>
-        <figcaption><b>Рис. 1.</b> <code>CELERY_BEAT_SCHEDULE</code> в настройках: имя расписания, путь к задаче и интервал.</figcaption>
-      </figure>
-
-      <div class="warn">
-        <div class="callout__title">⚠️ Таймзона</div>
-        <p><code class="inl">CELERY_TIMEZONE</code> должен совпадать с <code class="inl">TIME_ZONE</code> Django. Иначе «в 9 утра» наступит не тогда, когда ты думаешь, и это очень трудно заметить на коротком интервале.</p>
-      </div>
-    </section>
-
-    <section class="section" id="run">
-      <h2 class="h2"><span class="badge">⏰</span>Два процесса, одна кухня</h2>
-      <p>Периодика требует двух запущенных процессов: worker выполняет задачи, beat ставит их по расписанию. Если забыть beat — задачи не появятся. Если забыть worker — появятся, но не выполнятся.</p>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">PowerShell · два терминала</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
@@ -159,13 +147,23 @@ celery -A school_api beat -l info
 celery -A school_api beat -l info --scheduler django_celery_beat.schedulers:DatabaseScheduler</code></pre>
       </div>
 
+      <div class="predict">
+        <p class="predict__q">Что напечатает beat через 30 секунд после старта?</p>
+        <details class="answer"><summary>Проверить себя</summary><p>Строку <code>Scheduler: Sending due task daily-digest</code> с путём к задаче: расписание сработало и beat поставил её в очередь.</p></details>
+      </div>
+
       <div class="output">
         <div class="output__label">Лог beat: расписание сработало</div>
         <pre><code>[2026-12-05 10:58:10,452: INFO/MainProcess] beat: Starting...
 [2026-12-05 10:58:40,456: INFO/MainProcess] Scheduler: Sending due task daily-digest (materials.tasks.build_daily_digest)</code></pre>
       </div>
 
-      <p>Через полминуты (в демо интервал 30 секунд) beat поставил задачу. Дальше её подхватил worker — вот строки из его лога:</p>
+      <p>Через полминуты beat поставил задачу. Дальше её подхватил worker.</p>
+
+      <div class="predict">
+        <p class="predict__q">Что окажется в логе worker: <code>received</code>, <code>succeeded</code> или <code>ERROR</code> — и с каким результатом?</p>
+        <details class="answer"><summary>Проверить себя</summary><p><code>received</code>, потом <code>succeeded</code> с результатом <code>{'courses': 3, 'users': 4}</code>: задача выполнилась за доли секунды.</p></details>
+      </div>
 
       <div class="output">
         <div class="output__label">Лог worker: задача из расписания выполнена</div>
@@ -173,34 +171,32 @@ celery -A school_api beat -l info --scheduler django_celery_beat.schedulers:Data
 [2026-12-05 10:58:40,462: INFO/MainProcess] Task materials.tasks.build_daily_digest[6c49e8f0-fcc0-4da4-9f13-a243dace8223] succeeded in 0.002323125023394823s: {'courses': 3, 'users': 4}</code></pre>
       </div>
 
-      <div class="note">
-        <div class="callout__title">🧠 Какой планировщик читает расписание</div>
-        <p>По умолчанию beat читает только <code class="inl">CELERY_BEAT_SCHEDULE</code> из настроек. Записи <code class="inl">PeriodicTask</code> в базе он увидит, только если запустить его с <code class="inl">--scheduler django_celery_beat.schedulers:DatabaseScheduler</code> или задать настройку <code class="inl">CELERY_BEAT_SCHEDULER</code>. В демо выше использовался статический вариант.</p>
-      </div>
-
       <figure class="shot wide">
         <a href="assets/shots/s14-beat-logs.webp" target="_blank" rel="noopener">
           <img src="assets/shots/focus/s14-beat-logs.webp" alt="Терминал worker: строки received и succeeded для задачи build_daily_digest — выполнение задачи, поставленной beat по расписанию" width="1280" height="760" loading="lazy">
         </a>
-        <figcaption><b>Рис. 2.</b> Worker получил и выполнил задачу из расписания: строки <code>received</code> и <code>succeeded</code>. Лог самого beat — в полном кадре.</figcaption>
+        <figcaption><b>Рис. 1.</b> Лог worker: задача из расписания получена и выполнена. Лог самого beat — в полном кадре.</figcaption>
       </figure>
 
-      <div class="tip">
-        <div class="callout__title">💡 Интервал для проверки</div>
-        <p>Для отладки ставь маленький интервал (30 секунд, минута), а для боевой задачи — нормальный. Не забудь потом поменять: ежедневная рассылка каждые 30 секунд быстро надоест.</p>
+      <div class="note">
+        <div class="callout__title">🧠 Какой планировщик читает расписание</div>
+        <p>По умолчанию beat читает только <code class="inl">CELERY_BEAT_SCHEDULE</code> из настроек. Записи <code class="inl">PeriodicTask</code> в базе он увидит, только если запустить его с <code class="inl">--scheduler django_celery_beat.schedulers:DatabaseScheduler</code> или задать настройку <code class="inl">CELERY_BEAT_SCHEDULER</code>.</p>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Таймзона</div>
+        <p><code class="inl">CELERY_TIMEZONE</code> должен совпадать с <code class="inl">TIME_ZONE</code> Django. Иначе «в 9 утра» наступит не тогда, когда ты думаешь, и это трудно заметить на коротком интервале.</p>
       </div>
     </section>
 
     <section class="section" id="admin">
-      <h2 class="h2"><span class="badge">🛠</span>Расписание через админку</h2>
+      <h2 class="h2"><span class="badge">🛠</span>Как менять расписание без деплоя?</h2>
       <p>Второй путь — модели <code class="inl">django-celery-beat</code>. Их ставят отдельным пакетом, добавляют в <code class="inl">INSTALLED_APPS</code> и делают миграции. Зато расписание можно менять из админки без правок кода.</p>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
         <pre><code class="lang-bash">pip install django-celery-beat</code></pre>
       </div>
-
-      <p>В <code class="inl">settings.py</code> добавь приложение и выполни миграции:</p>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">school_api/settings.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
@@ -210,7 +206,7 @@ celery -A school_api beat -l info --scheduler django_celery_beat.schedulers:Data
 ]</code></pre>
       </div>
 
-      <p>Дальше запись можно создать кодом. Сначала интервал, потом задачу:</p>
+      <p>Дальше запись можно создать кодом. Сначала интервал <code class="inl">IntervalSchedule</code>, потом задачу <code class="inl">PeriodicTask</code>:</p>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">PowerShell · shell</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
@@ -228,6 +224,11 @@ task, created = PeriodicTask.objects.get_or_create(
         "task": "materials.tasks.build_daily_digest",
     },
 )</code></pre>
+      </div>
+
+      <div class="predict">
+        <p class="predict__q">Что покажет shell после создания интервала и задачи?</p>
+        <details class="answer"><summary>Проверить себя</summary><p>Две строки о создании и расписание: <code>every 30 seconds</code>. Запись появится в админке, но beat увидит её только с планировщиком из базы.</p></details>
       </div>
 
       <div class="output">
@@ -257,7 +258,7 @@ periodic task: digest-every-30-seconds создана: True
         <a href="assets/shots/s15-beat-admin.webp" target="_blank" rel="noopener">
           <img src="assets/shots/focus/s15-beat-admin.webp" alt="Django admin: раздел Periodic tasks, запись digest-every-30-seconds с интервалом every 30 seconds" width="1280" height="760" loading="lazy">
         </a>
-        <figcaption><b>Рис. 3.</b> Админка <code>django-celery-beat</code>: задача <code>digest-every-30-seconds</code> и её интервал.</figcaption>
+        <figcaption><b>Рис. 2.</b> Админка <code>django-celery-beat</code>: задача <code>digest-every-30-seconds</code> и её интервал.</figcaption>
       </figure>
 
       <div class="note">
@@ -267,8 +268,14 @@ periodic task: digest-every-30-seconds создана: True
     </section>
 
     <section class="section" id="cron">
-      <h2 class="h2"><span class="badge">🧩</span>Сложные расписания</h2>
+      <h2 class="h2"><span class="badge">🧩</span>Как сказать «каждый день в 9:00»?</h2>
       <p>Если нужно «каждый день в 9:00» или «по будням в 18:30», одного числа секунд мало. Для этого есть <code class="inl">crontab</code> — знакомый формат из мира Linux.</p>
+
+      <div class="term">
+        <div class="term__word">crontab</div>
+        <p>Расписание в формате «минута, час, день, месяц, день недели». Для сложных правил вроде «по будням в 9:00».</p>
+        <p class="term__example"><code class="inl">crontab(minute=0, hour=9, day_of_week="mon-fri")</code></p>
+      </div>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">school_api/settings.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
@@ -301,10 +308,10 @@ CELERY_BEAT_SCHEDULE = {
     </section>
 
     <section class="section" id="practice">
-      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
+      <h2 class="h2"><span class="badge">✍️</span>Сможешь собрать расписание сам?</h2>
 
       <div class="try">
-        <div class="try__label">Задача 1 · Расписание</div>
+        <div class="try__label">Задача 2 · Расписание</div>
         <h3>Выбери формат</h3>
         <p>Что поставить в <code class="inl">schedule</code>: «каждую минуту», «каждый день в полночь», «по понедельникам в 8:00»?</p>
         <details class="answer">
@@ -318,26 +325,12 @@ CELERY_BEAT_SCHEDULE = {
       </div>
 
       <div class="try">
-        <div class="try__label">Задача 2 · Два процесса</div>
-        <h3>Кто что делает</h3>
-        <p>Запущен только beat. Что увидят пользователи? Запущен только worker? Что нужно, чтобы периодика работала?</p>
-        <details class="answer">
-          <summary>Показать разбор</summary>
-          <p>С одним beat задачи появляются в очереди, но никто их не выполняет. С одним worker очередь пуста или в ней старые задачи, но новых по расписанию не появляется. Нужны оба: beat ставит, worker выполняет.</p>
-        </details>
-        <div class="codecard">
-          <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
-          <pre><code class="lang-bash">celery -A school_api worker -l info -P solo</code></pre>
-        </div>
-      </div>
-
-      <div class="try">
         <div class="try__label">Задача 3 · Таймзона</div>
         <h3>Сверь пояса</h3>
         <p>Django в <code class="inl">UTC</code>, а <code class="inl">CELERY_TIMEZONE</code> — <code class="inl">Europe/Moscow</code>. Что пойдёт не так с задачей «в 9:00 по будням»?</p>
         <details class="answer">
           <summary>Показать разбор</summary>
-          <p>Задача будет запускаться в 9:00 по московскому времени, хотя остальное приложение живёт в UTC. Для пользователей это может быть неожиданно: «утренняя» рассылка придёт в другое время. Правильно — сделать <code class="inl">TIME_ZONE</code> и <code class="inl">CELERY_TIMEZONE</code> одинаковыми.</p>
+          <p>Задача будет запускаться в 9:00 по московскому времени, хотя остальное приложение живёт в UTC. В логах и датах приложения это будет 6:00 UTC; если ждали 9:00 UTC, получится 12:00 MSK. Правильно — сделать <code class="inl">TIME_ZONE</code> и <code class="inl">CELERY_TIMEZONE</code> одинаковыми.</p>
         </details>
         <div class="codecard">
           <div class="codecard__bar"><span class="codecard__name">school_api/settings.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
@@ -347,8 +340,21 @@ CELERY_TIMEZONE = "Europe/Moscow"</code></pre>
       </div>
     </section>
 
+    <section class="section" id="debug">
+      <h2 class="h2"><span class="badge">🔎</span>Почему периодика молчит?</h2>
+      <p>Порядок проверки для beat почти всегда одинаковый. Идти нужно по цепочке, а не менять всё сразу.</p>
+      <ol class="steps">
+        <li class="step"><div class="step__title">Beat запущен?</div><p>Если в отдельном терминале нет лога с <code class="inl">beat: Starting...</code>, расписание некому читать.</p></li>
+        <li class="step"><div class="step__title">Worker запущен?</div><p>Без worker задачи появятся в очереди и останутся там.</p></li>
+        <li class="step"><div class="step__title">Путь к задаче верный?</div><p>Сравни строку в расписании с разделом <code class="inl">[tasks]</code> worker.</p></li>
+        <li class="step"><div class="step__title">Таймзоны совпадают?</div><p>Иначе сработает, но не вовремя.</p></li>
+        <li class="step"><div class="step__title">Запись включена?</div><p>Для расписания из админки проверь флажок активности и планировщик из базы.</p></li>
+      </ol>
+      <p>Если beat отправляет, а worker молчит — проверь, что оба смотрят на один брокер. Это самая незаметная ошибка: два терминала, два разных адреса.</p>
+    </section>
+
     <section class="section" id="errors">
-      <h2 class="h2"><span class="badge">🚫</span>Частые ошибки</h2>
+      <h2 class="h2"><span class="badge">🚫</span>Что ломается в расписании?</h2>
       <div class="errors">
         <div class="error-card">
           <div class="error-card__title">❌ beat запущен, задач нет</div>
@@ -367,14 +373,14 @@ CELERY_TIMEZONE = "Europe/Moscow"</code></pre>
         </div>
         <div class="error-card">
           <div class="error-card__title">❌ Расписание в админке не работает</div>
-          <div class="error-card__row"><b>Причина:</b> задача создана, но выключена галочкой <code class="inl">enabled</code>, или beat не перезапущен.</div>
-          <div class="error-card__row"><b>Лечение:</b> включи запись и перезапусти beat с флагом <code class="inl">--scheduler django_celery_beat.schedulers:DatabaseScheduler</code> (или задай <code class="inl">CELERY_BEAT_SCHEDULER</code>) — без этого beat читает только статический <code class="inl">CELERY_BEAT_SCHEDULE</code>.</div>
+          <div class="error-card__row"><b>Причина:</b> задача создана, но выключена галочкой <code class="inl">enabled</code>, или beat не перезапущен с планировщиком из базы.</div>
+          <div class="error-card__row"><b>Лечение:</b> включи запись и перезапусти beat с флагом <code class="inl">--scheduler django_celery_beat.schedulers:DatabaseScheduler</code> (или задай <code class="inl">CELERY_BEAT_SCHEDULER</code>).</div>
         </div>
       </div>
     </section>
 
     <section class="section" id="quiz">
-      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+      <h2 class="h2"><span class="badge">🎯</span>Сможешь ответить?</h2>
 
       <div class="quiz" data-answer="a">
         <p class="quiz__q">Какой процесс ставит периодические задачи в очередь?</p>
@@ -397,62 +403,28 @@ CELERY_TIMEZONE = "Europe/Moscow"</code></pre>
       </div>
     </section>
 
+    <section class="section" id="recap">
+      <h2 class="h2"><span class="badge">🧠</span>Понимаешь, почему так?</h2>
+      <div class="try">
+        <div class="try__label">Проверь понимание · три вопроса</div>
+        <h3>Ответь себе, потом открой</h3>
 
-    <section class="section" id="debug">
-      <h2 class="h2"><span class="badge">🔎</span>Периодика не срабатывает: разбор</h2>
-      <p>Порядок проверки для beat почти всегда одинаковый. Идти нужно по цепочке, а не менять всё сразу.</p>
-      <ol class="steps">
-        <li class="step"><div class="step__title">Beat запущен?</div><p>Если в отдельном терминале нет лога с <code class="inl">beat: Starting...</code>, расписание некому читать.</p></li>
-        <li class="step"><div class="step__title">Worker запущен?</div><p>Без worker задачи появятся в очереди и останутся там.</p></li>
-        <li class="step"><div class="step__title">Путь к задаче верный?</div><p>Сравни строку в расписании с разделом <code class="inl">[tasks]</code> worker.</p></li>
-        <li class="step"><div class="step__title">Таймзоны совпадают?</div><p>Иначе сработает, но не вовремя.</p></li>
-        <li class="step"><div class="step__title">Запись включена?</div><p>Для расписания из админки проверь флажок активности.</p></li>
-      </ol>
+        <details class="answer">
+          <summary>1. Beat отправляет задачу каждые 30 секунд, worker выключен. Что увидит пользователь и что будет в Redis?</summary>
+          <p>Пользователь уже получил ответ контроллера, а задача не выполнится: сообщения копятся в очереди. Beat при этом продолжает ставить новые копии, пока worker не запустят.</p>
+        </details>
 
-      <div class="table-wrap">
-        <table class="table--compact">
-          <thead><tr><th>Что видно в логе</th><th>Что это значит</th></tr></thead>
-          <tbody>
-            <tr><td>только <code>beat: Starting...</code></td><td>расписание ещё не дошло до срока</td></tr>
-            <tr><td><code>Scheduler: Sending due task …</code></td><td>beat отправил задачу, жди worker</td></tr>
-            <tr><td>ничего каждые 30 секунд</td><td>расписание не подхватилось</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p>Если beat отправляет, а worker молчит — проверь, что оба смотрят на один брокер. Это самая незаметная ошибка: два терминала, два разных адреса.</p>
-    </section>
+        <details class="answer">
+          <summary>2. Почему расписание из админки не подхватывается само?</summary>
+          <p>По умолчанию beat читает статический <code>CELERY_BEAT_SCHEDULE</code> из настроек. Записи <code>PeriodicTask</code> он видит только с <code>DatabaseScheduler</code>.</p>
+        </details>
 
-
-    <section class="section" id="crontab-note">
-      <h2 class="h2"><span class="badge">🧮</span>Как читать crontab</h2>
-      <p>Формат <code class="inl">crontab</code> кажется страшным, пока не разложить его на поля. В Celery обычно задают только те, что нужны, остальные берут значения по умолчанию.</p>
-      <div class="table-wrap">
-        <table class="table--compact">
-          <thead><tr><th>Поле</th><th>Значение</th><th>Пример</th></tr></thead>
-          <tbody>
-            <tr><td><code>minute</code></td><td>минута часа</td><td><code>30</code> — в половине</td></tr>
-            <tr><td><code>hour</code></td><td>час дня</td><td><code>9</code> — в девять утра</td></tr>
-            <tr><td><code>day_of_week</code></td><td>день недели</td><td><code>"mon-fri"</code> — по будням</td></tr>
-            <tr><td><code>day_of_month</code></td><td>число месяца</td><td><code>1</code> — первого числа</td></tr>
-          </tbody>
-        </table>
-      </div>
-      <p>Для отладки ставь интервал в секундах, для боевого расписания — <code class="inl">crontab</code>. В учебном проекте удобно начать с 30 секунд, чтобы увидеть результат, не ожидая сутки.</p>
-      <div class="tip">
-        <div class="callout__title">💡 Проверка расписания</div>
-        <p>В логе beat строка <code class="inl">Scheduler: Sending due task …</code> появляется точно в момент срабатывания. По времени в строке видно, правильно ли настроен час.</p>
+        <details class="answer">
+          <summary>3. Почему задача «на 9:00» в логах идёт в 6:00?</summary>
+          <p>9:00 MSK — это 6:00 UTC. <code>CELERY_TIMEZONE = "Europe/Moscow"</code> ставит задачу на 9:00 по Москве, а <code>TIME_ZONE = "UTC"</code> печатает в логах 6:00 UTC. Если бы ждали 9:00 UTC, это было бы 12:00 MSK. Поэтому пояса и выравнивают: иначе логи и расписание расходятся.</p>
+        </details>
       </div>
     </section>
-
-
-    <section class="section" id="beat-check">
-      <h2 class="h2"><span class="badge">✅</span>Мини-проверка расписания</h2>
-      <p>Перед сдачей домашки пройди четыре пункта: beat запущен, worker запущен, путь к задаче совпадает, таймзоны равны. Этого достаточно, чтобы периодика работала предсказуемо.</p>
-      <p>И не забудь вернуть нормальный интервал после отладки: тридцать секунд хороши для проверки и плохи для ежедневной рассылки.</p>
-      <p>Для проверки хватит одного запуска beat: если в логе появилась строка отправки, расписание настроено верно.</p>
-    </section>
-
-
 
     <div class="summary">
       <div class="summary__title">✓ Что ты теперь умеешь</div>

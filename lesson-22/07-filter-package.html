@@ -10,6 +10,12 @@
 <script defer src="assets/course.js"></script>
 <script defer src="assets/highlight.js"></script>
 <script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
 </head>
 <body data-page="filter-package">
 <a class="skip-link" href="#main">К содержанию</a>
@@ -32,7 +38,7 @@
   <header class="hero">
     <div>
       <div class="hero__eyebrow">Остановка 7 · Точный фильтр</div>
-      <h1>Точный фильтр: <span class="accent">django-filter</span> в school-api</h1>
+      <h1>Как показать <span class="accent">только уроки одного курса</span>?</h1>
       <p class="hero__lead">Поиск по словам и сортировка у нас уже есть. Осталась фильтрация по точному значению: показать только уроки одного курса. Для этого подключим <code class="inl">django-filter</code> и научим контроллер понимать параметр <code class="inl">?course=1</code>.</p>
       <div class="meta">
         <span class="chip">⏱ ~25 минут</span>
@@ -49,6 +55,10 @@
 
   <div class="narrow">
 
+    <p><b>Алиса</b> открывает в приложении экран курса: под названием должен быть список его уроков. Она запрашивает <code class="inl">/api/lessons/?course=1</code> — и получает все уроки школы, включая чужие.</p>
+    <p>«Параметр в адресе есть, а фильтра нет, — говорит она. — Поиск и сортировку ты уже сделал, а тут нужно точное совпадение по номеру курса».</p>
+    <p>Для точного фильтра в DRF нужен отдельный пакет.</p>
+
     <div class="analogy">
       <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
       <div>
@@ -64,46 +74,10 @@
       <p class="term__example">Ставится один раз: <code class="inl">poetry add django-filter</code>. Пакет уже добавлен на нулевой остановке.</p>
     </div>
 
-    <div class="term">
-      <div class="term__word">DjangoFilterBackend</div>
-      <p>Бэкенд DRF, который передаёт параметры адреса в django-filter и возвращает отфильтрованный <code class="inl">queryset</code>.</p>
-      <p class="term__example">Импортируется из <code class="inl">django_filters.rest_framework</code>; его указывают в списке <code class="inl">filter_backends</code>.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">filterset_fields</div>
-      <p>Список полей контроллера, по которым разрешена точная фильтрация. Каждое имя превращается в параметр адреса.</p>
-      <p class="term__example"><code class="inl">filterset_fields = ["course"]</code> — значит, работает <code class="inl">?course=1</code>.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">DEFAULT_FILTER_BACKENDS</div>
-      <p>Глобальная настройка в <code class="inl">REST_FRAMEWORK</code>: какие бэкенды фильтрации применяются ко всем контроллерам по умолчанию.</p>
-      <p class="term__example">Удобно, когда фильтры нужны почти везде и не хочется повторять список в каждом классе.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">filter_backends</div>
-      <p>Атрибут конкретного контроллера: список бэкендов именно для него. Он <b>заменяет</b> глобальный список, а не дополняет его.</p>
-      <p class="term__example">Если указать только <code class="inl">DjangoFilterBackend</code>, поиск и сортировка у этого контроллера выключатся.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">Параметр запроса</div>
-      <p>Часть адреса после знака вопроса: <code class="inl">?course=1</code>. В контроллер приходит строкой, поэтому django-filter сам проверяет, годится ли значение.</p>
-      <p class="term__example">Несколько параметров соединяются амперсандом: <code class="inl">?course=2&amp;ordering=-title</code>.</p>
-    </div>
-
     <section class="section" id="why">
-      <h2 class="h2"><span class="badge">🧭</span>Зачем ещё один фильтр</h2>
-      <p>На остановке 6 мы включили <code class="inl">SearchFilter</code> и <code class="inl">OrderingFilter</code>. Первый ищет по словам в названии и описании, второй выстраивает ответ по полю. Но ни один из них не отвечает на вопрос «покажи только уроки курса 1».</p>
-
-      <p>Точная фильтрация — отдельная задача. Ей нужен список разрешённых полей и проверка значения. Этим занимается <code class="inl">django-filter</code>: он смотрит на <code class="inl">filterset_fields</code>, превращает каждое имя в параметр адреса и отсеивает объекты по совпадению.</p>
-
-      <figure class="art">
-        <img src="assets/maps/django-filter-setup.svg" alt="Схема настройки django-filter: пакет, settings.py с django_filters и REST_FRAMEWORK, filterset_fields в контроллере, запрос с параметром course" width="1040" height="420" loading="lazy">
-        <figcaption>Путь настройки: пакет → <code class="inl">INSTALLED_APPS</code> → <code class="inl">REST_FRAMEWORK</code> → <code class="inl">filterset_fields</code>.</figcaption>
-      </figure>
+      <h2 class="h2"><span class="badge">🧭</span>Чем точный фильтр отличается от поиска?</h2>
+      <p>На остановке 6 мы включили <code class="inl">SearchFilter</code> и <code class="inl">OrderingFilter</code>. Первый ищет по словам, второй выстраивает ответ по полю. Но ни один не отвечает на вопрос «покажи только уроки курса 1».</p>
+      <p>Точная фильтрация — отдельная задача. Ей нужен список разрешённых полей и проверка значения. Этим занимается <code class="inl">django-filter</code>.</p>
 
       <div class="table-wrap">
         <table class="table--compact">
@@ -116,28 +90,47 @@
         </table>
       </div>
 
-      <div class="tip">
-        <div class="callout__title">💡 Разные инструменты — разные вопросы</div>
-        <p>Поиск отвечает на «где встречается слово», сортировка — на «в каком порядке показать», django-filter — на «какие записи подходят под условие». В одном запросе их можно соединять: <code class="inl">?course=2&amp;ordering=-title</code>.</p>
+      <figure class="art">
+        <img src="assets/maps/django-filter-setup.svg" alt="Схема настройки django-filter: пакет, settings.py с django_filters и REST_FRAMEWORK, filterset_fields в контроллере, запрос с параметром course" width="1040" height="420" loading="lazy">
+        <figcaption>Путь настройки: пакет → <code class="inl">INSTALLED_APPS</code> → <code class="inl">REST_FRAMEWORK</code> → <code class="inl">filterset_fields</code>.</figcaption>
+      </figure>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · Что вернёт запрос</div>
+        <h3>Список уроков с параметром</h3>
+        <p>У контроллера уроков задано <code class="inl">filter_backends = [DjangoFilterBackend]</code> и <code class="inl">filterset_fields = ["course"]</code>. Что вернёт <code class="inl">GET /api/lessons/?course=2</code> и что — запрос без параметра?</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">class LessonListCreateAPIView(generics.ListCreateAPIView):
+    queryset = Lesson.objects.all()
+    serializer_class = LessonSerializer
+    filter_backends = [DjangoFilterBackend]
+    filterset_fields = ["course"]</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>С параметром — массив уроков, у которых <code class="inl">course</code> равен 2. Без параметра — все уроки: фильтр срабатывает только тогда, когда параметр передан.</p>
+          <p>Сравни оба ответа: если длина массивов одинаковая, фильтр не подключён или имя поля не совпало.</p>
+        </details>
       </div>
     </section>
 
     <section class="section" id="setup">
-      <h2 class="h2"><span class="badge">⚙️</span>Настройка: пакет, приложение, бэкенд</h2>
-      <p>Пакет <code class="inl">django-filter</code> мы поставили на нулевой остановке командой <code class="inl">poetry add django-filter</code> — в окружении версия 26.2. Осталось сказать о нём проекту и контроллеру.</p>
+      <h2 class="h2"><span class="badge">⚙️</span>Что подключить в проекте?</h2>
+      <p>Пакет <code class="inl">django-filter</code> уже в окружении. Осталось сказать о нём проекту и контроллеру — три шага.</p>
 
       <div class="steps">
         <div class="step">
           <div class="step__title">Шаг 1. Приложение в INSTALLED_APPS</div>
-          <p>Добавь строку <code class="inl">'django_filters'</code> в список приложений. Это имя пакета, а не название проекта: без него Django не знает о приложении фильтрации.</p>
+          <p>Добавь строку <code class="inl">'django_filters'</code> в список приложений. Это имя пакета, а не название проекта.</p>
         </div>
         <div class="step">
           <div class="step__title">Шаг 2. Бэкенд по умолчанию</div>
-          <p>В <code class="inl">REST_FRAMEWORK</code> укажи <code class="inl">DEFAULT_FILTER_BACKENDS</code>. Тогда бэкенд фильтрации доступен контроллерам, которые не задают свой список.</p>
+          <p>В <code class="inl">REST_FRAMEWORK</code> укажи <code class="inl">DEFAULT_FILTER_BACKENDS</code>. Бэкенд станет доступен контроллерам, которые не задают свой список.</p>
         </div>
         <div class="step">
           <div class="step__title">Шаг 3. Поля в контроллере</div>
-          <p>В <code class="inl">LessonListCreateAPIView</code> добавь <code class="inl">filter_backends</code> и <code class="inl">filterset_fields = ["course"]</code>. После этого параметр <code class="inl">?course=1</code> начнёт работать.</p>
+          <p>В <code class="inl">LessonListCreateAPIView</code> добавь <code class="inl">filter_backends</code> и <code class="inl">filterset_fields = ["course"]</code>.</p>
         </div>
       </div>
 
@@ -160,29 +153,27 @@ REST_FRAMEWORK = {
 }</code></pre>
       </div>
 
-      <p><code class="inl">INSTALLED_APPS</code> — список приложений проекта, <code class="inl">REST_FRAMEWORK</code> — словарь настроек DRF. В нём строка <code class="inl">DEFAULT_FILTER_BACKENDS</code> задаёт фильтрацию по умолчанию для всего проекта.</p>
+      <div class="term">
+        <div class="term__word">DjangoFilterBackend</div>
+        <p>Бэкенд DRF, который передаёт параметры адреса в django-filter и возвращает отфильтрованный <code class="inl">queryset</code>.</p>
+        <p class="term__example">Импортируется из <code class="inl">django_filters.rest_framework</code>; его указывают в списке <code class="inl">filter_backends</code>.</p>
+      </div>
 
       <div class="tip">
         <div class="callout__title">💡 Дефис и подчёркивание — не опечатка</div>
-        <p>Пакет для Poetry называется <code class="inl">django-filter</code> — с дефисом. А приложение и модуль — <code class="inl">django_filters</code>, с подчёркиванием. Поэтому в <code class="inl">INSTALLED_APPS</code> и в импортах пишется второй вариант.</p>
+        <p>Пакет для Poetry называется <code class="inl">django-filter</code> — с дефисом. А приложение и модуль — <code class="inl">django_filters</code>, с подчёркиванием.</p>
       </div>
 
-      <figure class="shot wide">
-        <a href="assets/shots/s16-settings-django-filter.webp" target="_blank" rel="noopener">
-          <img src="assets/shots/focus/s16-settings-django-filter.webp" alt="PyCharm, файл settings.py: в INSTALLED_APPS строки rest_framework, django_filters и materials, ниже блок REST_FRAMEWORK с DEFAULT_FILTER_BACKENDS" width="1350" height="651" loading="lazy">
-        </a>
-        <figcaption><b>Рис. 1.</b> <code class="inl">settings.py</code>: <code class="inl">django_filters</code> в приложениях и бэкенд в <code class="inl">REST_FRAMEWORK</code>.</figcaption>
-      </figure>
-
-      <div class="note">
-        <div class="callout__title">💡 Глобально или локально</div>
-        <p><code class="inl">DEFAULT_FILTER_BACKENDS</code> — общая настройка проекта. <code class="inl">filter_backends</code> в контроллере — личная настройка класса. Если задать личную, общая для этого контроллера перестаёт действовать: побеждает список из класса.</p>
+      <div class="term">
+        <div class="term__word">filterset_fields</div>
+        <p>Список полей контроллера, по которым разрешена точная фильтрация. Каждое имя превращается в параметр адреса.</p>
+        <p class="term__example"><code class="inl">filterset_fields = ["course"]</code> — значит, работает <code class="inl">?course=1</code>.</p>
       </div>
     </section>
 
     <section class="section" id="controller">
-      <h2 class="h2"><span class="badge">🎛️</span>Контроллер уроков</h2>
-      <p>В проекте фильтрация живёт в двух местах. Курсы обслуживает ViewSet со своими <code class="inl">filter_backends</code> и <code class="inl">search_fields</code>. Уроки — Generic-класс, которому нужен точный фильтр по курсу.</p>
+      <h2 class="h2"><span class="badge">🎛️</span>Где включается фильтр?</h2>
+      <p>В проекте фильтрация живёт в двух местах. Курсы обслуживает ViewSet со своими настройками, уроки — Generic-класс с точным фильтром по курсу.</p>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
@@ -210,95 +201,98 @@ class LessonDetailAPIView(generics.RetrieveUpdateDestroyAPIView):
     serializer_class = LessonSerializer</code></pre>
       </div>
 
-      <p>Смотри на две строки: <code class="inl">filter_backends = [DjangoFilterBackend]</code> включает фильтрацию, а <code class="inl">filterset_fields = ["course"]</code> разрешает параметр <code class="inl">course</code>. Одна строка без второй ничего не фильтрует, вторая без первой не подключает фильтр.</p>
+      <p><code class="inl">filter_backends = [DjangoFilterBackend]</code> включает фильтрацию, <code class="inl">filterset_fields = ["course"]</code> разрешает параметр. Глобальный бэкенд задан, поэтому личная строка не нужна; без глобального параметр игнорируется.</p>
 
-      <figure class="shot wide">
-        <a href="assets/shots/s17-filterset-code.webp" target="_blank" rel="noopener">
-          <img src="assets/shots/focus/s17-filterset-code.webp" alt="PyCharm, файл views.py: в классе LessonListCreateAPIView строки filter_backends с DjangoFilterBackend и filterset_fields со списком course" width="1350" height="861" loading="lazy">
-        </a>
-        <figcaption><b>Рис. 2.</b> Контроллер уроков: бэкенд фильтрации и разрешённое поле <code class="inl">course</code>.</figcaption>
-      </figure>
+      <div class="term">
+        <div class="term__word">filter_backends</div>
+        <p>Атрибут конкретного контроллера: список бэкендов именно для него. Он <b>заменяет</b> глобальный список, а не дополняет его.</p>
+        <p class="term__example">Если указать только <code class="inl">DjangoFilterBackend</code>, поиск и сортировка у этого контроллера выключатся.</p>
+      </div>
 
       <div class="warn">
         <div class="callout__title">⚠️ Список заменяет, а не дополняет</div>
-        <p>У <code class="inl">CourseViewSet</code> в списке стоят поиск и сортировка, у <code class="inl">LessonListCreateAPIView</code> — только фильтр. Поэтому у курсов работают <code class="inl">?search=</code> и <code class="inl">?ordering=</code>, а у уроков — только <code class="inl">?course=</code>. Ниже разберём, что из этого следует.</p>
+        <p>У <code class="inl">CourseViewSet</code> стоят поиск и сортировка, у <code class="inl">LessonListCreateAPIView</code> — только фильтр. Поэтому у курсов работают <code class="inl">?search=</code> и <code class="inl">?ordering=</code>, а у уроков — только <code class="inl">?course=</code>.</p>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · Нет бэкенда</div>
+        <h3>Что будет без глобальной настройки?</h3>
+        <p>В другом проекте в <code class="inl">settings.py</code> нет <code class="inl">DEFAULT_FILTER_BACKENDS</code>, а в контроллере указан только <code class="inl">filterset_fields = ["course"]</code>. Что вернёт <code class="inl">?course=1</code> и что изменится, если глобальную настройку добавить?</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">class LessonListCreateAPIView(generics.ListCreateAPIView):
+    queryset = Lesson.objects.all()
+    serializer_class = LessonSerializer
+    filterset_fields = ["course"]</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>Вернутся все уроки, параметр будет проигнорирован: <code class="inl">filterset_fields</code> фильтр не включает. Нужен бэкенд — глобальный в <code class="inl">DEFAULT_FILTER_BACKENDS</code> или личный в <code class="inl">filter_backends</code>.</p>
+          <p>Если глобальный бэкенд задан, личная строка не нужна — фильтр работает у всех контроллеров. Если глобального нет, добавь личный <code class="inl">filter_backends = [DjangoFilterBackend]</code>. В нашем проекте глобальный задан, поэтому в контроллере хватает <code class="inl">filterset_fields</code>.</p>
+        </details>
       </div>
     </section>
 
     <section class="section" id="requests">
-      <h2 class="h2"><span class="badge">🎯</span>Запрос ?course=1</h2>
-      <p>Теперь у списка уроков есть параметр. Без него отдаются все уроки, с ним — только уроки выбранного курса. Проверяем в консоли.</p>
+      <h2 class="h2"><span class="badge">🎯</span>Что вернёт ?course=1?</h2>
+      <p>Без параметра отдаются все уроки, с параметром — только уроки выбранного курса.</p>
+
+      <div class="predict">
+        <p class="predict__q">Сколько уроков окажется в ответе на <code>?course=1</code> и что будет у всех объектов общим?</p>
+        <details class="answer"><summary>Проверить себя</summary><p>Три урока, у каждого <code>"course":1</code>. django-filter сравнил поле <code>course</code> у каждого урока с числом из адреса.</p></details>
+      </div>
 
       <div class="output">
         <div class="output__label">Ответ сервера</div>
-        <pre><code>$ curl "http://127.0.0.1:8000/api/lessons/?course=1"
+        <pre><code>curl.exe "http://127.0.0.1:8000/api/lessons/?course=1"
 [{"id":1,"course":1,"title":"Введение в Python","description":"Переменные, типы, вывод","video_url":""},{"id":2,"course":1,"title":"Коллекции","description":"Списки, словари, множества","video_url":""},{"id":3,"course":1,"title":"Функции","description":"Аргументы, возврат, области видимости","video_url":""}]</code></pre>
       </div>
 
-      <p>В ответе три урока, и у каждого <code class="inl">"course":1</code>. Параметр отработал: django-filter сравнил поле <code class="inl">course</code> у каждого урока с числом из адреса. Уроки других курсов в ответ не попали.</p>
+      <p>Параметр отработал: уроки других курсов в ответ не попали. Со стороны клиента это обычный список.</p>
 
-      <div class="steps">
-        <div class="step">
-          <div class="step__title">Что происходит с запросом</div>
-          <p>DRF получает адрес и смотрит на список бэкендов контроллера. Находит <code class="inl">DjangoFilterBackend</code> и передаёт ему параметры адреса.</p>
-        </div>
-        <div class="step">
-          <div class="step__title">Кого оставить</div>
-          <p>django-filter сверяет параметр с <code class="inl">filterset_fields</code>. Для <code class="inl">?course=1</code> он оставляет в выборке только уроки с этим значением поля.</p>
-        </div>
-        <div class="step">
-          <div class="step__title">Что отдать</div>
-          <p>Отфильтрованный <code class="inl">queryset</code> уходит в сериализатор, и в JSON попадают только оставшиеся объекты. Со стороны клиента это обычный список.</p>
-        </div>
+      <p>Что будет, если значение не подходит? Допустим, в адрес попала строка вместо номера.</p>
+
+      <div class="predict">
+        <p class="predict__q">Что вернёт <code>?course=abc</code>: пустой список, <code>404</code> или ошибку поля?</p>
+        <details class="answer"><summary>Проверить себя</summary><p><code>400</code> и ошибку поля <code>course</code>: django-filter проверяет значение так же, как форма, и не угадывает, какой курс имел в виду гость.</p></details>
       </div>
-
-      <p>Что будет, если значение не подходит? Допустим, в адрес попала строка вместо номера. django-filter проверяет значение так же, как форма: курс с таким идентификатором должен существовать.</p>
 
       <div class="output">
         <div class="output__label">Ошибка значения</div>
-        <pre><code>$ curl "http://127.0.0.1:8000/api/lessons/?course=abc"
+        <pre><code>curl.exe "http://127.0.0.1:8000/api/lessons/?course=abc"
 {"course":["Select a valid choice. That choice is not one of the available choices."]}
 HTTP 400</code></pre>
       </div>
 
-      <p>Статус <b>400 Bad Request</b>, а в теле — поле <code class="inl">course</code> и объяснение: значение не входит в список доступных. Это защита от мусора в адресе: API не пытается угадать, какой курс имел в виду гость.</p>
+      <p>Статус <b>400 Bad Request</b>, а в теле — поле <code class="inl">course</code> и объяснение: значение не входит в список доступных.</p>
 
-      <figure class="shot wide">
-        <a href="assets/shots/s18-curl-filter-course.webp" target="_blank" rel="noopener">
-          <img src="assets/shots/focus/s18-curl-filter-course.webp" alt="Терминал: curl с параметром course=1 отдаёт три урока курса, а запрос с course=abc завершается ошибкой 400" width="1545" height="291" loading="lazy">
-        </a>
-        <figcaption><b>Рис. 3.</b> <code class="inl">?course=1</code> в терминале: в ответе только уроки первого курса.</figcaption>
-      </figure>
-
-      <p>В Postman тот же запрос собирается без ручного набора адреса: метод <code class="inl">GET</code>, адрес <code class="inl">/api/lessons/</code>, а параметр <code class="inl">course</code> — на вкладке Params. Ответ и статус видно в нижней части окна.</p>
+      <p>В Postman тот же запрос собирается без ручного набора адреса: метод <code class="inl">GET</code>, адрес <code class="inl">/api/lessons/</code>, а параметр <code class="inl">course</code> — на вкладке Params.</p>
 
       <figure class="shot wide">
         <a href="assets/shots/s20-postman-filter.webp" target="_blank" rel="noopener">
           <img src="assets/shots/focus/s20-postman-filter.webp" alt="Postman: GET /api/lessons/ с параметром course=1, ответ 200 и JSON-массив уроков" width="1650" height="1137" loading="lazy">
         </a>
-        <figcaption><b>Рис. 4.</b> Postman: <code class="inl">GET /api/lessons/?course=1</code> — 200 и отфильтрованный список.</figcaption>
+        <figcaption><b>Рис. 1.</b> Postman: <code>GET /api/lessons/?course=1</code> — 200 и отфильтрованный список.</figcaption>
       </figure>
-
-      <div class="tip">
-        <div class="callout__title">🧰 Проверяй пару запросов</div>
-        <p>Сравни ответы без параметра и с параметром: первый длиннее, второй короче. Так видно, что фильтр действительно что-то отсеял, а не вернул всё подряд. Если ответы одинаковые — фильтр не подключился.</p>
-      </div>
     </section>
 
     <section class="section" id="trap">
-      <h2 class="h2"><span class="badge">🪤</span>Ловушка: ordering молчит</h2>
+      <h2 class="h2"><span class="badge">🪤</span>Почему ordering молчит?</h2>
       <p>К параметру урока хочется добавить сортировку. Отправляем <code class="inl">?course=2&amp;ordering=-title</code> — и получаем 200, но порядок не меняется.</p>
+
+      <div class="predict">
+        <p class="predict__q">Почему сортировка не сработала, хотя параметр передан?</p>
+        <details class="answer"><summary>Проверить себя</summary><p>В <code>filter_backends</code> контроллера только <code>DjangoFilterBackend</code>. <code>OrderingFilter</code> не подключён, поэтому сортировку некому выполнять.</p></details>
+      </div>
 
       <div class="output">
         <div class="output__label">Ответ сервера</div>
-        <pre><code>$ curl "http://127.0.0.1:8000/api/lessons/?course=2&amp;ordering=-title"
+        <pre><code>curl.exe "http://127.0.0.1:8000/api/lessons/?course=2&amp;ordering=-title"
 [{"id":4,"course":2,"title":"REST и HTTP","description":"Ресурсы, методы, статусы","video_url":""},{"id":5,"course":2,"title":"Первый API","description":"Подключаем DRF и APIView","video_url":""},{"id":6,"course":2,"title":"Тесты и качество API","description":"Пишем первые тесты","video_url":""}]
 HTTP 200</code></pre>
       </div>
 
-      <p>Если бы сортировка по убыванию названия работала, первым шёл бы «Тесты и качество API» — у него название последнее по алфавиту. А он в ответе последний. Значит, параметр <code class="inl">ordering</code> не применился.</p>
-
-      <p>Причина в списке бэкендов контроллера: там только <code class="inl">DjangoFilterBackend</code>. <code class="inl">OrderingFilter</code> нет, поэтому сортировку некому выполнять. Сервер не считает это ошибкой: лишний параметр адреса он молча игнорирует.</p>
+      <p>Если бы сортировка по убыванию названия работала, первым шёл бы «Тесты и качество API». А он в ответе последний. Значит, параметр <code class="inl">ordering</code> не применился.</p>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
@@ -312,59 +306,11 @@ class LessonListCreateAPIView(generics.ListCreateAPIView):
     filterset_fields = ["course"]</code></pre>
       </div>
 
-      <p>Перечисли нужные бэкенды списком — и точный фильтр, и сортировка заработают вместе. Второй путь — прописать оба бэкенда в <code class="inl">DEFAULT_FILTER_BACKENDS</code> и убрать личный <code class="inl">filter_backends</code> из контроллера. Но помни: личный список полностью заменяет глобальный, а не дополняет его.</p>
+      <p>Перечисли нужные бэкенды списком — и точный фильтр, и сортировка заработают вместе. Второй путь — прописать оба бэкенда в <code class="inl">DEFAULT_FILTER_BACKENDS</code> и убрать личный список из контроллера.</p>
 
       <div class="warn">
         <div class="callout__title">⚠️ 200 — ещё не «работает»</div>
-        <p>Успешный статус говорит только о том, что запрос понятен серверу. Параметр мог быть проигнорирован. Всегда проверяй сам результат: в ответе должен быть нужный порядок или нужный набор объектов.</p>
-      </div>
-
-      <div class="note">
-        <div class="callout__title">💡 Проверка на одном запросе</div>
-        <p>Достаточно двух запросов: без параметра и с параметром. Сравни количество объектов и убедись, что во втором ответе поле фильтра одинаковое у всех. Если список не изменился — смотри приложение, бэкенд и имя поля.</p>
-      </div>
-
-    </section>
-
-    <section class="section" id="practice">
-      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
-      <p>Три задачи на фильтрацию. Ответы — после попытки, не раньше.</p>
-
-      <div class="try">
-        <div class="try__label">Задача 1 · Что вернёт запрос</div>
-        <h3>Список уроков с параметром</h3>
-        <p>У контроллера уроков задано <code class="inl">filter_backends = [DjangoFilterBackend]</code> и <code class="inl">filterset_fields = ["course"]</code>. Что вернёт <code class="inl">GET /api/lessons/?course=2</code> и что — запрос без параметра?</p>
-        <div class="codecard">
-          <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
-          <pre><code class="lang-python">class LessonListCreateAPIView(generics.ListCreateAPIView):
-    queryset = Lesson.objects.all()
-    serializer_class = LessonSerializer
-    filter_backends = [DjangoFilterBackend]
-    filterset_fields = ["course"]</code></pre>
-        </div>
-        <details class="answer">
-          <summary>Показать разбор</summary>
-          <p>С параметром — массив уроков, у которых <code class="inl">course</code> равен 2. Без параметра — все уроки: фильтр срабатывает только тогда, когда параметр передан.</p>
-          <p>Проверять удобно сравнением: сделай оба запроса и сравни длину массивов. Если они одинаковые, фильтр не подключён или имя поля не совпало.</p>
-        </details>
-      </div>
-
-      <div class="try">
-        <div class="try__label">Задача 2 · Забыл бэкенд</div>
-        <h3>Параметр есть, фильтра нет</h3>
-        <p>В контроллере указали <code class="inl">filterset_fields = ["course"]</code>, но забыли строку <code class="inl">filter_backends</code>. Проект запускается. Что вернёт <code class="inl">?course=1</code> и почему?</p>
-        <div class="codecard">
-          <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
-          <pre><code class="lang-python">class LessonListCreateAPIView(generics.ListCreateAPIView):
-    queryset = Lesson.objects.all()
-    serializer_class = LessonSerializer
-    filterset_fields = ["course"]</code></pre>
-        </div>
-        <details class="answer">
-          <summary>Показать разбор</summary>
-          <p>Вернутся все уроки, а параметр будет проигнорирован. <code class="inl">filterset_fields</code> — это настройка для django-filter; без бэкенда в <code class="inl">filter_backends</code> её никто не читает.</p>
-          <p>Лечение: добавь <code class="inl">filter_backends = [DjangoFilterBackend]</code>. Если бэкенды заданы глобально в <code class="inl">DEFAULT_FILTER_BACKENDS</code>, личная строка не нужна — но тогда не переопределяй список в контроллере.</p>
-        </details>
+        <p>Успешный статус говорит только о том, что запрос понятен серверу. Параметр мог быть проигнорирован. Всегда проверяй сам результат.</p>
       </div>
 
       <div class="try">
@@ -379,50 +325,49 @@ filterset_fields = ["course"]</code></pre>
         <details class="answer">
           <summary>Показать разбор</summary>
           <p>Добавь <code class="inl">OrderingFilter</code>: <code class="inl">filter_backends = [DjangoFilterBackend, filters.OrderingFilter]</code>. Теперь фильтр отсеивает уроки курса 2, а сортировка выстраивает их по названию в обратном порядке.</p>
-          <p>Второй вариант — прописать оба бэкенда в <code class="inl">DEFAULT_FILTER_BACKENDS</code> и не задавать личный список в контроллере. Личный список заменяет глобальный целиком, поэтому «дополнить» его одной строкой нельзя.</p>
+          <p>Второй вариант — прописать оба бэкенда в <code class="inl">DEFAULT_FILTER_BACKENDS</code> и не задавать личный список в контроллере.</p>
         </details>
       </div>
     </section>
 
     <section class="section" id="errors">
-      <h2 class="h2"><span class="badge">🚑</span>Что ломает фильтр</h2>
-      <p>Четыре ситуации, в которых параметр не работает или сервер отвечает ошибкой. Проверяй причины по порядку: приложение, бэкенд, список полей, значение.</p>
+      <h2 class="h2"><span class="badge">🚑</span>Что ломает точный фильтр?</h2>
 
       <div class="errors">
         <div class="error-card">
           <div class="error-card__title">❌ Пакет не добавлен в INSTALLED_APPS</div>
           <div class="error-card__row"><b>Причина:</b> <code class="inl">django_filters</code> установлен, но в <code class="inl">INSTALLED_APPS</code> строки нет. Приложение фильтрации не подключено к проекту.</div>
-          <div class="error-card__row"><b>Лечение:</b> добавь <code class="inl">'django_filters'</code> в список приложений. Если падает импорт <code class="inl">django_filters</code>, значит пакет не установлен — вернись к остановке 0 и выполни <code class="inl">poetry add django-filter</code>.</div>
+          <div class="error-card__row"><b>Лечение:</b> добавь <code class="inl">'django_filters'</code> в список приложений. Если падает импорт, вернись к остановке 0 и выполни <code class="inl">poetry add django-filter</code>.</div>
         </div>
         <div class="error-card">
-          <div class="error-card__title">❌ Забыл filter_backends</div>
-          <div class="error-card__row"><b>Причина:</b> <code class="inl">filterset_fields</code> есть, а бэкенда в списке нет. Параметр адреса молча игнорируется.</div>
-          <div class="error-card__row"><b>Лечение:</b> добавь <code class="inl">filter_backends = [DjangoFilterBackend]</code> или настрой <code class="inl">DEFAULT_FILTER_BACKENDS</code> в настройках.</div>
+          <div class="error-card__title">❌ Нет бэкенда</div>
+          <div class="error-card__row"><b>Причина:</b> <code class="inl">filterset_fields</code> есть, но ни <code class="inl">DEFAULT_FILTER_BACKENDS</code>, ни личного <code class="inl">filter_backends</code> нет. Параметр игнорируется.</div>
+          <div class="error-card__row"><b>Лечение:</b> глобальный задан — личная строка не нужна, фильтр работает. Глобального нет — добавь <code class="inl">filter_backends = [DjangoFilterBackend]</code> или <code class="inl">DEFAULT_FILTER_BACKENDS</code>.</div>
         </div>
         <div class="error-card">
           <div class="error-card__title">❌ Опечатка в filterset_fields</div>
           <div class="error-card__row"><b>Причина:</b> в списке полей написано <code class="inl">"cours"</code> вместо <code class="inl">"course"</code>. Django не находит такое поле у модели.</div>
-          <div class="error-card__row"><b>Лечение:</b> сверь имена с моделью урока: <code class="inl">course</code>, <code class="inl">title</code>, <code class="inl">description</code>, <code class="inl">video_url</code>. Ошибка про поле приходит как <code class="inl">FieldError</code>.</div>
+          <div class="error-card__row"><b>Лечение:</b> сверь имена с моделью урока: <code class="inl">course</code>, <code class="inl">title</code>, <code class="inl">description</code>, <code class="inl">video_url</code>.</div>
         </div>
         <div class="error-card">
           <div class="error-card__title">❌ Неверное значение параметра</div>
           <div class="error-card__row"><b>Причина:</b> в адрес попала строка, которой нет среди доступных значений. django-filter проверяет её как форма.</div>
-          <div class="error-card__row"><b>Лечение:</b> используй номер существующего курса. Ответ <b>400</b> с полем <code class="inl">course</code> — не поломка, а подсказка: значение не входит в список.</div>
+          <div class="error-card__row"><b>Лечение:</b> используй номер существующего курса. Ответ <b>400</b> с полем <code class="inl">course</code> — не поломка, а подсказка.</div>
         </div>
       </div>
     </section>
 
     <section class="section" id="quiz">
-      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+      <h2 class="h2"><span class="badge">🎯</span>Сможешь ответить?</h2>
 
       <div class="quiz" data-answer="b">
-        <p class="quiz__q">Какая пара настроек включает точную фильтрацию по курсу у списка уроков?</p>
+        <p class="quiz__q">Что включает точную фильтрацию, если глобального бэкенда нет?</p>
         <div class="quiz__opts">
           <button class="quiz__opt" type="button" data-opt="a" data-letter="А"><code class="inl">search_fields</code> и <code class="inl">SearchFilter</code></button>
           <button class="quiz__opt" type="button" data-opt="b" data-letter="Б"><code class="inl">filter_backends</code> и <code class="inl">filterset_fields</code></button>
           <button class="quiz__opt" type="button" data-opt="v" data-letter="В"><code class="inl">ordering_fields</code> и <code class="inl">OrderingFilter</code></button>
         </div>
-        <p class="quiz__why" hidden>Фильтрацию по точному значению дают <code class="inl">DjangoFilterBackend</code> в <code class="inl">filter_backends</code> и список полей в <code class="inl">filterset_fields</code>. Поиск ищет по словам, сортировка меняет порядок — это другие параметры.</p>
+        <p class="quiz__why" hidden>Без глобального <code class="inl">DEFAULT_FILTER_BACKENDS</code> нужны <code class="inl">DjangoFilterBackend</code> в <code class="inl">filter_backends</code> и поля в <code class="inl">filterset_fields</code>.</p>
       </div>
 
       <div class="quiz" data-answer="v">
@@ -443,11 +388,33 @@ filterset_fields = ["course"]</code></pre>
         <li>Пакет подключается строкой <code class="inl">'django_filters'</code> в <code class="inl">INSTALLED_APPS</code>.</li>
         <li><code class="inl">DEFAULT_FILTER_BACKENDS</code> задаёт фильтрацию глобально, <code class="inl">filter_backends</code> — для одного контроллера.</li>
         <li>Личный список <code class="inl">filter_backends</code> заменяет глобальный: в нём должны быть все нужные бэкенды.</li>
-        <li><code class="inl">filterset_fields = ["course"]</code> открывает параметр <code class="inl">?course=1</code>; без бэкенда он игнорируется.</li>
+        <li><code class="inl">filterset_fields = ["course"]</code> открывает параметр <code class="inl">?course=1</code>; без глобального и личного бэкенда он игнорируется.</li>
         <li>Неверное значение даёт <b>400</b> с объяснением, какой параметр не подошёл.</li>
-        <li>Код ответа 200 ещё не доказывает, что фильтр сработал: проверяй сам список и порядок.</li>
       </ul>
     </div>
+
+    <section class="section" id="recap">
+      <h2 class="h2"><span class="badge">🧠</span>Понимаешь, почему так?</h2>
+      <div class="try">
+        <div class="try__label">Проверь понимание · три вопроса</div>
+        <h3>Ответь себе, потом открой</h3>
+
+        <details class="answer">
+          <summary>1. Почему в проекте без DEFAULT_FILTER_BACKENDS параметр ?course=1 ничего не делает?</summary>
+          <p>Если нет ни глобального <code class="inl">DEFAULT_FILTER_BACKENDS</code>, ни личного <code class="inl">filter_backends</code>, параметры адреса читать некому — DRF отдаёт исходную выборку. Когда глобальный задан, личная строка не нужна.</p>
+        </details>
+
+        <details class="answer">
+          <summary>2. Почему личный filter_backends выключил сортировку?</summary>
+          <p>Список контроллера заменяет глобальный, а не дополняет его. В нём остался только <code>DjangoFilterBackend</code> — значит, <code>OrderingFilter</code> для этого контроллера отключён.</p>
+        </details>
+
+        <details class="answer">
+          <summary>3. Алиса просит ?course=999. Что вернёт сервер и почему?</summary>
+          <p><b>400</b> и ошибку поля <code>course</code>: такого значения нет среди доступных. Это не пустой список — значение не прошло проверку.</p>
+        </details>
+      </div>
+    </section>
 
     <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
 
@@ -457,6 +424,6 @@ filterset_fields = ["course"]</code></pre>
     </footer>
   </div>
 </main>
-  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+<!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
 </body>
 </html>

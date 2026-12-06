@@ -10,6 +10,12 @@
 <script defer src="assets/course.js"></script>
 <script defer src="assets/highlight.js"></script>
 <script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
 </head>
 <body data-page="steps">
 <a class="skip-link" href="#main">К содержанию</a>
@@ -33,7 +39,7 @@
     <div>
       <div class="hero__eyebrow">Остановка 7 · CRUD по шагам</div>
       <h1>Собираем <span class="accent">полное меню</span>: весь CRUD по шагам</h1>
-      <p class="hero__lead">Пять шагов от модели до проверки: курс обслуживает ViewSet с роутером, урок — Generic-классы. В конце — таблица эндпоинтов, живые статусы, разбор ошибок и чек-лист «API готов».</p>
+      <p class="hero__lead">Модель, сериализатор, контроллер, маршрут, проверка — пять слоёв API. Соберём school-api по порядку: курс на ViewSet, урок на Generic, в конце — таблица эндпоинтов и проверка.</p>
       <div class="meta">
         <span class="chip">⏱ ~35 минут</span>
         <span class="chip">🐍 Python 3.12+</span>
@@ -53,50 +59,17 @@
       <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
       <div>
         <div class="analogy__label">Медянка объясняет</div>
-        <p>Кухня собрана по частям: рецепты записаны, переводчик заказов готов, официант обучен. Но ресторан откроется, только когда всё это соединят в одну линию — от заказа до тарелки.</p>
-        <p>Сегодня собираем <code class="inl">school-api</code> целиком: модель хранит блюдо, сериализатор переводит заказ, ViewSet и Generic принимают его, роутер разводит гостей по столикам. В конце проба: Browsable API и Postman.</p>
+        <p>Кухня собрана по частям: рецепты записаны, переводчик готов, официант обучен. Но ресторан откроется, только когда всё соединят в одну линию — от заказа до тарелки.</p>
+        <p>Сегодня собираем <code class="inl">school-api</code> целиком: модель хранит блюдо, сериализатор переводит заказ, ViewSet и Generic принимают его, роутер разводит гостей. В конце — проба в Browsable API и Postman.</p>
       </div>
     </div>
 
-    <div class="term">
-      <div class="term__word">ModelViewSet</div>
-      <p>Готовый ViewSet, в котором уже есть все шесть действий CRUD. Ему хватает двух атрибутов — <code class="inl">queryset</code> и <code class="inl">serializer_class</code>.</p>
-      <p class="term__example"><code class="inl">CourseViewSet</code> из этого урока — как раз такой: свой код почти не нужен.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">DefaultRouter</div>
-      <p>Роутер, который сам строит маршруты для ViewSet: список, один объект и корень API со ссылками. Достаточно одной строки регистрации.</p>
-      <p class="term__example"><code class="inl">router.register(r"courses", CourseViewSet, basename="courses")</code> — и шесть URL готовы.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">serializer_class</div>
-      <p>Атрибут контроллера: какой сериализатор превращает объекты в JSON и проверяет данные на входе. Без него DRF не знает формат ответа.</p>
-      <p class="term__example">Есть у <code class="inl">ModelViewSet</code>, у <code class="inl">ListCreateAPIView</code> и у любого другого Generic-класса.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">queryset</div>
-      <p>Стартовая выборка объектов, которые обслуживает контроллер. Для <code class="inl">ModelViewSet</code> и Generic-классов это первый обязательный атрибут.</p>
-      <p class="term__example"><code class="inl">Course.objects.all()</code> — все курсы; роутер сам добавит к ним <code class="inl">pk</code> для одного объекта.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">RetrieveUpdateDestroyAPIView</div>
-      <p>Generic-класс на одну сущность: отдаёт её по <code class="inl">pk</code>, обновляет и удаляет. Список и создание — отдельный <code class="inl">ListCreateAPIView</code>.</p>
-      <p class="term__example">В нашем проекте эти два класса обслуживают уроки: <code class="inl">/api/lessons/</code> и <code class="inl">/api/lessons/1/</code>.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">Browsable API</div>
-      <p>HTML-страница, которую DRF показывает в браузере: видно JSON и есть форма для отправки данных. Удобно для быстрой проверки GET.</p>
-      <p class="term__example">Открой <code class="inl">http://127.0.0.1:8000/api/courses/</code> — увидишь список и форму POST.</p>
-    </div>
+    <p><b>Денис</b> начал с маршрутов: прописал адреса, потом взялся за контроллеры, а модели ещё менялись. Когда у урока появился внешний ключ на курс, пришлось переписывать сериализатор, контроллер и README. <b>Алиса</b> спрашивает: «С чего начинать, чтобы не переделывать?»</p>
+    <p><b>Сергей</b> отвечает: «Снизу вверх: данные → формат → обработчик → адрес. И после каждого шага — проверка».</p>
 
     <section class="section" id="pipeline">
-      <h2 class="h2"><span class="badge">🧩</span>Пять шагов сборки</h2>
-      <p>CRUD собирают снизу вверх: сначала данные, потом формат, потом обработчик, потом адрес, и только в конце — проба. Каждый шаг заканчивается проверкой, поэтому ошибку видно сразу.</p>
+      <h2 class="h2"><span class="badge">🧩</span>С чего начать, чтобы не переделывать?</h2>
+      <p>CRUD собирают снизу вверх. Каждый слой опирается на предыдущий, поэтому ошибку видно сразу, а не после пяти правок.</p>
 
       <figure class="art">
         <img src="assets/maps/crud-pipeline.svg" alt="Схема сборки API: модель, сериализатор, контроллер, маршрут, проверка — пять шагов друг за другом" width="1040" height="360" loading="lazy">
@@ -106,35 +79,52 @@
       <div class="steps">
         <div class="step">
           <div class="step__title">Шаг 1. Модель</div>
-          <p>Пишем <code class="inl">Course</code> и <code class="inl">Lesson</code>, у урока — внешний ключ на курс. Затем <code class="inl">makemigrations</code> и <code class="inl">migrate</code>, чтобы в базе появились таблицы.</p>
+          <p>Пишем <code class="inl">Course</code> и <code class="inl">Lesson</code>, у урока — внешний ключ. Затем <code class="inl">makemigrations</code> и <code class="inl">migrate</code>.</p>
         </div>
         <div class="step">
           <div class="step__title">Шаг 2. Сериализатор</div>
-          <p>Описываем, какие поля попадут в JSON. <code class="inl">ModelSerializer</code> с <code class="inl">Meta</code> берёт их из модели и сам проверяет входящие данные.</p>
+          <p><code class="inl">ModelSerializer</code> с <code class="inl">Meta</code> берёт поля из модели и проверяет данные. Здесь видно, что обязательно клиенту.</p>
         </div>
         <div class="step">
           <div class="step__title">Шаг 3. Контроллер</div>
-          <p>Курс отдаём <code class="inl">ModelViewSet</code>, урок — двум Generic-классам. У каждого указываем <code class="inl">queryset</code> и <code class="inl">serializer_class</code>.</p>
+          <p>Курс — <code class="inl">ModelViewSet</code>, урок — два Generic-класса. У каждого <code class="inl">queryset</code> и <code class="inl">serializer_class</code>.</p>
         </div>
         <div class="step">
           <div class="step__title">Шаг 4. Маршрут</div>
-          <p>Для ViewSet регистрируем роутер, для Generic-классов пишем <code class="inl">path(...as_view())</code>. Маршруты приложения подключаем к проекту через <code class="inl">include</code>.</p>
+          <p>Для ViewSet — <code class="inl">router.register</code>, для Generic — <code class="inl">path(...as_view())</code>. Маршруты приложения подключаем через <code class="inl">include</code>.</p>
         </div>
         <div class="step">
           <div class="step__title">Шаг 5. Проверка</div>
-          <p>Browsable API показывает GET, Postman отправляет POST/PATCH/DELETE. Сверяем код ответа и тело: 200, 201, 204 и ожидаемые ошибки.</p>
+          <p>Browsable API показывает <code class="inl">GET</code>, Postman отправляет <code class="inl">POST</code>, <code class="inl">PATCH</code> и <code class="inl">DELETE</code>. Сверяем код и тело: 200, 201, 204 и ошибки.</p>
         </div>
       </div>
 
       <div class="tip">
         <div class="callout__title">🧰 По одному шагу</div>
-        <p>Собирай и проверяй по шагу. Если список курсов не открывается, причина обычно в контроллере или маршруте, а не в модели — и искать её надо в последних двух шагах.</p>
+        <p>Собирай и проверяй по шагу. Если список курсов не открывается, причина обычно в контроллере или маршруте, а не в модели — искать надо в последних двух шагах.</p>
+      </div>
+
+      <p>Контроллер запускается, но <code class="inl">GET /api/lessons/</code> падает. Найди пропущенную строку.</p>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · почини Generic</div>
+        <h3>Почему список уроков падает с AssertionError?</h3>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-python">class LessonListCreateAPIView(generics.ListCreateAPIView):
+    queryset = Lesson.objects.all()</code></pre>
+        </div>
+        <details class="answer">
+          <summary>Показать разбор</summary>
+          <p>Не хватает атрибута <code class="inl">serializer_class = LessonSerializer</code>. Generic-класс не угадывает сериализатор: <code class="inl">queryset</code> говорит, какие объекты взять, а <code class="inl">serializer_class</code> — как их показать.</p>
+          <p>После правки проверь импорт <code class="inl">LessonSerializer</code> в <code class="inl">views.py</code>. Если сериализатор не импортирован, проект не запустится, и это уже другая ошибка — <code class="inl">NameError</code>.</p>
+        </details>
       </div>
     </section>
 
     <section class="section" id="code">
-      <h2 class="h2"><span class="badge">📦</span>Код проекта school-api</h2>
-      <p>Проект <code class="inl">school-api</code> состоит из пакета <code class="inl">school_api</code> с настройками и приложения <code class="inl">materials</code>. В приложении лежат модели, сериализаторы, контроллеры и маршруты — читай их в том же порядке, в каком собирал.</p>
+      <h2 class="h2"><span class="badge">📦</span>Как выглядит собранный проект?</h2>
+      <p>Проект <code class="inl">school-api</code> — пакет <code class="inl">school_api</code> с настройками и приложение <code class="inl">materials</code>. Читай файлы в том же порядке, в каком собирал.</p>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">materials/models.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
@@ -172,7 +162,7 @@ class Lesson(models.Model):
         return self.title</code></pre>
       </div>
 
-      <p>У курса четыре поля, у урока пять — из них <code class="inl">course</code> связывает урок с курсом. <code class="inl">related_name="lessons"</code> даёт обратную связь: у курса появляется <code class="inl">course.lessons.all()</code>.</p>
+      <p>У курса четыре поля, у урока пять. <code class="inl">course</code> связывает урок с курсом, а <code class="inl">related_name="lessons"</code> даёт обратную связь: <code class="inl">course.lessons.all()</code>.</p>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">materials/serializers.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
@@ -193,7 +183,19 @@ class LessonSerializer(serializers.ModelSerializer):
         fields = ["id", "course", "title", "description", "preview", "video_url"]</code></pre>
       </div>
 
-      <p>Сериализаторы короткие: модель и список полей. Всё остальное — превращение объекта в JSON, проверку данных и сохранение — <code class="inl">ModelSerializer</code> делает сам.</p>
+      <p>Сериализаторы короткие: модель и список полей. Превращение в JSON, проверку и сохранение <code class="inl">ModelSerializer</code> берёт на себя.</p>
+
+      <div class="term">
+        <div class="term__word">ModelViewSet</div>
+        <p>Готовый ViewSet, в котором уже есть все шесть действий CRUD. Ему хватает двух атрибутов — <code class="inl">queryset</code> и <code class="inl">serializer_class</code>.</p>
+        <p class="term__example"><code class="inl">CourseViewSet</code> из этого урока — как раз такой: свой код почти не нужен.</p>
+      </div>
+
+      <div class="term">
+        <div class="term__word">Generic-класс</div>
+        <p>Готовая комбинация миксинов под типовую задачу. Контроллер отвечает только на те методы, которые в нём есть.</p>
+        <p class="term__example"><code class="inl">ListCreateAPIView</code> — список и создание, <code class="inl">RetrieveUpdateDestroyAPIView</code> — один объект.</p>
+      </div>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
@@ -218,7 +220,7 @@ class LessonDetailAPIView(generics.RetrieveUpdateDestroyAPIView):
     serializer_class = LessonSerializer</code></pre>
       </div>
 
-      <p>Курс обслуживает один класс на все действия, урок — два класса: один отвечает за список и создание, второй — за одну сущность. Обрати внимание: у всех трёх контроллеров одинаковый набор атрибутов.</p>
+      <p>Курс обслуживает один класс на все действия, урок — два класса: один отвечает за список и создание, второй — за одну сущность. У всех трёх контроллеров одинаковый набор атрибутов.</p>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">materials/urls.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
@@ -250,17 +252,17 @@ urlpatterns = [
 ]</code></pre>
       </div>
 
-      <p>Последний файл — общая дверь проекта. Всё, что описано в приложении, открывается по адресам, начинающимся с <code class="inl">/api/</code>.</p>
+      <p>Последний файл — общая дверь: всё из приложения открывается по адресам с <code class="inl">/api/</code>.</p>
 
       <div class="note">
         <div class="callout__title">💡 Имя — часть договора</div>
-        <p><code class="inl">basename="courses"</code> связан с именем ViewSet и попадает в имена маршрутов. Если поменять <code class="inl">basename</code>, поменяются имена URL, а не сами адреса. Адрес списка курсов остаётся <code class="inl">/api/courses/</code>.</p>
+        <p><code class="inl">basename="courses"</code> попадает в имена маршрутов. Поменяешь его — изменятся имена URL, но не сами адреса.</p>
       </div>
     </section>
 
     <section class="section" id="endpoints">
-      <h2 class="h2"><span class="badge">🗺️</span>Таблица эндпоинтов</h2>
-      <p>Весь API — это несколько адресов и методов. Роутер создал маршруты курса сам, для урока маршруты прописаны руками. Держи таблицу под рукой: по ней проверяют, что ничего не забыто.</p>
+      <h2 class="h2"><span class="badge">🗺️</span>Какие адреса получились?</h2>
+      <p>Роутер создал маршруты курса сам, для урока они прописаны руками. По таблице проверяют, что ничего не забыто.</p>
 
       <div class="table-wrap">
         <table class="table--compact">
@@ -270,38 +272,27 @@ urlpatterns = [
             <tr><td><code class="inl">/api/courses/</code></td><td>GET</td><td>список всех курсов</td><td>200</td></tr>
             <tr><td><code class="inl">/api/courses/</code></td><td>POST</td><td>создать курс</td><td>201</td></tr>
             <tr><td><code class="inl">/api/courses/1/</code></td><td>GET</td><td>один курс по номеру</td><td>200</td></tr>
-            <tr><td><code class="inl">/api/courses/1/</code></td><td>PUT</td><td>полностью обновить курс</td><td>200</td></tr>
-            <tr><td><code class="inl">/api/courses/1/</code></td><td>PATCH</td><td>обновить часть полей</td><td>200</td></tr>
+            <tr><td><code class="inl">/api/courses/1/</code></td><td>PUT / PATCH</td><td>обновить курс</td><td>200</td></tr>
             <tr><td><code class="inl">/api/courses/1/</code></td><td>DELETE</td><td>удалить курс</td><td>204</td></tr>
-          </tbody>
-        </table>
-      </div>
-
-      <div class="table-wrap">
-        <table class="table--compact">
-          <thead><tr><th>Эндпоинт</th><th>Метод</th><th>Что делает</th><th>Код ответа</th></tr></thead>
-          <tbody>
             <tr><td><code class="inl">/api/lessons/</code></td><td>GET</td><td>список всех уроков</td><td>200</td></tr>
             <tr><td><code class="inl">/api/lessons/</code></td><td>POST</td><td>создать урок</td><td>201</td></tr>
             <tr><td><code class="inl">/api/lessons/1/</code></td><td>GET</td><td>один урок по номеру</td><td>200</td></tr>
-            <tr><td><code class="inl">/api/lessons/1/</code></td><td>PUT</td><td>полностью обновить урок</td><td>200 или 400</td></tr>
-            <tr><td><code class="inl">/api/lessons/1/</code></td><td>PATCH</td><td>обновить часть полей</td><td>200</td></tr>
-            <tr><td><code class="inl">/api/lessons/1/</code></td><td>DELETE</td><td>удалить урок</td><td>204</td></tr>
+            <tr><td><code class="inl">/api/lessons/1/</code></td><td>PUT / PATCH / DELETE</td><td>обновить или удалить урок</td><td>200 / 204</td></tr>
           </tbody>
         </table>
       </div>
 
-      <p>Четыре кода ответа встречаются чаще всего: <b>200 OK</b> — всё хорошо, <b>201 Created</b> — объект создан, <b>204 No Content</b> — удалено и тела нет, <b>400</b> — данные не прошли проверку. Ещё два — <b>404</b> (объекта нет) и <b>405</b> (метод не разрешён для этого адреса).</p>
+      <p>Чаще всего: <b>200 OK</b> — всё хорошо, <b>201 Created</b> — объект создан, <b>204 No Content</b> — удалено и тела нет, <b>400</b> — данные не прошли проверку. Ещё <b>404</b> — объекта нет, <b>405</b> — метод не разрешён.</p>
 
       <div class="warn">
         <div class="callout__title">⚠️ Урок и курс — разные наборы</div>
-        <p>POST на <code class="inl">/api/lessons/1/</code> даёт 405: создают урок на адресе коллекции <code class="inl">/api/lessons/</code>, а не у одного объекта. У курса правило то же: создание — POST на <code class="inl">/api/courses/</code>, а не на <code class="inl">/api/courses/1/</code>.</p>
+        <p><code class="inl">POST</code> на <code class="inl">/api/lessons/1/</code> даёт <code class="inl">405</code>: создают урок на коллекции <code class="inl">/api/lessons/</code>. У курса правило то же.</p>
       </div>
     </section>
 
     <section class="section" id="check">
-      <h2 class="h2"><span class="badge">🔍</span>Проверка: Browsable API и Postman</h2>
-      <p>Сначала быстрый взгляд браузером, потом полная проверка в Postman. Browsable API открывает GET прямо в браузере: видно JSON, ссылки на объекты и форму для отправки данных.</p>
+      <h2 class="h2"><span class="badge">🔍</span>Что проверить, когда всё собрано?</h2>
+      <p>Сначала взгляд браузером, потом проверка в Postman. Browsable API открывает <code class="inl">GET</code> в браузере: видно JSON, ссылки на объекты и форму отправки.</p>
 
       <figure class="shot wide">
         <a href="assets/shots/s19-browsable-api.webp" target="_blank" rel="noopener">
@@ -310,93 +301,106 @@ urlpatterns = [
         <figcaption><b>Рис. 1.</b> Browsable API: <code class="inl">GET /api/courses/</code> отдаёт список курсов, внизу — форма для POST.</figcaption>
       </figure>
 
-      <p>Адрес тот же, что и в Postman. Если браузер показал список — модель, сериализатор, контроллер и маршрут соединены правильно. Осталось проверить методы, которые браузер отправляет неудобно.</p>
+      <p>Список в браузере значит, что модель, сериализатор, контроллер и маршрут соединены правильно.</p>
+
+      <div class="predict">
+        <p class="predict__q">Что вернут <code>GET /api/</code> и <code>GET /api/courses/</code> после сборки?</p>
+        <details class="answer"><summary>Проверить себя</summary><p>Корень — <code>200</code> и JSON со ссылкой на <code>courses</code>. Список — <code>200</code> и массив из двух курсов.</p></details>
+      </div>
 
       <div class="output">
         <div class="output__label">Что ответит сервер</div>
-        <pre><code>$ curl http://127.0.0.1:8000/api/
+        <pre><code>$ curl.exe http://127.0.0.1:8000/api/
 HTTP/1.1 200 OK
 Content-Type: application/json
 
 {"courses":"http://127.0.0.1:8000/api/courses/"}
 
-$ curl http://127.0.0.1:8000/api/courses/
+$ curl.exe http://127.0.0.1:8000/api/courses/
 HTTP/1.1 200 OK
 Content-Type: application/json
 
 [{"id":1,"title":"Python с нуля","description":"Первый курс школы","preview":null,"created_at":"2026-12-04T19:06:49.841966Z"},{"id":2,"title":"Django REST Framework","description":"API для школы","preview":null,"created_at":"2026-12-04T19:06:49.843174Z"}]
 
-$ curl -X POST http://127.0.0.1:8000/api/courses/ -H "Content-Type: application/json" -d '{"title": "SQL для аналитика", "description": "Курс по базам данных"}'
+$ curl.exe -X POST http://127.0.0.1:8000/api/courses/ -H "Content-Type: application/json" -d '{"title": "SQL для аналитика", "description": "Курс по базам данных"}'
 HTTP/1.1 201 Created
 Content-Type: application/json
 
 {"id":3,"title":"SQL для аналитика","description":"Курс по базам данных","preview":null,"created_at":"2026-12-04T19:07:00.834872Z"}
 
-$ curl http://127.0.0.1:8000/api/courses/1/
+$ curl.exe http://127.0.0.1:8000/api/courses/1/
 HTTP/1.1 200 OK
 Content-Type: application/json
 
 {"id":1,"title":"Python с нуля","description":"Первый курс школы","preview":null,"created_at":"2026-12-04T19:06:49.841966Z"}
 
-$ curl -X PATCH http://127.0.0.1:8000/api/courses/1/ -H "Content-Type: application/json" -d '{"title": "Python с нуля. Часть 1"}'
+$ curl.exe -X PATCH http://127.0.0.1:8000/api/courses/1/ -H "Content-Type: application/json" -d '{"title": "Python с нуля. Часть 1"}'
 HTTP/1.1 200 OK
 Content-Type: application/json
 
 {"id":1,"title":"Python с нуля. Часть 1","description":"Первый курс школы","preview":null,"created_at":"2026-12-04T19:06:49.841966Z"}
 
-$ curl -X DELETE http://127.0.0.1:8000/api/courses/2/
+$ curl.exe -X DELETE http://127.0.0.1:8000/api/courses/2/
 HTTP/1.1 204 No Content</code></pre>
       </div>
 
-      <p>Здесь и корень API, и все действия CRUD. Создание отвечает <b>201</b> и присылает объект с номером. Удаление отвечает <b>204</b> и пустым телом: смотреть нечего, объект исчез.</p>
+      <p>Здесь и корень API, и все действия CRUD. Создание отвечает <b>201</b> и присылает объект с номером, удаление — <b>204</b> с пустым телом.</p>
+
+      <div class="predict">
+        <p class="predict__q">Урок создан. Что окажется в его JSON и почему без поля <code>course</code> он не создастся?</p>
+        <details class="answer"><summary>Проверить себя</summary><p>В JSON будет <code>"course": 1</code> — номер курса, к которому привязан урок. Без этого поля урок некуда положить, поэтому сервер ответит <code>400</code>.</p></details>
+      </div>
 
       <div class="output">
         <div class="output__label">Уроки: создание и чтение</div>
-        <pre><code>$ curl -X POST http://127.0.0.1:8000/api/lessons/ -H "Content-Type: application/json" -d '{"course": 1, "title": "Первый урок", "description": "Знакомство", "video_url": "https://example.com/video/1"}'
+        <pre><code>$ curl.exe -X POST http://127.0.0.1:8000/api/lessons/ -H "Content-Type: application/json" -d '{"course": 1, "title": "Первый урок", "description": "Знакомство", "video_url": "https://example.com/video/1"}'
 HTTP/1.1 201 Created
 Content-Type: application/json
 
 {"id":1,"course":1,"title":"Первый урок","description":"Знакомство","preview":null,"video_url":"https://example.com/video/1"}
 
-$ curl http://127.0.0.1:8000/api/lessons/
+$ curl.exe http://127.0.0.1:8000/api/lessons/
 HTTP/1.1 200 OK
 Content-Type: application/json
 
 [{"id":1,"course":1,"title":"Первый урок","description":"Знакомство","preview":null,"video_url":"https://example.com/video/1"}]
 
-$ curl http://127.0.0.1:8000/api/lessons/1/
+$ curl.exe http://127.0.0.1:8000/api/lessons/1/
 HTTP/1.1 200 OK
 Content-Type: application/json
 
 {"id":1,"course":1,"title":"Первый урок","description":"Знакомство","preview":null,"video_url":"https://example.com/video/1"}</code></pre>
       </div>
 
-      <p>У урока в JSON есть поле <code class="inl">course</code> — номер курса, к которому он привязан. Поэтому в теле POST курс обязателен: без него урок некуда положить.</p>
+      <p>В JSON урока есть <code class="inl">course</code> — номер курса. Поэтому в теле <code class="inl">POST</code> курс обязателен.</p>
+
+      <div class="predict">
+        <p class="predict__q">Три запроса с ошибками: что вернёт каждый — 400, 404 или 405?</p>
+        <details class="answer"><summary>Проверить себя</summary><p><code>PUT</code> без <code>course</code> — 400, чужой <code>pk</code> — 404, <code>POST</code> на детальный адрес — 405. Ошибки называют причину, а не ломают сервер.</p></details>
+      </div>
 
       <div class="output">
         <div class="output__label">Ожидаемые ошибки</div>
-        <pre><code>$ curl -X PUT http://127.0.0.1:8000/api/lessons/1/ -H "Content-Type: application/json" -d '{"title": "Без курса"}'
+        <pre><code>$ curl.exe -X PUT http://127.0.0.1:8000/api/lessons/1/ -H "Content-Type: application/json" -d '{"title": "Без курса"}'
 HTTP/1.1 400 Bad Request
 Content-Type: application/json
 
 {"course":["This field is required."]}
 
-$ curl http://127.0.0.1:8000/api/courses/999/
+$ curl.exe http://127.0.0.1:8000/api/courses/999/
 HTTP/1.1 404 Not Found
 Content-Type: application/json
 
 {"detail":"No Course matches the given query."}
 
-$ curl -X POST http://127.0.0.1:8000/api/lessons/1/ -H "Content-Type: application/json" -d '{}'
+$ curl.exe -X POST http://127.0.0.1:8000/api/lessons/1/ -H "Content-Type: application/json" -d '{}'
 HTTP/1.1 405 Method Not Allowed
 Content-Type: application/json
 
 {"detail":"Method \"POST\" not allowed."}</code></pre>
       </div>
 
-      <p>Ошибки — часть договора. <b>400</b> называет поле, которого не хватает. <b>404</b> говорит, что объекта с таким номером нет. <b>405</b> напоминает, что этот метод здесь не принимают. Ни одна из них не ломает сервер: он отвечает по правилам.</p>
-
-      <p>Полная проверка — в Postman: коллекция с запросами на все методы. Она показывает и код, и тело, и время ответа. Так удобно пройтись по таблице эндпоинтов сверху вниз.</p>
+      <p>Ошибки — часть договора: <b>400</b> — пропущенное поле, <b>404</b> — нет объекта, <b>405</b> — метод не разрешён.</p>
 
       <figure class="shot wide">
         <a href="assets/shots/s20-api-final.webp" target="_blank" rel="noopener">
@@ -407,105 +411,18 @@ Content-Type: application/json
 
       <div class="tip">
         <div class="callout__title">🧰 Что смотреть в ответе</div>
-        <p>Сначала код: 200, 201, 204 или ошибка. Потом тело: те ли поля и те ли значения. Потом заголовок <code class="inl">Content-Type: application/json</code> — клиент должен понимать, что получил JSON. Подробнее интерфейс Postman разобран на остановке 6.</p>
+        <p>Сначала код: 200, 201, 204 или ошибка. Потом тело: те ли поля и значения. Потом <code class="inl">Content-Type: application/json</code>. Интерфейс Postman разобран на остановке 6.</p>
       </div>
-    </section>
-
-    <section class="section" id="errors">
-      <h2 class="h2"><span class="badge">🚑</span>Типичные ошибки</h2>
-      <p>Четыре ошибки, которые встречаются при сборке CRUD. Тексты статусов и сообщений — из ответов работающего <code class="inl">school-api</code>, чтобы ты узнал их сразу.</p>
-
-      <div class="errors">
-        <div class="error-card">
-          <div class="error-card__title">❌ Забыл serializer_class</div>
-          <div class="error-card__row"><b>Причина:</b> у Generic-класса указан <code class="inl">queryset</code>, но не указан сериализатор. DRF не знает, во что превращать объекты, и падает при первом запросе.</div>
-          <div class="error-card__row"><b>Лечение:</b> добавь <code class="inl">serializer_class = LessonSerializer</code>. Проверь, что сериализатор импортирован в <code class="inl">views.py</code>.</div>
-          <div class="error-card__row"><code class="inl">AssertionError: The 'serializer_class' attribute is required for view LessonListCreateAPIView.</code></div>
-        </div>
-        <div class="error-card">
-          <div class="error-card__title">❌ Метод не разрешён</div>
-          <div class="error-card__row"><b>Причина:</b> запрос ушёл на адрес одного объекта, а действие относится к коллекции. Создание — это POST на <code class="inl">/api/lessons/</code>, а не на <code class="inl">/api/lessons/1/</code>.</div>
-          <div class="error-card__row"><b>Лечение:</b> проверь адрес. Для списка и создания — адрес без номера; для одного объекта — с номером.</div>
-          <div class="error-card__row"><code class="inl">405 Method Not Allowed</code> · <code class="inl">{"detail":"Method \"POST\" not allowed."}</code></div>
-        </div>
-        <div class="error-card">
-          <div class="error-card__title">❌ Обязательное поле пропущено</div>
-          <div class="error-card__row"><b>Причина:</b> в теле PUT или POST нет поля, которое сериализатор считает обязательным. У урока это <code class="inl">course</code>: без курса урок не создать.</div>
-          <div class="error-card__row"><b>Лечение:</b> добавь поле в тело запроса. Прочитай ответ: DRF перечисляет все недостающие поля по именам.</div>
-          <div class="error-card__row"><code class="inl">400 Bad Request</code> · <code class="inl">{"course":["This field is required."]}</code></div>
-        </div>
-        <div class="error-card">
-          <div class="error-card__title">❌ Объект не найден</div>
-          <div class="error-card__row"><b>Причина:</b> в адресе номер, которого нет в базе. Возможно, объект удалили или база пустая после миграций.</div>
-          <div class="error-card__row"><b>Лечение:</b> проверь список: есть ли объект с таким номером. Для проверки создай его POST-запросом заново.</div>
-          <div class="error-card__row"><code class="inl">404 Not Found</code> · <code class="inl">{"detail":"No Course matches the given query."}</code></div>
-        </div>
-      </div>
-    </section>
-
-    <section class="section" id="questions">
-      <h2 class="h2"><span class="badge">❓</span>Вопросы для самопроверки</h2>
-      <p>Десять вопросов из конспекта — в том виде, в каком их задают на собеседовании. Сначала ответь словами, потом открой ответ и сверь.</p>
-
-      <details class="answer">
-        <summary>1. Что такое сериализация в DRF и какие инструменты она даёт?</summary>
-        <p>Это преобразование объектов моделей Django в формат для передачи по сети — чаще всего в JSON. DRF даёт классы <code class="inl">Serializer</code> и <code class="inl">ModelSerializer</code>: они сериализуют объекты, проверяют входные данные и превращают JSON обратно в данные для модели.</p>
-      </details>
-
-      <details class="answer">
-        <summary>2. Какая роль класса Serializer и какие типы бывают?</summary>
-        <p>Сериализатор отвечает за два направления: объект → JSON и JSON → объект. Основные типы — <code class="inl">ModelSerializer</code>, который берёт поля из модели, и обычный <code class="inl">Serializer</code>, где поля описывают руками.</p>
-      </details>
-
-      <details class="answer">
-        <summary>3. Какие форматы данных поддерживаются и как настроить вывод?</summary>
-        <p>JSON, XML, HTML и другие. Формат вывода настраивается классом <code class="inl">Renderer</code>: Browsable API — это как раз HTML-представление того же ответа.</p>
-      </details>
-
-      <details class="answer">
-        <summary>4. Что такое ViewSet и какие преимущества он даёт?</summary>
-        <p>Это компонент DRF, который собирает логику обработки запросов для одного ресурса в один класс. Вместо отдельных классов на каждое действие получается один класс и меньше кода.</p>
-      </details>
-
-      <details class="answer">
-        <summary>5. Какие методы можно определить внутри ViewSet?</summary>
-        <p><code class="inl">list</code>, <code class="inl">create</code>, <code class="inl">retrieve</code>, <code class="inl">update</code>, <code class="inl">partial_update</code> и <code class="inl">destroy</code>. Они соответствуют действиям CRUD.</p>
-      </details>
-
-      <details class="answer">
-        <summary>6. Как связаны HTTP-методы и методы ViewSet?</summary>
-        <p>GET обслуживают <code class="inl">list</code> и <code class="inl">retrieve</code>, POST — <code class="inl">create</code>, PUT — <code class="inl">update</code>, PATCH — <code class="inl">partial_update</code>, DELETE — <code class="inl">destroy</code>. Роутер сам сопоставляет адрес и метод с нужным действием.</p>
-      </details>
-
-      <details class="answer">
-        <summary>7. Что такое маршрутизация и как связаны URL-пути и ViewSet?</summary>
-        <p>Это правило, по которому адрес запроса попадает в нужный контроллер. Для ViewSet маршруты строит <code class="inl">DefaultRouter</code>; для Generic-классов их прописывают вручную через <code class="inl">path(...as_view())</code>.</p>
-      </details>
-
-      <details class="answer">
-        <summary>8. Что такое Generic и какие преимущества дают его классы и миксины?</summary>
-        <p>Generic — набор готовых классов и миксинов для типовых операций. Они сокращают код и умеют строить представление на основе модели; остаётся указать <code class="inl">queryset</code> и <code class="inl">serializer_class</code>.</p>
-      </details>
-
-      <details class="answer">
-        <summary>9. Какие готовые классы Generic есть и для чего каждый?</summary>
-        <p><code class="inl">ListAPIView</code> — список, <code class="inl">RetrieveAPIView</code> — одна сущность, <code class="inl">CreateAPIView</code> — создание, <code class="inl">UpdateAPIView</code> — обновление, <code class="inl">DestroyAPIView</code> — удаление. В проекте мы пользуемся составными: <code class="inl">ListCreateAPIView</code> и <code class="inl">RetrieveUpdateDestroyAPIView</code>.</p>
-      </details>
-
-      <details class="answer">
-        <summary>10. Как добавить кастомные методы в ViewSet или Generic?</summary>
-        <p>Дополнительные методы описывают прямо внутри класса контроллера. В этом уроке они не понадобились: готовых действий CRUD хватило; подробнее о своих действиях поговорим позже.</p>
-      </details>
     </section>
 
     <section class="section" id="practice">
-      <h2 class="h2"><span class="badge">✍️</span>Попробуй сам</h2>
-      <p>Три задачи на собранный API. Ответы — после попытки, не раньше.</p>
+      <h2 class="h2"><span class="badge">✍️</span>Проверишь себя на API?</h2>
+      <p>Сначала попробуй, потом открывай разбор.</p>
 
       <div class="try">
-        <div class="try__label">Задача 1 · Маршруты роутера</div>
+        <div class="try__label">Задача 2 · маршруты роутера</div>
         <h3>Какие адреса создаст DefaultRouter?</h3>
-        <p>ViewSet зарегистрирован строкой <code class="inl">router.register(r"courses", CourseViewSet, basename="courses")</code>. Выпиши все адреса для курсов и скажи, какие методы принимает каждый.</p>
+        <p>ViewSet зарегистрирован строкой <code class="inl">router.register(r"courses", CourseViewSet, basename="courses")</code>. Выпиши адреса курсов и методы каждого.</p>
         <div class="codecard">
           <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
           <pre><code class="lang-python">class CourseViewSet(viewsets.ModelViewSet):
@@ -520,25 +437,9 @@ Content-Type: application/json
       </div>
 
       <div class="try">
-        <div class="try__label">Задача 2 · Почини Generic</div>
-        <h3>Почему список уроков падает с AssertionError?</h3>
-        <p>Контроллер ниже запускается вместе с проектом, но первый же GET на <code class="inl">/api/lessons/</code> падает. Найди пропущенную строку и допиши её.</p>
-        <div class="codecard">
-          <div class="codecard__bar"><span class="codecard__name">materials/views.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
-          <pre><code class="lang-python">class LessonListCreateAPIView(generics.ListCreateAPIView):
-    queryset = Lesson.objects.all()</code></pre>
-        </div>
-        <details class="answer">
-          <summary>Показать разбор</summary>
-          <p>Не хватает атрибута <code class="inl">serializer_class = LessonSerializer</code>. Generic-класс не угадывает сериализатор: <code class="inl">queryset</code> говорит, какие объекты взять, а <code class="inl">serializer_class</code> — как их показать.</p>
-          <p>После правки проверь импорт <code class="inl">LessonSerializer</code> в <code class="inl">views.py</code>. Если сериализатор не импортирован, проект не запустится, и это уже другая ошибка — <code class="inl">NameError</code>.</p>
-        </details>
-      </div>
-
-      <div class="try">
-        <div class="try__label">Задача 3 · Откуда 405</div>
+        <div class="try__label">Задача 3 · откуда 405</div>
         <h3>Почему нельзя создать урок по адресу с номером?</h3>
-        <p>Маршруты урока описаны так, как ниже. Postman отправляет POST на <code class="inl">/api/lessons/1/</code> и получает 405. Объясни причину и скажи, куда отправить запрос.</p>
+        <p>Postman отправляет <code class="inl">POST</code> на <code class="inl">/api/lessons/1/</code> и получает 405. Объясни причину и скажи, куда отправить запрос.</p>
         <div class="codecard">
           <div class="codecard__bar"><span class="codecard__name">materials/urls.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
           <pre><code class="lang-python">urlpatterns = [
@@ -548,14 +449,46 @@ Content-Type: application/json
         </div>
         <details class="answer">
           <summary>Показать разбор</summary>
-          <p>Метод POST есть только у <code class="inl">ListCreateAPIView</code>, а он стоит на адресе коллекции <code class="inl">/api/lessons/</code>. <code class="inl">RetrieveUpdateDestroyAPIView</code> умеет GET, PUT, PATCH и DELETE, но не create — поэтому 405.</p>
+          <p>Метод <code class="inl">POST</code> есть только у <code class="inl">ListCreateAPIView</code>, а он стоит на адресе коллекции <code class="inl">/api/lessons/</code>. <code class="inl">RetrieveUpdateDestroyAPIView</code> умеет GET, PUT, PATCH и DELETE, но не create — поэтому 405.</p>
           <p>Создавай урок POST-запросом на <code class="inl">/api/lessons/</code> с телом, где указан <code class="inl">course</code>. После создания объект появится по адресу <code class="inl">/api/lessons/&lt;номер&gt;/</code>.</p>
         </details>
       </div>
     </section>
 
+    <section class="section" id="errors">
+      <h2 class="h2"><span class="badge">🚑</span>Что ломается на сборке?</h2>
+      <p>Четыре ошибки, которые встречаются при сборке CRUD. Тексты статусов — из ответов работающего <code class="inl">school-api</code>, чтобы ты узнал их сразу.</p>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">❌ Забыл serializer_class</div>
+          <div class="error-card__row"><b>Причина:</b> у Generic-класса есть <code class="inl">queryset</code>, но нет сериализатора. DRF не знает, во что превращать объекты.</div>
+          <div class="error-card__row"><b>Лечение:</b> добавь <code class="inl">serializer_class = LessonSerializer</code> и проверь импорт в <code class="inl">views.py</code>.</div>
+          <div class="error-card__row"><code class="inl">AssertionError: The 'serializer_class' attribute is required for view LessonListCreateAPIView.</code></div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Метод не разрешён</div>
+          <div class="error-card__row"><b>Причина:</b> запрос ушёл на адрес объекта, а действие относится к коллекции. Создание — POST на <code class="inl">/api/lessons/</code>, а не на <code class="inl">/api/lessons/1/</code>.</div>
+          <div class="error-card__row"><b>Лечение:</b> для списка и создания — адрес без номера, для объекта — с номером.</div>
+          <div class="error-card__row"><code class="inl">405 Method Not Allowed</code> · <code class="inl">{"detail":"Method \"POST\" not allowed."}</code></div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Обязательное поле пропущено</div>
+          <div class="error-card__row"><b>Причина:</b> в теле PUT или POST нет обязательного поля. У урока это <code class="inl">course</code>: без курса урок не создать.</div>
+          <div class="error-card__row"><b>Лечение:</b> добавь поле в тело. DRF перечисляет недостающие поля по именам.</div>
+          <div class="error-card__row"><code class="inl">400 Bad Request</code> · <code class="inl">{"course":["This field is required."]}</code></div>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">❌ Объект не найден</div>
+          <div class="error-card__row"><b>Причина:</b> в адресе номер, которого нет в базе: объект удалили или база пустая после миграций.</div>
+          <div class="error-card__row"><b>Лечение:</b> проверь список и возьми существующий номер или создай объект заново.</div>
+          <div class="error-card__row"><code class="inl">404 Not Found</code> · <code class="inl">{"detail":"No Course matches the given query."}</code></div>
+        </div>
+      </div>
+    </section>
+
     <section class="section" id="quiz">
-      <h2 class="h2"><span class="badge">🎯</span>Проверь себя</h2>
+      <h2 class="h2"><span class="badge">🎯</span>Сможешь ответить?</h2>
 
       <div class="quiz" data-answer="b">
         <p class="quiz__q">Какой класс даёт готовый CRUD и подключается через DefaultRouter?</p>
@@ -579,18 +512,18 @@ Content-Type: application/json
     </section>
 
     <section class="section" id="checklist">
-      <h2 class="h2"><span class="badge">✅</span>Чек-лист «API готов»</h2>
-      <p>Пройди по пунктам перед тем, как считать сборку законченной. Галочки сохраняются в браузере.</p>
+      <h2 class="h2"><span class="badge">✅</span>Готов ли API к сдаче?</h2>
+      <p>Чек-лист нужен не для галочки, а чтобы не искать ошибку там, где её нет. Галочки сохраняются.</p>
 
       <div class="checklist">
-        <label class="check"><input type="checkbox" data-check="api-01"><span><b>Модели и миграции на месте.</b> <code class="inl">Course</code> и <code class="inl">Lesson</code> созданы, <code class="inl">makemigrations</code> и <code class="inl">migrate</code> прошли без ошибок.</span></label>
-        <label class="check"><input type="checkbox" data-check="api-02"><span><b>Сериализаторы описывают нужные поля.</b> У курса и урока свои сериализаторы, в JSON попадают все поля из модели.</span></label>
+        <label class="check"><input type="checkbox" data-check="api-01"><span><b>Модели и миграции на месте.</b> <code class="inl">Course</code> и <code class="inl">Lesson</code> созданы, миграции прошли без ошибок.</span></label>
+        <label class="check"><input type="checkbox" data-check="api-02"><span><b>Сериализаторы описывают нужные поля.</b> В JSON попадают все поля из модели.</span></label>
         <label class="check"><input type="checkbox" data-check="api-03"><span><b>Курс обслуживает ViewSet.</b> У <code class="inl">CourseViewSet</code> указаны <code class="inl">queryset</code> и <code class="inl">serializer_class</code>, роутер зарегистрирован с <code class="inl">basename</code>.</span></label>
-        <label class="check"><input type="checkbox" data-check="api-04"><span><b>Урок обслуживают Generic-классы.</b> Один класс отвечает за список и создание, второй — за одну сущность.</span></label>
-        <label class="check"><input type="checkbox" data-check="api-05"><span><b>Все эндпоинты из таблицы отвечают.</b> GET, POST, PUT, PATCH и DELETE дают 200, 201 или 204 — без неожиданных 500.</span></label>
+        <label class="check"><input type="checkbox" data-check="api-04"><span><b>Урок обслуживают Generic-классы.</b> Один класс — список и создание, второй — одна сущность.</span></label>
+        <label class="check"><input type="checkbox" data-check="api-05"><span><b>Все эндпоинты из таблицы отвечают.</b> GET, POST, PUT, PATCH и DELETE дают 200, 201 или 204, без 500.</span></label>
         <label class="check"><input type="checkbox" data-check="api-06"><span><b>Ошибки ожидаемые.</b> Пропущенное поле даёт 400 с именем поля, чужой номер — 404, неверный метод — 405.</span></label>
-        <label class="check"><input type="checkbox" data-check="api-07"><span><b>Browsable API и Postman показывают то же самое.</b> Список курсов открывается в браузере, коллекция Postman проходит по всем запросам.</span></label>
-        <label class="check"><input type="checkbox" data-check="api-08"><span><b>Проект запускается без ошибок.</b> <code class="inl">poetry run python manage.py runserver</code> стартует, в консоли нет <code class="inl">AssertionError</code> и предупреждений о миграциях.</span></label>
+        <label class="check"><input type="checkbox" data-check="api-07"><span><b>Browsable API и Postman показывают то же самое.</b> Список открывается в браузере, коллекция проходит по всем запросам.</span></label>
+        <label class="check"><input type="checkbox" data-check="api-08"><span><b>Проект запускается без ошибок.</b> <code class="inl">poetry run python manage.py runserver</code> стартует без <code class="inl">AssertionError</code> и предупреждений о миграциях.</span></label>
       </div>
     </section>
 
@@ -598,14 +531,36 @@ Content-Type: application/json
       <div class="summary__title">✓ Запомни</div>
       <ul>
         <li>CRUD собирают по шагам: модель → сериализатор → контроллер → маршрут → проверка.</li>
-        <li><code class="inl">ModelViewSet</code> с <code class="inl">queryset</code> и <code class="inl">serializer_class</code> даёт все действия курса, а <code class="inl">DefaultRouter</code> строит для них адреса.</li>
-        <li>Урок обслуживают <code class="inl">ListCreateAPIView</code> и <code class="inl">RetrieveUpdateDestroyAPIView</code>, маршруты для них прописаны через <code class="inl">path</code>.</li>
+        <li><code class="inl">ModelViewSet</code> с двумя атрибутами даёт все действия курса, <code class="inl">DefaultRouter</code> строит адреса.</li>
+        <li>Урок обслуживают <code class="inl">ListCreateAPIView</code> и <code class="inl">RetrieveUpdateDestroyAPIView</code>, маршруты — через <code class="inl">path</code>.</li>
         <li>Статусы — часть договора: 200 при чтении и правке, 201 при создании, 204 при удалении.</li>
         <li>Ошибки тоже договор: 400 называет поле, 404 — отсутствующий объект, 405 — запрещённый метод.</li>
-        <li>Browsable API удобен для GET, Postman — для POST, PATCH и DELETE с телом.</li>
-        <li>Сборка закончена, когда чек-лист «API готов» закрыт целиком, а не наполовину.</li>
+        <li>Browsable API удобен для GET, Postman — для POST, PATCH и DELETE. Сборка закончена, когда чек-лист закрыт целиком.</li>
       </ul>
     </div>
+
+    <section class="section" id="recap">
+      <h2 class="h2"><span class="badge">🧠</span>Понимаешь, почему так?</h2>
+      <div class="try">
+        <div class="try__label">Проверь понимание · три вопроса</div>
+        <h3>Ответь себе, потом открой</h3>
+
+        <details class="answer">
+          <summary>1. Почему маршруты пишут последними, а не первыми?</summary>
+          <p>Маршрут связывает адрес с уже готовым контроллером. Начнёшь с него — при изменении модели придётся переписывать и контроллер, и адреса. Снизу вверх каждая правка остаётся в своём слое.</p>
+        </details>
+
+        <details class="answer">
+          <summary>2. В чём разница между <code>POST /api/lessons/</code> и <code>POST /api/lessons/1/</code>?</summary>
+          <p>Первый адрес — коллекция, там стоит <code>ListCreateAPIView</code>, поэтому урок создаётся и возвращается <code>201</code>. Второй — один объект, создания там нет, поэтому <code>405</code>.</p>
+        </details>
+
+        <details class="answer">
+          <summary>3. Что будет, если в <code>PUT /api/lessons/1/</code> не прислать <code>course</code>?</summary>
+          <p>Сервер ответит <code>400 Bad Request</code> и назовёт поле: <code>{"course": ["This field is required."]}</code>. Проверку делает сериализатор, поэтому в код контроллера заглядывать не нужно.</p>
+        </details>
+      </div>
+    </section>
 
     <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
 
