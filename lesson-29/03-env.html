@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>03 · .env на сервере — Урок 29</title>
+<meta name="description" content="Создание production .env на сервере по шагам: SECRET_KEY, DEBUG, ALLOWED_HOSTS, CSRF_TRUSTED_ORIGINS, база и Redis, права 600, типичные ошибки синтаксиса и проверка переменных в контейнере.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="env">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">29</span>
+      <span class="brand__title">Наружу<small>Урок 29 · сервер, Nginx и CI/CD</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 3 · Секреты</div>
+      <h1>Файл, которого <span class="accent">нет в git</span></h1>
+      <p class="hero__lead">На ноутбуке <code class="inl">.env</code> появился сам собой. На сервере его никто не создаст: git его не хранит, Docker не придумывает значения. Это самый частый шаг, где деплой встаёт намертво.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~40 минут</span>
+        <span class="chip">🔐 chmod 600</span>
+        <span class="chip">🧪 проверка env</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-env.svg" alt="Иллюстрация: файл .env и замок, права 600" width="640" height="440" loading="eager">
+      <figcaption>Секреты живут на сервере, а не в образе и не в git.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p><code class="inl">.env</code> — это связка ключей от квартиры. В git кладут только записку «нужны ключи от базы, Redis и адрес сервера» (<code class="inl">.env.example</code>). Сами ключи делают на месте и никому не показывают.</p>
+        <p>Если ключи попали в git — считай, что замок сломан. Даже удалённый коммит остаётся в истории.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">.env.example</div>
+      <p>Шаблон с именами переменных и безопасными значениями-заглушками.</p>
+      <p class="term__example">Лежит в git, чтобы новый разработчик знал, что заполнить.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">.env</div>
+      <p>Настоящие значения: пароли, ключ Django, адрес сервера. В git не попадает.</p>
+      <p class="term__example">На сервере — <code class="inl">/srv/school-api/.env</code>, права <code class="inl">600</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">env_file</div>
+      <p>Ключ compose: прочитать файл и передать переменные в контейнер.</p>
+      <p class="term__example"><code class="inl">env_file: .env</code> — Docker, а не Django, читает файл с диска сервера.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">SECURE_PROXY_SSL_HEADER</div>
+      <p>Настройка Django, которая говорит: «доверяй заголовку <code class="inl">X-Forwarded-Proto</code> от прокси».</p>
+      <p class="term__example"><code class="inl">SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")</code> в <code class="inl">settings.py</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">CSRF_TRUSTED_ORIGINS</div>
+      <p>Список доверенных origin для POST-запросов: по IP — <code class="inl">http://…</code>, с HTTPS — <code class="inl">https://…</code>.</p>
+      <p class="term__example"><code class="inl">https://school.example</code> — обязательно со схемой, иначе Django не примет.</p>
+    </div>
+
+    <section class="section" id="create">
+      <div class="kicker">Шаг 1</div>
+      <h2 class="h2"><span class="badge">📝</span>Создать файл на сервере</h2>
+      <p>Проект уже клонирован в остановке 2. Файл <code class="inl">.env</code> создаётся рядом с <code class="inl">docker-compose.prod.yml</code>, вручную. Если в проекте лежит <code class="inl">.env.sample</code>, скопируй его: <code class="inl">cp .env.sample .env</code>.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">cd /srv/school-api
+# берём шаблон из репозитория; .env.sample — частый вариант
+if [ -f .env.example ]; then cp .env.example .env
+elif [ -f .env.sample ]; then cp .env.sample .env
+else touch .env; fi
+# читать и менять может только deploy
+chmod 600 .env
+# вписываем реальные значения
+nano .env</code></pre>
+      </div>
+
+      <p>Если <code class="inl">.env.example</code> в репозитории нет — создай его локально и закоммить. Это часть задания: без шаблона следующий человек не соберёт проект.</p>
+
+      <p>Для HTTP по IP настройка <code class="inl">SECURE_PROXY_SSL_HEADER</code> не нужна. Если позже включишь HTTPS, добавь её в <code class="inl">settings.py</code>: без неё Django не поверит <code class="inl">X-Forwarded-Proto</code> от nginx, <code class="inl">request.is_secure()</code> останется <code class="inl">False</code>, а <code class="inl">SECURE_SSL_REDIRECT</code> устроит бесконечный редирект.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">.env.example</span><span class="codecard__badge">text</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash"># --- Django ---
+SECRET_KEY=change-me
+DEBUG=0
+# Адрес(а), по которым открывается сайт: IP или домен
+ALLOWED_HOSTS=203.0.113.10,localhost,127.0.0.1
+# Для HTTP по IP — http://..., для HTTPS с доменом — https://...
+CSRF_TRUSTED_ORIGINS=http://203.0.113.10
+
+# --- База: DB_* читает Django, POSTGRES_* — образ PostgreSQL ---
+DB_NAME=school
+DB_USER=school
+DB_PASSWORD=change-me
+POSTGRES_DB=school
+POSTGRES_USER=school
+POSTGRES_PASSWORD=change-me
+DB_HOST=db
+DB_PORT=5432
+
+# --- Redis / Celery ---
+CELERY_BROKER_URL=redis://redis:6379/0
+CELERY_RESULT_BACKEND=redis://redis:6379/0</code></pre>
+      </div>
+    </section>
+
+    <section class="section" id="values">
+      <div class="kicker">Шаг 2</div>
+      <h2 class="h2"><span class="badge">🔑</span>Что подставить</h2>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Переменная</th><th>Значение на сервере</th></tr></thead>
+          <tbody>
+            <tr><td><code>SECRET_KEY</code></td><td>длинная случайная строка, уникальная для прода</td></tr>
+            <tr><td><code>DEBUG</code></td><td><code>0</code> — ни в коем случае не <code>True</code></td></tr>
+            <tr><td><code>ALLOWED_HOSTS</code></td><td>IP сервера; если есть домен — ещё домен и <code>www</code>, через запятую без пробелов</td></tr>
+            <tr><td><code>CSRF_TRUSTED_ORIGINS</code></td><td><code>http://IP</code> для HTTP; <code>https://домен</code> — если включил HTTPS</td></tr>
+            <tr><td><code>DB_NAME</code>, <code>DB_USER</code>, <code>DB_PASSWORD</code></td><td>те же значения, что ниже; их читает Django</td></tr>
+            <tr><td><code>POSTGRES_DB</code>, <code>POSTGRES_USER</code>, <code>POSTGRES_PASSWORD</code></td><td>новый пароль, не тот, что локально; их читает образ PostgreSQL</td></tr>
+            <tr><td><code>DB_HOST</code></td><td><code>db</code> — имя сервиса compose</td></tr>
+            <tr><td><code>CELERY_BROKER_URL</code>, <code>CELERY_RESULT_BACKEND</code></td><td><code>redis://redis:6379/0</code> для обоих значений; если хочешь разделить, результат можно положить в <code>…/1</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p><code class="inl">SECRET_KEY</code> сгенерируй на сервере, не придумывай вручную:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">python3 -c "import secrets; print(secrets.token_urlsafe(50))"</code></pre>
+      </div>
+
+      <p>Скопируй вывод в <code class="inl">SECRET_KEY</code>. Тот же ключ, что локально, использовать нельзя: он мог попасть в чужой репозиторий или скриншот.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Пароль базы меняется не в .env</div>
+        <p><code class="inl">DB_PASSWORD</code> и <code class="inl">POSTGRES_PASSWORD</code> должны совпадать. Если том <code class="inl">postgres_data</code> уже создан, смена пароля в файле не изменит пароль в базе. Нужен <code class="inl">ALTER USER</code> внутри psql или осознанное удаление тома. На первом деплое тома ещё нет — пароль применится.</p>
+      </div>
+    </section>
+
+    <section class="section" id="permissions">
+      <div class="kicker">Шаг 3</div>
+      <h2 class="h2"><span class="badge">🔒</span>Права: кто может читать</h2>
+      <p><code class="inl">chmod 600</code> означает: владелец читает и пишет, остальные — ничего. Владелец должен быть <code class="inl">deploy</code>, потому что именно он запускает compose.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash"># кто владелец и какие права
+ls -l /srv/school-api/.env
+# владелец — deploy, потому что он запускает compose
+sudo chown deploy:deploy /srv/school-api/.env
+# только владелец может читать и писать
+chmod 600 /srv/school-api/.env</code></pre>
+      </div>
+
+      <p>Ожидаемо: <code class="inl">-rw------- 1 deploy deploy … .env</code>. Если стоит <code class="inl">-rw-r--r--</code> — файл читает любой пользователь на сервере, это плохо.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Права</th><th>Кто читает</th><th>Когда</th></tr></thead>
+          <tbody>
+            <tr><td><code>600</code></td><td>только владелец</td><td>production .env</td></tr>
+            <tr><td><code>640</code></td><td>владелец и группа</td><td>если compose запускает другой пользователь из группы</td></tr>
+            <tr><td><code>644</code></td><td>все</td><td>только для несекретных файлов</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Проверь, что файл не попал в git:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash"># должен показать правило из .gitignore
+# (или ничего не вывести, если .env ещё не создан)
+git check-ignore -v .env
+# .env в выводе быть не должно
+git status --short</code></pre>
+      </div>
+
+      <p><code class="inl">check-ignore</code> должен показать правило из <code class="inl">.gitignore</code>. В <code class="inl">git status</code> файла <code class="inl">.env</code> быть не должно.</p>
+    </section>
+
+    <section class="section" id="syntax">
+      <div class="kicker">Шаг 4</div>
+      <h2 class="h2"><span class="badge">🧨</span>Синтаксис, на котором все спотыкаются</h2>
+      <p>Формат простой: <code class="inl">ИМЯ=значение</code>, одна переменная на строку, без пробелов вокруг <code class="inl">=</code>. Но именно здесь ошибки самые незаметные.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Плохо</th><th>Что произойдёт</th><th>Правильно</th></tr></thead>
+          <tbody>
+            <tr><td><code>DEBUG = 0</code></td><td>имя с пробелом, Django не найдёт</td><td><code>DEBUG=0</code></td></tr>
+            <tr><td><code>PASSWORD="secret"</code></td><td>лишние кавычки: пиши значение без них</td><td><code>PASSWORD=secret</code></td></tr>
+            <tr><td><code>PASSWORD=pa$$word</code></td><td>compose подставит <code>$</code> как переменную</td><td>экранировать <code>$$</code> или сменить пароль</td></tr>
+            <tr><td><code>HOST=example#1</code></td><td><code>#</code> обрежет значение как комментарий</td><td>без <code>#</code> или в кавычках</td></tr>
+            <tr><td>CRLF после строки</td><td>в значение попадёт <code>\r</code></td><td>LF, UTF-8 без BOM</td></tr>
+            <tr><td>две строки с одним именем</td><td>победит последняя</td><td>одна переменная — одна строка</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">💡 Проверка невидимых символов</div>
+        <p><code class="inl">cat -A .env</code> покажет <code class="inl">^M</code> (CRLF) и <code class="inl">$</code> в конце строк. Если видишь <code class="inl">^M</code> — файл сохранён в Windows-формате, пересохрани в LF.</p>
+      </div>
+    </section>
+
+    <section class="section" id="check">
+      <div class="kicker">Шаг 5</div>
+      <h2 class="h2"><span class="badge">🧪</span>Проверить, что доехало</h2>
+      <p>Сначала compose: он покажет, какие переменные подставились и нет ли пустых.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash"># проверяем подстановку переменных в compose
+docker compose -f docker-compose.prod.yml config</code></pre>
+      </div>
+
+      <p>В выводе у <code class="inl">web</code> должен быть блок <code class="inl">environment</code> с твоими значениями. Если видишь предупреждение <code class="inl">variable is not set. Defaulting to a blank string</code> — переменной нет в <code class="inl">.env</code> или файл лежит не рядом с compose.</p>
+
+      <p>Этого достаточно до первого запуска. Внутри уже работающего контейнера переменные можно посмотреть так — но только после <code class="inl">up -d</code> из остановки 5:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · deploy · после первого up</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash"># какие значения реально попали в контейнер
+docker compose -f docker-compose.prod.yml exec web env | grep -E "DEBUG|ALLOWED_HOSTS|DB_HOST"
+# предупреждения Django о безопасности
+docker compose -f docker-compose.prod.yml exec web python manage.py check --deploy</code></pre>
+      </div>
+
+      <p><code class="inl">check --deploy</code> покажет предупреждения Django о безопасности: <code class="inl">DEBUG</code>, <code class="inl">SECURE_SSL_REDIRECT</code>, cookies, <code class="inl">HSTS</code>. Не все нужно включать сразу: <code class="inl">DEBUG=0</code> и <code class="inl">ALLOWED_HOSTS</code> обязательны для любого варианта, а <code class="inl">SECURE_PROXY_SSL_HEADER</code> — только если включил HTTPS.</p>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">🧪</span>Проверь себя</h2>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · Права</div>
+        <h3>Кто прочитает</h3>
+        <p>Файл <code class="inl">.env</code> имеет права <code class="inl">644</code> и владельца <code class="inl">root</code>. Compose запускает <code class="inl">deploy</code>. Что пойдёт не так?</p>
+        <details class="answer"><summary>Показать ответ</summary><p><code class="inl">deploy</code> сможет прочитать файл (остальные читают при 644), но не сможет изменить. Хуже: любой пользователь сервера видит пароли. Нужно <code class="inl">chown deploy:deploy .env</code> и <code class="inl">chmod 600</code>.</p></details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · Пустая переменная</div>
+        <h3>Compose предупреждает</h3>
+        <p>В выводе <code class="inl">config</code> у <code class="inl">ALLOWED_HOSTS</code> пусто. Файл <code class="inl">.env</code> существует. Назови три причины.</p>
+        <details class="answer"><summary>Показать ответ</summary><p>Опечатка в имени; пробел вокруг <code class="inl">=</code>; файл лежит не в той папке, откуда запущен compose; строка закомментирована <code class="inl">#</code>. Ещё вариант — переменная перекрыта в <code class="inl">environment:</code> пустым значением.</p></details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · DEBUG</div>
+        <h3>Почему не True</h3>
+        <p>Что увидит случайный посетитель, если на сервере оставить <code class="inl">DEBUG=True</code>?</p>
+        <details class="answer"><summary>Показать ответ</summary><p>Подробные страницы ошибок с настройками, путями и фрагментами кода. Это утечка внутренностей проекта. На проде <code class="inl">DEBUG=0</code>, а ошибки смотрят в логах.</p></details>
+      </div>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Что должно лежать в git?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А"><code>.env</code> с боевыми паролями</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б"><code>.env.example</code> с именами переменных</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Ничего из перечисленного</button>
+        </div>
+        <p class="quiz__why" hidden><code>.env.example</code> документирует, что нужно заполнить, но не раскрывает значения. Настоящий <code>.env</code> — только на машине.</p>
+      </div>
+
+      <div class="quiz" data-answer="a">
+        <p class="quiz__q">Кто читает <code>.env</code> при <code>env_file: .env</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Docker при создании контейнера</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Django внутри контейнера ищет файл на диске</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Nginx при старте</button>
+        </div>
+        <p class="quiz__why" hidden>Compose/Docker читает файл на хосте и передаёт переменные в окружение процесса. Внутри контейнера файла может не быть вообще.</p>
+      </div>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">DisallowedHost</div>
+          <p>IP или домен не в <code class="inl">ALLOWED_HOSTS</code>. Проверь <code class="inl">env | grep ALLOWED</code> и запятую без пробелов.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">CSRF verification failed</div>
+          <p>Нет <code class="inl">CSRF_TRUSTED_ORIGINS</code> или схема не совпадает: для HTTP нужен <code class="inl">http://IP</code>, для HTTPS — <code class="inl">https://домен</code>. Перезапусти web после правки.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">password authentication failed for user "school"</div>
+          <p>Пароль в <code class="inl">.env</code> не совпадает с тем, что в томе базы. На первом запуске проверь том; на существующем — <code class="inl">ALTER USER</code>.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">Переменная «пустая»</div>
+          <p>Пробелы, <code class="inl">$</code>, <code class="inl">#</code> или CRLF. Кавычки Compose снимает: <code class="inl">PASSWORD="secret"</code> станет <code class="inl">secret</code>, так что лишние кавычки только путают. Смотри <code class="inl">cat -A .env</code> и <code class="inl">docker compose config</code>.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Что теперь понятно</div>
+      <ul>
+        <li><code class="inl">.env</code> на сервере создаётся вручную и не хранится в git.</li>
+        <li>Права <code class="inl">600</code>, владелец <code class="inl">deploy</code>, путь рядом с compose.</li>
+        <li><code class="inl">DEBUG=0</code>, <code class="inl">ALLOWED_HOSTS</code> и <code class="inl">CSRF_TRUSTED_ORIGINS</code> — обязательны.</li>
+        <li>Пароль базы не меняется в файле после создания тома.</li>
+        <li>Проверка — <code class="inl">compose config</code> и <code class="inl">exec env</code>.</li>
+        <li>Синтаксис: без пробелов, кавычек, CRLF и незаэкранированных <code class="inl">$</code>.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 29 · «Наружу»</span>
+      <span><a href="02-nginx.html">Назад: Nginx</a> · <a href="04-static.html">Дальше: статика</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

@@ -1,0 +1,358 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>05 · Первый деплой — Урок 29</title>
+<meta name="description" content="Ручной деплой school-api на VPS по шагам: deploy key, git clone, .env, build, migrate, collectstatic, up, health, superuser, обновления и откат.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="deploy">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">29</span>
+      <span class="brand__title">Наружу<small>Урок 29 · сервер, Nginx и CI/CD</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 5 · Деплой</div>
+      <h1>Руками, <span class="accent">по шагам</span></h1>
+      <p class="hero__lead">Первый деплой всегда делают вручную. Не потому, что автоматизация плохая, а потому, что каждый шаг должен быть понятен. Когда получится дважды — этот же порядок завернём в GitHub Actions.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~45 минут</span>
+        <span class="chip">🚀 первый запуск</span>
+        <span class="chip">🔁 обновления</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-deploy.svg" alt="Иллюстрация: ракета деплоя и шаги build, migrate, up, проверка" width="640" height="440" loading="eager">
+      <figcaption>Сначала вручную, потом тот же путь — в конвейере.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Деплой — как переезд. Сначала проверяешь адрес (IP, а с доменом — DNS), потом вносишь вещи (код), подключаешь воду и свет (база и Redis), и только потом зовёшь гостей (открываешь сайт).</p>
+        <p>Если пропустить шаг с водой, гости придут в пустую квартиру. Поэтому порядок важнее скорости.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Deploy key</div>
+      <p>Отдельный SSH-ключ только для чтения репозитория на сервере.</p>
+      <p class="term__example">Добавляется в GitHub → Settings → Deploy keys. Не даёт доступ к другим репозиториям.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">git clone</div>
+      <p>Скачать репозиторий на сервер. Дальше обновления — через <code class="inl">git pull</code>.</p>
+      <p class="term__example">Клонируем в <code class="inl">/srv/school-api</code>, не в домашнюю папку.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">migrate</div>
+      <p>Применить миграции Django к боевой базе.</p>
+      <p class="term__example">До запуска новой версии web, иначе код обратится к несуществующим таблицам.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Откат</div>
+      <p>Возврат к предыдущей версии кода и образа.</p>
+      <p class="term__example">Миграции назад откатывать сложно: сначала бэкап, потом изменения.</p>
+    </div>
+
+    <section class="section" id="key">
+      <div class="kicker">Шаг 1</div>
+      <h2 class="h2"><span class="badge">🔑</span>Доступ к репозиторию</h2>
+      <p>На сервере создай отдельный ключ. Публичную часть добавь в GitHub как deploy key с правом read-only.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash"># отдельный ключ только для чтения репозитория
+ssh-keygen -t ed25519 -C "school-api deploy key" -f ~/.ssh/github_deploy
+# печатаем открытую часть — её вставляем в GitHub
+cat ~/.ssh/github_deploy.pub</code></pre>
+      </div>
+
+      <p>Скопируй вывод в GitHub: репозиторий → <b>Settings → Deploy keys → Add deploy key</b>. Галочку «Allow write access» не ставь: серверу достаточно читать.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">~/.ssh/config</span><span class="codecard__badge">conf</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash"># ~/.ssh/config: какой ключ использовать для github.com
+Host github.com
+    HostName github.com
+    User git
+    IdentityFile ~/.ssh/github_deploy
+    IdentitiesOnly yes</code></pre>
+      </div>
+
+      <p>Проверка: <code class="inl">ssh -T git@github.com</code> должен ответить приветствием GitHub, а не запросить пароль.</p>
+    </section>
+
+    <section class="section" id="clone">
+      <div class="kicker">Шаг 2</div>
+      <h2 class="h2"><span class="badge">📥</span>Код на сервере</h2>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash"># проверяем, что мы в папке проекта и видим git-репозиторий
+cd /srv/school-api
+git status</code></pre>
+      </div>
+
+      <p>Клонирование уже было в остановке 2, здесь только проверка. Если папки нет: <code class="inl">cd /srv &amp;&amp; git clone git@github.com:USERNAME/school-api.git school-api &amp;&amp; cd school-api</code>. Не удаляй <code class="inl">.env</code>, если он уже создан.</p>
+
+      <p>Дальше — <code class="inl">.env</code> по инструкции остановки 3. Без него compose не поднимется, а <code class="inl">config</code> покажет пустые переменные.</p>
+    </section>
+
+    <section class="section" id="first">
+      <div class="kicker">Шаг 3</div>
+      <h2 class="h2"><span class="badge">🏗️</span>Сборка и база</h2>
+      <p>Сначала подними базу и Redis — им не нужен код. Потом собери образ web и примени миграции.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash"># сначала база и Redis: им не нужен код
+docker compose -f docker-compose.prod.yml up -d db redis
+# собираем образ web из Dockerfile
+docker compose -f docker-compose.prod.yml build web
+# применяем миграции одноразовым контейнером
+docker compose -f docker-compose.prod.yml run --rm web python manage.py migrate</code></pre>
+      </div>
+
+      <p><code class="inl">run --rm web</code> создаёт одноразовый контейнер с тем же образом, переменными и томами. После команды он удаляется, миграции остаются в базе.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Сначала бэкап</div>
+        <p>На первом деплое база пустая, бэкапить нечего. На обновлениях — сначала <code class="inl">pg_dump</code>, потом <code class="inl">migrate</code>. Обратных миграций может не быть, а данные — единственное, что нельзя пересобрать из git.</p>
+      </div>
+    </section>
+
+    <section class="section" id="static">
+      <div class="kicker">Шаг 4</div>
+      <h2 class="h2"><span class="badge">🎨</span>Статика и запуск</h2>
+
+      <p>Для доступа по IP ничего дополнительно настраивать не нужно: в <code class="inl">default.conf</code> стоит HTTP-конфиг из остановки 2. Если ты уже выпускал сертификат, там остался временный ACME-конфиг — верни обычный HTTP-файл перед запуском.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash"># если выпускал сертификат — верни обычный HTTP-конфиг с сайтом
+if [ -f deploy/nginx/default.conf.http ]; then cp deploy/nginx/default.conf.http deploy/nginx/default.conf; fi
+# собираем CSS/JS админки и приложений в общий том
+docker compose -f docker-compose.prod.yml run --rm web python manage.py collectstatic --noinput
+# поднимаем nginx, web и остальные сервисы
+docker compose -f docker-compose.prod.yml up -d
+# проверяем конфиг nginx
+docker compose -f docker-compose.prod.yml exec nginx nginx -t
+# применяем конфиг без остановки контейнера
+docker compose -f docker-compose.prod.yml exec nginx nginx -s reload</code></pre>
+      </div>
+
+      <p>Проверь статусы:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash"># кто запущен и здоров ли
+docker compose -f docker-compose.prod.yml ps
+# последние логи web и nginx
+docker compose -f docker-compose.prod.yml logs --tail=50 web nginx</code></pre>
+      </div>
+
+      <p>Ожидаемо: <code class="inl">db</code> — <code class="inl">healthy</code>, <code class="inl">web</code> и <code class="inl">nginx</code> — <code class="inl">Up</code>. Если web перезапускается, смотри логи: чаще всего миграции, <code class="inl">ALLOWED_HOSTS</code> или отсутствующая переменная.</p>
+
+      <div class="note">
+        <div class="callout__title">🔒 Если делаешь HTTPS</div>
+        <p>После того как сертификат выпущен по остановке 2, а web уже работает, переключи Nginx на TLS-конфиг. В compose для этого должны быть раскомментированы порт 443 и том с сертификатами.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-bash"># только для варианта с доменом и готовым сертификатом
+cp deploy/nginx/default.tls.conf deploy/nginx/default.conf
+docker compose -f docker-compose.prod.yml up -d nginx
+docker compose -f docker-compose.prod.yml exec nginx nginx -t
+docker compose -f docker-compose.prod.yml exec nginx nginx -s reload</code></pre>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="health">
+      <div class="kicker">Шаг 5</div>
+      <h2 class="h2"><span class="badge">🩺</span>Проверка снаружи и внутри</h2>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash"># админка: 302 на логин — это нормально
+curl -I http://203.0.113.10/admin/
+# Swagger: 200
+curl -I http://203.0.113.10/api/docs/
+# статика: 200 и text/css
+curl -I http://203.0.113.10/static/admin/css/base.css</code></pre>
+      </div>
+
+      <p>Ожидаемо: <code class="inl">/admin/</code> — <code class="inl">302</code> на логин, <code class="inl">/api/docs/</code> — <code class="inl">200</code>, CSS — <code class="inl">200</code> и <code class="inl">Content-Type: text/css</code>. Корень <code class="inl">/</code> может отдать <code class="inl">404</code>: отдельного маршрута в проекте нет. Если статика <code class="inl">404</code> — возвращайся на остановку 4.</p>
+
+      <p>Для варианта с доменом проверь ещё <code class="inl">https://school.example/admin/</code> — должен быть тот же <code class="inl">302</code>, но с валидным сертификатом.</p>
+
+      <p>Создай суперпользователя, чтобы войти в админку:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash"># интерактивно создаём администратора; email — логин в этом проекте
+docker compose -f docker-compose.prod.yml exec web python manage.py createsuperuser</code></pre>
+      </div>
+
+      <div class="tip">
+        <div class="callout__title">💡 Проверь с телефона</div>
+        <p>Открой <code class="inl">http://IP/admin/</code> с мобильного интернета, не из той же Wi-Fi-сети. Так видно, что порт 80 и адрес работают снаружи, а не только на сервере. Если настроил домен и HTTPS — проверь <code class="inl">https://домен/admin/</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="update">
+      <div class="kicker">Обновления</div>
+      <h2 class="h2"><span class="badge">🔁</span>Как выпускать новую версию</h2>
+      <p>Порядок тот же, но добавляется бэкап и сборка. Не делай <code class="inl">down -v</code>: это удалит базу и статику.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">cd /srv/school-api
+# забираем новую версию кода
+git pull
+# пересобираем образ
+docker compose -f docker-compose.prod.yml build web
+# применяем миграции
+docker compose -f docker-compose.prod.yml run --rm web python manage.py migrate
+# обновляем статику
+docker compose -f docker-compose.prod.yml run --rm web python manage.py collectstatic --noinput
+# перезапускаем изменённые сервисы
+docker compose -f docker-compose.prod.yml up -d
+# проверяем и применяем конфиг nginx
+docker compose -f docker-compose.prod.yml exec nginx nginx -t
+docker compose -f docker-compose.prod.yml exec nginx nginx -s reload</code></pre>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что случилось</th><th>Откат</th></tr></thead>
+          <tbody>
+            <tr><td>код плохой, миграции совместимы</td><td><code>git checkout PREV_TAG</code> → build → up -d</td></tr>
+            <tr><td>миграция сломала данные</td><td>остановить web, восстановить дамп, вернуть код</td></tr>
+            <tr><td>битый образ</td><td>собрать предыдущий тег и запустить</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Поэтому тегируй релизы: <code class="inl">git tag v1.0.0 &amp;&amp; git push --tags</code>. По тегу проще вернуться, чем искать «тот самый коммит».</p>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">🧪</span>Проверь себя</h2>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · Порядок</div>
+        <h3>Собери деплой</h3>
+        <p>Расставь: <code class="inl">migrate</code>, <code class="inl">build</code>, <code class="inl">up -d db redis</code>, <code class="inl">collectstatic</code>, <code class="inl">up -d</code>, <code class="inl">clone</code>.</p>
+        <details class="answer"><summary>Показать ответ</summary><p><code class="inl">clone</code> → <code class="inl">.env</code> → <code class="inl">up -d db redis</code> → <code class="inl">build</code> → <code class="inl">migrate</code> → <code class="inl">collectstatic</code> → <code class="inl">up -d</code>. База должна быть готова до миграций, статика — до открытия сайта.</p></details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · Миграции</div>
+        <h3>Почему не в Dockerfile</h3>
+        <p>Почему <code class="inl">migrate</code> не ставят в <code class="inl">RUN</code> Dockerfile?</p>
+        <details class="answer"><summary>Показать ответ</summary><p><code class="inl">RUN</code> выполняется при сборке, когда базы может не быть, а образ должен быть одинаковым для всех. Миграции — шаг деплоя, а не сборки.</p></details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · 502</div>
+        <h3>Сайт не открывается</h3>
+        <p><code class="inl">ps</code> показывает nginx Up, web Exited (1). С чего начать?</p>
+        <details class="answer"><summary>Показать ответ</summary><p><code class="inl">logs web</code>. Если traceback про базу — миграции/пароль/<code class="inl">DB_HOST</code>; если <code class="inl">DisallowedHost</code> — <code class="inl">ALLOWED_HOSTS</code>; если <code class="inl">ModuleNotFoundError</code> — образ собран без зависимостей.</p></details>
+      </div>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Зачем <code>run --rm web migrate</code>, а не <code>exec</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А"><code>exec</code> не умеет запускать Django</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б"><code>run</code> работает до/без запущенного web и удаляет контейнер после</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В"><code>run</code> быстрее, потому что не использует сеть</button>
+        </div>
+        <p class="quiz__why" hidden><code>run</code> создаёт одноразовый контейнер с теми же образом, env и томами. Удобно для миграций и collectstatic до старта web.</p>
+      </div>
+
+      <div class="quiz" data-answer="a">
+        <p class="quiz__q">Что делать перед миграцией на боевой базе?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Сделать бэкап базы</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Удалить том</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Выключить nginx</button>
+        </div>
+        <p class="quiz__why" hidden>Миграции могут быть необратимыми. Дамп — единственная страховка, которая возвращает данные, а не только код.</p>
+      </div>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">Permission denied (publickey) при clone</div>
+          <p>Deploy key не добавлен или SSH-конфиг указывает не тот ключ. Проверь <code class="inl">ssh -T git@github.com</code> и <code class="inl">~/.ssh/config</code>.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">web Exited (1)</div>
+          <p><code class="inl">logs web</code>. Чаще всего — база не готова, неверный пароль или отсутствует переменная.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">502 после обновления</div>
+          <p>Web ещё перезапускается или упал. Подожди healthcheck и смотри логи; не перезапускай nginx вслепую.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">Статика исчезла после up -d</div>
+          <p>Том не смонтирован в web или nginx. Проверь <code class="inl">volumes</code> и <code class="inl">ls</code> в обоих контейнерах.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Что должно работать</div>
+      <ul>
+        <li>Код на сервере, доступ к GitHub по deploy key.</li>
+        <li>База и Redis подняты, миграции применены.</li>
+        <li>Статика собрана в общий том.</li>
+        <li>Nginx, web и база в статусе Up/healthy.</li>
+        <li>Сайт открывается по IP; HTTPS — если настроил домен. Админка с CSS и вход работают.</li>
+        <li>Есть порядок обновления и план отката.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 29 · «Наружу»</span>
+      <span><a href="04-static.html">Назад: статика</a> · <a href="06-cicd.html">Дальше: CI/CD</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

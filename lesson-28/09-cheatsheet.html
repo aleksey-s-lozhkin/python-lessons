@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Шпаргалка урока 28 — Docker и Docker Compose</title>
+<meta name="description" content="Шпаргалка по Docker: команды, инструкции Dockerfile, ключи compose, переменные и секреты, порты и тома, отладка и словарь. Таблицы, чек-лист, печать.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="cheatsheet">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">28</span>
+      <span class="brand__title">Контейнер<small>Урок 28 · Docker и Docker Compose</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+  <div class="narrow">
+    <header class="hero hero--compact">
+      <div>
+        <div class="hero__eyebrow">Шпаргалка · урок 28</div>
+        <h1>Всё про контейнер</h1>
+        <p class="hero__lead">Один лист на весь урок: команды, Dockerfile, compose, переменные, порты, тома и отладка. Держи под рукой во время домашки.</p>
+        <div class="meta meta--top">
+          <span class="chip">📌 8 таблиц</span>
+          <span class="chip">🧠 20 терминов</span>
+          <span class="chip">🖨 Можно печатать</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Шпаргалка — это карточка на стену: команды, которые нужны каждый день, и подсказки, куда смотреть, когда что-то сломалось.</p>
+        <p>Не учи её наизусть. Пробеги глазами сейчас и возвращайся, когда застрянешь.</p>
+      </div>
+    </div>
+
+    <section class="section" id="commands">
+      <h2 class="h2"><span class="badge">⌨️</span>Команды</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Команда</th><th>Что делает</th></tr></thead>
+          <tbody>
+            <tr><td><code>docker run -d --name app -p 8000:8000 image</code></td><td>создать и запустить контейнер</td></tr>
+            <tr><td><code>docker ps</code> / <code>-a</code></td><td>запущенные / все контейнеры</td></tr>
+            <tr><td><code>docker logs -f app</code></td><td>логи и хвост в реальном времени</td></tr>
+            <tr><td><code>docker exec -it app sh</code></td><td>зайти внутрь</td></tr>
+            <tr><td><code>docker stop app</code> / <code>start app</code></td><td>остановить / запустить</td></tr>
+            <tr><td><code>docker rm -f app</code></td><td>удалить контейнер</td></tr>
+            <tr><td><code>docker images</code></td><td>локальные образы</td></tr>
+            <tr><td><code>docker rmi image</code></td><td>удалить образ</td></tr>
+            <tr><td><code>docker build -t app:dev .</code></td><td>собрать образ</td></tr>
+            <tr><td><code>docker image history app:dev</code></td><td>слои и размеры</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="dockerfile">
+      <h2 class="h2"><span class="badge">📝</span>Dockerfile</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Инструкция</th><th>Зачем</th></tr></thead>
+          <tbody>
+            <tr><td><code>FROM</code></td><td>базовый образ</td></tr>
+            <tr><td><code>ENV</code></td><td>переменная внутри образа (не секрет)</td></tr>
+            <tr><td><code>WORKDIR</code></td><td>рабочая папка</td></tr>
+            <tr><td><code>COPY</code></td><td>скопировать из контекста</td></tr>
+            <tr><td><code>RUN</code></td><td>выполнить при сборке</td></tr>
+            <tr><td><code>USER</code></td><td>сменить пользователя</td></tr>
+            <tr><td><code>EXPOSE</code></td><td>документировать порт</td></tr>
+            <tr><td><code>CMD</code></td><td>команда по умолчанию</td></tr>
+            <tr><td><code>ENTRYPOINT</code></td><td>фиксированная команда</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="tip">
+        <div class="callout__title">💡 Порядок</div>
+        <p><code>FROM</code> → <code>WORKDIR</code> → <code>COPY requirements.txt</code> → <code>RUN pip install</code> → <code>COPY . .</code> → <code>USER</code> → <code>CMD</code>. Редко меняющееся — выше.</p>
+      </div>
+    </section>
+
+    <section class="section" id="compose">
+      <h2 class="h2"><span class="badge">🎼</span>Compose</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Ключ</th><th>Что делает</th></tr></thead>
+          <tbody>
+            <tr><td><code>build: .</code></td><td>собрать из Dockerfile</td></tr>
+            <tr><td><code>image:</code></td><td>готовый образ</td></tr>
+            <tr><td><code>command:</code></td><td>переопределить <code>CMD</code></td></tr>
+            <tr><td><code>env_file:</code></td><td>переменные в контейнер</td></tr>
+            <tr><td><code>environment:</code></td><td>переменные в YAML</td></tr>
+            <tr><td><code>ports:</code></td><td>опубликовать порт</td></tr>
+            <tr><td><code>volumes:</code></td><td>том или bind mount</td></tr>
+            <tr><td><code>depends_on:</code></td><td>порядок запуска</td></tr>
+            <tr><td><code>healthcheck:</code></td><td>проверка готовности</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Команда</th><th>Что делает</th></tr></thead>
+          <tbody>
+            <tr><td><code>docker compose up -d --build</code></td><td>поднять / пересобрать</td></tr>
+            <tr><td><code>docker compose ps</code></td><td>статус</td></tr>
+            <tr><td><code>docker compose logs -f web</code></td><td>логи</td></tr>
+            <tr><td><code>docker compose exec web …</code></td><td>команда внутри</td></tr>
+            <tr><td><code>docker compose down</code></td><td>остановить, тома сохранить</td></tr>
+            <tr><td><code>docker compose down -v</code></td><td>удалить и тома</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="env">
+      <h2 class="h2"><span class="badge">🔑</span>Переменные и секреты</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Где</th><th>Когда читается</th><th>Секреты?</th></tr></thead>
+          <tbody>
+            <tr><td><code>ENV</code> в Dockerfile</td><td>сборка</td><td>нет</td></tr>
+            <tr><td><code>ARG</code></td><td>сборка</td><td>нет</td></tr>
+            <tr><td><code>-e</code> / <code>--env-file</code></td><td>запуск</td><td>да</td></tr>
+            <tr><td><code>.env</code> + <code>${VAR}</code></td><td>чтение compose</td><td>да</td></tr>
+            <tr><td><code>env_file:</code></td><td>запуск контейнера</td><td>да</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Правила: без пробелов вокруг <code class="inl">=</code>, без CRLF, <code>$</code> экранируется как <code class="inl">$$</code>, <code class="inl">DEBUG</code> сравнивается явно, после правки — <code class="inl">up -d</code>.</p>
+    </section>
+
+    <section class="section" id="ports">
+      <h2 class="h2"><span class="badge">🔌</span>Порты и тома</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Запись</th><th>Смысл</th></tr></thead>
+          <tbody>
+            <tr><td><code>-p 8000:8000</code></td><td>хост 8000 → контейнер 8000</td></tr>
+            <tr><td><code>-p 127.0.0.1:8000:8000</code></td><td>только локально</td></tr>
+            <tr><td><code>-v ./data:/app/data</code></td><td>bind mount</td></tr>
+            <tr><td><code>-v pgdata:/var/lib/postgresql/data</code></td><td>именованный том</td></tr>
+            <tr><td><code>docker volume ls</code></td><td>список томов</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="debug">
+      <h2 class="h2"><span class="badge">🔍</span>Отладка</h2>
+      <figure class="art">
+        <img src="assets/maps/debug-map.svg" alt="Пять шагов отладки: ps, logs, config, exec, inspect и что смотреть на каждом" width="1040" height="380" loading="lazy">
+        <figcaption>Сначала статус, потом логи, потом конфигурация и внутренности.</figcaption>
+      </figure>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Симптом</th><th>Куда смотреть</th></tr></thead>
+          <tbody>
+            <tr><td>Exited (1)</td><td><code>docker compose logs web</code></td></tr>
+            <tr><td>connection refused к базе</td><td><code>DB_HOST</code>, healthcheck</td></tr>
+            <tr><td>порт занят</td><td><code>docker ps</code>, <code>-p</code></td></tr>
+            <tr><td>пустые переменные</td><td><code>docker compose config</code>, <code>exec env</code></td></tr>
+            <tr><td>статика 404</td><td><code>collectstatic</code>, том</td></tr>
+            <tr><td>образ огромный</td><td><code>docker image history</code>, <code>.dockerignore</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="vocabulary">
+      <h2 class="h2"><span class="badge">🗣</span>Словарь</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Термин</th><th>Одной фразой</th></tr></thead>
+          <tbody>
+            <tr><td>Образ</td><td>упакованный набор слоёв и команда запуска</td></tr>
+            <tr><td>Контейнер</td><td>запущенный образ со своим процессом</td></tr>
+            <tr><td>Слой</td><td>результат одной инструкции Dockerfile</td></tr>
+            <tr><td>Реестр</td><td>хранилище образов</td></tr>
+            <tr><td>Docker Engine</td><td>служба, которая всем управляет</td></tr>
+            <tr><td>Compose</td><td>описание нескольких сервисов в YAML</td></tr>
+            <tr><td>Сервис</td><td>один контейнер в compose</td></tr>
+            <tr><td>Том</td><td>хранилище данных вне контейнера</td></tr>
+            <tr><td>Bind mount</td><td>папка хоста внутри контейнера</td></tr>
+            <tr><td>Healthcheck</td><td>проверка готовности сервиса</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="print">
+      <h2 class="h2"><span class="badge">🖨️</span>Распечатать</h2>
+      <p>Шпаргалка помещается на два листа A4. Печать — без шапки и навигации.</p>
+      <p><button class="big-cta" type="button" onclick="window.print()"><span><span class="big-cta__title">Распечатать шпаргалку</span><span class="big-cta__sub">Ctrl+P или ⌘+P</span></span><span class="big-cta__arrow" aria-hidden="true">🖨️</span></button></p>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🧪</span>Два вопроса на выход</h2>
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Что публикует порт наружу?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А"><code>EXPOSE</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б"><code>-p</code> или <code>ports:</code></button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В"><code>CMD</code></button>
+        </div>
+        <p class="quiz__why" hidden><code>EXPOSE</code> только документирует. Публикация — <code>-p</code> или <code>ports:</code>.</p>
+      </div>
+      <div class="quiz" data-answer="a">
+        <p class="quiz__q">Где хранить пароль базы?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">В <code>.env</code>, подключённом через <code>env_file</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">В <code>Dockerfile</code> через <code>ENV</code></button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">В <code>docker-compose.yml</code> открытым текстом</button>
+        </div>
+        <p class="quiz__why" hidden><code>.env</code> не попадает в образ и в git. <code>ENV</code> оставляет значение в слоях, а YAML коммитится.</p>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Минимум, который надо помнить</div>
+      <ul>
+        <li>Образ собирается, контейнер запускается.</li>
+        <li>Кэш любит порядок: редкое — выше.</li>
+        <li><code class="inl">EXPOSE</code> не открывает порт.</li>
+        <li>Данные — в том, не в контейнере.</li>
+        <li>Секреты — в <code class="inl">.env</code>, не в образе.</li>
+        <li>Compose общается по именам сервисов.</li>
+        <li>Сломалось — <code class="inl">ps</code>, потом <code class="inl">logs</code>.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 28 · «Контейнер»</span>
+      <span><a href="08-homework.html">Назад: домашка</a> · <a href="index.html">Обложка</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

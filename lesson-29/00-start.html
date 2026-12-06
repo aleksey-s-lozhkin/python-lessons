@@ -1,0 +1,287 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>00 · Подготовка — Урок 29</title>
+<meta name="description" content="Подготовка к деплою school-api: ветка feature/deploy, VPS с Ubuntu 24.04, SSH-ключ на Windows, доступ по IP; домен и HTTPS — по желанию.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="start">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">29</span>
+      <span class="brand__title">Наружу<small>Урок 29 · сервер, Nginx и CI/CD</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Подготовка</div>
+      <h1>Купить <span class="accent">ключ от дома</span></h1>
+      <p class="hero__lead">До первой команды деплоя нужны сервер, доступ по SSH, его IP и ветка в git. Домен — по желанию: без него сайт откроется по <code class="inl">http://IP</code>, а HTTPS добавишь позже, если захочешь.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~30 минут</span>
+        <span class="chip">🖥 VPS</span>
+        <span class="chip">🔑 SSH</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-start.svg" alt="Иллюстрация: ноутбук, VPS и код, который уезжает на сервер" width="640" height="440" loading="eager">
+      <figcaption>Ноутбук → SSH → сервер по IP. Домен — необязательная надстройка.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Сервер — съёмная квартира в другом городе. Ты не можешь зайти в неё ногами, зато можешь открыть дверь ключом по SSH. IP — номер дома, а домен — необязательная табличка с именем на фасаде.</p>
+        <p>Без таблички гости найдут тебя по номеру. Без ключа не войдёшь, даже если адрес красивый.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">VPS</div>
+      <p>Виртуальный сервер: часть физической машины с собственным IP, диском и Ubuntu.</p>
+      <p class="term__example">1–2 ГБ RAM хватит для school-api с nginx, gunicorn, PostgreSQL и Redis.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">SSH</div>
+      <p>Протокол удалённого входа. Вместо пароля — пара ключей: закрытый на ноутбуке, открытый на сервере.</p>
+      <p class="term__example"><code class="inl">ssh deploy@203.0.113.10</code> — войти под пользователем <code class="inl">deploy</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">DNS и домен</div>
+      <p>Служба, которая переводит имя домена в IP-адрес. Нужна только если хочешь имя и HTTPS.</p>
+      <p class="term__example">A-запись <code class="inl">school.example → 203.0.113.10</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Firewall</div>
+      <p>Правила, какие порты видны снаружи. Всё лишнее закрыто.</p>
+      <p class="term__example">Открыты 22 (SSH) и 80 (HTTP); 443 — только если настроил HTTPS. 5432 и 8000 — внутри.</p>
+    </div>
+
+    <section class="section" id="branch">
+      <div class="kicker">Шаг 1</div>
+      <h2 class="h2"><span class="badge">🌿</span>Ветка и порядок в проекте</h2>
+      <p>Деплой меняет конфиги, поэтому работаем отдельно от <code class="inl">develop</code>. Ветка — <code class="inl">feature/deploy</code>.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash"># встаём на develop и подтягиваем свежее
+git switch develop
+git pull
+# отдельная ветка для конфигов деплоя
+git switch -c feature/deploy</code></pre>
+      </div>
+
+      <p>Что должно появиться в проекте к концу урока:</p>
+      <ul>
+        <li><code class="inl">docker-compose.prod.yml</code> — web, db, redis, nginx;</li>
+        <li><code class="inl">deploy/nginx/default.conf</code> — конфиг Nginx;</li>
+        <li><code class="inl">.env.example</code> — список переменных без значений;</li>
+        <li><code class="inl">.github/workflows/deploy.yml</code> — CI/CD;</li>
+        <li><code class="inl">README.md</code> — как развернуть с нуля.</li>
+      </ul>
+
+      <div class="note">
+        <div class="callout__title">📁 Где что лежит</div>
+        <p>На сервере проект будет в <code class="inl">/srv/school-api</code>. Не в домашней папке root: так проще права и бэкапы. Путь запомни — он встретится много раз.</p>
+      </div>
+    </section>
+
+    <section class="section" id="vps">
+      <div class="kicker">Шаг 2</div>
+      <h2 class="h2"><span class="badge">🖥️</span>Сервер и SSH-ключ</h2>
+      <p>При создании VPS выбери <b>Ubuntu 24.04 LTS</b> и сразу добавь свой SSH-ключ. Если в панели есть выбор «ключ или пароль» — выбирай ключ.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell · генерация ключа</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash"># создаём пару ключей; закрытый останется на ноутбуке
+ssh-keygen -t ed25519 -C "school-api deploy"
+# печатаем открытый ключ — его вставим на сервер
+Get-Content $env:USERPROFILE\.ssh\id_ed25519.pub</code></pre>
+      </div>
+
+      <p>Первая команда создаст два файла: <code class="inl">id_ed25519</code> (закрытый, никому) и <code class="inl">id_ed25519.pub</code> (открытый, его вставляют в панель или на сервер). Вторая печатает открытую часть — её и копируй.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Закрытый ключ не уезжает на сервер</div>
+        <p>Файл без <code class="inl">.pub</code> — это пароль от твоего ноутбука и сервера одновременно. Не отправляй его в чат, не коммить, не копируй на VPS. Если потерял — генерируй новую пару и удаляй старый открытый ключ из <code class="inl">authorized_keys</code>.</p>
+      </div>
+
+      <p>Первый вход — под пользователем, который создал провайдер (обычно <code class="inl">root</code>):</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash"># первый вход под root по IP из панели провайдера
+ssh root@203.0.113.10</code></pre>
+      </div>
+
+      <p>IP подставь свой — он есть в панели провайдера. При первом входе SSH спросит про отпечаток — отвечай <code class="inl">yes</code>, если IP твой.</p>
+    </section>
+
+    <section class="section" id="dns">
+      <div class="kicker">Шаг 3 · по желанию</div>
+      <h2 class="h2"><span class="badge">🌐</span>Домен: красивый адрес, не обязательный</h2>
+      <p>На этом шаге можно остановиться: сайт будет открываться по <code class="inl">http://IP</code>. Цифры в адресе неудобны, и HTTPS на IP не выпустить, но для учебного деплоя этого достаточно.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Вариант</th><th>Что получится</th><th>Что нужно</th></tr></thead>
+          <tbody>
+            <tr><td><b>Только IP</b></td><td><code>http://203.0.113.10/admin/</code></td><td>IP в <code>ALLOWED_HOSTS</code>; бесплатно</td></tr>
+            <tr><td><b>IP + домен</b></td><td><code>http://school.example</code></td><td>A-запись; 100–300 ₽/год</td></tr>
+            <tr><td><b>IP + домен + HTTPS</b></td><td><code>https://school.example</code> и замок</td><td>всё выше + Let's Encrypt</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Если домен есть — купи его у регистратора и добавь A-запись на IP сервера. В панели имя часто вводят без зоны: для <code class="inl">school.example</code> в зоне <code class="inl">example</code> пишут <code class="inl">school</code>.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Тип</th><th>Имя</th><th>Значение</th><th>TTL</th></tr></thead>
+          <tbody>
+            <tr><td>A</td><td><code>school.example</code></td><td><code>203.0.113.10</code></td><td>300</td></tr>
+            <tr><td>A</td><td><code>www.school.example</code></td><td><code>203.0.113.10</code></td><td>300</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Проверка с ноутбука — когда DNS обновится (обычно 5–30 минут):</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash"># если делаешь домен: проверь, что A-запись уже указывает на IP
+Resolve-DnsName school.example</code></pre>
+      </div>
+
+      <p>В ответе должен быть твой IP. Если показывает старый или ничего — подожди TTL, не меняй запись каждые две минуты.</p>
+
+      <div class="tip">
+        <div class="callout__title">💡 По IP — тоже полноценный деплой</div>
+        <p>При <code class="inl">DEBUG=0</code> добавь IP в <code class="inl">ALLOWED_HOSTS</code> — и сайт откроется по <code class="inl">http://203.0.113.10/admin/</code>. HTTPS без домена не выпустить: Let's Encrypt выдаёт сертификаты на имена, а не на IP. Если позже купишь домен, вернёшься к этому шагу и добавишь TLS.</p>
+      </div>
+    </section>
+
+    <section class="section" id="check">
+      <div class="kicker">Шаг 4</div>
+      <h2 class="h2"><span class="badge">✅</span>Проверка перед деплоем</h2>
+      <div class="checklist">
+        <label class="check"><input type="checkbox" data-check="prep-01"><span>Ветка <code>feature/deploy</code> создана от свежего <code>develop</code>.</span></label>
+        <label class="check"><input type="checkbox" data-check="prep-02"><span>VPS создан, Ubuntu 24.04, IP записан.</span></label>
+        <label class="check"><input type="checkbox" data-check="prep-03"><span>SSH-ключ добавлен, вход по ключу работает.</span></label>
+        <label class="check"><input type="checkbox" data-check="prep-04"><span>IP записан. Если делаешь HTTPS — домен куплен и A-запись смотрит на IP.</span></label>
+        <label class="check"><input type="checkbox" data-check="prep-05"><span>В репозитории нет <code>.env</code> с секретами.</span></label>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">🧪</span>Проверь себя</h2>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · Ключи</div>
+        <h3>Что куда</h3>
+        <p>Ты сгенерировал <code class="inl">id_ed25519</code> и <code class="inl">id_ed25519.pub</code>. Какой файл отправлять на сервер и почему?</p>
+        <details class="answer"><summary>Показать ответ</summary><p>Только <code class="inl">.pub</code>. Открытая часть кладётся в <code class="inl">~/.ssh/authorized_keys</code>. Закрытая остаётся на ноутбуке и служит доказательством, что это ты.</p></details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · DNS</div>
+        <h3>Сайт не открывается по имени</h3>
+        <p>По IP сайт работает, по домену — нет. Что проверить в первую очередь?</p>
+        <details class="answer"><summary>Показать ответ</summary><p>A-запись и её TTL: <code class="inl">Resolve-DnsName</code>. Если IP не тот, дальше Nginx смотреть бессмысленно — запрос просто не доходит до сервера.</p></details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · Порядок</div>
+        <h3>Что открывать наружу</h3>
+        <p>Какие порты должны быть открыты на сервере с nginx и Docker, а какие — закрыты?</p>
+        <details class="answer"><summary>Показать ответ</summary><p>Открыты 22 (SSH) и 80 (HTTP). 443 нужен только для HTTPS. 8000, 5432 и 6379 — только внутри Docker-сети; наружу их не публикуют.</p></details>
+      </div>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Зачем нужен домен, если есть IP?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Чтобы сайт работал быстрее</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Чтобы получить HTTPS-сертификат и нормальное имя в браузере</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Без домена Docker не запустится</button>
+        </div>
+        <p class="quiz__why" hidden>Домен не обязателен: по IP сайт работает по HTTP. Но сертификат Let's Encrypt выдают на домен, а не на IP; в <code>ALLOWED_HOSTS</code> можно указать и IP.</p>
+      </div>
+
+      <div class="quiz" data-answer="a">
+        <p class="quiz__q">Что произойдёт, если открыть порт 5432 наружу?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">База станет доступна для атак из интернета</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Nginx начнёт отдавать базу как сайт</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="Django перестанет подключаться</button>
+        </div>
+        <p class="quiz__why" hidden>Порт базы не должен быть публичным. Docker-сеть и <code>depends_on</code> дают доступ web к db без публикации наружу.</p>
+      </div>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">Permission denied (publickey)</div>
+          <p>Открытый ключ не в <code class="inl">authorized_keys</code> или ты вошёл не тем пользователем. Проверь <code class="inl">ssh -v</code> и права <code class="inl">~/.ssh</code> (700).</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">Connection timed out</div>
+          <p>Не тот IP, сервер выключен или firewall провайдера закрыл 22. Проверь панель и <code class="inl">ping</code>.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">DNS_PROBE_FINISHED_NXDOMAIN</div>
+          <p>A-записи нет или DNS ещё не обновился. Подожди TTL и проверь <code class="inl">Resolve-DnsName</code>.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Что готово</div>
+      <ul>
+        <li>Ветка <code class="inl">feature/deploy</code> для конфигов деплоя.</li>
+        <li>VPS с Ubuntu 24.04 и известным IP.</li>
+        <li>SSH-ключ: открытая часть на сервере, закрытая на ноутбуке.</li>
+        <li>IP сервера записан; домен — если решил делать HTTPS.</li>
+        <li>Понимание, какие порты должны быть открыты.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 29 · «Наружу»</span>
+      <span><a href="index.html">Обложка</a> · <a href="01-server.html">Дальше: сервер</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

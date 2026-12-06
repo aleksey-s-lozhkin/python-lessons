@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>07 · Compose — Урок 28</title>
+<meta name="description" content="Docker Compose для Django: web, db, redis, env_file, ports, volumes, depends_on и healthcheck. Команды up, ps, logs, exec, down, сеть по именам сервисов и статика.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="compose">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">28</span>
+      <span class="brand__title">Контейнер<small>Урок 28 · Docker и Docker Compose</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 7 · Docker Compose</div>
+      <h1>Один файл — <span class="accent">три сервиса</span></h1>
+      <p class="hero__lead">Запускать <code>docker run</code> для web, базы и Redis по отдельности — быстро надоедает. Compose описывает всё в одном YAML и поднимает одной командой. Разберём файл для school-api, сеть по именам сервисов и healthcheck базы.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~40 минут</span>
+        <span class="chip">🎼 compose</span>
+        <span class="chip">🩺 healthcheck</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-compose.svg" alt="Иллюстрация: docker compose и три сервиса" width="640" height="440">
+      <figcaption>Compose сам создаёт сеть и запускает сервисы в нужном порядке.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Compose — это дирижёр. Музыканты (контейнеры) умеют играть по отдельности, но кто-то должен сказать, когда вступать, кто с кем в одной комнате и кто ждёт другого.</p>
+        <p>Дирижёр не играет сам: он читает партитуру (<code class="inl">docker-compose.yml</code>) и даёт команды. Одна партитура — весь оркестр.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Сервис</div>
+      <p>Описание одного контейнера в compose: образ или сборка, порты, тома, переменные, зависимости.</p>
+      <p class="term__example"><code class="inl">web</code>, <code class="inl">db</code>, <code class="inl">redis</code> — три сервиса, три контейнера.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">DNS по имени сервиса</div>
+      <p>В сети compose каждый сервис доступен по своему имени. <code class="inl">web</code> обращается к базе по адресу <code class="inl">db</code>, а не <code class="inl">localhost</code>.</p>
+      <p class="term__example"><code class="inl">DB_HOST=db</code> — имя сервиса, а не адрес машины.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">depends_on</div>
+      <p>Порядок запуска: <code class="inl">web</code> стартует после <code class="inl">db</code>.</p>
+      <p class="term__example">Сам по себе <code class="inl">depends_on</code> не ждёт готовности базы — только факта запуска контейнера.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">healthcheck</div>
+      <p>Проверка, что сервис действительно готов: например, PostgreSQL принимает соединения.</p>
+      <p class="term__example"><code class="inl">condition: service_healthy</code> заставляет web ждать, пока healthcheck базы не станет зелёным.</p>
+    </div>
+
+    <section class="section" id="file">
+      <div class="kicker">Файл</div>
+      <h2 class="h2"><span class="badge">📄</span><code>docker-compose.yml</code></h2>
+      <p>Файл лежит в корне проекта. Начинается с <code class="inl">services:</code> — без устаревшего <code class="inl">version:</code>.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">docker-compose.yml</span><span class="codecard__badge">yaml</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-yaml">services:
+  web:
+    # образ собирается из Dockerfile в этой папке
+    build: .
+    # заменяем CMD из Dockerfile; gunicorn — прод-сервер
+    command: gunicorn config.wsgi:application --bind 0.0.0.0:8000
+    # переменные из .env попадут в контейнер
+    env_file: .env
+    # наружу только на ноутбуке; на сервере порт закроет nginx
+    ports:
+      - "8000:8000"
+    # общий том со статикой
+    volumes:
+      - static:/app/staticfiles
+    # ждём здоровую базу, Redis — просто запущенный
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+  db:
+    image: postgres:16-alpine
+    env_file: .env
+    # данные базы живут в named volume
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    # healthcheck: база готова принимать соединения
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB}"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+  redis:
+    image: redis:7-alpine
+    # проверяем, что Redis отвечает
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 5
+
+volumes:
+  # база и статика переживают пересоздание контейнеров
+  pgdata:
+  static:</code></pre>
+      </div>
+
+      <p>Разберём ключевые строки:</p>
+      <ul>
+        <li><code class="inl">build: .</code> — собрать образ из Dockerfile в текущей папке;</li>
+        <li><code class="inl">command:</code> — переопределяет <code class="inl">CMD</code> из Dockerfile;</li>
+        <li><code class="inl">env_file: .env</code> — передать переменные в контейнер;</li>
+        <li><code class="inl">ports</code> — опубликовать порт наружу;</li>
+        <li><code class="inl">volumes</code> — том базы и том статики;</li>
+        <li><code class="inl">depends_on</code> + <code class="inl">healthcheck</code> — дождаться готовой базы;</li>
+        <li><code class="inl">$${…}</code> — экранирование, чтобы переменную раскрыл shell внутри контейнера, а не compose.</li>
+      </ul>
+
+      <div class="note">
+        <div class="callout__title">🧠 Почему <code>$$</code></div>
+        <p>Compose подставляет <code class="inl">${POSTGRES_USER}</code> ещё до запуска. Но в <code class="inl">healthcheck</code> команда выполняется внутри контейнера, где переменная тоже есть. Двойной доллар говорит Compose: «не трогай, передай как есть».</p>
+      </div>
+    </section>
+
+    <section class="section" id="network">
+      <div class="kicker">Сеть</div>
+      <h2 class="h2"><span class="badge">🌐</span>Почему <code>DB_HOST=db</code></h2>
+      <p>Compose создаёт отдельную сеть и подключает к ней все сервисы. Внутри неё имена сервисов работают как DNS-имена. В <code class="inl">.env</code> нужны обе пары: Django читает <code class="inl">DB_*</code>, а образ PostgreSQL — <code class="inl">POSTGRES_*</code>.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">.env</span><span class="codecard__badge">text</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">DB_NAME=school
+DB_USER=school
+DB_PASSWORD=change-me
+POSTGRES_DB=school
+POSTGRES_USER=school
+POSTGRES_PASSWORD=change-me
+DB_HOST=db
+DB_PORT=5432
+CELERY_BROKER_URL=redis://redis:6379/0
+CELERY_RESULT_BACKEND=redis://redis:6379/0</code></pre>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Где обращаемся</th><th>Адрес</th><th>Почему</th></tr></thead>
+          <tbody>
+            <tr><td>из <code>web</code> к базе</td><td><code>db:5432</code></td><td>имя сервиса</td></tr>
+            <tr><td>из <code>web</code> к Redis</td><td><code>redis:6379</code></td><td>имя сервиса</td></tr>
+            <tr><td>из браузера к web</td><td><code>localhost:8000</code></td><td>опубликованный порт</td></tr>
+            <tr><td>из <code>web</code> к самому себе</td><td><code>localhost</code></td><td>это он же</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Самая частая ошибка новичка — оставить <code class="inl">DB_HOST=localhost</code>. Внутри контейнера <code class="inl">localhost</code> — это сам контейнер, а не база. Django получит <code class="inl">connection refused</code>.</p>
+    </section>
+
+    <section class="section" id="commands">
+      <div class="kicker">Команды</div>
+      <h2 class="h2"><span class="badge">⌨️</span>Пять команд на каждый день</h2>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">docker compose up -d --build
+docker compose ps
+docker compose logs -f web
+docker compose exec web python manage.py migrate
+docker compose down</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что покажет <code>ps</code> (фрагмент)</div>
+        <pre><code>NAME          IMAGE            SERVICE   STATUS                    PORTS
+l28-redis-1   redis:7-alpine   redis     Up 12 seconds (healthy)   6379/tcp
+l28-web-1     l28-web          web       Up Less than a second     0.0.0.0:8000->8000/tcp, [::]:8000->8000/tcp</code></pre>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Команда</th><th>Что делает</th></tr></thead>
+          <tbody>
+            <tr><td><code>up -d</code></td><td>создаёт сеть, собирает/тянет образы, запускает сервисы</td></tr>
+            <tr><td><code>up -d --build</code></td><td>то же, но пересобирает образ web</td></tr>
+            <tr><td><code>ps</code></td><td>статус сервисов проекта</td></tr>
+            <tr><td><code>logs -f web</code></td><td>логи одного сервиса в реальном времени</td></tr>
+            <tr><td><code>exec web …</code></td><td>команда внутри работающего контейнера</td></tr>
+            <tr><td><code>down</code></td><td>останавливает и удаляет контейнеры и сеть, тома остаются</td></tr>
+            <tr><td><code>down -v</code></td><td>удаляет и тома — <b>данные пропадут</b></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ <code>down -v</code> — не «починить»</div>
+        <p>Это команда «удалить всё вместе с базой». Если нужно просто перезапустить — <code class="inl">up -d</code> или <code class="inl">restart</code>. <code class="inl">down -v</code> используют осознанно, когда данные не нужны.</p>
+      </div>
+    </section>
+
+    <section class="section" id="startup">
+      <div class="kicker">Порядок</div>
+      <h2 class="h2"><span class="badge">🩺</span>Почему база «ещё не готова»</h2>
+      <p>Контейнер PostgreSQL может быть запущен, но ещё инициализировать данные. Если <code class="inl">web</code> начнёт миграции в этот момент — получит <code class="inl">connection refused</code>.</p>
+
+      <figure class="art">
+        <img src="assets/maps/compose-up.svg" alt="Шаги compose up: чтение YAML, сборка, сеть, контейнеры, запуск базы, ожидание healthcheck, запуск web" width="1040" height="340" loading="lazy">
+        <figcaption>Healthcheck — это «дождись, пока база ответит», а не «подожди пять секунд».</figcaption>
+      </figure>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">docker-compose.yml</span><span class="codecard__badge">yaml</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-yaml">    depends_on:
+      db:
+        condition: service_healthy</code></pre>
+      </div>
+
+      <p>Без условия <code class="inl">service_healthy</code> Compose запустит web сразу после создания контейнера базы. С ним — дождётся, пока <code class="inl">pg_isready</code> не вернёт успех.</p>
+    </section>
+
+    <section class="section" id="static">
+      <div class="kicker">Статика</div>
+      <h2 class="h2"><span class="badge">🎨</span>Куда девать <code>collectstatic</code></h2>
+      <p>В контейнере нет nginx, поэтому статику пока собираем в том. На уроке 29 тот же том подключим к nginx.</p>
+
+      <figure class="art">
+        <img src="assets/maps/static-path.svg" alt="Путь статики: исходники, collectstatic, папка /app/staticfiles в томе, nginx и браузер" width="1040" height="360" loading="lazy">
+        <figcaption>Один том монтируется и в web, и в nginx — тогда файлы видны обоим.</figcaption>
+      </figure>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">docker-compose.yml</span><span class="codecard__badge">yaml</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-yaml">    volumes:
+      - static:/app/staticfiles</code></pre>
+      </div>
+
+      <p><code class="inl">collectstatic</code> выполняется при старте контейнера — в entrypoint или в <code class="inl">command</code>. Если этого не делать, админка откроется без CSS, а <code class="inl">/static/</code> будет отдавать 404.</p>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">🧪</span>Проверь себя</h2>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · Сервис</div>
+        <h3>Допиши compose</h3>
+        <p>Нужен сервис <code class="inl">redis</code> из образа <code class="inl">redis:7-alpine</code> с healthcheck <code class="inl">redis-cli ping</code>. Какие строки добавишь?</p>
+        <details class="answer"><summary>Показать ответ</summary><p><code class="inl">redis:</code> → <code class="inl">image: redis:7-alpine</code> → <code class="inl">healthcheck:</code> с <code class="inl">test: ["CMD", "redis-cli", "ping"]</code>, интервалом и retries. Без healthcheck <code class="inl">depends_on</code> не сможет ждать готовности.</p></details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · Адрес</div>
+        <h3>Почему connection refused</h3>
+        <p>В <code class="inl">.env</code> стоит <code class="inl">DB_HOST=localhost</code>, база запущена в compose как <code class="inl">db</code>. Почему web не подключается?</p>
+        <details class="answer"><summary>Показать ответ</summary><p>Внутри контейнера <code class="inl">localhost</code> — сам web, а не база. Нужно <code class="inl">DB_HOST=db</code>: compose даёт каждому сервису DNS-имя.</p></details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · Данные</div>
+        <h3>Что удалит down -v</h3>
+        <p>Чем <code class="inl">docker compose down</code> отличается от <code class="inl">down -v</code>?</p>
+        <details class="answer"><summary>Показать ответ</summary><p><code class="inl">down</code> удаляет контейнеры и сеть, но оставляет тома. <code class="inl">down -v</code> удаляет и тома — база и статика пропадут. Для перезапуска хватает <code class="inl">up -d</code>.</p></details>
+      </div>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Зачем <code>condition: service_healthy</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Чтобы контейнер запускался быстрее</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Чтобы web стартовал только после готовности базы</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Чтобы удалить базу после web</button>
+        </div>
+        <p class="quiz__why" hidden><code>depends_on</code> ждёт запуска, а условие <code>service_healthy</code> — успешного healthcheck. Только тогда база готова принимать соединения.</p>
+      </div>
+
+      <div class="quiz" data-answer="a">
+        <p class="quiz__q">Где в compose указывают пароль базы?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">В <code>.env</code>, подключённом через <code>env_file</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">В <code>Dockerfile</code> через <code>ENV</code></button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">В <code>image:</code> сервиса</button>
+        </div>
+        <p class="quiz__why" hidden>Секреты передаются в контейнер при запуске через <code>env_file</code> или <code>environment</code>, а не запекаются в образ.</p>
+      </div>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">no such service: web</div>
+          <p>Опечатка в имени или запуск не из папки с <code class="inl">docker-compose.yml</code>. Проверь <code class="inl">docker compose config --services</code>.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">web Exited (1)</div>
+          <p>Смотри <code class="inl">docker compose logs web</code>. Чаще всего — миграции, неверный <code class="inl">DB_HOST</code> или отсутствующая переменная.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">db is unhealthy</div>
+          <p>Проверь <code class="inl">POSTGRES_USER</code>/<code class="inl">POSTGRES_DB</code> в healthcheck и лог базы. Если том создан со старым паролем — <code class="inl">down -v</code> или <code class="inl">ALTER USER</code>.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Что ты теперь понимаешь</div>
+      <ul>
+        <li>Compose описывает все сервисы в одном YAML.</li>
+        <li>Сервисы общаются по именам: <code class="inl">db</code>, <code class="inl">redis</code>.</li>
+        <li><code class="inl">depends_on</code> — порядок, <code class="inl">healthcheck</code> — готовность.</li>
+        <li><code class="inl">up -d</code> пересоздаёт контейнеры, <code class="inl">down -v</code> удаляет данные.</li>
+        <li>Статика собирается в том, который потом прочитает nginx.</li>
+        <li>Секреты — в <code class="inl">.env</code>/<code class="inl">env_file</code>, не в образе.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 28 · «Контейнер»</span>
+      <span><a href="06-env.html">Назад: переменные</a> · <a href="08-homework.html">Дальше: домашка</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>05 · Порты и данные — Урок 28</title>
+<meta name="description" content="Проброс портов host:container, bind mount и именованные тома, сохранение данных PostgreSQL, права и типичные ошибки портов.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="ports">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">28</span>
+      <span class="brand__title">Контейнер<small>Урок 28 · Docker и Docker Compose</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 5 · Порты и данные</div>
+      <h1>Дверь наружу, <span class="accent">сейф внутри</span></h1>
+      <p class="hero__lead">Контейнер изолирован: снаружи его порт не виден, а данные внутри исчезают вместе с ним. Поэтому нужны две вещи — проброс порта и том. Разберём, как не потерять базу и не открыть лишнего.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~30 минут</span>
+        <span class="chip">🔌 -p</span>
+        <span class="chip">💾 volume</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-ports.svg" alt="Иллюстрация: порт 8000 внутри контейнера и на хосте" width="640" height="440">
+      <figcaption>Снаружи — опубликованный порт, внутри — имена сервисов.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Контейнер — квартира. Порт — дверь на улицу: пока её не открыли (<code class="inl">-p</code>), гости не войдут, даже если хозяин дома. Том — сейф, который выносят из квартиры при переезде: вещи остаются, даже если квартиру снесли.</p>
+        <p>Данные без тома — как записка на столе: вместе с квартирой исчезнет.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Публикация порта</div>
+      <p>Связь порта хоста с портом контейнера: <code class="inl">-p 8000:8000</code>. Первое число — снаружи, второе — внутри.</p>
+      <p class="term__example"><code class="inl">-p 8001:8000</code> — снаружи 8001, внутри приложение всё равно слушает 8000.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Bind mount</div>
+      <p>Монтирование папки с хоста внутрь контейнера: <code class="inl">-v ./data:/app/data</code>.</p>
+      <p class="term__example">Удобно в разработке: правишь файл на ноутбуке — контейнер видит изменение сразу.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Именованный том</div>
+      <p>Хранилище, которым управляет Docker: <code class="inl">-v school_data:/var/lib/postgresql/data</code>.</p>
+      <p class="term__example">Живёт отдельно от контейнера, переживает удаление и пересоздание. Для базы — всегда он.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Анонимный том</div>
+      <p>Том без имени, который Docker создаёт автоматически, если в <code class="inl">VOLUME</code> указан путь.</p>
+      <p class="term__example">Его легко потерять: имя случайное. В compose лучше явно называть тома.</p>
+    </div>
+
+    <section class="section" id="ports">
+      <div class="kicker">Порты</div>
+      <h2 class="h2"><span class="badge">🔌</span>Как открыть дверь</h2>
+      <p>Приложение внутри контейнера слушает <code class="inl">0.0.0.0:8000</code>. Но это адрес внутри изолированной сети. Чтобы достучаться с ноутбука, порт нужно опубликовать.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">docker run -d --name school-demo -p 8000:8000 school-api:dev
+curl.exe http://localhost:8000/</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Ответ</div>
+        <pre><code>school-api: ok</code></pre>
+      </div>
+
+      <figure class="art">
+        <img src="assets/maps/ports-network.svg" alt="Браузер на localhost:8000, порт хоста 8000, контейнер слушает 8000; ниже сеть compose с web, db и redis" width="1040" height="400" loading="lazy">
+        <figcaption><code>-p 8000:8000</code> — мост между портом хоста и портом контейнера.</figcaption>
+      </figure>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Запись</th><th>Что получится</th></tr></thead>
+          <tbody>
+            <tr><td><code>-p 8000:8000</code></td><td>порт 8000 на всех интерфейсах хоста</td></tr>
+            <tr><td><code>-p 127.0.0.1:8000:8000</code></td><td>только с localhost, снаружи недоступен</td></tr>
+            <tr><td><code>-p 8001:8000</code></td><td>снаружи 8001, внутри 8000</td></tr>
+            <tr><td><code>-P</code></td><td>опубликовать все <code>EXPOSE</code> на случайные порты</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Для локальной разработки лучше <code class="inl">127.0.0.1:8000:8000</code>: порт не торчит в локальную сеть. На сервере наружу смотрит Nginx, а приложение остаётся внутри.</p>
+    </section>
+
+    <section class="section" id="volumes">
+      <div class="kicker">Данные</div>
+      <h2 class="h2"><span class="badge">💾</span>Что переживёт контейнер</h2>
+      <p>Без тома данные лежат в записываемом слое контейнера. Удалил контейнер — потерял данные. С томом они живут отдельно.</p>
+
+      <figure class="art">
+        <img src="assets/maps/volumes.svg" alt="Три варианта: bind mount папки хоста, именованный том Docker и слой контейнера, который исчезает" width="1040" height="360" loading="lazy">
+        <figcaption>Bind mount — для исходников, том — для базы, слой контейнера — только временное.</figcaption>
+      </figure>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">docker volume create school-data
+docker run --rm -v school-data:/data alpine sh -c "echo hello > /data/test.txt"
+docker run --rm -v school-data:/data alpine cat /data/test.txt</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Реальный вывод</div>
+        <pre><code>school-data
+hello</code></pre>
+      </div>
+
+      <p>Первый контейнер записал файл и удалился. Второй — новый контейнер — прочитал тот же файл. Данные остались в томе <code class="inl">school-data</code>, а не в контейнере.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">docker volume ls
+docker volume inspect school-data
+docker volume rm school-data</code></pre>
+      </div>
+
+      <p>Последняя команда удалит том вместе с данными. С работающим контейнером она не сработает — сначала останови и удали контейнер.</p>
+    </section>
+
+    <section class="section" id="db">
+      <div class="kicker">База</div>
+      <h2 class="h2"><span class="badge">🐘</span>PostgreSQL в томе</h2>
+      <p>У официального образа PostgreSQL данные лежат в <code class="inl">/var/lib/postgresql/data</code>. Именно этот путь монтируют в том.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">docker run -d --name school-db `
+  -e POSTGRES_DB=school `
+  -e POSTGRES_USER=school `
+  -e POSTGRES_PASSWORD=secret `
+  -v school_pgdata:/var/lib/postgresql/data `
+  postgres:16</code></pre>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Сменил пароль — не сменился в базе</div>
+        <p>Переменная <code class="inl">POSTGRES_PASSWORD</code> применяется только при <b>первой</b> инициализации пустого тома. Если том уже есть, новый пароль в <code class="inl">.env</code> ничего не изменит: база помнит старый. Либо <code class="inl">ALTER USER</code>, либо осознанно удалить том.</p>
+      </div>
+
+      <p>Обратная кавычка <code class="inl">`</code> в конце строки — перенос в PowerShell. В cmd тот же приём делается через <code class="inl">^</code>.</p>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">🧪</span>Проверь себя</h2>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · Порты</div>
+        <h3>Кто куда</h3>
+        <p>Приложение в контейнере слушает 8000. Ты хочешь открыть его на <code class="inl">localhost:8080</code>. Какой флаг?</p>
+        <details class="answer"><summary>Показать ответ</summary><p><code class="inl">-p 8080:8000</code>: слева порт хоста, справа порт контейнера. Внутри приложение по-прежнему слушает 8000.</p></details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · Данные</div>
+        <h3>Переживёт ли база</h3>
+        <p>Контейнер с PostgreSQL запущен без тома. Ты сделал <code class="inl">docker rm -f</code> и запустил новый. Где данные?</p>
+        <details class="answer"><summary>Показать ответ</summary><p>Нигде: они были в записываемом слое удалённого контейнера. Нужен именованный том на <code class="inl">/var/lib/postgresql/data</code>, тогда новый контейнер подключит те же данные.</p></details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · Права</div>
+        <h3>Почему не пишет</h3>
+        <p>Bind mount <code class="inl">./static:/app/staticfiles</code>, процесс работает от <code class="inl">appuser</code>, но <code class="inl">collectstatic</code> получает <code class="inl">Permission denied</code>. Что проверить?</p>
+        <details class="answer"><summary>Показать ответ</summary><p>Владельца каталога. Если он создан root, у <code class="inl">appuser</code> нет прав на запись. Для bind mount поможет <code class="inl">chown</code> папки на хосте. Для именованного тома важно, чтобы каталог уже существовал в образе и был отдан <code class="inl">appuser</code> до <code class="inl">USER</code>: иначе Docker создаст том от root, и <code class="inl">collectstatic</code> снова получит <code class="inl">Permission denied</code>.</p></details>
+      </div>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Что означает <code>-p 8001:8000</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Контейнер слушает 8001, хост — 8000</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Хост слушает 8001, контейнер — 8000</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Оба слушают 8000</button>
+        </div>
+        <p class="quiz__why" hidden>Формат всегда <code>хост:контейнер</code>. Левое число — то, что набирают в браузере, правое — порт процесса внутри.</p>
+      </div>
+
+      <div class="quiz" data-answer="a">
+        <p class="quiz__q">Где хранить данные PostgreSQL?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">В именованном томе на <code>/var/lib/postgresql/data</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">В записываемом слое контейнера</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">В папке с исходниками через bind mount</button>
+        </div>
+        <p class="quiz__why" hidden>Том переживает удаление контейнера. Bind mount годится для разработки, но не для боевой базы.</p>
+      </div>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">port is already allocated</div>
+          <p>Порт занят. Проверь <code class="inl">docker ps</code> и <code class="inl">netstat -ano | findstr :8000</code>, затем возьми другой порт.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">Connection refused с хоста</div>
+          <p>Порт не опубликован или приложение слушает <code class="inl">127.0.0.1</code> внутри контейнера. Нужно <code class="inl">0.0.0.0:8000</code> и <code class="inl">-p</code>.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">volume is in use</div>
+          <p>Том подключён к контейнеру. Останови и удали контейнер, потом удаляй том.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Что ты теперь понимаешь</div>
+      <ul>
+        <li><code class="inl">-p хост:контейнер</code> открывает порт наружу.</li>
+        <li>Без публикации порт виден только внутри Docker-сети.</li>
+        <li>Bind mount — папка хоста, том — хранилище Docker.</li>
+        <li>Данные без тома исчезают вместе с контейнером.</li>
+        <li>База живёт в именованном томе, а не в слое.</li>
+        <li>Пароль базы применяется только при первом создании тома.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 28 · «Контейнер»</span>
+      <span><a href="04-layers.html">Назад: слои</a> · <a href="06-env.html">Дальше: переменные</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

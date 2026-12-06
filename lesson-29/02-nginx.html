@@ -1,0 +1,460 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02 · Nginx и доступ — Урок 29</title>
+<meta name="description" content="Nginx как reverse proxy для Django: конфиг для доступа по IP, proxy_pass на web:8000, статика и media; HTTPS с Let's Encrypt — по желанию.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="nginx">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">29</span>
+      <span class="brand__title">Наружу<small>Урок 29 · сервер, Nginx и CI/CD</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 2 · Nginx</div>
+      <h1>Швейцар <span class="accent">на входе</span></h1>
+      <p class="hero__lead">Gunicorn умеет запускать Django, но плохо держит медленных клиентов и статику. Поэтому наружу смотрит Nginx: принимает HTTP-запрос по IP, отдаёт файлы и передаёт остальное приложению. Если позже купишь домен — добавим HTTPS; без домена сайт работает по <code class="inl">http://IP</code>.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~45 минут</span>
+        <span class="chip">🛡 reverse proxy</span>
+        <span class="chip">🌐 IP или домен</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-nginx.svg" alt="Иллюстрация: щит nginx между браузером и приложением, статика отдельно" width="640" height="440" loading="eager">
+      <figcaption>Один вход — два маршрута: приложение и статика.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Nginx — швейцар в отеле. Гость стучит в одну дверь на улице, швейцар проверяет, кто пришёл, и провожает до нужного номера. Django-процесс живёт в номере 8000 и не обязан стоять у двери.</p>
+        <p>Статику швейцар отдаёт сам, не беспокоя жильца: это быстро и не занимает gunicorn.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Reverse proxy</div>
+      <p>Сервер, который принимает запрос снаружи и передаёт его внутреннему приложению.</p>
+      <p class="term__example">Браузер → nginx:80 → web:8000. Браузер не знает про gunicorn.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">proxy_pass</div>
+      <p>Директива Nginx: куда отправить запрос.</p>
+      <p class="term__example"><code class="inl">proxy_pass http://web:8000;</code> — имя <code class="inl">web</code> резолвится в Docker-сети.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">alias</div>
+      <p>Подменить URL-путь путём к папке на диске.</p>
+      <p class="term__example"><code class="inl">location /static/ { alias /app/staticfiles/; }</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Let's Encrypt <span class="muted">(нужен домен)</span></div>
+      <p>Бесплатный CA, выдающий TLS-сертификаты на 90 дней по протоколу ACME. На IP сертификат не выдают.</p>
+      <p class="term__example">Проверка владения доменом — HTTP-01: файл в <code class="inl">/.well-known/acme-challenge/</code>.</p>
+    </div>
+
+    <section class="section" id="code">
+      <div class="kicker">Шаг 0</div>
+      <h2 class="h2"><span class="badge">📥</span>Сначала код на сервере</h2>
+      <p>Nginx живёт рядом с проектом, поэтому сначала клонируй репозиторий. Если deploy key ещё не добавлен — сделай это сейчас по инструкции из остановки 5, иначе <code class="inl">git clone</code> попросит пароль. Сертификат понадобится только на необязательном шаге HTTPS.</p>
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash"># каталог проекта на сервере; владелец — deploy
+sudo mkdir -p /srv/school-api
+sudo chown deploy:deploy /srv/school-api
+# клонируем по SSH; нужен deploy key из остановки 5
+git clone git@github.com:USERNAME/school-api.git /srv/school-api
+cd /srv/school-api
+# .env нужен compose уже сейчас; значения заполним в остановке 3
+if [ -f .env.example ]; then cp .env.example .env; else cp .env.sample .env; fi</code></pre>
+      </div>
+      <p>Дальше все команды выполняются из <code class="inl">/srv/school-api</code>. <code class="inl">.env</code> пока с примерами (в проекте может быть <code class="inl">.env.sample</code> вместо <code class="inl">.env.example</code>) — заполнишь его в остановке 3, но файл уже нужен compose, иначе проверка конфигурации ругнётся на отсутствующий <code class="inl">env_file</code>. Если папка уже существует и не пуста, <code class="inl">git clone</code> откажется — не удаляй её вслепую, проверь <code class="inl">ls -la</code>.</p>
+    </section>
+
+    <section class="section" id="compose">
+      <div class="kicker">Сначала compose</div>
+      <h2 class="h2"><span class="badge">🎼</span>Добавляем nginx в проект</h2>
+      <p>В <code class="inl">docker-compose.prod.yml</code> у web больше нет <code class="inl">ports</code> — наружу смотрит только nginx. По умолчанию публикуем <b>80</b>: этого достаточно для сайта по IP. Порт 443 и том с сертификатами закомментированы — включишь их, если сделаешь HTTPS. Том <code class="inl">certbot/www</code> уже включён: он нужен для ACME-проверки.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">docker-compose.prod.yml · фрагмент: nginx и web</span><span class="codecard__badge">yaml</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-yaml">services:
+  nginx:
+    image: nginx:1.27-alpine
+    ports:
+      - "80:80"              # HTTP: сайт по IP
+      # - "443:443"          # HTTPS: включи после выпуска сертификата
+    volumes:
+      - ./deploy/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      - static:/app/staticfiles:ro   # nginx читает статику
+      - media:/app/media:ro          # и media
+      # ACME-проверка: нужна и для HTTP-выпуска сертификата
+      - ./certbot/www:/var/www/certbot:ro
+      # --- только для HTTPS ---
+      # - /etc/letsencrypt:/etc/letsencrypt:ro
+    depends_on:
+      - web
+
+  web:
+    build: .
+    env_file: .env
+    volumes:
+      - static:/app/staticfiles   # web пишет статику
+      - media:/app/media
+    expose:
+      - "8000"                    # только внутри Docker-сети
+    depends_on:
+      db:
+        condition: service_healthy
+      redis:
+        condition: service_started
+
+volumes:
+  static:
+  media:</code></pre>
+      </div>
+
+      <p>Это фрагмент, а не весь файл: сервисы <code class="inl">db</code> и <code class="inl">redis</code> остаются из локального compose и должны быть описаны рядом. Если скопировать блок целиком, <code class="inl">depends_on</code> сошлётся на несуществующие сервисы.</p>
+
+      <p>Что важно:</p>
+      <ul>
+        <li><code class="inl">expose</code> документирует 8000, но не публикует его на хост;</li>
+        <li><code class="inl">static</code> и <code class="inl">media</code> — общие тома: web пишет, nginx читает;</li>
+        <li>конфиг Nginx монтируется read-only;</li>
+        <li>порт 80 и HTTP-конфиг — обязательный минимум;</li>
+        <li><code class="inl">certbot/www</code> — для ACME-проверки, уже включён; <code class="inl">/etc/letsencrypt</code> — только для HTTPS.</li>
+      </ul>
+
+      <div class="note">
+        <div class="callout__title">🧠 Почему не <code>ports: 8000</code> у web</div>
+        <p>Если опубликовать 8000, любой сможет обратиться к gunicorn напрямую, минуя Nginx и его заголовки. Наружу — только 80; 443 добавляется вместе с HTTPS.</p>
+      </div>
+    </section>
+
+    <section class="section" id="conf">
+      <div class="kicker">Конфиг по умолчанию</div>
+      <h2 class="h2"><span class="badge">📄</span><code>default.conf</code>: сайт по IP</h2>
+      <p>Файл лежит в <code class="inl">deploy/nginx/default.conf</code> и заменяет дефолтный конфиг Nginx. Этого конфига достаточно, чтобы открыть сайт по <code class="inl">http://IP</code>: без домена, сертификата и certbot.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">deploy/nginx/default.conf · HTTP по IP</span><span class="codecard__badge">nginx</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-nginx"># Принимаем HTTP на 80. Для доступа по IP этого достаточно.
+server {
+    listen 80;
+    server_name _;              # любой Host: IP сейчас, домен позже
+
+    client_max_body_size 20m;   # ограничение размера загружаемых файлов
+
+    # Статику отдаём с диска, не беспокоя Django.
+    location /static/ {
+        alias /app/staticfiles/;
+        expires 7d;
+        access_log off;
+    }
+
+    # Media (аватары, загрузки) — тоже напрямую.
+    location /media/ {
+        alias /app/media/;
+        expires 7d;
+    }
+
+    # Всё остальное — в gunicorn внутри Docker-сети.
+    location / {
+        proxy_pass http://web:8000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}</code></pre>
+      </div>
+
+      <p>Разберём по блокам:</p>
+      <ul>
+        <li><b>80</b> — единственный обязательный порт: браузер ходит по IP;</li>
+        <li><b>server_name _</b> — принимаем запрос с любым именем, включая IP;</li>
+        <li><b>/static/ и /media/</b> — отдаём файлы напрямую, Django не участвует;</li>
+        <li><b>/</b> — всё остальное уходит в gunicorn;</li>
+        <li><b>X-Forwarded-Proto</b> — сообщает схему; для HTTP это <code class="inl">http</code>, для HTTPS — <code class="inl">https</code>.</li>
+      </ul>
+
+      <div class="note">
+        <div class="callout__title">🧭 IP в Django</div>
+        <p>Запрос придёт с <code class="inl">Host: 203.0.113.10</code>. Добавь этот IP в <code class="inl">ALLOWED_HOSTS</code>, иначе Django ответит <code class="inl">400 DisallowedHost</code>. Домен, если появится, добавляется туда же.</p>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ <code>alias</code> и слэши</div>
+        <p><code class="inl">location /static/</code> и <code class="inl">alias /app/staticfiles/</code> должны заканчиваться слэшем. Без него Nginx склеит путь неправильно, и все файлы дадут 404.</p>
+      </div>
+    </section>
+
+    <section class="section" id="tls">
+      <div class="kicker">Необязательный бонус</div>
+      <h2 class="h2"><span class="badge">🔒</span>Если есть домен: HTTPS</h2>
+      <p>Этот блок можно пропустить. По IP сайт уже работает по HTTP. HTTPS нужен, если хочешь замок в браузере и не хочешь гонять пароль админки открытым текстом. Для него понадобится <b>домен</b>: Let's Encrypt выдаёт сертификаты на имена, а не на IP.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что</th><th>Зачем</th></tr></thead>
+          <tbody>
+            <tr><td>Домен + A-запись на IP</td><td>Let's Encrypt должен проверить, что домен твой</td></tr>
+            <tr><td>Порт 80 снаружи</td><td>HTTP-01 проверка и редирект на HTTPS</td></tr>
+            <tr><td>Certbot на хосте</td><td>выпуск и продление сертификата</td></tr>
+            <tr><td>Полный конфиг с 443</td><td>Nginx начнёт слушать HTTPS</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Сначала — полный конфиг <code class="inl">deploy/nginx/default.tls.conf</code>. Он пока не применяется: в нём есть ссылки на файлы, которых ещё нет.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">deploy/nginx/default.tls.conf · HTTPS</span><span class="codecard__badge">nginx</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-nginx"># 80: только ACME-проверка и редирект на HTTPS.
+server {
+    listen 80;
+    server_name school.example www.school.example;
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+
+    location / {
+        return 301 https://$host$request_uri;
+    }
+}
+
+# 443: сам сайт.
+server {
+    listen 443 ssl;
+    http2 on;
+    server_name school.example www.school.example;
+
+    # Файлы появятся после certbot.
+    ssl_certificate     /etc/letsencrypt/live/school.example/fullchain.pem;
+    ssl_certificate_key /etc/letsencrypt/live/school.example/privkey.pem;
+
+    client_max_body_size 20m;
+
+    location /static/ {
+        alias /app/staticfiles/;
+        expires 7d;
+        access_log off;
+    }
+
+    location /media/ {
+        alias /app/media/;
+        expires 7d;
+    }
+
+    location / {
+        proxy_pass http://web:8000;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto $scheme;
+    }
+}</code></pre>
+      </div>
+
+      <p>Порядок выпуска:</p>
+      <ol>
+        <li>добавь A-запись домена на IP и дождись DNS;</li>
+        <li>поставь временный HTTP-конфиг только с ACME-локацией;</li>
+        <li>подними nginx, выпусти сертификат;</li>
+        <li>верни обычный HTTP-конфиг из <code class="inl">.http</code>; TLS включишь после первого деплоя, когда web уже работает (остановка 5).</li>
+      </ol>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">deploy/nginx/default.http.conf · только на выпуск</span><span class="codecard__badge">nginx</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-nginx"># Временный конфиг: отдаём только ACME-файл.
+server {
+    listen 80;
+    server_name school.example www.school.example;
+
+    location /.well-known/acme-challenge/ {
+        root /var/www/certbot;
+    }
+
+    # Пока приложение не запущено, честно говорим 503.
+    location / {
+        return 503;
+    }
+}</code></pre>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">cd /srv/school-api
+# ставим certbot на хост
+sudo apt install -y certbot
+# папка для ACME-проверки, владелец deploy
+sudo install -d -o deploy -g deploy /srv/school-api/certbot/www
+# на время выпуска — временный HTTP-конфиг
+# (том certbot/www уже смонтирован в compose)
+cp deploy/nginx/default.conf deploy/nginx/default.conf.http
+cp deploy/nginx/default.http.conf deploy/nginx/default.conf
+# поднимаем только nginx, без web и базы
+docker compose -f docker-compose.prod.yml up -d --no-deps nginx
+# выпускаем сертификат на домен и www
+sudo certbot certonly --webroot -w /srv/school-api/certbot/www \
+  -d school.example -d www.school.example
+# HTTPS-конфиг применим на первом деплое, когда web уже поднят (остановка 5)</code></pre>
+      </div>
+
+      <p>Пока стоит временный конфиг, <code class="inl">location /</code> отдаёт <code class="inl">503</code> — это нормально. Главное, что порт 80 живой и ACME-файл доступен. <code class="inl">--no-deps</code> не даёт compose поднимать web раньше времени.</p>
+
+      <p>Certbot спросит email и согласие. Если порт 80 закрыт или DNS ещё не обновился — проверка упадёт. Сначала убедись, что <code class="inl">http://school.example/</code> отвечает <code class="inl">503</code> (временный конфиг), порт 80 открыт, а DNS уже указывает на IP. Сам ACME-путь certbot проверит при выпуске.</p>
+
+      <figure class="art">
+        <img src="assets/maps/tls.svg" alt="Путь сертификата: DNS, HTTP-01, проверка Let's Encrypt, файлы сертификата, HTTPS" width="1040" height="340" loading="lazy">
+        <figcaption>Сертификат подтверждает домен, а не сервер: без A-записи HTTPS не выпустить.</figcaption>
+      </figure>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash"># проверяем, что продление сработает, но ничего не выпускаем
+sudo certbot renew --dry-run</code></pre>
+      </div>
+
+      <p>Dry-run проверяет продление без реального запроса. Настрой reload после продления: hook <code class="inl">deploy-hook</code> или cron. Без этого через 90 дней браузер покажет истёкший сертификат.</p>
+    </section>
+
+    <section class="section" id="check">
+      <div class="kicker">Проверка</div>
+      <h2 class="h2"><span class="badge">✅</span>Что должно работать</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Проверка</th><th>Ожидаемо</th></tr></thead>
+          <tbody>
+            <tr><td><code>http://IP/admin/</code></td><td>302 на логин; после входа — 200</td></tr>
+            <tr><td><code>http://IP/api/docs/</code></td><td>200, Swagger</td></tr>
+            <tr><td><code>http://IP/static/admin/css/base.css</code></td><td>200, CSS отдаёт nginx</td></tr>
+            <tr><td><code>http://IP/</code></td><td>404 — у проекта нет маршрута на корень, это нормально</td></tr>
+            <tr><td><code>https://school.example/admin/</code></td><td>только если сделал HTTPS: 302 на логин</td></tr>
+            <tr><td><code>docker compose ps</code></td><td>nginx и web — Up</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">🧪</span>Проверь себя</h2>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · Маршрут</div>
+        <h3>Куда уходит запрос</h3>
+        <p>Браузер запросил <code class="inl">/api/courses/</code> и <code class="inl">/static/app.css</code>. Кто их обработает?</p>
+        <details class="answer"><summary>Показать ответ</summary><p><code class="inl">/api/courses/</code> — nginx проксирует в <code class="inl">web:8000</code>, дальше Django. <code class="inl">/static/app.css</code> — nginx отдаёт файл из <code class="inl">/app/staticfiles/</code> напрямую.</p></details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · 502</div>
+        <h3>Nginx жив, сайт — нет</h3>
+        <p>Сайт открывается, но возвращает <code class="inl">502 Bad Gateway</code>. Где искать причину?</p>
+        <details class="answer"><summary>Показать ответ</summary><p>В логах web: <code class="inl">docker compose logs web</code>. Nginx не смог подключиться к <code class="inl">web:8000</code>: gunicorn упал, слушает другой порт или сервис ещё не запустился. Проверь <code class="inl">depends_on</code> и <code class="inl">proxy_pass</code>.</p></details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · Сертификат</div>
+        <h3>Certbot не проходит проверку</h3>
+        <p><code class="inl">certbot</code> пишет, что не может подтвердить домен. Что проверить по порядку?</p>
+        <details class="answer"><summary>Показать ответ</summary><p>DNS-запись → порт 80 открыт в UFW → nginx отдаёт <code class="inl">/.well-known/acme-challenge/</code> из <code class="inl">/var/www/certbot</code> → папка смонтирована в контейнер. Только потом повторять выпуск.</p></details>
+      </div>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Почему web не публикует порт 8000?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Docker не умеет публиковать два порта</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Чтобы gunicorn был доступен только через nginx</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Иначе база не запустится</button>
+        </div>
+        <p class="quiz__why" hidden>Nginx — единственная точка входа. Прямой доступ к 8000 обошёл бы TLS и заголовки, а также позволил бы бить по gunicorn напрямую.</p>
+      </div>
+
+      <div class="quiz" data-answer="a">
+        <p class="quiz__q">Что делает <code>X-Forwarded-Proto</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Говорит Django, что исходный запрос был по HTTPS</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Шифрует ответ</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Открывает порт 443</button>
+        </div>
+        <p class="quiz__why" hidden>Django получает HTTP от nginx и без заголовка не знает про HTTPS. От этого зависят <code>request.is_secure()</code>, CSRF и редиректы.</p>
+      </div>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">502 Bad Gateway</div>
+          <p>Nginx не достучался до web. Смотри <code class="inl">logs web</code>, имя сервиса в <code class="inl">proxy_pass</code> и порт 8000.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">404 на /static/</div>
+          <p>Не выполнен <code class="inl">collectstatic</code>, том пуст или <code class="inl">alias</code> смотрит не туда. Проверь файлы внутри контейнера.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">nginx: cannot load certificate</div>
+          <p>Нет файлов в <code class="inl">/etc/letsencrypt/live/school.example</code> или неверный домен в путях. Сначала выпусти сертификат.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">ERR_TOO_MANY_REDIRECTS</div>
+          <p>Редирект на HTTPS зациклился. Проверь, не редиректит ли Django сам, и не потерян ли <code class="inl">X-Forwarded-Proto</code>.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Что теперь работает</div>
+      <ul>
+        <li>Nginx принимает 80; 443 — только если включил HTTPS.</li>
+        <li><code class="inl">proxy_pass</code> передаёт запросы в <code class="inl">web:8000</code>.</li>
+        <li>Статика и media отдаются напрямую из общих томов.</li>
+        <li>По IP сайт открывается по HTTP; HTTPS — необязательный бонус с доменом.</li>
+        <li>Есть проверка конфига; для HTTPS — план выпуска и продления.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 29 · «Наружу»</span>
+      <span><a href="01-server.html">Назад: сервер</a> · <a href="03-env.html">Дальше: .env</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

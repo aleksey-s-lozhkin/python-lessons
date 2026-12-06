@@ -2,7 +2,8 @@
 
 Статический сайт серии практических уроков по Python. Курс идёт по этапам:
 этап 1 готов целиком — уроки 1–8, этап 3 открыт уроком 18, этап 4 — уроками 19–20,
-этап 8 собран целиком — уроки 21–26 про Django REST Framework.
+этап 8 собран целиком — уроки 21–26 про Django REST Framework, а этап 9 — уроки 28–29
+про Docker и деплой с бонусным проектом «Трекер в контейнере».
 
 - **Сайт:** https://aleksey-s-lozhkin.github.io/python-lessons/
 - **Этап 1 · урок 1** — «Первая программа»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-01/
@@ -23,6 +24,9 @@
 - **Этап 8 · урок 25** — «Документация под ключ»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-25/
 - **Этап 8 · урок 26** — «Фоновая кухня»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-26/
 - **Курсовой проект этапа 8** — «Трекер привычек»: https://aleksey-s-lozhkin.github.io/python-lessons/project-8/
+- **Этап 9 · урок 28** — «Контейнер»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-28/
+- **Этап 9 · урок 29** — «Наружу»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-29/
+- **Курсовой проект этапа 9 · бонус** — «Трекер в контейнере»: https://aleksey-s-lozhkin.github.io/python-lessons/project-9/
 - Главная с оглавлением: `index.html`
 - Шаблон нового урока: `_template/`
 

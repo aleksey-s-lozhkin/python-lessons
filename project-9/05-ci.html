@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>05 · Конвейер — Трекер в контейнере</title>
+<meta name="description" content="GitHub Actions для трекера: тесты с PostgreSQL и Redis через Poetry и manage.py test, покрытие 80%, проверка Docker-сборки, деплой по SSH после зелёного CI и секреты.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="ci">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">КП</span>
+      <span class="brand__title">Трекер в контейнере<small>Курсовой проект · этап 9</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки проекта"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="06-submit.html">✅ Чек-лист</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 5 · Конвейер</div>
+      <h1>Без <span class="accent">руками</span></h1>
+      <p class="hero__lead">Ручной деплой отлажен. Теперь тот же порядок запускается по push: сначала тесты с базой и Redis, потом сборка образа, потом сервер. Красный CI останавливает выпуск.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~60 минут</span>
+        <span class="chip">⚙️ Actions</span>
+        <span class="chip">🔐 Secrets</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-cicd.svg" alt="Иллюстрация: конвейер push, тесты, образ и деплой" width="640" height="440" loading="eager">
+      <figcaption>Тесты — дверь, деплой — то, что за ней.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>CI — это карантин перед выступлением: тесты проверяют, что артист здоров. CD — выход на сцену. Если карантин не пройден, зрители не увидят плохой номер.</p>
+        <p>Секреты — пропуска, которые выдаёт GitHub, а не записки в кармане.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Job</div>
+      <p>Набор шагов на одном временном раннере.</p>
+      <p class="term__example"><code class="inl">test</code>, <code class="inl">image</code>, <code class="inl">deploy</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">services</div>
+      <p>Контейнеры, которые GitHub поднимает рядом с job.</p>
+      <p class="term__example">PostgreSQL 16 и Redis 7 для тестов.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">needs</div>
+      <p>Зависимость job от другого job.</p>
+      <p class="term__example"><code class="inl">deploy: needs: [test, image]</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Secret</div>
+      <p>Значение, доступное workflow, но скрытое в логах.</p>
+      <p class="term__example">Ключ SSH, хост, пользователь.</p>
+    </div>
+
+    <section class="section" id="plan">
+      <div class="kicker">Что должен делать CI</div>
+      <h2 class="h2"><span class="badge">📋</span>Три проверки и один запрет</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Job</th><th>Что проверяет</th><th>Результат</th></tr></thead>
+          <tbody>
+            <tr><td><code>test</code></td><td>миграции, тесты, покрытие 80%</td><td>код работает с Postgres и Redis</td></tr>
+            <tr><td><code>image</code></td><td><code>docker build</code></td><td>Dockerfile собирается до сервера</td></tr>
+            <tr><td><code>deploy</code></td><td>SSH-команды на сервере</td><td>новый коммит доехал</td></tr>
+            <tr><td><b>запрет</b></td><td><code>deploy</code> без <code>needs</code></td><td>красный CI не пускает на прод</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Готового workflow нет: ниже — обязательные фрагменты и команды, а файл в <code class="inl">.github/workflows/</code> собираешь сам. Так видно, что ты понимаешь порядок, а не копируешь YAML.</p>
+    </section>
+
+    <section class="section" id="services">
+      <div class="kicker">Фрагмент 1</div>
+      <h2 class="h2"><span class="badge">🧪</span>Сервисы для тестов</h2>
+      <p>На раннере нет ни PostgreSQL, ни Redis. Их поднимают как <code class="inl">services</code> и ждут healthcheck, иначе тесты стартуют раньше базы.</p>
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">services · фрагмент</span><span class="codecard__badge">yaml</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-yaml"># Сервисы, которые GitHub поднимает рядом с тестами
+services:
+  postgres:
+    image: postgres:16
+    env:
+      POSTGRES_DB: habit
+      POSTGRES_USER: habit
+      POSTGRES_PASSWORD: habit
+    ports: ["5432:5432"]
+    # healthcheck: тесты не начнутся, пока база не готова
+    options: &gt;-
+      --health-cmd "pg_isready -U habit"
+      --health-interval 5s
+      --health-timeout 3s
+      --health-retries 10
+
+  redis:
+    image: redis:7
+    ports: ["6379:6379"]
+    options: &gt;-
+      --health-cmd "redis-cli ping"
+      --health-interval 5s
+      --health-retries 10</code></pre>
+      </div>
+      <p>Порты проброшены на раннер, поэтому в env тестов — <code class="inl">DB_HOST=localhost</code>, <code class="inl">CELERY_BROKER_URL=redis://localhost:6379/0</code> и <code class="inl">CELERY_RESULT_BACKEND=redis://localhost:6379/1</code>.</p>
+    </section>
+
+    <section class="section" id="commands">
+      <div class="kicker">Фрагмент 2</div>
+      <h2 class="h2"><span class="badge">🐍</span>Команды тестов</h2>
+      <p>Проект 8 использует Poetry и штатный <code class="inl">manage.py test</code>. Отдельный pytest не нужен: тесты и покрытие уже настроены через <code class="inl">coverage</code>.</p>
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Шаги job test · команды</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash"># зависимости из pyproject.toml
+poetry install --no-root
+# миграции на чистой тестовой базе
+poetry run python manage.py migrate
+# тесты с покрытием
+poetry run coverage run --branch --source=. manage.py test
+# падаем, если покрытие ниже 80%
+poetry run coverage report --fail-under=80</code></pre>
+      </div>
+      <p>Перед этим нужен Python 3.12 и кэш Poetry. Если в проекте зависимости ставятся иначе — приведи команды к своему <code class="inl">pyproject.toml</code>, но не добавляй второй менеджер «на всякий случай».</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Переменная CI</th><th>Значение</th></tr></thead>
+          <tbody>
+            <tr><td><code>SECRET_KEY</code></td><td>любой тестовый</td></tr>
+            <tr><td><code>DEBUG</code></td><td><code>0</code></td></tr>
+            <tr><td><code>ALLOWED_HOSTS</code></td><td><code>localhost,127.0.0.1</code></td></tr>
+            <tr><td><code>DB_NAME</code>, <code>DB_USER</code>, <code>DB_PASSWORD</code></td><td>как в сервисе postgres</td></tr>
+            <tr><td><code>DB_HOST</code>, <code>DB_PORT</code></td><td><code>localhost</code>, <code>5432</code></td></tr>
+            <tr><td><code>CELERY_BROKER_URL</code></td><td><code>redis://localhost:6379/0</code></td></tr>
+            <tr><td><code>CELERY_RESULT_BACKEND</code></td><td><code>redis://localhost:6379/1</code></td></tr>
+            <tr><td><code>TELEGRAM_BOT_TOKEN</code></td><td>фиктивный, отправка замокана</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Тесты не должны ходить в Telegram: замокай отправку. CI без сети к bot API обязан быть зелёным.</p>
+    </section>
+
+    <section class="section" id="image">
+      <div class="kicker">Фрагмент 3</div>
+      <h2 class="h2"><span class="badge">📦</span>Проверка Docker-сборки</h2>
+      <p>Python-тесты не проверяют Dockerfile: забытый системный пакет или неверный <code class="inl">CMD</code> всплывёт только на сервере. Отдельный job собирает образ и ничего никуда не пушит.</p>
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Job image · команда</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash"># проверяем, что Dockerfile собирается; никуда не пушим
+docker build -t habit-tracker:ci .</code></pre>
+      </div>
+      <p>Сервер всё равно соберёт свой образ из свежего кода. Registry и GHCR для курсового не нужны: меньше секретов и движущихся частей.</p>
+    </section>
+
+    <section class="section" id="deploy">
+      <div class="kicker">Фрагмент 4</div>
+      <h2 class="h2"><span class="badge">🚀</span>SSH-команды деплоя</h2>
+      <p>Job деплоя запускается только после <code class="inl">test</code> и <code class="inl">image</code> и только для <code class="inl">main</code>. Рабочая ветка — <code class="inl">develop</code>; в <code class="inl">main</code> изменения попадают через merge, и уже этот push запускает деплой.</p>
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Скрипт на сервере · без YAML</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash"># остановиться при первой ошибке
+set -e
+cd /srv/habit-tracker
+# новый код из main
+git pull
+# собираем образ web
+docker compose -f docker-compose.prod.yml build web
+# миграции
+docker compose -f docker-compose.prod.yml run --rm web python manage.py migrate
+# статика в общий том
+docker compose -f docker-compose.prod.yml run --rm web python manage.py collectstatic --noinput
+# перезапускаем сервисы
+docker compose -f docker-compose.prod.yml up -d
+# проверяем и применяем конфиг nginx
+docker compose -f docker-compose.prod.yml exec nginx nginx -t
+docker compose -f docker-compose.prod.yml exec nginx nginx -s reload
+# статус в логе Actions
+docker compose -f docker-compose.prod.yml ps</code></pre>
+      </div>
+      <p>В workflow этот скрипт передаётся SSH-action. Ключевые условия: <code class="inl">needs: [test, image]</code>, <code class="inl">if: github.ref == 'refs/heads/main'</code> и <code class="inl">set -e</code>, чтобы ошибка не проглотилась.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Не отключай проверку хоста</div>
+        <p><code class="inl">StrictHostKeyChecking=no</code> позволяет подключиться к подменённому серверу. Передай <code class="inl">fingerprint</code> из секрета — этого достаточно.</p>
+      </div>
+    </section>
+
+    <section class="section" id="secrets">
+      <div class="kicker">Секреты</div>
+      <h2 class="h2"><span class="badge">🔐</span>Что положить в GitHub</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Secret</th><th>Значение</th></tr></thead>
+          <tbody>
+            <tr><td><code>SSH_HOST</code></td><td>IP или домен сервера</td></tr>
+            <tr><td><code>SSH_USER</code></td><td><code>deploy</code></td></tr>
+            <tr><td><code>SSH_KEY</code></td><td>закрытый ключ целиком, с BEGIN/END</td></tr>
+            <tr><td><code>SSH_FINGERPRINT</code></td><td><code>SHA256:…</code> из <code>ssh-keygen -lf</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Путь: репозиторий → Settings → Secrets and variables → Actions. Не печатай секреты в логах: <code class="inl">echo $SSH_KEY</code> запрещён.</p>
+
+      <figure class="art">
+        <img src="assets/maps/ci-cd.svg" alt="Схема конвейера: push, тесты, сборка на сервере, SSH-деплой и секреты" width="1040" height="400" loading="lazy">
+        <figcaption>Красный тест останавливает цепочку до сервера.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">🧪</span>Проверь себя</h2>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · Почему упало</div>
+        <h3>Тесты красные только в CI</h3>
+        <p>Локально всё зелёное, в Actions — <code class="inl">connection refused</code> к PostgreSQL.</p>
+        <details class="answer"><summary>Показать ответ</summary><p>Проверь <code class="inl">services.postgres</code>, healthcheck, проброс 5432, <code class="inl">DB_HOST=localhost</code> и совпадение имени/пользователя/пароля. Локальный <code class="inl">.env</code> в CI не используется.</p></details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · Гейт</div>
+        <h3>Деплой без тестов</h3>
+        <p>Как сделать, чтобы деплой не запускался при красных тестах?</p>
+        <details class="answer"><summary>Показать ответ</summary><p><code class="inl">deploy</code> должен иметь <code class="inl">needs: [test, image]</code>. GitHub не запустит зависимый job, если предыдущий упал.</p></details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · Секрет</div>
+        <h3>Permission denied</h3>
+        <p>SSH-шаг падает с <code class="inl">Permission denied (publickey)</code>. Где искать?</p>
+        <details class="answer"><summary>Показать ответ</summary><p><code class="inl">SSH_KEY</code> должен содержать ключ целиком с переводами строк; открытый ключ — в <code class="inl">authorized_keys</code>; пользователь — <code class="inl">deploy</code>; fingerprint — <code class="inl">SHA256:…</code>.</p></details>
+      </div>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Зачем job <code>image</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Чтобы запустить сайт в CI</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Чтобы проверить Dockerfile до сервера</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Чтобы заменить PostgreSQL</button>
+        </div>
+        <p class="quiz__why" hidden>Python-тесты не собирают образ. Ошибка в Dockerfile всплывёт только на сервере, если не проверить заранее.</p>
+      </div>
+
+      <div class="quiz" data-answer="a">
+        <p class="quiz__q">Почему не <code>StrictHostKeyChecking=no</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Отключает проверку подлинности сервера</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Замедляет деплой</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Мешает ключу</button>
+        </div>
+        <p class="quiz__why" hidden>Так можно подключиться к подменённому хосту. Используй fingerprint или known_hosts.</p>
+      </div>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">Workflow не запускается</div>
+          <p>Файл не в <code>.github/workflows/</code>, ветка не совпадает с <code>on:</code> или YAML сломан.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">Секрет пустой</div>
+          <p>Имя в YAML не совпадает с именем секрета. Проверь <code>secrets.SSH_HOST</code> и список в настройках.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">Деплой прошёл, сайт старый</div>
+          <p>Сервер тянет не ту ветку. Проверь <code>git log -1</code> на сервере и <code>cd</code> в скрипте.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Конвейер готов, если</div>
+      <ul>
+        <li>Тесты с Postgres и Redis зелёные, покрытие 80%.</li>
+        <li>Docker-образ собирается в CI.</li>
+        <li>Деплой только после тестов и только из <code class="inl">main</code>.</li>
+        <li>Секреты — в GitHub, не в YAML.</li>
+        <li>Повторный push обновляет сайт.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+    <footer class="footer">
+      <span>Курсовой проект · этап 9</span>
+      <span><a href="04-deploy.html">Назад: деплой</a> · <a href="06-submit.html">Дальше: сдача</a> · <a href="../lesson-29/06-cicd.html">Урок 29: CI/CD</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

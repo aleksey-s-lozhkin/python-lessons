@@ -1,0 +1,303 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>04 · Деплой — Трекер в контейнере</title>
+<meta name="description" content="Первый деплой трекера на VPS: пользователь deploy, clone, .env, build, миграции, статика, up, проверка, обновления, бэкап и откат.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="deploy">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">КП</span>
+      <span class="brand__title">Трекер в контейнере<small>Курсовой проект · этап 9</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки проекта"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="06-submit.html">✅ Чек-лист</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 4 · Деплой</div>
+      <h1>На <span class="accent">сервер</span></h1>
+      <p class="hero__lead">Локальный compose работает — значит, пора на VPS. Первый деплой делаем руками, по шагам, с проверкой после каждого этапа. Автоматизация будет следующей остановкой.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~80 минут</span>
+        <span class="chip">🚀 первый запуск</span>
+        <span class="chip">💾 бэкап</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-deploy.svg" alt="Иллюстрация: запуск проекта на сервере" width="640" height="440" loading="eager">
+      <figcaption>Сначала вручную, потом конвейер.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Переезд трекера — как переезд лаборатории. Сначала проверяют адрес и замки, потом заносят оборудование, подключают воду и электричество, и только потом запускают опыты. База — это вода: без неё ничего не работает.</p>
+        <p>Если пропустить бэкап, переезд может закончиться потерей журналов.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Deploy key</div>
+      <p>Ключ только для чтения репозитория на сервере.</p>
+      <p class="term__example">Не даёт доступ к другим проектам.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">run --rm</div>
+      <p>Одноразовый контейнер с тем же образом и env для миграций или статики.</p>
+      <p class="term__example">Не требует запущенного web.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Идемпотентность</div>
+      <p>Повторный запуск деплоя даёт тот же результат.</p>
+      <p class="term__example">Можно повторить, не сломав базу.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Откат</div>
+      <p>Возврат кода и образа к предыдущему тегу.</p>
+      <p class="term__example">Данные возвращаются только из бэкапа.</p>
+    </div>
+
+    <section class="section" id="server">
+      <div class="kicker">Шаг 1</div>
+      <h2 class="h2"><span class="badge">🔑</span>Сервер и доступ</h2>
+      <p>Пользователь <code class="inl">deploy</code>, SSH-ключ, UFW, Docker Engine. Всё это разобрано в <a href="../lesson-29/01-server.html">уроке 29, остановка 1</a>; здесь — только проверка готовности.</p>
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">whoami
+sudo ufw status
+docker --version
+docker compose version
+df -h /</code></pre>
+      </div>
+      <p>Ожидаемо: <code class="inl">deploy</code>, открыты 22/80/443, Docker и Compose установлены, на диске есть место под образы и базу.</p>
+    </section>
+
+    <section class="section" id="clone">
+      <div class="kicker">Шаг 2</div>
+      <h2 class="h2"><span class="badge">📥</span>Код и <code>.env</code></h2>
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">sudo mkdir -p /srv/habit-tracker
+sudo chown deploy:deploy /srv/habit-tracker
+git clone git@github.com:USERNAME/habit-tracker.git /srv/habit-tracker
+cd /srv/habit-tracker
+cp .env.template .env
+chmod 600 .env
+nano .env</code></pre>
+      </div>
+      <p>Заполни <code class="inl">DEBUG=0</code>, домен, пароль базы, <code class="inl">SECRET_KEY</code>, токен бота. Проверь, что compose видит значения:</p>
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">docker compose -f docker-compose.prod.yml config | head -40</code></pre>
+      </div>
+      <p>Если в выводе пустые значения — переменная не читается: опечатка в имени, <code class="inl">.env</code> не рядом с compose или в файле CRLF/кавычки.</p>
+    </section>
+
+    <section class="section" id="first">
+      <div class="kicker">Шаг 3</div>
+      <h2 class="h2"><span class="badge">🏗️</span>Первый запуск</h2>
+      <p>Сначала база и Redis, потом образ, миграции, статика. Сертификат выпускается до полного <code class="inl">up -d</code>: nginx на первом запуске работает с временным HTTP-only конфигом из урока 29, иначе он не стартует без файлов сертификата.</p>
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">sudo apt install -y certbot
+sudo install -d -o deploy -g deploy /srv/certbot/www
+docker compose -f docker-compose.prod.yml up -d db redis
+docker compose -f docker-compose.prod.yml build web
+docker compose -f docker-compose.prod.yml run --rm web python manage.py migrate
+docker compose -f docker-compose.prod.yml run --rm web python manage.py collectstatic --noinput
+# TLS: default.http.conf — только :80 и ACME, создай его по образцу урока 29
+cp deploy/nginx/default.conf deploy/nginx/default.conf.full
+cp deploy/nginx/default.http.conf deploy/nginx/default.conf
+docker compose -f docker-compose.prod.yml up -d --no-deps nginx
+sudo certbot certonly --webroot -w /srv/certbot/www \
+  -d tracker.example -d www.tracker.example
+# верни полный default.conf и подними всё
+cp deploy/nginx/default.conf.full deploy/nginx/default.conf
+docker compose -f docker-compose.prod.yml up -d
+docker compose -f docker-compose.prod.yml exec nginx nginx -t
+docker compose -f docker-compose.prod.yml exec nginx nginx -s reload
+sudo certbot renew --dry-run</code></pre>
+      </div>
+      <p>Почему <code class="inl">migrate</code> не в Dockerfile: на сборке нет базы, а образ должен быть одинаковым для всех. Почему <code class="inl">run</code>, а не <code class="inl">exec</code>: web может ещё не работать, а миграции нужны до его старта.</p>
+
+      <figure class="art">
+        <img src="assets/maps/deploy-flow.svg" alt="Схема восьми шагов первого деплоя" width="1040" height="400" loading="lazy">
+        <figcaption>Восемь шагов: от clone до проверки снаружи.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="verify">
+      <div class="kicker">Шаг 4</div>
+      <h2 class="h2"><span class="badge">🩺</span>Проверка</h2>
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">docker compose -f docker-compose.prod.yml ps
+docker compose -f docker-compose.prod.yml logs --tail=50 web worker beat nginx
+curl -I https://tracker.example/admin/
+curl -I https://tracker.example/api/habits/
+curl -I https://tracker.example/static/admin/css/base.css</code></pre>
+      </div>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Проверка</th><th>Ожидаемо</th></tr></thead>
+          <tbody>
+            <tr><td><code>ps</code></td><td>db healthy, остальные Up</td></tr>
+            <tr><td>HTTPS</td><td>валидный сертификат, HTTP → HTTPS</td></tr>
+            <tr><td><code>/admin/</code></td><td>302 на логин</td></tr>
+            <tr><td><code>/api/habits/</code></td><td>200 или 401 JSON, не 404</td></tr>
+            <tr><td>статика</td><td>200, <code>text/css</code></td></tr>
+            <tr><td>worker</td><td><code>ready</code>, без traceback</td></tr>
+            <tr><td>beat</td><td>задачи запланированы</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Создай суперпользователя и проверь админку. Потом открой адрес с телефона по мобильному интернету — так проверишь DNS и порты снаружи. Для API проверь хотя бы один эндпоинт, а не только админку.</p>
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">docker compose -f docker-compose.prod.yml exec web python manage.py createsuperuser</code></pre>
+      </div>
+    </section>
+
+    <section class="section" id="update">
+      <div class="kicker">Обновления</div>
+      <h2 class="h2"><span class="badge">🔁</span>Новая версия и откат</h2>
+      <p>Перед обновлением — бэкап. Потом тот же порядок, что и в первый раз, но с <code class="inl">git pull</code>.</p>
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">sudo install -d -o deploy -g deploy /srv/backups
+docker compose -f docker-compose.prod.yml exec -T db \
+  sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB"' \
+  &gt; /srv/backups/habit-$(date +%F).dump
+cd /srv/habit-tracker
+git pull
+docker compose -f docker-compose.prod.yml build web
+docker compose -f docker-compose.prod.yml run --rm web python manage.py migrate
+docker compose -f docker-compose.prod.yml run --rm web python manage.py collectstatic --noinput
+docker compose -f docker-compose.prod.yml up -d
+docker compose -f docker-compose.prod.yml exec nginx nginx -t
+docker compose -f docker-compose.prod.yml exec nginx nginx -s reload</code></pre>
+      </div>
+      <p>Имя пользователя и базы берутся из переменных контейнера db, поэтому не зависят от того, как они записаны в <code class="inl">.env</code>. Если миграция необратима, откат кода не вернёт данные — нужен дамп.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Ситуация</th><th>Действие</th></tr></thead>
+          <tbody>
+            <tr><td>код плохой, схема совместима</td><td><code>git checkout PREV_TAG</code>, build, up</td></tr>
+            <tr><td>миграция испортила данные</td><td>остановить web, восстановить дамп, вернуть код</td></tr>
+            <tr><td>битый образ</td><td>собрать предыдущий тег</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Тегируй релизы: <code class="inl">git tag v1.0.0 &amp;&amp; git push --tags</code>. Без тега откат превращается в археологию.</p>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">🧪</span>Проверь себя</h2>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · Порядок</div>
+        <h3>Что раньше</h3>
+        <p>Расставь: <code class="inl">build</code>, <code class="inl">migrate</code>, <code class="inl">up -d db redis</code>, <code class="inl">collectstatic</code>, <code class="inl">up -d</code>.</p>
+        <details class="answer"><summary>Показать ответ</summary><p><code class="inl">up -d db redis</code> → <code class="inl">build</code> → <code class="inl">migrate</code> → <code class="inl">collectstatic</code> → <code class="inl">up -d</code>.</p></details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · 502</div>
+        <h3>Nginx жив, web — нет</h3>
+        <p><code class="inl">ps</code>: nginx Up, web Restarting. С чего начать?</p>
+        <details class="answer"><summary>Показать ответ</summary><p><code class="inl">logs web</code>. Чаще всего база, <code class="inl">ALLOWED_HOSTS</code> или отсутствующая переменная. Не перезапускай всё подряд.</p></details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · Бэкап</div>
+        <h3>Когда делать дамп</h3>
+        <p>Почему бэкап — до <code class="inl">migrate</code>, а не после?</p>
+        <details class="answer"><summary>Показать ответ</summary><p>Миграция может испортить данные. Дамп после неё уже не поможет вернуть исходное состояние.</p></details>
+      </div>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Зачем <code>run --rm</code> для миграций?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Он не требует базы</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Создаёт одноразовый контейнер с образом и env</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Ускоряет gunicorn</button>
+        </div>
+        <p class="quiz__why" hidden><code>run</code> удобен до старта web и не оставляет мусорных контейнеров.</p>
+      </div>
+
+      <div class="quiz" data-answer="a">
+        <p class="quiz__q">Что вернёт откат кода?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Код и образ, но не данные</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Всё, включая базу</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Только статику</button>
+        </div>
+        <p class="quiz__why" hidden>Данные живут в томе. Их возвращает только восстановление дампа.</p>
+      </div>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">Permission denied (publickey)</div>
+          <p>Deploy key не добавлен или SSH-конфиг указывает не тот ключ. Проверь <code class="inl">ssh -T git@github.com</code>.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">web Restarting</div>
+          <p><code>logs web</code>: база, <code>ALLOWED_HOSTS</code>, модуль Celery или отсутствующая переменная.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">Статика 404</div>
+          <p><code>collectstatic</code> не выполнен или том не смонтирован в nginx.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Деплой удался, если</div>
+      <ul>
+        <li>Сайт открывается по HTTPS с телефона.</li>
+        <li>Админка с CSS, вход работает.</li>
+        <li>Worker и beat запущены без traceback.</li>
+        <li>Есть бэкап и тег релиза.</li>
+        <li>Обновление по <code class="inl">git pull</code> повторяемо.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+    <footer class="footer">
+      <span>Курсовой проект · этап 9</span>
+      <span><a href="03-prod.html">Назад: продакшен</a> · <a href="05-ci.html">Дальше: конвейер</a> · <a href="06-submit.html">Чек-лист</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

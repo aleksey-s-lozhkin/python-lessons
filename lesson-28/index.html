@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Урок 28. Контейнер — Docker и Docker Compose</title>
+<meta name="description" content="Учимся упаковывать Django-проект в контейнер: образ и контейнер, Dockerfile, слои и кэш, порты и тома, переменные окружения и Docker Compose для school-api. 8 остановок, домашка по шагам.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="home" data-nopager="1">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">28</span>
+      <span class="brand__title">Контейнер<small>Урок 28 · Docker и Docker Compose</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="cover-hero">
+    <div class="cover-hero__grid">
+      <div>
+        <div class="hero__eyebrow">Урок 28 · 8 остановок</div>
+        <h1>Всё в<span class="line2">контейнер</span></h1>
+        <p class="cover-hero__lead">Проект работает на твоём ноутбуке, но не запускается у соседа: другая версия Python, нет Redis, забыли миграции. Сегодня упакуем <b>school-api</b> так, чтобы он поднимался одной командой на любой машине с Docker — и разберём, что именно происходит внутри.</p>
+        <div class="meta meta--top">
+          <span class="chip">⏱ ~4 часа</span>
+          <span class="chip">🪟 Windows 11</span>
+          <span class="chip">🐳 Docker Desktop</span>
+          <span class="chip">🐍 Python 3.12+</span>
+        </div>
+        <a class="continue-card" id="continue" hidden href="01-why.html"></a>
+      </div>
+      <div class="cover-hero__art">
+        <img src="assets/img/mascot-medyanka.webp" alt="Медянка — медная змейка, главный объяснятор урока" width="900" height="900">
+        <div class="cover-hero__badge">С тобой будет Медянка<span>медная змейка и главный объяснятор</span></div>
+      </div>
+    </div>
+  </header>
+
+  <div class="narrow">
+
+    <section class="section" id="why">
+      <div class="kicker">Почему это важно</div>
+      <h2 class="h2"><span class="badge">📦</span>«У меня работает» — не аргумент</h2>
+      <p>Django-проект — это не только код. Ему нужны Python нужной версии, библиотеки, PostgreSQL, Redis, переменные окружения, миграции и статика. На твоём ноутбуке всё это уже настроено. На другом ноутбуке, на сервере и в GitHub Actions — нет.</p>
+      <p>Docker превращает «набор инструкций в голове» в <b>образ</b>: один файл, внутри которого лежит всё необходимое для запуска. Из образа получается <b>контейнер</b> — процесс, который изолирован от остальной машины, но использует общее ядро.</p>
+
+      <div class="principles principles--2x2">
+        <div class="principle">
+          <div class="principle__icon">🧾</div>
+          <h3>Dockerfile</h3>
+          <p>Рецепт: какой базовый образ взять, что скопировать, какие команды выполнить при сборке.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">📦</div>
+          <h3>Образ</h3>
+          <p>Готовый «слепок» файловой системы и настроек. Его можно передать, сохранить в реестре и запустить где угодно.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">▶️</div>
+          <h3>Контейнер</h3>
+          <p>Запущенный образ. Один образ — сколько угодно контейнеров, у каждого своя жизнь и свои данные.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🎼</div>
+          <h3>Compose</h3>
+          <p>Дирижёр: описывает web, базу и Redis в одном файле и поднимает их одной командой.</p>
+        </div>
+      </div>
+
+      <p>Главная мысль урока: <b>образ собирается один раз, а контейнер запускается много раз</b>. Всё остальное — как сделать образ маленьким, быстрым и безопасным, а запуск — предсказуемым.</p>
+    </section>
+
+    <section class="section" id="map">
+      <div class="kicker">Маршрут</div>
+      <h2 class="h2"><span class="badge">🗺️</span>Восемь остановок</h2>
+      <p>Сначала — зачем и как запустить первый контейнер. Потом — Dockerfile и то, как из него получаются слои. Дальше — порты, данные и переменные. В конце — Compose, который собирает всё вместе, и домашка.</p>
+
+      <figure class="art">
+        <img src="assets/maps/map-lesson.svg" alt="Маршрут урока: восемь остановок от «зачем контейнер» до домашки с Dockerfile и compose" width="1040" height="320" loading="lazy">
+        <figcaption>Маршрут урока: от первого контейнера до compose для school-api.</figcaption>
+      </figure>
+
+      <div class="stops-grid" id="stops"></div>
+
+      <div class="note">
+        <div class="callout__title">🧭 Как читать</div>
+        <p>Остановки 1–2 — про то, как Docker устроен и как им пользоваться. 3–4 — про Dockerfile, слои и кэш: здесь появляется собственный образ проекта. 5–6 — про данные и настройки: порты, тома и переменные. 7 — Compose, 8 — домашка. Вся теория на одном листе — в <a href="09-cheatsheet.html">шпаргалке</a>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="need">
+      <div class="kicker">Что нужно</div>
+      <h2 class="h2"><span class="badge">🧰</span>Перед стартом</h2>
+      <div class="principles">
+        <div class="principle">
+          <div class="principle__icon">🐳</div>
+          <h3>Docker Desktop</h3>
+          <p>Windows 11, включённая виртуализация и WSL 2. Установка и проверка — на остановке 2.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🗂️</div>
+          <h3>Проект school-api</h3>
+          <p>Тот же Django-проект из уроков 21–26: курсы, уроки, пользователи, Celery и Redis.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🌿</div>
+          <h3>Git и ветка</h3>
+          <p>Работаем в <code class="inl">feature/docker</code> от <code class="inl">develop</code>. Домашка — отдельная ветка <code class="inl">homework</code>.</p>
+        </div>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Что не понадобится</div>
+        <p>Сервер, домен и Nginx на этом уроке не настраиваем: это урок 29. Здесь всё запускается локально на твоём ноутбуке. Платить за облако пока не нужно.</p>
+      </div>
+
+      <div class="meta meta--top">
+        <span class="chip">🗂 11 страниц</span>
+        <span class="chip">🧪 реальные выводы команд</span>
+        <span class="chip">🏁 12 пунктов домашки</span>
+      </div>
+
+      <p>Начнём с подготовки: заведём ветку, проверим Docker Desktop и посмотрим, какие файлы появятся в проекте.</p>
+      <p><a class="btn" href="00-start.html">Начать урок →</a></p>
+    </section>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 28 · «Контейнер»</span>
+      <span><a href="../index.html">Серия</a> · <a href="00-start.html">Подготовка</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

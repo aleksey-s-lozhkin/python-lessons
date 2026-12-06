@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>00 · Подготовка — Урок 28</title>
+<meta name="description" content="Подготовка к уроку 28: ветка feature/docker, проверка Docker Desktop и WSL 2, структура school-api, файлы Dockerfile, .dockerignore, compose и .env.example.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="start">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">28</span>
+      <span class="brand__title">Контейнер<small>Урок 28 · Docker и Docker Compose</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 0 · Подготовка</div>
+      <h1>Новая ветка, <span class="accent">новая коробка</span></h1>
+      <p class="hero__lead">Перед первым контейнером нужно немного порядка: отдельная ветка, работающий Docker Desktop и понимание, какие файлы появятся в проекте. Пять минут подготовки экономят час поиска «почему не запускается».</p>
+      <div class="meta">
+        <span class="chip">⏱ ~20 минут</span>
+        <span class="chip">🌿 git switch</span>
+        <span class="chip">🐳 Docker Desktop</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-start.svg" alt="Иллюстрация: папка school-api и три новых Docker-файла" width="640" height="440">
+      <figcaption>Новые файлы лежат рядом с manage.py — в корне проекта.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Прежде чем складывать вещи в коробку, её ставят на стол и проверяют, что дно не проваливается. С Docker так же: сначала убеждаемся, что он вообще работает и видит проект, потом пишем Dockerfile.</p>
+        <p>И сразу заводим отдельную ветку: если эксперимент с контейнером пойдёт не так, <code class="inl">develop</code> останется целым.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Образ</div>
+      <p>Упакованный набор файлов и настроек: базовый Python, зависимости, код, команда запуска.</p>
+      <p class="term__example">Образ — как коробка с готовым набором. Его можно передать, сохранить в реестре и запускать много раз.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Контейнер</div>
+      <p>Запущенный образ. У контейнера есть свой процесс, сеть, файловая система и имя.</p>
+      <p class="term__example">Один образ — сколько угодно контейнеров. Данные внутри контейнера исчезают вместе с ним.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Dockerfile</div>
+      <p>Текстовый рецепт, из которого собирается образ: <code class="inl">FROM</code>, <code class="inl">COPY</code>, <code class="inl">RUN</code>, <code class="inl">CMD</code>.</p>
+      <p class="term__example">Dockerfile лежит в корне проекта и называется ровно так, без расширения.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Docker Compose</div>
+      <p>Инструмент, который поднимает несколько контейнеров по одному YAML-файлу: web, базу, Redis.</p>
+      <p class="term__example">Одна команда <code class="inl">docker compose up -d</code> вместо трёх <code class="inl">docker run</code>.</p>
+    </div>
+
+    <section class="section" id="branch">
+      <div class="kicker">Шаг 1</div>
+      <h2 class="h2"><span class="badge">🌿</span>Ветка</h2>
+      <p>Открываем проект в PyCharm, проверяем, что рабочее дерево чистое, и уходим в отдельную ветку.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">git status
+git switch develop
+git pull
+git switch -c feature/docker</code></pre>
+      </div>
+
+      <p>Ветку называем <code class="inl">feature/docker</code>: по имени сразу понятно, что здесь только Docker. Домашку будем сдавать из <code class="inl">homework</code>, а не из этой ветки.</p>
+
+      <div class="tip">
+        <div class="callout__title">💡 Если git ругается</div>
+        <p>«Your local changes would be overwritten» — значит, есть незакоммиченные правки. Закоммить их или спрячь: <code class="inl">git stash</code>, потом <code class="inl">git stash pop</code>. Не начинай урок с грязного дерева.</p>
+      </div>
+    </section>
+
+    <section class="section" id="docker">
+      <div class="kicker">Шаг 2</div>
+      <h2 class="h2"><span class="badge">🐳</span>Docker Desktop</h2>
+      <p>На Windows 11 Docker работает через WSL 2 — лёгкую виртуальную машину с ядром Linux. Поэтому перед установкой нужна включённая виртуализация.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">wsl --status
+docker --version
+docker compose version</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что должно быть в ответ</div>
+        <pre><code>Docker version 29.10.1, build c48360f
+Docker Compose version v5.8.1</code></pre>
+      </div>
+
+      <p>Версии могут быть новее — это нормально. Важно, что обе команды отвечают, а не «команда не найдена». Если Docker Desktop установлен, но не запущен, <code class="inl">docker ps</code> скажет: <code class="inl">Cannot connect to the Docker daemon</code>.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Docker Desktop и WSL 2</div>
+        <p>Если <code class="inl">wsl --status</code> пишет, что WSL не установлен, выполни в PowerShell от администратора <code class="inl">wsl --install</code>, перезагрузись и запусти Docker Desktop снова. Без WSL 2 контейнеры Linux на Windows не стартуют.</p>
+      </div>
+    </section>
+
+    <section class="section" id="files">
+      <div class="kicker">Шаг 3</div>
+      <h2 class="h2"><span class="badge">🗂️</span>Что появится в проекте</h2>
+      <p>Ничего переписывать не нужно. Docker-файлы добавляются рядом с существующим проектом.</p>
+
+      <figure class="art">
+        <img src="assets/maps/project-structure.svg" alt="Дерево school-api: manage.py, requirements.txt, пакеты config, users и materials, новые Dockerfile, .dockerignore, docker-compose.yml и .env.example" width="1040" height="340" loading="lazy">
+        <figcaption>Пять новых файлов в корне — и проект готов к контейнеру.</figcaption>
+      </figure>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Файл</th><th>Зачем</th><th>В git?</th></tr></thead>
+          <tbody>
+            <tr><td><code>Dockerfile</code></td><td>как собрать образ проекта</td><td>да</td></tr>
+            <tr><td><code>.dockerignore</code></td><td>что не копировать в сборку</td><td>да</td></tr>
+            <tr><td><code>docker-compose.yml</code></td><td>как запустить web, db и redis</td><td>да</td></tr>
+            <tr><td><code>.env.example</code></td><td>шаблон переменных без секретов</td><td>да</td></tr>
+            <tr><td><code>.env</code></td><td>настоящие пароли и ключи</td><td><b>нет</b></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p><code class="inl">.env</code> сразу добавляем в <code class="inl">.gitignore</code>. Если он уже там — отлично, просто проверь.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">.gitignore</span><span class="codecard__badge">text</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">.venv/
+__pycache__/
+*.sqlite3
+.env
+staticfiles/</code></pre>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">🧪</span>Проверь себя</h2>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · Версии</div>
+        <h3>Что должно ответить</h3>
+        <p>Какие две команды проверяют, что Docker и Compose установлены? Что ты ожидаешь увидеть в ответ?</p>
+        <details class="answer"><summary>Показать ответ</summary><p><code class="inl">docker --version</code> и <code class="inl">docker compose version</code>. В ответ — строки с версиями, например <code class="inl">Docker version 29.10.1</code> и <code class="inl">Docker Compose version v5.8.1</code>. Если вторая команда говорит <code class="inl">unknown command</code>, Compose не установлен или вызывается по-старому <code class="inl">docker-compose</code>.</p></details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · Ветка</div>
+        <h3>Собери последовательность</h3>
+        <p>Нужно обновить <code class="inl">develop</code> и создать от него ветку <code class="inl">feature/docker</code>. Какие команды и в каком порядке?</p>
+        <details class="answer"><summary>Показать ответ</summary><p><code class="inl">git switch develop</code> → <code class="inl">git pull</code> → <code class="inl">git switch -c feature/docker</code>. Сначала встаём на базу, потом обновляем её, только потом создаём ветку — иначе новая ветка уйдёт от старого коммита.</p></details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · Секреты</div>
+        <h3>Что не должно попасть в git</h3>
+        <p>Из пяти файлов — <code class="inl">Dockerfile</code>, <code class="inl">.dockerignore</code>, <code class="inl">docker-compose.yml</code>, <code class="inl">.env.example</code>, <code class="inl">.env</code> — какой один не коммитим и почему?</p>
+        <details class="answer"><summary>Показать ответ</summary><p><code class="inl">.env</code>: в нём настоящие пароли, <code class="inl">SECRET_KEY</code> и настройки конкретной машины. В git лежит только <code class="inl">.env.example</code> с заглушками, а <code class="inl">.env</code> — в <code class="inl">.gitignore</code>.</p></details>
+      </div>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Чем образ отличается от контейнера?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Это одно и то же, просто слова разные</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Образ — упакованный набор файлов, контейнер — запущенный образ</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Контейнер хранится на диске, образ работает в памяти</button>
+        </div>
+        <p class="quiz__why" hidden>Образ — «слепок» с кодом и зависимостями. Контейнер — процесс, запущенный из этого слепка. Из одного образа можно запустить много контейнеров.</p>
+      </div>
+
+      <div class="quiz" data-answer="a">
+        <p class="quiz__q">Зачем нужен отдельный <code>.env.example</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Показать, какие переменные нужны, не раскрывая значения</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Заменить <code>.env</code> в production</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Хранить пароли в зашифрованном виде</button>
+        </div>
+        <p class="quiz__why" hidden>В примере только имена переменных и заглушки. Новый разработчик копирует его в <code>.env</code> и заполняет своими значениями.</p>
+      </div>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">Cannot connect to the Docker daemon</div>
+          <p>Docker Desktop не запущен или ещё поднимается. Открой приложение, дождись зелёного индикатора и повтори команду.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">docker: unknown command: docker compose</div>
+          <p>Установлен старый Docker без плагина Compose. Обнови Docker Desktop; команда <code class="inl">docker-compose</code> с дефисом — устаревшая.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">WSL 2 installation is incomplete</div>
+          <p>Не установлен или не обновлён WSL. Выполни <code class="inl">wsl --update</code> и перезагрузись.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Что ты теперь понимаешь</div>
+      <ul>
+        <li>Docker-файлы живут в корне проекта, рядом с <code class="inl">manage.py</code>.</li>
+        <li>Работаем в ветке <code class="inl">feature/docker</code>, <code class="inl">develop</code> не трогаем.</li>
+        <li>Docker Desktop на Windows опирается на WSL 2.</li>
+        <li>Образ — упакованный набор, контейнер — запущенный образ.</li>
+        <li><code class="inl">.env</code> не коммитим, <code class="inl">.env.example</code> — коммитим.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 28 · «Контейнер»</span>
+      <span><a href="index.html">Обложка</a> · <a href="01-why.html">Дальше: зачем Docker</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

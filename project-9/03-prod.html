@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>03 · Продакшен — Трекер в контейнере</title>
+<meta name="description" content="Production compose для трекера: Nginx, HTTPS, только один вход, статика через том, .env на сервере, secure-cookies и проверка конфигурации.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="prod">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">КП</span>
+      <span class="brand__title">Трекер в контейнере<small>Курсовой проект · этап 9</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки проекта"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="06-submit.html">✅ Чек-лист</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 3 · Продакшен</div>
+      <h1>Один вход, <span class="accent">HTTPS</span></h1>
+      <p class="hero__lead">В локальном compose web смотрел наружу. В production наружу смотрит только Nginx, а gunicorn, база и Redis остаются внутри сети. Плюс домен, сертификат и секреты на сервере.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~70 минут</span>
+        <span class="chip">🛡 Nginx</span>
+        <span class="chip">🔒 TLS</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-deploy.svg" alt="Иллюстрация: запуск проекта на сервере" width="640" height="440" loading="eager">
+      <figcaption>Nginx — единственная дверь с улицы.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Production — это дом с одним парадным. Nginx — швейцар: проверяет, что гость пришёл по HTTPS, и только потом зовёт web. Если оставить открытым 8000, гости пойдут в обход швейцара, без замка и журнала.</p>
+        <p>Статика — витрина у входа: её отдаёт швейцар, не отвлекая повара.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Reverse proxy</div>
+      <p>Nginx принимает запрос и передаёт его web по внутренней сети.</p>
+      <p class="term__example"><code class="inl">proxy_pass http://web:8000;</code></p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">TLS-терминация</div>
+      <p>Расшифровка HTTPS происходит на Nginx, а до web запрос идёт по HTTP внутри.</p>
+      <p class="term__example">Django узнаёт про HTTPS из <code class="inl">X-Forwarded-Proto</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Secure cookies</div>
+      <p>Флаги <code class="inl">Secure</code> и <code class="inl">HttpOnly</code> не дают украсть сессию по HTTP и из JS.</p>
+      <p class="term__example">Включаются, когда сайт уже на HTTPS.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">CSRF trusted origins</div>
+      <p>Список доверенных источников для POST-запросов из браузера.</p>
+      <p class="term__example"><code class="inl">https://tracker.example</code>, без слэша на конце.</p>
+    </div>
+
+    <section class="section" id="compose">
+      <div class="kicker">Шаг 1</div>
+      <h2 class="h2"><span class="badge">🧩</span>Чем prod-compose отличается</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Локально</th><th>В production</th></tr></thead>
+          <tbody>
+            <tr><td><code>web</code> публикует 8000</td><td><code>web</code> только <code>expose</code></td></tr>
+            <tr><td><code>gunicorn</code> в контейнере</td><td><code>gunicorn</code> в контейнере</td></tr>
+            <tr><td><code>runserver</code> без Docker</td><td>не используется</td></tr>
+            <tr><td>порт 8000 на ноутбуке</td><td><code>nginx</code> публикует 80/443</td></tr>
+            <tr><td><code>DEBUG=1</code></td><td><code>DEBUG=0</code></td></tr>
+            <tr><td>статика через Django</td><td>статика через Nginx и том</td></tr>
+            <tr><td><code>restart</code> не задан</td><td><code>unless-stopped</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Не копируй локальный compose и не меняй в нём одну строку. Отдельный <code class="inl">docker-compose.prod.yml</code> читается легче и не даёт случайно открыть отладочный порт.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Проверка compose</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">docker compose -f docker-compose.prod.yml config</code></pre>
+      </div>
+      <p>Команда подставит переменные и покажет итоговый конфиг. Если в выводе <code class="inl">published: "8000"</code> у web — порт всё ещё открыт.</p>
+    </section>
+
+    <section class="section" id="nginx">
+      <div class="kicker">Шаг 2</div>
+      <h2 class="h2"><span class="badge">🛡️</span>Nginx: две локации</h2>
+      <p>Минимум: редирект с HTTP, HTTPS с сертификатом, прокси на web. Статика — отдельным <code class="inl">alias</code>, иначе она пойдёт в Django и не найдётся при <code class="inl">DEBUG=0</code>.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">deploy/nginx/default.conf · фрагмент</span><span class="codecard__badge">nginx</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-nginx">location /static/ {
+    alias /app/staticfiles/;
+    expires 7d;
+    access_log off;
+}
+
+location / {
+    proxy_pass http://web:8000;
+    proxy_set_header Host $host;
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+    proxy_set_header X-Forwarded-Proto $scheme;
+}</code></pre>
+      </div>
+
+      <p>Путь в <code class="inl">alias</code> — это путь внутри контейнера nginx, куда смонтирован том. Он должен совпадать с <code class="inl">STATIC_ROOT</code> в Django, иначе 404.</p>
+
+      <figure class="art">
+        <img src="assets/maps/nginx-proxy.svg" alt="Схема: браузер обращается к Nginx, Nginx — к web и статике" width="1040" height="400" loading="lazy">
+        <figcaption>Nginx отдаёт статику сам, а динамику передаёт gunicorn.</figcaption>
+      </figure>
+
+    </section>
+
+    <section class="section" id="tls">
+      <div class="kicker">Шаг 3</div>
+      <h2 class="h2"><span class="badge">🔒</span>Сертификат и домен</h2>
+      <p>Сначала A-запись домена на IP, потом HTTP-01 проверка Let's Encrypt, потом HTTPS-конфиг. Не наоборот. На первом запуске подними nginx только с портом 80 и ACME-локацией: если конфиг уже ссылается на несуществующий сертификат, контейнер уйдёт в restart loop.</p>
+      <p>Проверь DNS: с ноутбука <code class="inl">Resolve-DnsName tracker.example</code>, на сервере <code class="inl">getent hosts tracker.example</code>. Папку для ACME держи <b>вне репозитория</b> — <code class="inl">/srv/certbot/www</code>. Иначе созданный до <code class="inl">git clone</code> каталог сделает папку проекта непустой и клонирование упадёт. Создать её и выпустить сертификат нужно на первом деплое, после клонирования (остановка 4).</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">docker-compose.prod.yml · фрагмент nginx</span><span class="codecard__badge">yaml</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-yaml">volumes:
+  - /srv/certbot/www:/var/www/certbot:ro
+  - /etc/letsencrypt:/etc/letsencrypt:ro</code></pre>
+      </div>
+      <p>Второй том обязателен: без него Nginx не увидит <code class="inl">fullchain.pem</code> и <code class="inl">privkey.pem</code>, даже если certbot их выпустил. Добавь локацию <code class="inl">/.well-known/acme-challenge/</code> с <code class="inl">root /var/www/certbot;</code> на порту 80.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">deploy/nginx/default.conf · фрагмент ACME</span><span class="codecard__badge">nginx</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-nginx">location /.well-known/acme-challenge/ {
+    root /var/www/certbot;
+}</code></pre>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Не запускай 443 до сертификата</div>
+        <p>Если в конфиге уже есть блок 443 со ссылкой на <code class="inl">live/…/fullchain.pem</code>, а сертификата ещё нет, Nginx не стартует. Для первого выпуска оставь только HTTP-сервер с ACME-локацией, подними nginx, получи сертификат, потом добавь 443 и перезагрузи.</p>
+      </div>
+
+      <figure class="art">
+        <img src="assets/maps/tls.svg" alt="Схема выпуска сертификата: DNS, HTTP-01, сертификат, HTTPS" width="1040" height="340" loading="lazy">
+        <figcaption>Сертификат на 90 дней; продление проверяют заранее.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="env">
+      <div class="kicker">Шаг 4</div>
+      <h2 class="h2"><span class="badge">🔐</span>Настройки, которые ломают прод</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Настройка</th><th>Значение</th><th>Симптом ошибки</th></tr></thead>
+          <tbody>
+            <tr><td><code>DEBUG</code></td><td><code>0</code></td><td>при <code>1</code> — traceback и настройки наружу</td></tr>
+            <tr><td><code>ALLOWED_HOSTS</code></td><td>домен</td><td><code>DisallowedHost</code></td></tr>
+            <tr><td><code>DB_NAME</code>, <code>DB_USER</code></td><td>как в Postgres</td><td>база не подключается</td></tr>
+            <tr><td><code>CORS_ALLOWED_ORIGINS</code></td><td>адрес SPA</td><td>SPA получает CORS-ошибку</td></tr>
+            <tr><td><code>CSRF_TRUSTED_ORIGINS</code></td><td><code>https://…</code></td><td>CSRF verification failed</td></tr>
+            <tr><td><code>SECURE_PROXY_SSL_HEADER</code></td><td><code>HTTP_X_FORWARDED_PROTO, https</code></td><td>редирект-петля</td></tr>
+            <tr><td><code>SESSION_COOKIE_SECURE</code></td><td><code>True</code></td><td>сессия не сохраняется по HTTP</td></tr>
+            <tr><td><code>CSRF_COOKIE_SECURE</code></td><td><code>True</code></td><td>форма не проходит по HTTP</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Secure-cookies включай только после того, как HTTPS заработал. Иначе вход в админку сломается на HTTP-этапе, и ты будешь искать причину не там. Для API с JWT cookie-настройки влияют меньше, но админка ими пользуется.</p>
+
+      <div class="note">
+        <div class="callout__title">🧠 Django за прокси</div>
+        <p>Django видит HTTP-запрос от Nginx и без подсказки считает сайт небезопасным. <code class="inl">SECURE_PROXY_SSL_HEADER</code> + <code class="inl">X-Forwarded-Proto</code> говорят ему правду.</p>
+      </div>
+    </section>
+
+    <section class="section" id="static">
+      <div class="kicker">Шаг 5</div>
+      <h2 class="h2"><span class="badge">🎨</span>Статика</h2>
+      <p>Том <code class="inl">static</code> монтируется в web для записи и в nginx только для чтения. <code class="inl">collectstatic</code> выполняется до открытия сайта.</p>
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">docker compose -f docker-compose.prod.yml run --rm web python manage.py collectstatic --noinput
+docker compose -f docker-compose.prod.yml run --rm --no-deps \
+  --entrypoint ls nginx /app/staticfiles/admin/css</code></pre>
+      </div>
+      <p>В проекте 8 нет загрузок, поэтому <code class="inl">media</code> не настраиваем. Если добавишь файлы позже — это будет отдельный том, отдельный <code class="inl">alias</code> и отдельная настройка, не смешивай со статикой.</p>
+
+      <figure class="art">
+        <img src="assets/maps/static-prod.svg" alt="Схема пути статики: исходники, collectstatic, общий том, alias, браузер" width="1040" height="360" loading="lazy">
+        <figcaption>Один том, два контейнера, один путь.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">🧪</span>Проверь себя</h2>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · Порт</div>
+        <h3>Лишняя дверь</h3>
+        <p>В prod-compose у web остался <code class="inl">ports: "8000:8000"</code>. Чем это плохо?</p>
+        <details class="answer"><summary>Показать ответ</summary><p>Gunicorn доступен напрямую по IP:8000, минуя HTTPS, Nginx и ограничения. Убери <code class="inl">ports</code>, оставь <code class="inl">expose</code>.</p></details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · CSRF</div>
+        <h3>Форма не отправляется</h3>
+        <p>Сайт на HTTPS, вход работает, а POST отвечает <code class="inl">CSRF verification failed</code>. Что проверить?</p>
+        <details class="answer"><summary>Показать ответ</summary><p><code class="inl">CSRF_TRUSTED_ORIGINS</code> с <code class="inl">https://</code> и точным доменом; <code class="inl">X-Forwarded-Proto</code> в Nginx; <code class="inl">CSRF_COOKIE_SECURE</code> не мешает на HTTPS.</p></details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · Статика</div>
+        <h3>Админка без CSS</h3>
+        <p>Какой первый шаг диагностики, если <code class="inl">/static/admin/css/base.css</code> отдаёт 404?</p>
+        <details class="answer"><summary>Показать ответ</summary><p>Проверить файл в web: <code class="inl">exec web ls /app/staticfiles/admin/css</code>. Если пусто — <code class="inl">collectstatic</code>; если есть — том/alias.</p></details>
+      </div>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Кто публикует 443?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">web</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">nginx</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">db</button>
+        </div>
+        <p class="quiz__why" hidden>Nginx терминирует TLS и проксирует на web:8000 внутри сети.</p>
+      </div>
+
+      <div class="quiz" data-answer="a">
+        <p class="quiz__q">Что делает <code>SECURE_PROXY_SSL_HEADER</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Говорит Django, что исходный запрос был HTTPS</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Шифрует ответы Django</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Открывает порт 443</button>
+        </div>
+        <p class="quiz__why" hidden>Запрос между Nginx и web идёт по HTTP; заголовок <code>X-Forwarded-Proto</code> восстанавливает правду.</p>
+      </div>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">502 Bad Gateway</div>
+          <p>Nginx не может достучаться до web. Проверь имя сервиса, порт 8000 и <code>logs web</code>.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">CSRF verification failed</div>
+          <p>Не задан <code>CSRF_TRUSTED_ORIGINS</code> или нет <code>X-Forwarded-Proto</code>.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">CORS: SPA не видит API</div>
+          <p>В <code>CORS_ALLOWED_ORIGINS</code> нет адреса фронтенда или он указан со слэшем. Домен API и домен SPA — разные origins.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Production-чек</div>
+      <ul>
+        <li>Наружу nginx — 80/443; 22 остаётся для SSH.</li>
+        <li>Валидный сертификат, HTTP → HTTPS.</li>
+        <li><code class="inl">DEBUG=0</code>, домен в <code class="inl">ALLOWED_HOSTS</code> и <code class="inl">CSRF_TRUSTED_ORIGINS</code>.</li>
+        <li>Django знает про HTTPS через <code class="inl">X-Forwarded-Proto</code>.</li>
+        <li>Статика — общий том и alias.</li>
+        <li><code class="inl">restart: unless-stopped</code> у всех сервисов.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+    <footer class="footer">
+      <span>Курсовой проект · этап 9</span>
+      <span><a href="02-docker.html">Назад: контейнеры</a> · <a href="04-deploy.html">Дальше: деплой</a> · <a href="06-submit.html">Чек-лист</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

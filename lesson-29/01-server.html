@@ -1,0 +1,366 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01 · Свой сервер — Урок 29</title>
+<meta name="description" content="Первый вход на VPS: пользователь deploy, SSH-ключи, sudo, UFW, установка Docker Engine и Compose на Ubuntu 24.04, проверка версий и папка проекта.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="server">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">29</span>
+      <span class="brand__title">Наружу<small>Урок 29 · сервер, Nginx и CI/CD</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 1 · Сервер</div>
+      <h1>Чужая машина, <span class="accent">свои правила</span></h1>
+      <p class="hero__lead">На сервере нет PyCharm, проводника и кнопки «Запустить». Зато есть терминал, sudo и firewall. Настроим пользователя, доступ по ключу и Docker — так, чтобы не вылететь из собственного сервера.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~35 минут</span>
+        <span class="chip">🐧 Ubuntu 24.04</span>
+        <span class="chip">🐳 Docker Engine</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-server.svg" alt="Иллюстрация: серверная стойка с nginx, web и базой" width="640" height="440" loading="eager">
+      <figcaption>Nginx, web и база — три сервиса в одной Docker-сети.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Сервер — коммунальная квартира. Пока ты живёшь под именем <code class="inl">root</code>, у тебя есть доступ ко всему, включая возможность случайно снести дом. Поэтому заводят отдельного жильца <code class="inl">deploy</code> с ключом и правом на sudo.</p>
+        <p>Firewall — это список гостей у подъезда: кого пускать, кого нет. Сначала добавь себя, потом закрывай дверь.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">deploy</div>
+      <p>Обычный пользователь с правом <code class="inl">sudo</code>, под которым работает проект.</p>
+      <p class="term__example">Root используется только для первичной настройки и по возможности отключается.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">sudo</div>
+      <p>Выполнить одну команду с правами администратора.</p>
+      <p class="term__example"><code class="inl">sudo ufw status</code> — посмотреть firewall, не входя в root.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">UFW</div>
+      <p>Простой интерфейс к iptables: «разрешить порт / запретить порт».</p>
+      <p class="term__example">По умолчанию входящие запрещены, исходящие разрешены.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Docker Engine</div>
+      <p>Серверная часть Docker без графического интерфейса. На VPS ставят её, а не Docker Desktop.</p>
+      <p class="term__example">Проверка: <code class="inl">docker run hello-world</code> и <code class="inl">docker compose version</code>.</p>
+    </div>
+
+    <section class="section" id="user">
+      <div class="kicker">Шаг 1</div>
+      <h2 class="h2"><span class="badge">👤</span>Пользователь вместо root</h2>
+      <p>Заходим под root (или пользователем из панели) и создаём <code class="inl">deploy</code>. Сразу копируем открытый ключ — иначе после отключения пароля можно остаться без входа.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · root</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash"># создаём отдельного пользователя для деплоя
+adduser deploy
+# разрешаем ему sudo
+usermod -aG sudo deploy
+# готовим папку для SSH-ключей с правами 700
+install -d -m 700 -o deploy -g deploy /home/deploy/.ssh</code></pre>
+      </div>
+
+      <p>Дальше — только <b>открытый</b> ключ. Если он уже лежит у root в <code class="inl">authorized_keys</code>, скопируй этот файл, а не всю папку <code class="inl">.ssh</code>: закрытые ключи на сервере не нужны.</p>
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · root</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash"># переносим только открытые ключи, без закрытых
+cp /root/.ssh/authorized_keys /home/deploy/.ssh/authorized_keys
+# владелец — deploy, права 600
+chown deploy:deploy /home/deploy/.ssh/authorized_keys
+chmod 600 /home/deploy/.ssh/authorized_keys</code></pre>
+      </div>
+
+      <p>Если ключа у root нет, добавь его вручную:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · root</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash"># если ключа у root нет — создаём папку и файл вручную
+install -d -m 700 -o deploy -g deploy /home/deploy/.ssh
+nano /home/deploy/.ssh/authorized_keys
+chown deploy:deploy /home/deploy/.ssh/authorized_keys
+chmod 600 /home/deploy/.ssh/authorized_keys</code></pre>
+      </div>
+
+      <p>Вставь строку из <code class="inl">id_ed25519.pub</code> (начинается с <code class="inl">ssh-ed25519</code>). Не перепутай с закрытым ключом.</p>
+
+      <p>Проверь вход <b>в новом окне</b>, не закрывая текущую сессию:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash"># новый вход под deploy — проверяем ключ, не закрывая текущую сессию
+ssh deploy@203.0.113.10
+# должно ответить root: sudo работает
+sudo whoami</code></pre>
+      </div>
+
+      <p>Ожидаемый ответ на вторую команду — <code class="inl">root</code>. Если просит пароль deploy — это нормально для sudo, пароль ты задал при <code class="inl">adduser</code>.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Не отключай пароль root, пока не проверил ключ</div>
+        <p>Сначала новый вход по ключу, потом правки в <code class="inl">sshd_config</code>. Иначе можно потерять доступ и пересоздавать сервер через панель.</p>
+      </div>
+    </section>
+
+    <section class="section" id="ssh">
+      <div class="kicker">Шаг 2</div>
+      <h2 class="h2"><span class="badge">🔑</span>Порядок в SSH</h2>
+      <p>Когда вход по ключу работает, можно ужесточить настройки. Файл — <code class="inl">/etc/ssh/sshd_config.d/00-hardening.conf</code>. Имя с <code class="inl">00-</code> важно: sshd берёт первое встреченное значение, а cloud-образы часто кладут <code class="inl">PasswordAuthentication yes</code> в <code class="inl">50-cloud-init.conf</code>.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">conf</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash"># открываем отдельный файл настроек, он читается раньше cloud-init
+sudo nano /etc/ssh/sshd_config.d/00-hardening.conf</code></pre>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">00-hardening.conf</span><span class="codecard__badge">conf</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash"># root по SSH запрещён
+PermitRootLogin no
+# вход только по ключу, без пароля
+PasswordAuthentication no
+PubkeyAuthentication yes</code></pre>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash"># проверяем синтаксис, не перезапуская sshd
+sudo sshd -t
+# смотрим, что реально применилось
+sudo sshd -T | grep -E "passwordauthentication|permitrootlogin"
+# применяем без обрыва текущего входа
+sudo systemctl reload ssh</code></pre>
+      </div>
+
+      <p><code class="inl">sshd -t</code> проверяет синтаксис. Если ошибка — не перезагружай службу, исправь файл. После reload проверь новый вход ещё раз и убедись, что <code class="inl">sshd -T</code> показывает <code class="inl">passwordauthentication no</code> и <code class="inl">permitrootlogin no</code>.</p>
+    </section>
+
+    <section class="section" id="ufw">
+      <div class="kicker">Шаг 3</div>
+      <h2 class="h2"><span class="badge">🧱</span>Firewall: сначала себя, потом закрывать</h2>
+      <p>Самая частая катастрофа новичка — включить UFW, не разрешив SSH. Поэтому порядок строгий: <b>разрешить 22 → включить → проверить</b>.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash"># 22 — SSH: разрешаем до включения firewall
+sudo ufw allow OpenSSH
+# 80 — HTTP: сайт по IP и проверка Let's Encrypt
+sudo ufw allow 80/tcp
+# 443 — только если планируешь HTTPS; для IP не нужен
+# sudo ufw allow 443/tcp
+# только теперь включаем
+sudo ufw enable
+# проверяем правила
+sudo ufw status verbose</code></pre>
+      </div>
+
+      <p>В статусе должны быть <code class="inl">22/tcp</code> и <code class="inl">80/tcp</code> с пометкой <code class="inl">ALLOW IN</code>. <code class="inl">443/tcp</code> нужен только для HTTPS: раскомментируй команду, если планируешь домен. Порт 8000, 5432 и 6379 в списке быть не должно.</p>
+
+      <div class="note">
+        <div class="callout__title">🧠 Почему не 8000</div>
+        <p>Gunicorn слушает 8000 только внутри контейнера. Снаружи его закрывает Nginx на 80 (или 443, если настроен HTTPS) и передаёт запрос внутрь Docker-сети. Если открыть 8000 наружу, можно обойти Nginx и его заголовки.</p>
+      </div>
+    </section>
+
+    <section class="section" id="docker">
+      <div class="kicker">Шаг 4</div>
+      <h2 class="h2"><span class="badge">🐳</span>Docker Engine на Ubuntu</h2>
+      <p>Ставим официальный Docker Engine из репозитория Docker. На сервере не нужен Docker Desktop — только engine, CLI, containerd, buildx и compose-плагин.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash"># обновляем список пакетов
+sudo apt update
+# утилиты для скачивания ключа Docker
+sudo apt install -y ca-certificates curl gnupg
+# папка для ключей репозитория
+sudo install -m 0755 -d /etc/apt/keyrings
+# официальный GPG-ключ Docker
+curl -fsSL https://download.docker.com/linux/ubuntu/gpg | sudo gpg --dearmor -o /etc/apt/keyrings/docker.gpg
+sudo chmod a+r /etc/apt/keyrings/docker.gpg</code></pre>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash"># подключаем официальный репозиторий Docker для нашей версии Ubuntu
+echo "deb [arch=$(dpkg --print-architecture) signed-by=/etc/apt/keyrings/docker.gpg] https://download.docker.com/linux/ubuntu $(. /etc/os-release &amp;&amp; echo $VERSION_CODENAME) stable" | sudo tee /etc/apt/sources.list.d/docker.list &gt; /dev/null
+sudo apt update
+# engine + CLI + containerd + buildx + compose plugin
+sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin</code></pre>
+      </div>
+
+      <p>Добавь <code class="inl">deploy</code> в группу docker, чтобы не писать <code class="inl">sudo</code> перед каждой командой. Группа даёт фактически root-доступ к хосту — это осознанный компромисс.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash"># добавляем deploy в группу docker
+sudo usermod -aG docker deploy
+# выходим, чтобы группа применилась к новой сессии
+exit</code></pre>
+      </div>
+
+      <p>Выйди и зайди снова, чтобы группа применилась. Проверка:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash"># версия engine
+docker --version
+# версия compose-плагина
+docker compose version
+# проверка, что engine реально запускает контейнеры
+docker run --rm hello-world</code></pre>
+      </div>
+
+      <p>Должны быть версии Docker и Compose, а <code class="inl">hello-world</code> — сообщение <code class="inl">Hello from Docker!</code>. Если <code class="inl">docker compose</code> не найден — не установился плагин <code class="inl">docker-compose-plugin</code>.</p>
+    </section>
+
+    <section class="section" id="project">
+      <div class="kicker">Шаг 5</div>
+      <h2 class="h2"><span class="badge">📁</span>Папка проекта</h2>
+      <p>Создай каталог, владельцем которого будет <code class="inl">deploy</code>. Туда будем клонировать репозиторий.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash"># создаём папку проекта
+sudo mkdir -p /srv/school-api
+# владелец — deploy, иначе git clone и .env упрутся в права
+sudo chown deploy:deploy /srv/school-api
+# проверяем владельца и права
+ls -ld /srv/school-api</code></pre>
+      </div>
+
+      <p>Ожидаемо: <code class="inl">drwxr-xr-x 2 deploy deploy … /srv/school-api</code>. Если владелец root — <code class="inl">git clone</code> и <code class="inl">.env</code> будут падать с <code class="inl">Permission denied</code>.</p>
+
+      <div class="tip">
+        <div class="callout__title">💡 Swap на 1 ГБ</div>
+        <p>На VPS с 1 ГБ RAM сборка образа может упасть по памяти. Добавь swap:<br><code class="inl">sudo fallocate -l 1G /swapfile &amp;&amp; sudo chmod 600 /swapfile &amp;&amp; sudo mkswap /swapfile &amp;&amp; sudo swapon /swapfile</code>, затем строка в <code class="inl">/etc/fstab</code>: <code class="inl">/swapfile none swap sw 0 0</code>. Проверка — <code class="inl">sudo swapon --show</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">🧪</span>Проверь себя</h2>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · Порядок</div>
+        <h3>Не потерять SSH</h3>
+        <p>Расставь: <code class="inl">ufw enable</code>, <code class="inl">ufw allow OpenSSH</code>, <code class="inl">ufw allow 80/tcp</code>, затем <code class="inl">ufw allow 443/tcp</code> (если планируешь HTTPS), проверка нового входа.</p>
+        <details class="answer"><summary>Показать ответ</summary><p>Сначала <code class="inl">allow OpenSSH</code>, потом <code class="inl">allow 80/tcp</code> (и 443, если нужен HTTPS), затем <code class="inl">enable</code>, и обязательно новый вход в отдельном окне. Если включить firewall без SSH — текущая сессия живёт, новая не откроется.</p></details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · Docker</div>
+        <h3>Почему нужен sudo</h3>
+        <p>После установки Docker команда <code class="inl">docker ps</code> падает с <code class="inl">permission denied</code>. Что сделать и какой риск?</p>
+        <details class="answer"><summary>Показать ответ</summary><p>Добавить пользователя в группу <code class="inl">docker</code>: <code class="inl">sudo usermod -aG docker deploy</code>, затем перелогиниться. Риск: членство в docker ≈ root на хосте, поэтому не добавляй туда случайных людей.</p></details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · Firewall</div>
+        <h3>Что открыто</h3>
+        <p>Какие порты должны быть в <code class="inl">ufw status</code> после настройки, а какие — нет?</p>
+        <details class="answer"><summary>Показать ответ</summary><p>Открыты 22 и 80; 443 — только для HTTPS. Закрыты 8000, 5432, 6379. База и Redis доступны только контейнерам внутри Docker-сети.</p></details>
+      </div>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Зачем создавать пользователя <code>deploy</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Чтобы Docker работал быстрее</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Чтобы не работать постоянно от root и ограничить последствия ошибки</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Чтобы не нужен был SSH-ключ</button>
+        </div>
+        <p class="quiz__why" hidden>Root может всё, включая удалить систему. Отдельный пользователь с sudo даёт осознанные привилегии и нормальные права на файлы проекта.</p>
+      </div>
+
+      <div class="quiz" data-answer="a">
+        <p class="quiz__q">Где должен работать Docker Engine?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">На сервере, как системная служба</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">На ноутбуке, а на сервер отправлять контейнеры по email</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Только внутри PyCharm</button>
+        </div>
+        <p class="quiz__why" hidden>На VPS ставят Docker Engine и compose-плагин. Docker Desktop — это удобная обвязка для ноутбука, на сервере она не нужна.</p>
+      </div>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">Permission denied /var/run/docker.sock</div>
+          <p>Пользователь не в группе <code class="inl">docker</code> или не перелогинился. Проверь <code class="inl">groups</code> и войди заново.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">ufw блокирует SSH</div>
+          <p>Включил firewall без <code class="inl">allow OpenSSH</code>. Выручит консоль провайдера (VNC): <code class="inl">ufw allow OpenSSH</code>.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">docker: 'compose' is not a docker command</div>
+          <p>Не установлен <code class="inl">docker-compose-plugin</code>. Поставь пакет и проверь <code class="inl">docker compose version</code>.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">No space left on device</div>
+          <p>Маленький диск или мусор от сборок. <code class="inl">df -h</code>, <code class="inl">docker system df</code>, <code class="inl">docker system prune</code>.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Что настроено</div>
+      <ul>
+        <li>Пользователь <code class="inl">deploy</code> с sudo и SSH-ключом.</li>
+        <li>Root и пароли по SSH отключены после проверки.</li>
+        <li>UFW: открыты 22 и 80; 443 — если планируешь HTTPS.</li>
+        <li>Docker Engine и Compose установлены, <code class="inl">hello-world</code> работает.</li>
+        <li>Папка <code class="inl">/srv/school-api</code> принадлежит <code class="inl">deploy</code>.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 29 · «Наружу»</span>
+      <span><a href="00-start.html">Назад: подготовка</a> · <a href="02-nginx.html">Дальше: Nginx</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

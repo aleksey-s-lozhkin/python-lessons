@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02 · Контейнеры — Трекер в контейнере</title>
+<meta name="description" content="Dockerfile для Django-трекера, compose с PostgreSQL, Redis, Celery worker и beat, healthcheck, тома и локальная проверка фоновых задач.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="docker">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">КП</span>
+      <span class="brand__title">Трекер в контейнере<small>Курсовой проект · этап 9</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки проекта"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="06-submit.html">✅ Чек-лист</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 2 · Контейнеры</div>
+      <h1>Один образ, <span class="accent">три роли</span></h1>
+      <p class="hero__lead">Сначала локальный compose: web, база, Redis, worker и beat на одной машине. Если это работает, production станет копией с другим конфигом и Nginx сверху.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~70 минут</span>
+        <span class="chip">🐳 Dockerfile</span>
+        <span class="chip">⚙️ Celery</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-server.svg" alt="Иллюстрация: сервер и контейнеры проекта" width="640" height="440" loading="eager">
+      <figcaption>Сначала локально, потом на сервер.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Dockerfile — это рецепт теста. Образ — испечённый корж. Контейнер — конкретный торт на столе. Из одного коржа можно сделать три десерта: web, worker и beat, если добавить разные начинки-команды.</p>
+        <p>Но если рецепт плохой, все три будут одинаково плохими. Поэтому Dockerfile проверяют сначала на web.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Dockerfile</div>
+      <p>Инструкция сборки образа: база, зависимости, код, пользователь, команда.</p>
+      <p class="term__example">Один файл на проект, не на каждый сервис.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">.dockerignore</div>
+      <p>Список того, что не нужно отправлять в контекст сборки.</p>
+      <p class="term__example"><code class="inl">.git</code>, <code class="inl">.env</code>, <code class="inl">__pycache__</code>, <code class="inl">db.sqlite3</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Healthcheck</div>
+      <p>Команда, которая проверяет готовность сервиса.</p>
+      <p class="term__example">База — <code class="inl">pg_isready</code>; web — HTTP-запрос к приложению.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Worker и beat</div>
+      <p>Исполнитель фоновых задач и планировщик, который их ставит.</p>
+      <p class="term__example">Один образ, две разные команды Celery.</p>
+    </div>
+
+    <section class="section" id="dockerfile">
+      <div class="kicker">Шаг 1</div>
+      <h2 class="h2"><span class="badge">📦</span>Требования к Dockerfile</h2>
+      <p>Готового файла нет, но есть чек-лист. Пройди по нему и сверь со своим Dockerfile.</p>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Требование</th><th>Зачем</th></tr></thead>
+          <tbody>
+            <tr><td><code>python:3.12-slim</code></td><td>лёгкая база, версия как в проекте</td></tr>
+            <tr><td><code>WORKDIR /app</code></td><td>предсказуемые пути</td></tr>
+            <tr><td>сначала <code>pyproject.toml</code> и <code>poetry.lock</code></td><td>кэш Poetry не сбрасывается при правке кода</td></tr>
+            <tr><td><code>psycopg[binary]</code></td><td>готовое колесо, системные пакеты не нужны</td></tr>
+            <tr><td><code>PYTHONDONTWRITEBYTECODE=1</code></td><td>не мусорить <code>.pyc</code></td></tr>
+            <tr><td>не-root пользователь</td><td>если контейнер взломают, меньше прав</td></tr>
+            <tr><td><code>mkdir /app/staticfiles</code> + chown</td><td>том наследует владельца</td></tr>
+            <tr><td><code>CMD</code> с gunicorn</td><td>production-сервер, не <code>runserver</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Не запускай <code class="inl">collectstatic</code> и <code class="inl">migrate</code> в <code class="inl">RUN</code>: на этапе сборки нет базы, а статика должна попасть в том на деплое.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Секреты в Dockerfile</div>
+        <p>Никаких <code class="inl">ENV SECRET_KEY=…</code> и <code class="inl">ENV TELEGRAM_BOT_TOKEN=…</code>. Они остаются в слоях образа. Все секреты — через <code class="inl">.env</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="compose">
+      <div class="kicker">Шаг 2</div>
+      <h2 class="h2"><span class="badge">🧩</span>Локальный compose</h2>
+      <p>Сервисы и их роли — в таблице. Команды можно подсмотреть в проекте 8 или в уроке 28, но собери файл сам.</p>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Сервис</th><th>Что важно</th></tr></thead>
+          <tbody>
+            <tr><td><code>web</code></td><td><code>build: .</code>, порт 8000, env, зависит от db/redis</td></tr>
+            <tr><td><code>db</code></td><td><code>postgres:16-alpine</code>, том, healthcheck</td></tr>
+            <tr><td><code>redis</code></td><td><code>redis:7-alpine</code>, без публикации наружу</td></tr>
+            <tr><td><code>worker</code></td><td>тот же образ, команда Celery worker</td></tr>
+            <tr><td><code>beat</code></td><td>тот же образ, команда Celery beat</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Команды-ориентиры</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash"># web
+gunicorn config.wsgi:application --bind 0.0.0.0:8000
+
+# worker
+celery -A config worker -l info
+
+# beat
+celery -A config beat -l info</code></pre>
+      </div>
+
+      <p>Имя модуля Celery зависит от проекта: в проекте 8 это мог быть <code class="inl">config</code> или <code class="inl">habit_tracker</code>. Не копируй вслепую — проверь, где создан <code class="inl">Celery(...)</code>.</p>
+
+      <div class="note">
+        <div class="callout__title">🧠 depends_on не равен «готово»</div>
+        <p>Короткая форма <code class="inl">depends_on</code> ждёт только запуска контейнера, а не готовности базы. Для db используй healthcheck и <code class="inl">condition: service_healthy</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="ignore">
+      <div class="kicker">Шаг 3</div>
+      <h2 class="h2"><span class="badge">🚫</span>Что не тащить в образ</h2>
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">.dockerignore</span><span class="codecard__badge">text</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">.git
+.env
+.venv
+__pycache__/
+*.pyc
+db.sqlite3
+staticfiles/
+.coverage
+htmlcov/
+.mypy_cache/</code></pre>
+      </div>
+      <p><code class="inl">.env</code> в контексте — риск: он может попасть в слой через <code class="inl">COPY . .</code>. <code class="inl">staticfiles/</code> собирается и живёт в томе, а не в образе.</p>
+    </section>
+
+    <section class="section" id="check">
+      <div class="kicker">Шаг 4</div>
+      <h2 class="h2"><span class="badge">🧪</span>Локальная проверка</h2>
+      <p>Порядок важен: база должна быть готова до миграций, а worker — после того, как web хотя бы собрался.</p>
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Ноутбук · PowerShell</span><span class="codecard__badge">powershell</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-powershell">docker compose up -d --build
+docker compose ps
+docker compose exec web python manage.py migrate
+docker compose exec web python manage.py createsuperuser
+docker compose logs --tail=50 worker beat</code></pre>
+      </div>
+      <p>Проверь не только сайт: создай привычку, дождись задачи или вызови её вручную. Если worker не подключился к Redis, в логах будет <code class="inl">Connection refused</code>.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что проверить</th><th>Ожидаемо</th></tr></thead>
+          <tbody>
+            <tr><td><code>docker compose ps</code></td><td>web/db/redis/worker/beat Up, db healthy</td></tr>
+            <tr><td><code>http://127.0.0.1:8000/api/habits/</code></td><td>200/401 JSON, не 404</td></tr>
+            <tr><td><code>http://127.0.0.1:8000/admin/</code></td><td>302 на логин</td></tr>
+            <tr><td><code>logs worker</code></td><td><code>celery@… ready</code></td></tr>
+            <tr><td><code>logs beat</code></td><td>список задач, без traceback</td></tr>
+            <tr><td>перезапуск worker</td><td>задачи не теряются, если Redis жив</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">🧪</span>Проверь себя</h2>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · Слои</div>
+        <h3>Почему зависимости первыми</h3>
+        <p>Что будет с кэшем, если скопировать весь проект до <code class="inl">poetry install</code>?</p>
+        <details class="answer"><summary>Показать ответ</summary><p>Любая правка кода изменит слой <code class="inl">COPY</code>, и <code class="inl">poetry install</code> выполнится заново. Сначала <code class="inl">pyproject.toml</code> и <code class="inl">poetry.lock</code>, потом код — тогда кэш живёт до изменения зависимостей.</p></details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · Celery</div>
+        <h3>Worker молчит</h3>
+        <p>Сайт работает, задачи создаются, но worker ничего не выполняет. Что проверить?</p>
+        <details class="answer"><summary>Показать ответ</summary><p><code class="inl">logs worker</code>: подключился ли он к Redis, ту ли очередь слушает, совпадают ли <code class="inl">CELERY_BROKER_URL</code> и <code class="inl">CELERY_RESULT_BACKEND</code> у web и worker. Часто worker запущен без нужной переменной.</p></details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · Права</div>
+        <h3>collectstatic не может писать</h3>
+        <p>Почему папка <code class="inl">staticfiles</code> в томе принадлежит root, хотя в Dockerfile есть <code class="inl">USER appuser</code>?</p>
+        <details class="answer"><summary>Показать ответ</summary><p>Пустой named volume при монтировании наследует владельца из образа только если папка создана до <code class="inl">USER</code> и ей сделан <code class="inl">chown</code>. Иначе том создаётся root-ом.</p></details>
+      </div>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Почему <code>runserver</code> не для продакшена?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Он не умеет отдавать JSON</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Он однопоточный и не рассчитан на нагрузку</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Он не работает с PostgreSQL</button>
+        </div>
+        <p class="quiz__why" hidden><code>runserver</code> — инструмент разработки. В проде — gunicorn (или uvicorn для ASGI).</p>
+      </div>
+
+      <div class="quiz" data-answer="a">
+        <p class="quiz__q">Зачем healthcheck у db?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Чтобы web не стартовал раньше готовой базы</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Чтобы база быстрее работала</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Чтобы автоматически создать таблицы</button>
+        </div>
+        <p class="quiz__why" hidden>Healthcheck даёт статус <code>healthy</code>, и <code>depends_on</code> может ждать именно его.</p>
+      </div>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">psycopg: нет колеса под платформу</div>
+          <p>Проект 8 ставит <code>psycopg[binary]</code> — это готовое колесо без компиляции. Если перейти на обычный <code>psycopg</code>, понадобятся <code>libpq-dev</code> и компилятор.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">Worker в рестарте</div>
+          <p>Неверный модуль Celery или нет переменной. Смотри <code>logs worker</code>, а не перезапускай вслепую.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">Порт 8000 занят</div>
+          <p>Локально уже запущен runserver или другой compose. Останови старый или смени порт.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Локальный чек</div>
+      <ul>
+        <li>Один образ, три команды: web, worker, beat.</li>
+        <li>db и redis без публикации наружу.</li>
+        <li><code class="inl">.dockerignore</code> не пускает <code class="inl">.env</code> в контекст.</li>
+        <li>Тома для базы и статики.</li>
+        <li>Worker и beat стартуют и видят Redis.</li>
+        <li>Сайт и админка работают после <code class="inl">up --build</code>.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+    <footer class="footer">
+      <span>Курсовой проект · этап 9</span>
+      <span><a href="01-plan.html">Назад: архитектура</a> · <a href="03-prod.html">Дальше: продакшен</a> · <a href="06-submit.html">Чек-лист</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

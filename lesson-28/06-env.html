@@ -1,0 +1,273 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>06 · Переменные и секреты — Урок 28</title>
+<meta name="description" content="ENV, ARG, docker run -e, --env-file, .env и env_file в compose. Почему секреты не хранят в образе, как проверить переменные и не сломаться на кавычках и $.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="env">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">28</span>
+      <span class="brand__title">Контейнер<small>Урок 28 · Docker и Docker Compose</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 6 · Переменные</div>
+      <h1>Настройки <span class="accent">снаружи</span></h1>
+      <p class="hero__lead">Один и тот же образ должен работать на ноутбуке и на сервере. Пароли, домены и режим отладки нельзя зашивать в код — их передают переменными окружения. Разберём, где они живут и как не утащить секреты в образ.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~30 минут</span>
+        <span class="chip">🔑 env</span>
+        <span class="chip">🚫 секреты</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-env.svg" alt="Иллюстрация: файл .env и окружение контейнера" width="640" height="440">
+      <figcaption>Файл, подстановка и окружение процесса — три разных уровня.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Переменные окружения — как настройки в телевизоре: язык, яркость, звук. Телевизор один и тот же, но в гостиной и на кухне настройки разные. Прошивку при этом не перепаивают.</p>
+        <p>Образ — телевизор. <code class="inl">.env</code> — пульт, который настраивает его при запуске. Если зашить пароль в образ, это как припаять пульт к стене.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">ENV</div>
+      <p>Переменная, запечённая в образ при сборке: <code class="inl">ENV PYTHONUNBUFFERED=1</code>.</p>
+      <p class="term__example">Годится для настроек, которые одинаковы всегда. Для секретов — нет: значение остаётся в слое.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">ARG</div>
+      <p>Аргумент сборки: <code class="inl">ARG PYTHON_VERSION=3.12</code>, передаётся через <code class="inl">--build-arg</code>.</p>
+      <p class="term__example">Существует только во время сборки. В запущенном контейнере его уже нет.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">-e и --env-file</div>
+      <p>Передают переменные в контейнер при запуске: <code class="inl">docker run -e DEBUG=0 …</code> или <code class="inl">--env-file .env</code>.</p>
+      <p class="term__example">Это самый правильный способ для секретов: значение не попадает в образ.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">env_file в compose</div>
+      <p>Сервис читает переменные из файла: <code class="inl">env_file: .env</code>.</p>
+      <p class="term__example">Docker передаёт их процессу. В отличие от <code class="inl">${…}</code>, это не подстановка в YAML, а именно окружение контейнера.</p>
+    </div>
+
+    <section class="section" id="layers">
+      <div class="kicker">Модель</div>
+      <h2 class="h2"><span class="badge">🧅</span>Три уровня, которые путают</h2>
+      <p>Слово «env» в Docker означает три разные вещи. Пока они слиты в голове, ошибки выглядят необъяснимыми.</p>
+
+      <figure class="art">
+        <img src="assets/maps/env-three-layers.svg" alt="Слева .env на хосте, в центре docker compose с подстановкой и env_file, справа контейнер с os.environ и Django settings" width="1040" height="380" loading="lazy">
+        <figcaption>Слева файл, в центре подстановка, справа — то, что реально видит Django.</figcaption>
+      </figure>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Механизм</th><th>Кто читает</th><th>Где видно</th></tr></thead>
+          <tbody>
+            <tr><td><code>.env</code> + <code>${VAR}</code></td><td>CLI Compose</td><td>только в YAML</td></tr>
+            <tr><td><code>env_file:</code></td><td>Docker</td><td>внутри контейнера</td></tr>
+            <tr><td><code>environment:</code></td><td>Docker</td><td>внутри контейнера, перекрывает <code>env_file</code></td></tr>
+            <tr><td><code>ENV</code> в Dockerfile</td><td>сборка</td><td>внутри образа навсегда</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">🧠 Главный вопрос</div>
+        <p>«Я поменял <code class="inl">.env</code>, почему Django видит старое?» — потому что контейнер не пересоздан или в сервисе нет <code class="inl">env_file</code>. <code class="inl">restart</code> не перечитывает новые переменные, нужно <code class="inl">up -d</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="secrets">
+      <div class="kicker">Безопасность</div>
+      <h2 class="h2"><span class="badge">🚫</span>Почему секреты не в образе</h2>
+      <p>Соблазн большой: написать <code class="inl">ENV SECRET_KEY=…</code> и забыть. Но образ — это файл, который лежит в реестре и на диске. Любой, кто получил образ, может достать значение.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Плохо</span><span class="codecard__badge">docker</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-dockerfile">ENV SECRET_KEY=super-secret-key
+ENV POSTGRES_PASSWORD=secret
+ENV DEBUG=False</code></pre>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Хорошо</span><span class="codecard__badge">docker</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-dockerfile">ENV PYTHONUNBUFFERED=1
+# секреты приходят при запуске: -e или env_file</code></pre>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">docker run -d --name school-demo `
+  -e DEBUG=0 `
+  -e ALLOWED_HOSTS=localhost,127.0.0.1 `
+  -e DB_HOST=host.docker.internal `
+  school-api:dev</code></pre>
+      </div>
+      <p>В PowerShell перенос строки — обратная кавычка <code class="inl">`</code> в конце строки. В cmd для этого используют <code class="inl">^</code>.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ <code>docker history</code> помнит многое</div>
+        <p>Даже если переменную удалить следующей инструкцией, она может остаться в истории слоя. Не передавай секреты через <code class="inl">ENV</code> и <code class="inl">ARG</code>; используй <code class="inl">.env</code>, <code class="inl">env_file</code> или секреты CI.</p>
+      </div>
+
+      <p>Для проверки: <code class="inl">docker image history school-api:dev</code> не должен показывать пароли и ключи. Если показывает — образ нужно пересобрать без них.</p>
+    </section>
+
+    <section class="section" id="file">
+      <div class="kicker">Файл</div>
+      <h2 class="h2"><span class="badge">📄</span><code>.env</code> и <code>.env.example</code></h2>
+      <p>В проекте появляются два файла. Один хранит настоящие значения и не коммитится, второй показывает, какие переменные нужны.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">.env.example</span><span class="codecard__badge">text</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">SECRET_KEY=change-me
+DEBUG=0
+ALLOWED_HOSTS=localhost,127.0.0.1
+DB_NAME=school
+DB_USER=school
+DB_PASSWORD=change-me
+POSTGRES_DB=school
+POSTGRES_USER=school
+POSTGRES_PASSWORD=change-me
+DB_HOST=db
+DB_PORT=5432
+CELERY_BROKER_URL=redis://redis:6379/0
+CELERY_RESULT_BACKEND=redis://redis:6379/0</code></pre>
+      </div>
+
+      <ul>
+        <li>без пробелов вокруг <code class="inl">=</code>;</li>
+        <li>без кавычек, если значение простое;</li>
+        <li><code class="inl">#</code> начинает комментарий;</li>
+        <li>одна строка — одна переменная;</li>
+        <li>файл сохранён в UTF-8 без BOM и без CRLF;</li>
+        <li><code class="inl">DB_*</code> читает Django, <code class="inl">POSTGRES_*</code> — официальный образ PostgreSQL. Значения должны совпадать: это две стороны одного подключения.</li>
+      </ul>
+
+      <div class="tip">
+        <div class="callout__title">💡 <code>$</code> и кавычки</div>
+        <p>Compose подставляет <code class="inl">${VAR}</code> в YAML. Если в пароле есть <code class="inl">$</code>, его нужно экранировать как <code class="inl">$$</code> или отказаться от такого пароля. Проще сгенерировать пароль без спецсимволов.</p>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">🧪</span>Проверь себя</h2>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · Куда</div>
+        <h3>Выбери механизм</h3>
+        <p>Пароль базы нужен приложению при запуске. Куда его положить: <code class="inl">ENV</code> в Dockerfile, <code class="inl">ARG</code> или <code class="inl">env_file</code>?</p>
+        <details class="answer"><summary>Показать ответ</summary><p>В <code class="inl">env_file</code> (или <code class="inl">-e</code>). <code class="inl">ENV</code> и <code class="inl">ARG</code> оставляют значение в слоях образа — пароль можно достать из истории.</p></details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · Пустое значение</div>
+        <h3>Почему пароль пустой</h3>
+        <p>В <code class="inl">.env</code> написано <code class="inl">POSTGRES_PASSWORD = secret</code>. В контейнере переменная пустая. В чём дело?</p>
+        <details class="answer"><summary>Показать ответ</summary><p>Пробелы вокруг <code class="inl">=</code> стали частью имени и значения. Нужно <code class="inl">POSTGRES_PASSWORD=secret</code> без пробелов.</p></details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · DEBUG</div>
+        <h3>Почему True</h3>
+        <p>В <code class="inl">.env</code> стоит <code class="inl">DEBUG=False</code>, а Django считает, что отладка включена. Как такое возможно?</p>
+        <details class="answer"><summary>Показать ответ</summary><p>В settings написано что-то вроде <code class="inl">bool(os.getenv("DEBUG"))</code>. Непустая строка <code class="inl">"False"</code> истинна. Нужно сравнивать явно: <code class="inl">os.getenv("DEBUG") == "1"</code> или приводить значение к нижнему регистру и сверять со списком <code class="inl">("1", "true", "yes")</code>.</p></details>
+      </div>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Чем <code>env_file</code> отличается от <code>.env</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Ничем, это одно и то же</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б"><code>.env</code> читает Compose для подстановки, <code>env_file</code> передаёт переменные в контейнер</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В"><code>.env</code> — для секретов, <code>env_file</code> — для обычных настроек</button>
+        </div>
+        <p class="quiz__why" hidden><code>.env</code> нужен CLI, чтобы заменить <code>${VAR}</code> в YAML. <code>env_file</code> — уже окружение процесса внутри контейнера.</p>
+      </div>
+
+      <div class="quiz" data-answer="a">
+        <p class="quiz__q">Где можно безопасно хранить <code>SECRET_KEY</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">В <code>.env</code> на сервере, не в git</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">В <code>ENV</code> Dockerfile</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">В <code>ARG</code> Dockerfile</button>
+        </div>
+        <p class="quiz__why" hidden><code>.env</code> не попадает в образ и в git. <code>ENV</code> и <code>ARG</code> оставляют значение в слоях.</p>
+      </div>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">variable is not set. Defaulting to a blank string</div>
+          <p>Compose не нашёл <code class="inl">.env</code> рядом с файлом или запущен из другой папки. Проверь <code class="inl">pwd</code> и <code class="inl">ls -la .env</code>.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">DisallowedHost</div>
+          <p>Домен не добавлен в <code class="inl">ALLOWED_HOSTS</code>. Значение передаётся через env, а не правится в коде.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">Пароль «обрезался»</div>
+          <p>Причина — <code class="inl">#</code>, <code class="inl">$</code>, пробел или CRLF. Смени пароль на безопасный и проверь <code class="inl">cat -A .env</code>.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Что ты теперь понимаешь</div>
+      <ul>
+        <li><code class="inl">ENV</code> и <code class="inl">ARG</code> — для сборки, <code class="inl">-e</code> и <code class="inl">env_file</code> — для запуска.</li>
+        <li>Секреты не хранят в образе: их достают из слоёв.</li>
+        <li><code class="inl">.env</code> читает Compose, <code class="inl">env_file</code> — контейнер.</li>
+        <li>После правки env нужен <code class="inl">up -d</code>, а не <code class="inl">restart</code>.</li>
+        <li>Пробелы, кавычки, <code class="inl">$</code> и CRLF ломают значения.</li>
+        <li><code class="inl">DEBUG</code> сравнивают явно, а не через <code class="inl">bool()</code>.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 28 · «Контейнер»</span>
+      <span><a href="05-ports-volumes.html">Назад: порты и тома</a> · <a href="07-compose.html">Дальше: Compose</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

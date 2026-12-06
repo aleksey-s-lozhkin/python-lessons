@@ -1,0 +1,315 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>03 · Рецепт образа — Урок 28</title>
+<meta name="description" content="Dockerfile для Django: FROM, WORKDIR, COPY, RUN, CMD, ENTRYPOINT, EXPOSE, USER. Контекст сборки, .dockerignore, сборка school-api:dev и разница CMD и ENTRYPOINT.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="dockerfile">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">28</span>
+      <span class="brand__title">Контейнер<small>Урок 28 · Docker и Docker Compose</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 3 · Dockerfile</div>
+      <h1>Рецепт на <span class="accent">девять строк</span></h1>
+      <p class="hero__lead">Dockerfile — обычный текстовый файл. В нём нет магии: каждая строка говорит Docker, что взять за основу, что скопировать и что выполнить. Соберём образ school-api и посмотрим, как инструкции превращаются в слои.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~35 минут</span>
+        <span class="chip">📝 Dockerfile</span>
+        <span class="chip">🔨 docker build</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-dockerfile.svg" alt="Иллюстрация: Dockerfile и слои образа" width="640" height="440">
+      <figcaption>Каждая инструкция добавляет слой — и кэшируется отдельно.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Dockerfile — это рецепт пирога. <code class="inl">FROM</code> — какой корж берём готовым. <code class="inl">COPY</code> — какие продукты кладём. <code class="inl">RUN</code> — что варим. <code class="inl">CMD</code> — как подаём гостю.</p>
+        <p>Порядок строк — не формальность. Если сначала положить начинку, а потом решить, что корж другой, придётся начинать заново.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Инструкция</div>
+      <p>Команда Dockerfile: <code class="inl">FROM</code>, <code class="inl">COPY</code>, <code class="inl">RUN</code> и другие. Пишутся заглавными, по одной на строку.</p>
+      <p class="term__example">Строки, начинающиеся с <code class="inl">#</code>, — комментарии и в образ не попадают.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Контекст сборки</div>
+      <p>Папка, которую Docker отправляет демону при <code class="inl">docker build</code>. Точка в конце команды — текущая папка.</p>
+      <p class="term__example"><code class="inl">COPY . .</code> копирует всё из контекста, а не «всё с компьютера».</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Тег</div>
+      <p>Имя и версия образа через двоеточие: <code class="inl">school-api:dev</code>, <code class="inl">python:3.12-slim</code>.</p>
+      <p class="term__example">Без тега Docker подставит <code class="inl">latest</code>. В проде лучше явный тег, иначе неясно, что запущено.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">CMD и ENTRYPOINT</div>
+      <p><code class="inl">CMD</code> — команда по умолчанию, её можно переопределить. <code class="inl">ENTRYPOINT</code> — фиксированная точка входа, обычно с аргументами из <code class="inl">CMD</code>.</p>
+      <p class="term__example"><code class="inl">docker run image python manage.py shell</code> заменит <code class="inl">CMD</code>, но не <code class="inl">ENTRYPOINT</code>.</p>
+    </div>
+
+    <section class="section" id="instructions">
+      <div class="kicker">Словарь</div>
+      <h2 class="h2"><span class="badge">📝</span>Девять инструкций</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Инструкция</th><th>Что делает</th><th>Когда</th></tr></thead>
+          <tbody>
+            <tr><td><code>FROM</code></td><td>базовый образ</td><td>первая строка</td></tr>
+            <tr><td><code>ENV</code></td><td>переменная окружения внутри образа</td><td>настройки Python</td></tr>
+            <tr><td><code>WORKDIR</code></td><td>рабочая папка для следующих команд</td><td>после <code>FROM</code></td></tr>
+            <tr><td><code>COPY</code></td><td>скопировать файлы из контекста</td><td>код и зависимости</td></tr>
+            <tr><td><code>RUN</code></td><td>выполнить команду при сборке</td><td>установка пакетов</td></tr>
+            <tr><td><code>USER</code></td><td>сменить пользователя процесса</td><td>перед <code>CMD</code></td></tr>
+            <tr><td><code>EXPOSE</code></td><td>документирует порт</td><td>не открывает его</td></tr>
+            <tr><td><code>CMD</code></td><td>команда по умолчанию</td><td>запуск приложения</td></tr>
+            <tr><td><code>ENTRYPOINT</code></td><td>фиксированная команда</td><td>когда нужна обёртка</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ <code>EXPOSE</code> не открывает порт</div>
+        <p><code class="inl">EXPOSE 8000</code> — это подпись «приложение слушает 8000 внутри контейнера». Снаружи порт появится только с <code class="inl">-p 8000:8000</code> или <code class="inl">ports:</code> в compose. Без публикации порт доступен только другим контейнерам сети.</p>
+      </div>
+    </section>
+
+    <section class="section" id="file">
+      <div class="kicker">Практика</div>
+      <h2 class="h2"><span class="badge">🐍</span>Dockerfile для school-api</h2>
+      <p>Файл лежит в корне проекта, рядом с <code class="inl">manage.py</code>, и называется просто <code class="inl">Dockerfile</code> — без расширения.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Dockerfile</span><span class="codecard__badge">docker</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-dockerfile"># База: Python без лишних пакетов, тег фиксирован
+FROM python:3.12-slim
+
+# Логи сразу в docker logs; .pyc не нужны в контейнере
+ENV PYTHONDONTWRITEBYTECODE=1 \
+    PYTHONUNBUFFERED=1
+
+# Все команды и код — в /app
+WORKDIR /app
+
+# Сначала только зависимости: слой кэшируется
+COPY requirements.txt .
+RUN pip install --no-cache-dir -r requirements.txt gunicorn==25.3.0
+
+# Теперь код проекта
+COPY . .
+
+# Не работаем от root; заранее готовим папки для томов
+RUN useradd --create-home --uid 1000 appuser \
+    &amp;&amp; mkdir -p /app/staticfiles /app/media \
+    &amp;&amp; chown -R appuser:appuser /app
+USER appuser
+
+# Документируем порт (наружу его публикует compose)
+EXPOSE 8000
+# gunicorn — главный процесс; exec-форма важна для сигналов
+CMD ["gunicorn", "config.wsgi:application", "--bind", "0.0.0.0:8000"]</code></pre>
+      </div>
+
+      <p>Разберём по строкам:</p>
+      <ul>
+        <li><code class="inl">FROM python:3.12-slim</code> — лёгкий образ Python без лишних пакетов. Тег фиксирован, чтобы сборка не менялась сама.</li>
+        <li><code class="inl">ENV PYTHONUNBUFFERED=1</code> — логи сразу уходят в <code class="inl">docker logs</code>, а не копятся в буфере.</li>
+        <li><code class="inl">COPY requirements.txt .</code> — сначала только список зависимостей: этот слой меняется редко.</li>
+        <li><code class="inl">RUN pip install</code> — установка при сборке, а не при каждом старте. <code class="inl">gunicorn</code> ставим явно: в <code class="inl">requirements.txt</code> его может не быть.</li>
+        <li><code class="inl">COPY . .</code> — код проекта. Меняется часто, поэтому идёт после зависимостей.</li>
+        <li><code class="inl">useradd</code> + <code class="inl">USER appuser</code> — процесс не root; каталоги статики и media созданы заранее и отданы <code class="inl">appuser</code>.</li>
+        <li><code class="inl">CMD</code> — gunicorn, а не <code class="inl">runserver</code>.</li>
+      </ul>
+
+      <div class="note">
+        <div class="callout__title">🧠 Почему gunicorn</div>
+        <p><code class="inl">runserver</code> — dev-сервер: один поток, автоперезагрузка, не для нагрузки. В контейнере на сервере запускают gunicorn. Локально для отладки можно переопределить команду: <code class="inl">docker run … python manage.py runserver 0.0.0.0:8000</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="build">
+      <div class="kicker">Сборка</div>
+      <h2 class="h2"><span class="badge">🔨</span><code>docker build</code></h2>
+      <p>Точка в конце — контекст. <code class="inl">-t</code> задаёт имя и тег.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">docker build -t school-api:dev .</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Фрагмент вывода демо-сборки</div>
+        <pre><code>Step 1/9 : FROM python:3.12-slim
+ ---> 5e2bdb1b0d54
+Step 2/9 : WORKDIR /app
+ ---> Using cache
+...
+Step 9/9 : CMD ["python", "app.py"]
+ ---> Running in ...
+Successfully built 0e8a0439b39f
+Successfully tagged school-api:dev</code></pre>
+      </div>
+
+      <p>Номера шагов и хэши у тебя будут другие — это нормально. Важно, что сборка закончилась <b>Successfully tagged</b>: значит, образ <code class="inl">school-api:dev</code> появился локально. Проверить: <code class="inl">docker images</code>.</p>
+    </section>
+
+    <section class="section" id="ignore">
+      <div class="kicker">Гигиена</div>
+      <h2 class="h2"><span class="badge">🚫</span><code>.dockerignore</code></h2>
+      <p>В контекст попадает всё, что лежит в папке, — включая <code class="inl">.git</code>, виртуальное окружение и старые базы. Это замедляет сборку и может утащить секреты в образ.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">.dockerignore</span><span class="codecard__badge">text</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">.git
+.venv
+__pycache__
+*.pyc
+*.sqlite3
+.env
+staticfiles
+.pytest_cache</code></pre>
+      </div>
+
+      <p><code class="inl">.dockerignore</code> работает как <code class="inl">.gitignore</code>, но для контекста сборки. Если файл не попал в контекст, <code class="inl">COPY</code> его не найдёт — и это хорошо, если там пароли. Не добавляй сюда <code class="inl">static/</code>: это исходники твоих файлов, без них <code class="inl">collectstatic</code> соберёт только статику пакетов. Исключать нужно результат — <code class="inl">staticfiles</code>.</p>
+    </section>
+
+    <section class="section" id="cmd">
+      <div class="kicker">Тонкость</div>
+      <h2 class="h2"><span class="badge">🎯</span>CMD, ENTRYPOINT и форма записи</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Запись</th><th>Что означает</th></tr></thead>
+          <tbody>
+            <tr><td><code>CMD ["gunicorn", "…"]</code></td><td>exec-форма: gunicorn — главный процесс, получает SIGTERM</td></tr>
+            <tr><td><code>CMD gunicorn …</code></td><td>shell-форма: запускается <code>/bin/sh -c</code>, сигналы идут shell</td></tr>
+            <tr><td><code>ENTRYPOINT ["…"]</code></td><td>фиксированная команда, <code>CMD</code> становится аргументами</td></tr>
+            <tr><td><code>docker run image sh</code></td><td>переопределяет <code>CMD</code>, но не <code>ENTRYPOINT</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Для веб-приложения нужна exec-форма: тогда gunicorn — процесс номер один, и <code class="inl">docker stop</code> корректно его завершает, а не убивает через таймаут.</p>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">🧪</span>Проверь себя</h2>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · Порядок</div>
+        <h3>Собери Dockerfile</h3>
+        <p>Расставь: <code class="inl">COPY . .</code>, <code class="inl">FROM python:3.12-slim</code>, <code class="inl">RUN pip install</code>, <code class="inl">WORKDIR /app</code>, <code class="inl">COPY requirements.txt .</code>, <code class="inl">CMD […]</code>.</p>
+        <details class="answer"><summary>Показать ответ</summary><p><code class="inl">FROM</code> → <code class="inl">WORKDIR</code> → <code class="inl">COPY requirements.txt .</code> → <code class="inl">RUN pip install</code> → <code class="inl">COPY . .</code> → <code class="inl">CMD</code>. Сначала база и папка, потом зависимости, потом код, в конце команда запуска.</p></details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · Кэш</div>
+        <h3>Почему две копии</h3>
+        <p>Зачем копировать <code class="inl">requirements.txt</code> отдельно, если дальше всё равно <code class="inl">COPY . .</code>?</p>
+        <details class="answer"><summary>Показать ответ</summary><p>Чтобы слой с установкой зависимостей кэшировался. Пока <code class="inl">requirements.txt</code> не менялся, <code class="inl">RUN pip install</code> берётся из кэша, даже если код изменился. Иначе пакеты переустанавливались бы на каждую правку.</p></details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · Переопределение</div>
+        <h3>Что запустится</h3>
+        <p>В образе <code class="inl">CMD ["gunicorn", "config.wsgi:application"]</code>. Что выполнится при <code class="inl">docker run school-api:dev python manage.py shell</code>?</p>
+        <details class="answer"><summary>Показать ответ</summary><p>Запустится <code class="inl">python manage.py shell</code>: аргументы после имени образа заменяют <code class="inl">CMD</code>. Gunicorn не запустится. Это удобно для отладки, но в проде так делать не нужно.</p></details>
+      </div>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Что делает <code>EXPOSE 8000</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Открывает порт 8000 в интернет</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Документирует, что приложение слушает 8000</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Публикует порт на случайный порт хоста</button>
+        </div>
+        <p class="quiz__why" hidden><code>EXPOSE</code> — только метаданные. Публикация — это <code>-p</code> или <code>ports:</code> в compose.</p>
+      </div>
+
+      <div class="quiz" data-answer="a">
+        <p class="quiz__q">Чем <code>RUN</code> отличается от <code>CMD</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А"><code>RUN</code> выполняется при сборке, <code>CMD</code> — при запуске</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б"><code>RUN</code> при запуске, <code>CMD</code> при сборке</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Это синонимы</button>
+        </div>
+        <p class="quiz__why" hidden><code>RUN</code> создаёт слой во время <code>docker build</code>. <code>CMD</code> описывает, что запустить в контейнере.</p>
+      </div>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">COPY failed: file not found</div>
+          <p>Файла нет в контексте сборки. Проверь путь и <code>.dockerignore</code>: возможно, файл исключён.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">exec /entrypoint.sh: no such file or directory</div>
+          <p>Файл сохранён с CRLF. В Git настрой <code>*.sh text eol=lf</code> и пересохрани файл.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">standard_init_linux.go: exec format error</div>
+          <p>Образ собран под другую архитектуру. На Apple Silicon и ARM-серверах собирай под нужную платформу.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Что ты теперь понимаешь</div>
+      <ul>
+        <li>Dockerfile — рецепт: база, файлы, команды сборки, команда запуска.</li>
+        <li><code class="inl">RUN</code> работает при сборке, <code class="inl">CMD</code> — при запуске.</li>
+        <li><code class="inl">COPY requirements.txt</code> отдельно — ради кэша.</li>
+        <li><code class="inl">.dockerignore</code> уменьшает контекст и прячет секреты.</li>
+        <li><code class="inl">EXPOSE</code> не публикует порт.</li>
+        <li>Процесс запускают не от root и не через <code class="inl">runserver</code>.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 28 · «Контейнер»</span>
+      <span><a href="02-run.html">Назад: первый запуск</a> · <a href="04-layers.html">Дальше: слои и кэш</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

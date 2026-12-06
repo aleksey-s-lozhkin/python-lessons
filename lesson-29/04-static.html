@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>04 · Статика на сервере — Урок 29</title>
+<meta name="description" content="Почему на сервере пропадает CSS: STATIC_ROOT, collectstatic, общий том, alias в Nginx, права, media, WhiteNoise и разбор 404/403 по шагам.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="static">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">29</span>
+      <span class="brand__title">Наружу<small>Урок 29 · сервер, Nginx и CI/CD</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 4 · Статика</div>
+      <h1>Админка <span class="accent">без CSS</span></h1>
+      <p class="hero__lead">Локально Django сам отдавал статику. На сервере <code class="inl">DEBUG=0</code>, и этот трюк выключен. Файлы нужно собрать в одну папку и показать её Nginx. Разберём весь путь — от исходников до ответа 200.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~40 минут</span>
+        <span class="chip">🎨 collectstatic</span>
+        <span class="chip">📂 общий том</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-static.svg" alt="Иллюстрация: папка static, общий том и ответ nginx 200" width="640" height="440" loading="eager">
+      <figcaption>Собрали один раз — Nginx отдаёт быстро и без Django.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Статика — это витрина магазина. Пока <code class="inl">DEBUG=True</code>, Django сам выносит товар на улицу. На проде витрину собирают в подсобке (<code class="inl">collectstatic</code>) и ставят перед входом (Nginx), а продавец внутри занимается только заказами.</p>
+        <p>Если витрина пустая — не важно, какой у тебя продавец. Браузер видит 404.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">STATIC_ROOT</div>
+      <p>Папка, куда <code class="inl">collectstatic</code> складывает все статические файлы проекта и админки.</p>
+      <p class="term__example">В контейнере — <code class="inl">/app/staticfiles</code>. Не путать с <code class="inl">STATICFILES_DIRS</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">collectstatic</div>
+      <p>Команда, которая копирует статику из приложений и <code class="inl">static/</code> в <code class="inl">STATIC_ROOT</code>.</p>
+      <p class="term__example">На сервере — с <code class="inl">--noinput</code>, чтобы не спрашивала подтверждение.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Общий том</div>
+      <p>Docker-том, смонтированный в web и nginx по одному пути.</p>
+      <p class="term__example"><code class="inl">static:/app/staticfiles</code>: web пишет, nginx читает.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">WhiteNoise</div>
+      <p>Python-прослойка, которая отдаёт статику самим Django-процессом.</p>
+      <p class="term__example">Альтернатива Nginx для маленьких проектов; при Nginx обычно не нужна.</p>
+    </div>
+
+    <section class="section" id="settings">
+      <div class="kicker">Шаг 1</div>
+      <h2 class="h2"><span class="badge">⚙️</span>Настройки Django</h2>
+      <p>В <code class="inl">settings.py</code> должны быть три вещи: URL, корень и понимание, что файлы не в репозитории.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">config/settings.py</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python"># URL, по которому браузер просит статику
+STATIC_URL = "/static/"
+# Куда collectstatic собирает файлы; в git эту папку не кладём
+STATIC_ROOT = BASE_DIR / "staticfiles"
+
+# Загруженные пользователями файлы — отдельно от статики
+MEDIA_URL = "/media/"
+MEDIA_ROOT = BASE_DIR / "media"</code></pre>
+      </div>
+
+      <p><code class="inl">STATIC_ROOT</code> — не папка с исходниками. Это место сборки. В git её не коммитят: она создаётся командой на сервере (или в контейнере).</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Не перепутай</div>
+        <p><code class="inl">STATICFILES_DIRS</code> — где лежат исходники. <code class="inl">STATIC_ROOT</code> — куда собрать. Если указать одно и то же, <code class="inl">collectstatic</code> будет ругаться или зациклится.</p>
+      </div>
+
+      <p>В Django 5/6 хранилище статики описывается через <code class="inl">STORAGES</code>. Для Nginx достаточно обычного:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">settings.py</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">STORAGES = {
+    # Загрузки пользователей — обычная файловая система
+    "default": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+    },
+    # Статику просто раскладываем по папкам; Nginx отдаст её сам
+    "staticfiles": {
+        "BACKEND": "django.contrib.staticfiles.storage.StaticFilesStorage",
+    },
+}</code></pre>
+      </div>
+
+      <p>Если включить <code class="inl">CompressedManifestStaticFilesStorage</code>, имена файлов получат хэш, а шаблоны будут ссылаться на версионированные файлы. Это полезно для кэша, но добавляет требования: файлы должны существовать на момент сборки, а <code class="inl">collectstatic</code> — выполняться при каждом деплое.</p>
+    </section>
+
+    <section class="section" id="volume">
+      <div class="kicker">Шаг 2</div>
+      <h2 class="h2"><span class="badge">📂</span>Один том на двоих</h2>
+      <p>Web и nginx — разные контейнеры. Чтобы nginx видел собранные файлы, папка должна быть общей. Том объявляется в compose и монтируется в оба сервиса.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">docker-compose.prod.yml · фрагмент: тома</span><span class="codecard__badge">yaml</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-yaml">services:
+  web:
+    volumes:
+      # web пишет статику и загрузки
+      - static:/app/staticfiles
+      - media:/app/media
+
+  nginx:
+    volumes:
+      # nginx только читает те же папки
+      - static:/app/staticfiles:ro
+      - media:/app/media:ro
+
+volumes:
+  static:
+  media:</code></pre>
+      </div>
+
+      <p>Эти строки дополняют сервисы <code class="inl">web</code> и <code class="inl">nginx</code> из остановки 2, а не заменяют файл целиком.</p>
+
+      <p>Путь внутри контейнера должен совпадать с <code class="inl">STATIC_ROOT</code>. Если Django пишет в <code class="inl">/app/staticfiles</code>, а nginx монтирует том в <code class="inl">/static</code>, файлы будут в разных местах — и снова 404.</p>
+
+      <div class="note">
+        <div class="callout__title">🧠 Почему том, а не папка из git</div>
+        <p>Статика собирается из нескольких приложений и админки. Держать её в репозитории бессмысленно: она меняется при каждом обновлении пакетов. Том переживает пересоздание контейнера и общий для web/nginx.</p>
+      </div>
+    </section>
+
+    <section class="section" id="collect">
+      <div class="kicker">Шаг 3</div>
+      <h2 class="h2"><span class="badge">🧱</span>Собрать и проверить</h2>
+      <p><code class="inl">collectstatic</code> выполняется внутри контейнера web, чтобы записать в тот же том.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash"># пересобираем web, чтобы внутри был свежий код
+docker compose -f docker-compose.prod.yml build web
+# собираем статику в /app/staticfiles внутри тома
+docker compose -f docker-compose.prod.yml run --rm web python manage.py collectstatic --noinput
+# смотрим, что получилось
+docker compose -f docker-compose.prod.yml run --rm web ls /app/staticfiles</code></pre>
+      </div>
+
+      <p>В списке должны быть <code class="inl">admin/</code>, <code class="inl">rest_framework/</code> и папки твоих приложений. Если список пуст — команда выполнилась в другом контейнере или <code class="inl">STATIC_ROOT</code> указывает не туда.</p>
+
+      <p>Теперь проверь, что nginx видит тот же файл:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash"># не запускаем nginx, а только смотрим его том
+docker compose -f docker-compose.prod.yml run --rm --no-deps \
+  --entrypoint ls nginx /app/staticfiles/admin/css</code></pre>
+      </div>
+
+      <p>Если web видит файлы, а nginx нет — том смонтирован не в оба сервиса или пути разные. Это две разные причины, и лечатся они по-разному. Команда с <code class="inl">run --rm --entrypoint ls</code> не запускает Nginx, а только смотрит папку в его образе с тем же томом.</p>
+
+      <figure class="art">
+        <img src="assets/maps/static-prod.svg" alt="Путь статики: исходники, collectstatic, общий том, alias nginx и браузер" width="1040" height="360" loading="lazy">
+        <figcaption>Пять шагов: исходники → сборка → том → alias → браузер.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="nginx">
+      <div class="kicker">Шаг 4</div>
+      <h2 class="h2"><span class="badge">🛡️</span>Отдать через Nginx</h2>
+      <p>В конфиге уже есть <code class="inl">location /static/</code> с <code class="inl">alias</code>. Проверь три вещи: слэши, путь и права.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">deploy/nginx/default.conf</span><span class="codecard__badge">nginx</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-nginx"># /static/... -> файл из /app/staticfiles/...
+location /static/ {
+    alias /app/staticfiles/;   # слэш в конце обязателен
+    expires 7d;                # браузер кэширует на неделю
+    access_log off;            # не засоряем лог каждым CSS
+}
+
+# /media/... -> файл из /app/media/...
+location /media/ {
+    alias /app/media/;
+    expires 7d;
+}</code></pre>
+      </div>
+
+      <p><code class="inl">/static/app.css</code> превращается в <code class="inl">/app/staticfiles/app.css</code>. Критичен слэш в конце <code class="inl">alias</code>: без него Nginx склеит путь в <code class="inl">/app/staticfilesapp.css</code>. Слэш у <code class="inl">location /static/</code> нужен, чтобы префикс совпадал однозначно.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Симптом</th><th>Причина</th><th>Проверка</th></tr></thead>
+          <tbody>
+            <tr><td>403 Forbidden</td><td>нет прав на чтение</td><td><code>docker compose run --rm --no-deps --entrypoint ls nginx -l /app/staticfiles</code></td></tr>
+            <tr><td>404 Not Found</td><td>файла нет или alias не туда</td><td><code>run --rm web ls /app/staticfiles</code></td></tr>
+            <tr><td>CSS старый</td><td>кэш браузера или <code>expires 7d</code></td><td>жёсткая перезагрузка, хэш в имени</td></tr>
+            <tr><td>Админка без стилей</td><td>не собрана статика админки</td><td><code>ls /app/staticfiles/admin</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="media">
+      <div class="kicker">Шаг 5</div>
+      <h2 class="h2"><span class="badge">🖼️</span>Media — загрузки пользователей</h2>
+      <p><code class="inl">STATIC_ROOT</code> — только для файлов кода. Всё, что загружают пользователи, лежит в <code class="inl">MEDIA_ROOT</code> и тоже должно быть в томе.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">settings.py</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python"># URL для загруженных файлов
+MEDIA_URL = "/media/"
+# куда их складывать; папка должна быть в томе
+MEDIA_ROOT = BASE_DIR / "media"</code></pre>
+      </div>
+
+      <p>Том <code class="inl">media</code> монтируется в web (запись) и nginx (чтение). Без него аватарки исчезнут при пересоздании контейнера.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Не смешивай static и media</div>
+        <p>Статику собирает <code class="inl">collectstatic</code>, media создаётся пользователями. Если держать их в одной папке, <code class="inl">collectstatic --clear</code> может удалить загрузки. Два тома, две папки.</p>
+      </div>
+    </section>
+
+    <section class="section" id="whitenoise">
+      <div class="kicker">Альтернатива</div>
+      <h2 class="h2"><span class="badge">📦</span>WhiteNoise: без Nginx для статики</h2>
+      <p>Если проект маленький и Nginx не хочется, WhiteNoise отдаёт статику из gunicorn. Но при Nginx это лишний слой: файлы всё равно проходят через Python-процесс.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">settings.py</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">MIDDLEWARE = [
+    "django.middleware.security.SecurityMiddleware",
+    "whitenoise.middleware.WhiteNoiseMiddleware",
+    # …
+]
+
+STORAGES = {
+    "default": {
+        "BACKEND": "django.core.files.storage.FileSystemStorage",
+    },
+    "staticfiles": {
+        "BACKEND": "whitenoise.storage.CompressedManifestStaticFilesStorage",
+    },
+}</code></pre>
+      </div>
+
+      <p>Порядок middleware важен: WhiteNoise идёт сразу после SecurityMiddleware. И <code class="inl">collectstatic</code> всё равно нужен — WhiteNoise читает уже собранные файлы.</p>
+
+      <div class="tip">
+        <div class="callout__title">💡 Что выбрать</div>
+        <p>У тебя уже есть Nginx ради прокси и статики — пусть он и отдаёт файлы. WhiteNoise пригодится, если проект разворачивают на одной машине без Nginx или в среде, где нельзя настроить alias.</p>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">🧪</span>Проверь себя</h2>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · Где файл</div>
+        <h3>404 на /static/app.css</h3>
+        <p>Составь порядок проверки: файл в web, файл в nginx, alias, права.</p>
+        <details class="answer"><summary>Показать ответ</summary><p>1) <code class="inl">run --rm web ls /app/staticfiles/app.css</code> — есть ли файл; 2) <code class="inl">run --rm --no-deps --entrypoint ls nginx /app/staticfiles</code> — виден ли он второму контейнеру; 3) конфиг <code class="inl">alias</code> и слэши; 4) права <code class="inl">644/755</code>. Идти от источника к потребителю, а не менять конфиг наугад.</p></details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · Кэш</div>
+        <h3>CSS не обновился</h3>
+        <p>Ты пересобрал статику, а браузер показывает старый стиль. Почему и что делать?</p>
+        <details class="answer"><summary>Показать ответ</summary><p>Nginx отдаёт <code class="inl">expires 7d</code>, браузер кэширует. Помогает жёсткая перезагрузка, смена имени файла или <code class="inl">ManifestStaticFilesStorage</code> с хэшем. Проверь, что <code class="inl">collectstatic</code> реально перезаписал файл.</p></details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · Права</div>
+        <h3>403 вместо 200</h3>
+        <p>Файл есть в томе, nginx его видит, но отвечает <code class="inl">403 Forbidden</code>. Что проверить?</p>
+        <details class="answer"><summary>Показать ответ</summary><p>Права на файл и папки: nginx должен иметь <code class="inl">r</code> на файл и <code class="inl">x</code> на все родительские папки. Проверь <code class="inl">ls -l</code> и владельца; <code class="inl">chmod 644</code> файлам, <code class="inl">755</code> папкам.</p></details>
+      </div>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Чем <code>STATIC_ROOT</code> отличается от <code>STATICFILES_DIRS</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Это одно и то же</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б"><code>STATIC_ROOT</code> — куда собирать, <code>STATICFILES_DIRS</code> — откуда брать</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В"><code>STATIC_ROOT</code> — для media, <code>STATICFILES_DIRS</code> — для CSS</button>
+        </div>
+        <p class="quiz__why" hidden><code>collectstatic</code> читает исходники из приложений и <code>STATICFILES_DIRS</code>, а пишет в <code>STATIC_ROOT</code>.</p>
+      </div>
+
+      <div class="quiz" data-answer="a">
+        <p class="quiz__q">Зачем монтировать один том в web и nginx?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Чтобы nginx видел файлы, которые собрал web</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Чтобы база данных была доступна nginx</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Чтобы ускорить gunicorn</button>
+        </div>
+        <p class="quiz__why" hidden>Контейнеры изолированы. Общий том — единственный способ показать одни и те же файлы обоим процессам.</p>
+      </div>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">collectstatic: 0 files copied</div>
+          <p>Нет статики в приложениях или неверный <code class="inl">STATICFILES_DIRS</code>. Проверь, что папка <code class="inl">static/</code> существует и в <code class="inl">INSTALLED_APPS</code> есть <code class="inl">django.contrib.staticfiles</code>.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">Permission denied при collectstatic</div>
+          <p>Том принадлежит root, а процесс — <code class="inl">appuser</code>. Создай папку в образе и отдай владельцу до <code class="inl">USER</code>, либо исправь права тома.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">Админка без стилей</div>
+          <p>Не собрана <code class="inl">admin/</code> или nginx не видит том. Проверь <code class="inl">ls /app/staticfiles/admin/css</code> в обоих контейнерах.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Что теперь понятно</div>
+      <ul>
+        <li><code class="inl">collectstatic</code> собирает файлы в <code class="inl">STATIC_ROOT</code>.</li>
+        <li>Web и nginx видят файлы через общий том.</li>
+        <li><code class="inl">alias</code> должен совпадать с путём тома и заканчиваться слэшем.</li>
+        <li>Media — отдельный том, не смешивать со static.</li>
+        <li>404 — файла нет; 403 — нет прав; старый CSS — кэш.</li>
+        <li>WhiteNoise — альтернатива, но при Nginx не нужна.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 29 · «Наружу»</span>
+      <span><a href="03-env.html">Назад: .env</a> · <a href="05-deploy.html">Дальше: деплой</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

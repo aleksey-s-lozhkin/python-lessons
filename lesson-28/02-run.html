@@ -1,0 +1,265 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>02 · Первый запуск — Урок 28</title>
+<meta name="description" content="Установка Docker Desktop на Windows 11, первый контейнер hello-world, команды docker run, ps, logs, exec, stop, rm и жизненный цикл контейнера.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="run">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">28</span>
+      <span class="brand__title">Контейнер<small>Урок 28 · Docker и Docker Compose</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 2 · Первый контейнер</div>
+      <h1>Запустить и <span class="accent">не бояться</span></h1>
+      <p class="hero__lead">Docker установлен, но что набирать? Начнём с чужого маленького образа: посмотрим, как контейнер появляется, работает, пишет логи и удаляется. Эти пять команд понадобятся каждый день.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~30 минут</span>
+        <span class="chip">▶️ docker run</span>
+        <span class="chip">🪵 логи и exec</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-run.svg" alt="Иллюстрация: терминал с docker run и большая кнопка запуска" width="640" height="440">
+      <figcaption>Контейнер не «включается» — он создаётся, запускается и удаляется.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Контейнер — как арендованная комната. <code class="inl">docker run</code> — «заселиться»: комнату подготовили и сразу впустили гостя. <code class="inl">docker stop</code> — гость вышел, но комната ещё стоит. <code class="inl">docker rm</code> — комнату снесли.</p>
+        <p>Пока комнату не снесли, в ней остаются вещи. Поэтому важно различать «остановлен» и «удалён».</p>
+      </div>
+    </div>
+
+    <section class="section" id="install">
+      <div class="kicker">Шаг 1</div>
+      <h2 class="h2"><span class="badge">🪟</span>Установка на Windows 11</h2>
+      <p>Порядок важен: сначала WSL 2, потом Docker Desktop. Если поставить Docker первым, он может не найти ядро Linux.</p>
+      <ol>
+        <li>Включи виртуализацию в BIOS/UEFI (обычно <b>Intel VT-x</b> или <b>AMD-V</b>).</li>
+        <li>В PowerShell от администратора выполни <code class="inl">wsl --install</code> и перезагрузись.</li>
+        <li>Скачай Docker Desktop с официального сайта и установи с галочкой <b>Use WSL 2</b>.</li>
+        <li>Запусти Docker Desktop, дождись статуса <b>Engine running</b>.</li>
+        <li>Проверь в PowerShell: <code class="inl">docker --version</code> и <code class="inl">docker compose version</code>.</li>
+      </ol>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Docker Desktop бесплатен не для всех</div>
+        <p>Для личного обучения и небольших проектов — бесплатно. Для крупных компаний нужна платная подписка. В учебном проекте это не проблема, но на работе уточняй лицензию.</p>
+      </div>
+    </section>
+
+    <section class="section" id="hello">
+      <div class="kicker">Шаг 2</div>
+      <h2 class="h2"><span class="badge">👋</span>Hello, Docker</h2>
+      <p>Самый маленький образ — <code class="inl">hello-world</code>. Он ничего не делает, кроме печати текста, но проверяет весь путь: скачивание, создание, запуск, вывод.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">docker run --rm hello-world</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Фрагмент вывода</div>
+        <pre><code>Unable to find image 'hello-world:latest' locally
+latest: Pulling from library/hello-world
+...
+Hello from Docker!
+This message shows that your installation appears to be working correctly.</code></pre>
+      </div>
+
+      <p>Строка <b>Unable to find image locally</b> — не ошибка. Docker сначала ищет образ на диске, не находит и скачивает из реестра. При повторном запуске этой строки уже не будет.</p>
+
+      <div class="note">
+        <div class="callout__title">🧠 Флаг <code>--rm</code></div>
+        <p>Удалить контейнер сразу после выхода. Без него остановленный контейнер останется в списке <code class="inl">docker ps -a</code> и будет занимать место. Для одноразовых команд <code class="inl">--rm</code> — хорошая привычка.</p>
+      </div>
+    </section>
+
+    <section class="section" id="cycle">
+      <div class="kicker">Шаг 3</div>
+      <h2 class="h2"><span class="badge">🔄</span>Жизненный цикл</h2>
+      <p>У контейнера есть состояния. Команды перехода между ними легко запомнить, если держать в голове схему.</p>
+
+      <figure class="art">
+        <img src="assets/maps/container-lifecycle.svg" alt="Состояния контейнера: created, running, exited, removed; переходы docker create, start, stop, rm" width="1040" height="320" loading="lazy">
+        <figcaption><code>docker run</code> — это <code>create</code> + <code>start</code> одной командой.</figcaption>
+      </figure>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Команда</th><th>Что делает</th></tr></thead>
+          <tbody>
+            <tr><td><code>docker run …</code></td><td>создаёт контейнер из образа и запускает</td></tr>
+            <tr><td><code>docker ps</code></td><td>показывает запущенные контейнеры</td></tr>
+            <tr><td><code>docker ps -a</code></td><td>показывает все, включая остановленные</td></tr>
+            <tr><td><code>docker stop &lt;имя&gt;</code></td><td>останавливает процесс</td></tr>
+            <tr><td><code>docker start &lt;имя&gt;</code></td><td>запускает остановленный контейнер снова</td></tr>
+            <tr><td><code>docker rm &lt;имя&gt;</code></td><td>удаляет остановленный контейнер</td></tr>
+            <tr><td><code>docker rm -f &lt;имя&gt;</code></td><td>останавливает и удаляет сразу</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="run">
+      <div class="kicker">Шаг 4</div>
+      <h2 class="h2"><span class="badge">🚀</span>Свой контейнер</h2>
+      <p>Соберём образ проекта (подробно — на следующей остановке) и запустим его в фоне.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">docker build -t school-api:dev .
+docker run -d --name school-demo -p 8000:8000 school-api:dev</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Что вернёт docker run</div>
+        <pre><code>fec7f5f7ca8fd3433b20c704947109a13374f379b5844f08e86fd08092b1155c</code></pre>
+      </div>
+
+      <p>Длинная строка — идентификатор контейнера. Дальше им можно пользоваться вместо имени, но с именем удобнее.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">docker ps --filter name=school-demo
+curl.exe http://localhost:8000/
+docker logs school-demo
+docker exec school-demo whoami</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Реальный вывод</div>
+        <pre><code>NAMES         IMAGE            STATUS        PORTS
+school-demo   school-api:dev   Up 1 second   0.0.0.0:8000->8000/tcp, [::]:8000->8000/tcp
+
+school-api: ok
+
+192.168.65.1 - - [05/Dec/2026 21:24:00] "GET / HTTP/1.1" 200 -
+
+appuser</code></pre>
+      </div>
+
+      <p>Четыре команды отвечают на четыре разных вопроса: <b>кто запущен</b>, <b>отвечает ли приложение</b>, <b>что оно писало</b> и <b>от кого работает процесс</b>. <code class="inl">appuser</code> — не root: об этом позаботились в Dockerfile.</p>
+
+      <div class="tip">
+        <div class="callout__title">💡 Зачем <code>-it</code></div>
+        <p>Если нужно зайти внутрь и получить интерактивный shell: <code class="inl">docker exec -it school-demo sh</code>. Без <code class="inl">-it</code> команда выполнится и сразу вернёт вывод, без приглашения.</p>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">🧪</span>Проверь себя</h2>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · ps или ps -a</div>
+        <h3>Найди контейнер</h3>
+        <p>Ты остановил контейнер <code class="inl">school-demo</code>, а <code class="inl">docker ps</code> его не показывает. Почему и что набрать?</p>
+        <details class="answer"><summary>Показать ответ</summary><p><code class="inl">docker ps</code> показывает только запущенные. Остановленные видны в <code class="inl">docker ps -a</code>. Дальше его можно удалить (<code class="inl">docker rm school-demo</code>) или запустить снова (<code class="inl">docker start school-demo</code>).</p></details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · Имя занято</div>
+        <h3>Починить запуск</h3>
+        <p>Команда <code class="inl">docker run --name school-demo …</code> падает с <code class="inl">container name is already in use</code>. Два способа решить?</p>
+        <details class="answer"><summary>Показать ответ</summary><p>Первый: удалить старый контейнер — <code class="inl">docker rm -f school-demo</code>. Второй: взять другое имя — <code class="inl">--name school-demo-2</code>. В учебном проекте чаще нужен первый: старое имя должно указывать на новый контейнер.</p></details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · Уборка</div>
+        <h3>Что удалит команда</h3>
+        <p>Что сделает <code class="inl">docker rm -f school-demo</code>, если контейнер сейчас работает?</p>
+        <details class="answer"><summary>Показать ответ</summary><p>Остановит процесс и удалит контейнер. Без <code class="inl">-f</code> Docker откажется удалять работающий контейнер и попросит сначала остановить его.</p></details>
+      </div>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Что делает <code>docker run</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Только создаёт контейнер</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Создаёт контейнер и сразу запускает</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Только скачивает образ</button>
+        </div>
+        <p class="quiz__why" hidden><code>docker run</code> = <code>docker create</code> + <code>docker start</code>. Если образ не скачан, Docker сначала скачает его.</p>
+      </div>
+
+      <div class="quiz" data-answer="a">
+        <p class="quiz__q">Где смотреть, что приложение писало в консоль?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А"><code>docker logs &lt;имя&gt;</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б"><code>docker ps</code></button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В"><code>docker images</code></button>
+        </div>
+        <p class="quiz__why" hidden><code>docker logs</code> отдаёт stdout и stderr контейнера. <code>ps</code> показывает статус, <code>images</code> — локальные образы.</p>
+      </div>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">port is already allocated</div>
+          <p>Порт на хосте занят другим процессом или контейнером. Освободи его или возьми другой: <code class="inl">-p 8001:8000</code>.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">Conflict. The container name is already in use</div>
+          <p>Контейнер с таким именем уже существует. Удали (<code class="inl">docker rm -f имя</code>) или назови новый иначе.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">exec: "sh": executable file not found</div>
+          <p>В образе нет shell. Для slim-образов это редкость, но в distroless его правда нет — тогда отладка идёт только через логи.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Что ты теперь понимаешь</div>
+      <ul>
+        <li><code class="inl">docker run</code> создаёт и запускает контейнер; <code class="inl">--rm</code> удаляет после выхода.</li>
+        <li><code class="inl">docker ps</code> — только запущенные, <code class="inl">-a</code> — все.</li>
+        <li>Остановленный контейнер остаётся на диске, пока его не удалят.</li>
+        <li><code class="inl">logs</code> показывает вывод, <code class="inl">exec</code> — заходит внутрь.</li>
+        <li>Имя и порт должны быть свободны, иначе конфликт.</li>
+        <li>Процесс в контейнере может работать не от root — так и надо.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 28 · «Контейнер»</span>
+      <span><a href="01-why.html">Назад: зачем Docker</a> · <a href="03-dockerfile.html">Дальше: Dockerfile</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

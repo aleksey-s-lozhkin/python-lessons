@@ -1,0 +1,311 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>07 · Эксплуатация — Урок 29</title>
+<meta name="description" content="Что делать после деплоя: логи, restart policy, healthcheck, бэкапы PostgreSQL, диск, обновления и разбор инцидентов на сервере.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="ops">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">29</span>
+      <span class="brand__title">Наружу<small>Урок 29 · сервер, Nginx и CI/CD</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 7 · Эксплуатация</div>
+      <h1>После <span class="accent">запуска</span></h1>
+      <p class="hero__lead">Деплой — не финиш, а начало. Сервер нужно кормить обновлениями, чистить диск, бэкапить базу и уметь отвечать на вопрос «что сломалось» без паники.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~30 минут</span>
+        <span class="chip">🩺 логи</span>
+        <span class="chip">💾 бэкапы</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-ops.svg" alt="Иллюстрация: щит с галочкой и четыре привычки эксплуатации" width="640" height="440" loading="eager">
+      <figcaption>Логи, бэкап, диск, обновления — четыре привычки.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Сервер — как машина. Пока едешь, всё нормально; но масло меняют заранее, а не после того, как двигатель застучал. Бэкап — это запаска, логи — приборная панель, обновления — техобслуживание.</p>
+        <p>Инцидент начинается не с «что делать», а с «что смотреть». Порядок важнее скорости.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Restart policy</div>
+      <p>Правило Docker: поднимать контейнер после падения или перезагрузки.</p>
+      <p class="term__example"><code class="inl">restart: unless-stopped</code> — не поднимать только если остановил вручную.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Лог</div>
+      <p>Вывод процесса. У Docker — <code class="inl">docker compose logs</code>, у системы — <code class="inl">journalctl</code>.</p>
+      <p class="term__example">Ошибки Django и gunicorn ищи в логах web, а не в браузере.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Дамп</div>
+      <p>Файл с содержимым базы, из которого можно восстановиться.</p>
+      <p class="term__example"><code class="inl">pg_dump -Fc</code> — сжатый формат, восстанавливается <code class="inl">pg_restore</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Prune</div>
+      <p>Удаление неиспользуемых образов, контейнеров и кэша сборки.</p>
+      <p class="term__example"><code class="inl">docker system prune</code> — осторожно, не удаляй тома с данными.</p>
+    </div>
+
+    <section class="section" id="logs">
+      <div class="kicker">Привычка 1</div>
+      <h2 class="h2"><span class="badge">📜</span>Смотреть логи до того, как гадать</h2>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">docker compose -f docker-compose.prod.yml ps
+docker compose -f docker-compose.prod.yml logs --tail=100 web
+docker compose -f docker-compose.prod.yml logs -f nginx</code></pre>
+      </div>
+
+      <p>Порядок: статус → последние 100 строк → живые логи. Если контейнер перезапускается, <code class="inl">ps</code> покажет <code class="inl">Restarting</code>, а <code class="inl">logs</code> — причину последнего падения.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Логи растут</div>
+        <p>Docker хранит логи контейнеров и может занять диск. Настрой ротацию в <code class="inl">/etc/docker/daemon.json</code> (<code class="inl">max-size</code>, <code class="inl">max-file</code>) или чисти старые логи осознанно. Не удаляй файлы работающего контейнера.</p>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash"># системные логи Docker за последний час
+sudo journalctl -u docker --since "1 hour ago"
+# ошибки Nginx, если он пишет в файл
+sudo tail -n 100 /var/log/nginx/error.log</code></pre>
+      </div>
+
+      <p>Логи Nginx внутри контейнера могут уходить в stdout. Если файла нет — смотри <code class="inl">docker compose logs nginx</code>.</p>
+    </section>
+
+    <section class="section" id="restart">
+      <div class="kicker">Привычка 2</div>
+      <h2 class="h2"><span class="badge">🔄</span>Чтобы поднималось само</h2>
+      <p>После перезагрузки сервера контейнеры не обязаны стартовать. Добавь политику перезапуска в compose.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">docker-compose.prod.yml</span><span class="codecard__badge">yaml</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-yaml">services:
+  web:
+    # поднимать после перезагрузки, если сервис не остановлен вручную
+    restart: unless-stopped
+  nginx:
+    restart: unless-stopped
+  db:
+    restart: unless-stopped
+  redis:
+    restart: unless-stopped</code></pre>
+      </div>
+
+      <p><code class="inl">unless-stopped</code> лучше <code class="inl">always</code>: если ты сам остановил сервис для отладки, Docker не будет поднимать его сразу после <code class="inl">stop</code>.</p>
+
+      <p>Проверка после <code class="inl">sudo reboot</code>: зайди снова и посмотри <code class="inl">ps</code>. Всё должно быть <code class="inl">Up</code> без ручного <code class="inl">up -d</code>.</p>
+    </section>
+
+    <section class="section" id="backup">
+      <div class="kicker">Привычка 3</div>
+      <h2 class="h2"><span class="badge">💾</span>Бэкап, который проверяли</h2>
+      <p>Бэкап, который никогда не восстанавливали, — это не бэкап, а надежда. Сначала дамп, потом проверка восстановления на тестовой базе.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash"># папка для дампов, владелец deploy
+sudo install -d -o deploy -g deploy /srv/backups
+# -T: без псевдотерминала, чтобы вывод ушёл в файл
+# -Fc: сжатый формат, который читает pg_restore
+docker compose -f docker-compose.prod.yml exec -T db \
+  sh -c 'pg_dump -U "$POSTGRES_USER" -Fc "$POSTGRES_DB"' \
+  &gt; /srv/backups/school-$(date +%F).dump
+# проверяем размер и дату
+ls -lh /srv/backups</code></pre>
+      </div>
+
+      <p><code class="inl">-T</code> отключает псевдотерминал, чтобы вывод можно было перенаправить в файл. <code class="inl">-Fc</code> — сжатый формат для <code class="inl">pg_restore</code>.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash"># читаем оглавление дампа: если команда работает, файл не битый
+docker compose -f docker-compose.prod.yml exec -T db \
+  pg_restore --list &lt; /srv/backups/school-$(date +%F).dump | head</code></pre>
+      </div>
+
+      <p>Если <code class="inl">pg_restore --list</code> читает файл — дамп не битый. Команда выполняется в контейнере db, где <code class="inl">pg_restore</code> уже есть; на хосте его может не быть. Дальше настрой cron или systemd timer и <b>копируй дампы вне сервера</b>: диск VPS тоже умирает.</p>
+
+      <div class="tip">
+        <div class="callout__title">💡 Мини-скрипт</div>
+        <p><code class="inl">pg_dump … &amp;&amp; gzip</code>, затем <code class="inl">scp</code>/<code class="inl">rclone</code> во внешнее хранилище, и удаление дампов старше 14 дней. Проверяй дату последнего файла — «тихий» сломанный cron опаснее отсутствия бэкапа.</p>
+      </div>
+    </section>
+
+    <section class="section" id="disk">
+      <div class="kicker">Привычка 4</div>
+      <h2 class="h2"><span class="badge">💽</span>Диск и обновления</h2>
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash"># свободное место на диске
+df -h
+# сколько занимают образы, контейнеры, тома и кэш
+docker system df
+# удаляем только неиспользуемые образы
+docker image prune -f
+# чистим кэш сборки
+docker builder prune -f</code></pre>
+      </div>
+
+      <p><code class="inl">docker system df</code> покажет, сколько занимают образы, контейнеры, тома и кэш. <code class="inl">image prune</code> удаляет только неиспользуемые образы; тома не трогает.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash"># обновляем список пакетов и ставим обновления
+sudo apt update
+sudo apt upgrade -y
+# перезагружаемся, если обновилось ядро (после бэкапа)
+sudo reboot</code></pre>
+      </div>
+
+      <p>Обновления ядра требуют перезагрузки. Делай это в спокойное время, после бэкапа, и проверяй сайт после старта. Автоматические обновления безопасности — хорошо, автоматический reboot без предупреждения — плохо.</p>
+    </section>
+
+    <section class="section" id="incident">
+      <div class="kicker">Инцидент</div>
+      <h2 class="h2"><span class="badge">🚨</span>Сайт не открывается: порядок</h2>
+      <ol>
+        <li><b>Снаружи:</b> адрес (IP или домен), порт 80; если HTTPS — ещё 443 и сертификат. <code class="inl">curl.exe -I http://IP/admin/</code> с ноутбука.</li>
+        <li><b>Nginx:</b> жив ли контейнер, что в логах, куда проксирует.</li>
+        <li><b>Web:</b> <code class="inl">ps</code>, <code class="inl">logs</code>, healthcheck.</li>
+        <li><b>База:</b> принимает ли соединения, не закончился ли диск.</li>
+        <li><b>Что меняли:</b> <code class="inl">git log</code>, последний деплой, обновления.</li>
+        <li><b>Откат:</b> вернуть предыдущий тег и образ, если причина в коде.</li>
+      </ol>
+
+      <figure class="art">
+        <img src="assets/maps/ops.svg" alt="Четыре привычки эксплуатации: логи, бэкап, диск, обновления" width="1040" height="360" loading="lazy">
+        <figcaption>Регулярные мелочи предотвращают большие инциденты.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">🧪</span>Проверь себя</h2>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · Диск</div>
+        <h3>Место кончилось</h3>
+        <p><code class="inl">df -h</code> показывает 100%. Что смотреть и что можно удалить безопасно?</p>
+        <details class="answer"><summary>Показать ответ</summary><p><code class="inl">docker system df</code>: старые образы и кэш сборки — <code class="inl">docker image prune -f</code>, <code class="inl">docker builder prune -f</code>. Логи — настроить ротацию. Тома с базой и media не удалять.</p></details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · Бэкап</div>
+        <h3>Проверка дампа</h3>
+        <p>Как убедиться, что <code class="inl">.dump</code> не битый, не восстанавливая его на прод?</p>
+        <details class="answer"><summary>Показать ответ</summary><p><code class="inl">pg_restore --list file.dump</code> — читает оглавление. Полная проверка — восстановить в отдельную тестовую базу и сравнить количество строк в ключевых таблицах.</p></details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · Рестарт</div>
+        <h3>Почему не поднялось</h3>
+        <p>После <code class="inl">reboot</code> сайт лежит, контейнеры <code class="inl">Exited</code>. Что забыли?</p>
+        <details class="answer"><summary>Показать ответ</summary><p><code class="inl">restart: unless-stopped</code> в compose. Без политики Docker не поднимает контейнеры после перезагрузки хоста.</p></details>
+      </div>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Что делать в первую очередь при инциденте?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Перезапустить все контейнеры</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Посмотреть статус и логи</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Удалить тома и поднять заново</button>
+        </div>
+        <p class="quiz__why" hidden>Перезапуск и удаление томов могут уничтожить улики и данные. Сначала <code>ps</code> и <code>logs</code>.</p>
+      </div>
+
+      <div class="quiz" data-answer="a">
+        <p class="quiz__q">Где хранить бэкап базы?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">На сервере и копию вне сервера</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Только в том же Docker-томе</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">В git рядом с кодом</button>
+        </div>
+        <p class="quiz__why" hidden>Диск VPS может умереть вместе с томом. Внешняя копия — обязательна. В git данные не кладут.</p>
+      </div>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">No space left on device</div>
+          <p><code class="inl">docker system df</code>, <code class="inl">df -h</code>. Чисти образы и кэш, настрой ротацию логов.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">pg_dump: command not found</div>
+          <p>Команда выполняется не в контейнере db. Используй <code class="inl">docker compose exec -T db pg_dump …</code>.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">Контейнеры не стартуют после reboot</div>
+          <p>Нет <code class="inl">restart</code> policy. Добавь <code class="inl">unless-stopped</code> и пересоздай сервисы.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">Дамп есть, восстановить нечем</div>
+          <p>Проверь формат: <code class="inl">-Fc</code> восстанавливается <code class="inl">pg_restore</code>, plain SQL — через <code class="inl">psql</code>. Держи инструкцию восстановления рядом.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Что теперь в привычке</div>
+      <ul>
+        <li>Сначала статус и логи, потом действия.</li>
+        <li><code class="inl">restart: unless-stopped</code> переживает перезагрузку.</li>
+        <li>Бэкап базы — регулярно и вне сервера.</li>
+        <li>Диск и образы нужно чистить.</li>
+        <li>Обновления — после бэкапа и с проверкой сайта.</li>
+        <li>Инцидент разбирают по слоям: DNS → Nginx → web → база.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 29 · «Наружу»</span>
+      <span><a href="06-cicd.html">Назад: CI/CD</a> · <a href="08-homework.html">Дальше: домашка</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

@@ -1,0 +1,264 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>04 · Слои и кэш — Урок 28</title>
+<meta name="description" content="Как устроены слои образа, почему кэш сборки ломается, как уменьшить размер образа, зачем .dockerignore и пользователь без root. docker history и разбор Dockerfile.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="layers">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">28</span>
+      <span class="brand__title">Контейнер<small>Урок 28 · Docker и Docker Compose</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 4 · Слои и кэш</div>
+      <h1>Собрать <span class="accent">быстро и тонко</span></h1>
+      <p class="hero__lead">Образ — это стопка слоёв. Понимание, как они устроены, даёт две вещи: сборка занимает секунды вместо минут, а образ весит сотни мегабайт вместо гигабайтов. Заодно уберём root из контейнера.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~30 минут</span>
+        <span class="chip">🧱 слои</span>
+        <span class="chip">⚡ кэш</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-layers.svg" alt="Иллюстрация: стопка слоёв контейнера" width="640" height="440">
+      <figcaption>Порядок COPY решает, сколько раз переустанавливать пакеты.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Представь бутерброд: хлеб, масло, сыр, помидор. Если ты поменял помидор, хлеб и масло не надо делать заново — они уже лежат. Docker собирает образ так же: каждый слой поверх предыдущего.</p>
+        <p>Но если поменять хлеб, придётся пересобрать всё, что выше. Поэтому «хлеб» — база и зависимости — должен меняться реже всего.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Слой</div>
+      <p>Результат одной инструкции: <code class="inl">FROM</code>, <code class="inl">COPY</code>, <code class="inl">RUN</code>. Слои только для чтения и переиспользуются между образами.</p>
+      <p class="term__example">Слой <code class="inl">RUN pip install</code> одинаков у всех сборок с тем же <code class="inl">requirements.txt</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Записываемый слой</div>
+      <p>Тонкий слой контейнера поверх образа. Сюда пишутся логи, временные файлы и изменения.</p>
+      <p class="term__example">Удаление файла в контейнере не уменьшает образ: файл остаётся в нижнем слое, а сверху появляется «белая метка».</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Кэш сборки</div>
+      <p>Docker запоминает результат каждого слоя и переиспользует, если инструкция и входные файлы не изменились.</p>
+      <p class="term__example">Изменился <code class="inl">requirements.txt</code> — слой <code class="inl">RUN pip install</code> и все следующие пересоберутся.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Multi-stage</div>
+      <p>Несколько <code class="inl">FROM</code> в одном Dockerfile: в одном собираем, в другой копируем только результат.</p>
+      <p class="term__example">Компилятор и заголовочные файлы остаются в промежуточной стадии и не попадают в финальный образ.</p>
+    </div>
+
+    <section class="section" id="how">
+      <div class="kicker">Механика</div>
+      <h2 class="h2"><span class="badge">🧱</span>Как слои ложатся друг на друга</h2>
+      <p>Docker использует overlay-файловую систему: нижние слои только для чтения, верхний — для записи. Когда процесс читает файл, ядро смотрит сверху вниз и берёт первый найденный.</p>
+
+      <figure class="art">
+        <img src="assets/maps/image-layers.svg" alt="Стопка слоёв образа school-api: базовый Python, рабочая папка, зависимости, код, пользователь и записываемый слой контейнера" width="1040" height="380" loading="lazy">
+        <figcaption>Образ — нижние слои, контейнер — образ плюс записываемый слой.</figcaption>
+      </figure>
+
+      <div class="note">
+        <div class="callout__title">🧠 Почему образы общие</div>
+        <p>Если два образа используют один и тот же <code class="inl">python:3.12-slim</code>, базовые слои хранятся на диске один раз. Поэтому десять контейнеров не занимают десять раз по 200 МБ.</p>
+      </div>
+    </section>
+
+    <section class="section" id="cache">
+      <div class="kicker">Скорость</div>
+      <h2 class="h2"><span class="badge">⚡</span>Что ломает кэш</h2>
+      <p>Docker сверяет инструкцию и содержимое файлов. Если изменился вход — слой и все следующие выполняются заново.</p>
+
+      <figure class="art">
+        <img src="assets/maps/build-cache.svg" alt="Сравнение: COPY . . до pip install сбрасывает кэш при любой правке кода; COPY requirements.txt до pip install сохраняет зависимости в кэше" width="1040" height="340" loading="lazy">
+        <figcaption>Слева любая правка кода переустанавливает пакеты. Справа — только пересобирает код.</figcaption>
+      </figure>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что изменилось</th><th>Что пересоберётся</th></tr></thead>
+          <tbody>
+            <tr><td>строка <code>CMD</code></td><td>только последний слой</td></tr>
+            <tr><td>файл кода после <code>COPY . .</code></td><td><code>COPY . .</code> и следующие</td></tr>
+            <tr><td><code>requirements.txt</code></td><td><code>pip install</code> и все следующие</td></tr>
+            <tr><td>базовый образ</td><td>всё, начиная с <code>FROM</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Отсюда правило: <b>сначала то, что меняется редко</b>. База → системные пакеты → зависимости → код → команда запуска.</p>
+    </section>
+
+    <section class="section" id="size">
+      <div class="kicker">Размер</div>
+      <h2 class="h2"><span class="badge">📉</span>Как не тащить лишнее</h2>
+      <ul>
+        <li><b>Slim-база.</b> <code class="inl">python:3.12-slim</code> вместо полного <code class="inl">python:3.12</code> — минус сотни мегабайт.</li>
+        <li><b><code>--no-cache-dir</code>.</b> pip не оставляет скачанные архивы внутри образа.</li>
+        <li><b>Один <code>RUN</code> для apt.</b> <code class="inl">apt-get update &amp;&amp; install &amp;&amp; rm -rf /var/lib/apt/lists/*</code> в одной инструкции, иначе мусор останется в слое.</li>
+        <li><b><code>.dockerignore</code>.</b> <code class="inl">.git</code>, <code class="inl">.venv</code>, тесты и база не должны попадать в контекст.</li>
+        <li><b>Multi-stage.</b> Если нужна компиляция, собери в первом <code class="inl">FROM</code>, а во второй скопируй только готовые пакеты.</li>
+      </ul>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">docker images school-api:dev
+docker image history school-api:dev</code></pre>
+      </div>
+
+      <div class="output">
+        <div class="output__label">Фрагмент истории</div>
+        <pre><code>IMAGE          CREATED          CREATED BY                                      SIZE
+0e8a0439b39f   33 seconds ago   /bin/sh -c #(nop)  CMD ["python" "app.py"]      0B
+dfa2a2a3a28e   33 seconds ago   /bin/sh -c #(nop)  EXPOSE 8000                  0B
+499b8dc1a565   33 seconds ago   /bin/sh -c #(nop)  USER appuser                 0B
+6af5459b2f91   33 seconds ago   /bin/sh -c useradd …                            98.3kB
+f0d2291304c5   34 seconds ago   /bin/sh -c #(nop)  COPY dir:…                   28.7kB
+ecb7d8dc3045   39 seconds ago   /bin/sh -c pip install --no-cache-dir …         9.64MB</code></pre>
+      </div>
+
+      <p><code class="inl">docker image history</code> показывает слои и их размер. Видно, что установка зависимостей — самая тяжёлая часть, а <code class="inl">CMD</code> и <code class="inl">EXPOSE</code> не занимают места.</p>
+    </section>
+
+    <section class="section" id="user">
+      <div class="kicker">Безопасность</div>
+      <h2 class="h2"><span class="badge">👤</span>Не root</h2>
+      <p>По умолчанию процесс в контейнере работает от root. Если приложение взломают, атакующий получит root внутри контейнера — и это лишний шаг к хосту.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Dockerfile</span><span class="codecard__badge">docker</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-dockerfile">RUN useradd --create-home --uid 1000 appuser \
+    &amp;&amp; chown -R appuser:appuser /app
+USER appuser</code></pre>
+      </div>
+
+      <p>Порядок важен: сначала создаём пользователя и меняем владельца папки, потом переключаемся. Если сделать <code class="inl">USER</code> раньше, следующие <code class="inl">RUN</code> не смогут писать в <code class="inl">/app</code>.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Тома и права</div>
+        <p>Если том создан от root, процесс <code class="inl">appuser</code> может не иметь права писать. Поэтому папку для статики создают в образе и отдают пользователю до <code class="inl">USER</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">🧪</span>Проверь себя</h2>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · Кэш</div>
+        <h3>Что пересоберётся</h3>
+        <p>Ты поменял одну строку в <code class="inl">views.py</code>. Dockerfile: <code class="inl">FROM</code> → <code class="inl">COPY requirements.txt</code> → <code class="inl">RUN pip install</code> → <code class="inl">COPY . .</code> → <code class="inl">CMD</code>. Какие слои выполнятся заново?</p>
+        <details class="answer"><summary>Показать ответ</summary><p><code class="inl">COPY . .</code> и <code class="inl">CMD</code> (хотя <code class="inl">CMD</code> не зависит от файлов, он идёт после изменившегося слоя). <code class="inl">pip install</code> возьмётся из кэша, потому что <code class="inl">requirements.txt</code> не менялся.</p></details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · Размер</div>
+        <h3>Найди лишнее</h3>
+        <p>Образ весит 1,2 ГБ. В Dockerfile: <code class="inl">FROM python:3.12</code>, <code class="inl">COPY . .</code>, <code class="inl">RUN pip install -r requirements.txt</code>. Что уменьшить в первую очередь?</p>
+        <details class="answer"><summary>Показать ответ</summary><p>Базовый образ: <code class="inl">python:3.12-slim</code> вместо полного. Дальше — <code class="inl">--no-cache-dir</code> и <code class="inl">.dockerignore</code>, чтобы в контекст не попадали <code class="inl">.git</code> и <code class="inl">.venv</code>.</p></details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · Пользователь</div>
+        <h3>Почему падает</h3>
+        <p>После добавления <code class="inl">USER appuser</code> сборка падает на <code class="inl">RUN pip install</code> с <code class="inl">Permission denied</code>. В чём ошибка?</p>
+        <details class="answer"><summary>Показать ответ</summary><p><code class="inl">USER</code> поставили слишком рано. Сначала нужно создать пользователя и отдать ему <code class="inl">/app</code>, выполнить установку зависимостей, и только потом переключаться на <code class="inl">appuser</code>.</p></details>
+      </div>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Почему <code>COPY requirements.txt</code> ставят до <code>COPY . .</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Так требует синтаксис Dockerfile</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Чтобы кэш зависимостей не сбрасывался при каждой правке кода</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Чтобы файл не попал в образ</button>
+        </div>
+        <p class="quiz__why" hidden>Слой <code>pip install</code> зависит от <code>requirements.txt</code>. Пока он не менялся, установка берётся из кэша.</p>
+      </div>
+
+      <div class="quiz" data-answer="a">
+        <p class="quiz__q">Что произойдёт с файлом, удалённым внутри контейнера?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">В образе он останется, в контейнере станет невидимым</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Исчезнет из образа навсегда</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Образ станет меньше на размер файла</button>
+        </div>
+        <p class="quiz__why" hidden>Слои только для чтения. Удаление создаёт «белую метку» в верхнем слое, но нижний слой не меняется.</p>
+      </div>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">CACHED — и это подозрительно</div>
+          <p>После правки кода сборка мгновенная? Проверь, что файл действительно попал в контекст и не исключён <code class="inl">.dockerignore</code>.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">Permission denied при записи</div>
+          <p>Процесс не root, а папка принадлежит root. Исправь <code class="inl">chown</code> до <code class="inl">USER</code> или права тома.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">Образ растёт с каждой сборкой</div>
+          <p>В одном <code class="inl">RUN</code> скачали и не удалили кэш пакетов. Чисти <code class="inl">/var/lib/apt/lists/*</code> и используй <code class="inl">--no-cache-dir</code>.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Что ты теперь понимаешь</div>
+      <ul>
+        <li>Образ — стопка слоёв только для чтения, контейнер добавляет записываемый слой.</li>
+        <li>Кэш переиспользует слои, пока не изменился вход.</li>
+        <li>Порядок инструкций — это порядок изменяемости: редкое внизу, частое сверху.</li>
+        <li>Slim-база, <code class="inl">--no-cache-dir</code> и <code class="inl">.dockerignore</code> уменьшают образ.</li>
+        <li>Процесс запускают от отдельного пользователя, а не от root.</li>
+        <li>Удаление файла в контейнере не уменьшает образ.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 28 · «Контейнер»</span>
+      <span><a href="03-dockerfile.html">Назад: Dockerfile</a> · <a href="05-ports-volumes.html">Дальше: порты и тома</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

@@ -1,0 +1,253 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01 · Зачем контейнер — Урок 28</title>
+<meta name="description" content="Зачем нужен Docker: проблема окружений, виртуальная машина и контейнер, образ, реестр, Docker Engine и цепочка CLI → dockerd → containerd → runc. Когда контейнер не нужен.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="why">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">28</span>
+      <span class="brand__title">Контейнер<small>Урок 28 · Docker и Docker Compose</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 1 · Зачем Docker</div>
+      <h1>Один рецепт — <span class="accent">любая кухня</span></h1>
+      <p class="hero__lead">Проект зависит от десятка вещей: версии Python, библиотек, базы, Redis, переменных. Пока всё это живёт «в голове и на ноутбуке», запуск у другого человека превращается в квест. Docker записывает окружение в образ и делает запуск повторяемым.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~30 минут</span>
+        <span class="chip">🧠 архитектура</span>
+        <span class="chip">📦 образ и реестр</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-why.svg" alt="Иллюстрация: виртуалка и контейнеры, контейнеры делят ядро" width="640" height="440">
+      <figcaption>Контейнеры делят ядро, поэтому они легче виртуалок.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Представь, что ты переезжаешь. Можно взять список вещей и на новом месте искать то же самое по магазинам: «а у вас Python 3.12? а Redis? а библиотека той же версии?» А можно собрать коробку, подписать её и перевезти целиком.</p>
+        <p>Docker — это коробка. Внутри — код, зависимости и инструкция, как всё запустить. На новой машине коробку просто открывают.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Виртуализация</div>
+      <p>Технология, которая создаёт отдельную «компьютерную машину» внутри твоей: со своей операционной системой, диском и сетью.</p>
+      <p class="term__example">VirtualBox, VMware, Hyper-V. Каждая ВМ тащит свою ОС — это гигабайты и минуты на запуск.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Контейнеризация</div>
+      <p>Изоляция процесса, а не целой операционной системы. Контейнер использует ядро хоста, но видит только свои файлы, процессы и сеть.</p>
+      <p class="term__example">Docker, Podman, containerd. Контейнер — это процесс с ограниченной видимостью, а не «маленькая ВМ».</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Образ (image)</div>
+      <p>Упакованный набор слоёв: базовый образ, зависимости, код, настройки и команда запуска.</p>
+      <p class="term__example"><code class="inl">python:3.12-slim</code> — базовый образ. <code class="inl">school-api:dev</code> — твой образ проекта.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Реестр (registry)</div>
+      <p>Хранилище образов. Самый известный — Docker Hub, но бывают приватные: GitHub Container Registry, GitLab Registry.</p>
+      <p class="term__example"><code class="inl">docker pull postgres:16</code> — скачать образ из реестра. <code class="inl">docker push</code> — загрузить свой.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Docker Engine</div>
+      <p>Служба, которая собирает образы, запускает контейнеры и управляет сетями и томами.</p>
+      <p class="term__example">На Windows она работает внутри WSL 2; ты общаешься с ней командой <code class="inl">docker</code>.</p>
+    </div>
+
+    <section class="section" id="problem">
+      <div class="kicker">Проблема</div>
+      <h2 class="h2"><span class="badge">🧩</span>Почему «у меня работает»</h2>
+      <p>Django-проект зависит не от одного файла, а от целой пирамиды. Стоит измениться одному слою — и приложение падает, хотя код тот же.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Слой</th><th>Что может отличаться</th><th>Симптом</th></tr></thead>
+          <tbody>
+            <tr><td>Python</td><td>3.12 и 3.10</td><td>синтаксис или поведение библиотек</td></tr>
+            <tr><td>Библиотеки</td><td>версии Django, DRF, psycopg</td><td><code>ImportError</code>, другой ответ API</td></tr>
+            <tr><td>База</td><td>PostgreSQL 14 и 16</td><td>миграции и SQL</td></tr>
+            <tr><td>Redis</td><td>есть или нет</td><td>Celery не стартует</td></tr>
+            <tr><td>Переменные</td><td><code>DEBUG</code>, <code>DB_HOST</code></td><td>500 или пустая страница</td></tr>
+            <tr><td>Статика</td><td>собрана или нет</td><td>админка без CSS</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Классический ответ «запусти <code class="inl">pip install -r requirements.txt</code>» решает только один слой из шести. Docker фиксирует все сразу — в одном образе.</p>
+    </section>
+
+    <section class="section" id="vm">
+      <div class="kicker">Как это устроено</div>
+      <h2 class="h2"><span class="badge">🖥️</span>Виртуалка и контейнер</h2>
+      <p>Оба варианта изолируют приложение, но на разном уровне. Виртуалка поднимает целую гостевую ОС. Контейнер — это процесс, которому ядро сказало: «ты видишь только эти файлы и эти порты».</p>
+
+      <figure class="art">
+        <img src="assets/maps/vm-vs-container.svg" alt="Стопки слоёв: виртуальная машина содержит гостевую ОС и гипервизор, контейнеры опираются на общее ядро хоста" width="1040" height="360" loading="lazy">
+        <figcaption>Слева каждая ВМ тащит свою ОС. Справа три контейнера делят одно ядро.</figcaption>
+      </figure>
+
+      <div class="note">
+        <div class="callout__title">🧠 Что даёт общее ядро</div>
+        <p>Контейнер стартует за секунды и занимает мегабайты, потому что не загружает вторую операционную систему. Плата за это — изоляция слабее: ядро общее, поэтому контейнеры считаются менее безопасной границей, чем ВМ.</p>
+      </div>
+    </section>
+
+    <section class="section" id="chain">
+      <div class="kicker">Кто чем управляет</div>
+      <h2 class="h2"><span class="badge">⚙️</span>Что происходит после <code>docker run</code></h2>
+      <p>Команда <code class="inl">docker</code> — только клиент. Работу выполняет служба Docker, а процесс запускает отдельный инструмент.</p>
+
+      <figure class="art">
+        <img src="assets/maps/docker-architecture.svg" alt="Цепочка: docker CLI отправляет запрос демону dockerd, тот — containerd, containerd — runc, runc просит ядро создать namespaces и cgroups" width="1040" height="400" loading="lazy">
+        <figcaption>Клиент → демон → менеджер контейнеров → runc → ядро Linux.</figcaption>
+      </figure>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Компонент</th><th>Роль</th></tr></thead>
+          <tbody>
+            <tr><td><code>docker</code></td><td>CLI: принял команду и отправил запрос демону</td></tr>
+            <tr><td><code>dockerd</code></td><td>демон: образы, сети, тома, API</td></tr>
+            <tr><td><code>containerd</code></td><td>менеджер жизненного цикла контейнеров</td></tr>
+            <tr><td><code>runc</code></td><td>создаёт namespaces и cgroups, запускает процесс</td></tr>
+            <tr><td>ядро Linux</td><td>ограничивает видимость и ресурсы</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>Тебе не нужно помнить все имена. Достаточно понимать: <b>клиент не запускает контейнер сам</b>. Если демон не работает, CLI скажет «Cannot connect to the Docker daemon».</p>
+    </section>
+
+    <section class="section" id="when">
+      <div class="kicker">Границы</div>
+      <h2 class="h2"><span class="badge">🧭</span>Когда Docker не нужен</h2>
+      <ul>
+        <li><b>Один короткий скрипт.</b> Если это файл на двадцать строк, контейнер добавит больше движущихся частей, чем пользы.</li>
+        <li><b>Нет повторяемого окружения.</b> Если проект запускается один раз на одной машине и больше нигде не будет, упаковка не окупится.</li>
+        <li><b>Нужен доступ к железу.</b> GPU, USB-устройства и низкоуровневые драйверы в контейнере требуют отдельной настройки.</li>
+      </ul>
+      <p>Но для учебного проекта, который потом поедет на сервер и в CI/CD, Docker — прямой путь: один и тот же образ запускается локально, в GitHub Actions и на сервере.</p>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">🧪</span>Проверь себя</h2>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · Что это</div>
+        <h3>Образ или контейнер</h3>
+        <p>Определи, о чём речь: «скачал с Docker Hub, запустил, поработал, удалил, а файл остался на диске».</p>
+        <details class="answer"><summary>Показать ответ</summary><p>Скачали <b>образ</b>, запустили <b>контейнер</b>, удалили <b>контейнер</b>, а образ остался в локальном хранилище. Поэтому следующий <code class="inl">docker run</code> с тем же тегом не будет снова качать гигабайты.</p></details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · Слои</div>
+        <h3>Где ломается</h3>
+        <p>Код не менялся, но на другой машине падает <code class="inl">ImportError</code>. Какие два слоя из таблицы выше могли отличаться?</p>
+        <details class="answer"><summary>Показать ответ</summary><p>Версия Python и версии библиотек. <code class="inl">ImportError</code> почти всегда означает, что пакет не установлен или установлен в другой версии; реже — что код запущен другим интерпретатором.</p></details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · Цепочка</div>
+        <h3>Кто запускает процесс</h3>
+        <p>Расставь по порядку: <code class="inl">runc</code>, <code class="inl">docker CLI</code>, <code class="inl">containerd</code>, <code class="inl">dockerd</code>.</p>
+        <details class="answer"><summary>Показать ответ</summary><p><code class="inl">docker CLI</code> → <code class="inl">dockerd</code> → <code class="inl">containerd</code> → <code class="inl">runc</code>. Клиент отправляет запрос, демон управляет, containerd организует жизненный цикл, runc создаёт процесс.</p></details>
+      </div>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Почему контейнер легче виртуальной машины?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Потому что в нём нельзя запускать базу данных</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Он использует ядро хоста и не загружает вторую ОС</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Потому что он сжимает файлы сильнее архива</button>
+        </div>
+        <p class="quiz__why" hidden>Контейнер изолирует процесс, но не тащит гостевую ОС. Поэтому старт — секунды, размер — мегабайты.</p>
+      </div>
+
+      <div class="quiz" data-answer="a">
+        <p class="quiz__q">Что такое реестр образов?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Хранилище, откуда образы скачивают и куда загружают</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Список запущенных контейнеров</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Папка с Dockerfile на ноутбуке</button>
+        </div>
+        <p class="quiz__why" hidden>Docker Hub, GitHub Container Registry и другие — реестры. <code>docker pull</code> скачивает, <code>docker push</code> загружает.</p>
+      </div>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">Cannot connect to the Docker daemon</div>
+          <p>CLI работает, а служба — нет. Запусти Docker Desktop и дождись, пока он поднимется.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">no matching manifest for linux/arm64</div>
+          <p>Образ не собран под твою архитектуру. На Apple Silicon помогает <code class="inl">--platform linux/amd64</code>, но лучше найти образ с поддержкой arm64.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">pull access denied</div>
+          <p>Опечатка в имени образа или приватный репозиторий без авторизации. Проверь <code class="inl">docker login</code> и точное имя.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Что ты теперь понимаешь</div>
+      <ul>
+        <li>Docker решает проблему «у меня работает» на уровне всего окружения.</li>
+        <li>Контейнер — изолированный процесс на общем ядре, а не маленькая ВМ.</li>
+        <li>Образ — упакованный набор слоёв; контейнер — запущенный образ.</li>
+        <li>Реестр хранит образы, Docker Hub — самый известный.</li>
+        <li>Команду выполняет демон, а не CLI; процесс создаёт runc.</li>
+        <li>Для одноразового скрипта контейнер может быть лишним.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 28 · «Контейнер»</span>
+      <span><a href="00-start.html">Назад: подготовка</a> · <a href="02-run.html">Дальше: первый запуск</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

@@ -1,0 +1,274 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>01 · Архитектура — Трекер в контейнере</title>
+<meta name="description" content="Карта сервисов трекера привычек в Docker: web, PostgreSQL, Redis, Celery worker, beat и Nginx; тома, переменные и структура репозитория.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="plan">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">КП</span>
+      <span class="brand__title">Трекер в контейнере<small>Курсовой проект · этап 9</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки проекта"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="06-submit.html">✅ Чек-лист</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 1 · Архитектура</div>
+      <h1>Шесть <span class="accent">сервисов</span></h1>
+      <p class="hero__lead">Трекер — не одно приложение, а несколько процессов. Если нарисовать их до Dockerfile, станет понятно, что запускать, где хранить данные и какие переменные передавать.</p>
+      <div class="meta">
+        <span class="chip">⏱ ~50 минут</span>
+        <span class="chip">🗺 карта сервисов</span>
+        <span class="chip">🔐 env</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-server.svg" alt="Иллюстрация: сервер и контейнеры проекта" width="640" height="440" loading="eager">
+      <figcaption>Один образ — три роли: web, worker, beat.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Трекер — как ресторан. Web — официант: принимает заказы и отвечает гостю. Worker — повар: готовит напоминания в фоне. Beat — будильник: говорит повару, когда готовить. База и Redis — кладовая и очередь заказов.</p>
+        <p>Если официант и повар — один человек, гости ждут. Поэтому роли разделяют.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Сервис</div>
+      <p>Процесс в compose, который можно запустить, остановить и обновить отдельно.</p>
+      <p class="term__example"><code class="inl">web</code>, <code class="inl">db</code>, <code class="inl">redis</code>, <code class="inl">worker</code>, <code class="inl">beat</code>.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Один образ</div>
+      <p>Web, worker и beat используют один и тот же Docker-образ, но разные команды.</p>
+      <p class="term__example">Меньше дублирования, одинаковые зависимости и код.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Том</div>
+      <p>Хранилище, которое переживает пересоздание контейнера.</p>
+      <p class="term__example"><code class="inl">pgdata</code>, <code class="inl">static</code>; redis — опционально.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Переменная окружения</div>
+      <p>Значение, которое передаётся контейнеру снаружи и не попадает в образ.</p>
+      <p class="term__example">Пароль базы, <code class="inl">SECRET_KEY</code>, токен бота.</p>
+    </div>
+
+    <section class="section" id="map">
+      <div class="kicker">Карта</div>
+      <h2 class="h2"><span class="badge">🗺️</span>Кто с кем говорит</h2>
+      <p>Запрос идёт по цепочке: браузер → Nginx → web. Фоновая часть живёт отдельно: beat кладёт задачу в Redis, worker её забирает и отправляет сообщение в Telegram.</p>
+
+      <figure class="art">
+        <img src="assets/maps/server-layers.svg" alt="Схема: ноутбук, VPS с nginx, web и базой, интернет" width="1040" height="380" loading="lazy">
+        <figcaption>Снаружи — только Nginx. Web, база и Redis общаются внутри Docker-сети.</figcaption>
+      </figure>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Сервис</th><th>Роль</th><th>Команда</th><th>Порт</th></tr></thead>
+          <tbody>
+            <tr><td><code>nginx</code></td><td>точка входа, TLS, статика</td><td>образ nginx</td><td>80/443</td></tr>
+            <tr><td><code>web</code></td><td>Django + gunicorn</td><td>gunicorn</td><td>8000 внутри</td></tr>
+            <tr><td><code>db</code></td><td>PostgreSQL</td><td>образ postgres</td><td>5432 внутри</td></tr>
+            <tr><td><code>redis</code></td><td>брокер задач</td><td>образ redis</td><td>6379 внутри</td></tr>
+            <tr><td><code>worker</code></td><td>Celery worker</td><td><code>celery -A … worker</code></td><td>—</td></tr>
+            <tr><td><code>beat</code></td><td>планировщик</td><td><code>celery -A … beat</code></td><td>—</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>В production у <code class="inl">db</code>, <code class="inl">redis</code> и <code class="inl">web</code> — только <code class="inl">expose</code>, без публикации наружу. Локально <code class="inl">web</code> публикует 8000, чтобы открыть сайт на ноутбуке. На сервере наружу — 22, 80 и 443.</p>
+    </section>
+
+    <section class="section" id="volumes">
+      <div class="kicker">Данные</div>
+      <h2 class="h2"><span class="badge">💾</span>Что нельзя потерять</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Том</th><th>Путь</th><th>Кто пишет</th><th>Кто читает</th></tr></thead>
+          <tbody>
+            <tr><td><code>pgdata</code></td><td><code>/var/lib/postgresql/data</code></td><td>db</td><td>db</td></tr>
+            <tr><td><code>static</code></td><td><code>/app/staticfiles</code></td><td>web (collectstatic)</td><td>nginx</td></tr>
+            <tr><td><code>redis</code></td><td><code>/data</code></td><td>redis</td><td>redis (опционально)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>В проекте 8 нет загрузки файлов, поэтому <code class="inl">media</code> не нужен. Если позже добавишь аватары или вложения, это будет отдельный том и отдельная настройка — не смешивай его со статикой.</p>
+      <p>Redis можно запустить без тома: при перезапуске потеряются только ещё не выполненные задачи. Для курсового это допустимо, но честно скажи об этом в README.</p>
+      <div class="warn">
+        <div class="callout__title">⚠️ Не удаляй тома</div>
+        <p><code class="inl">docker compose down -v</code> удаляет <code class="inl">pgdata</code> вместе с пользователями и привычками. Для «чистого перезапуска» используй <code class="inl">down</code> без <code class="inl">-v</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="env">
+      <div class="kicker">Секреты</div>
+      <h2 class="h2"><span class="badge">🔐</span>Переменные проекта</h2>
+      <p>В проекте 8 уже есть <code class="inl">.env.template</code>: в нём только имена и безопасные примеры. В <code class="inl">.env</code> — реальные значения; локально и на сервере они разные.</p>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Переменная</th><th>Локально</th><th>На сервере</th></tr></thead>
+          <tbody>
+            <tr><td><code>DEBUG</code></td><td><code>1</code></td><td><code>0</code></td></tr>
+            <tr><td><code>SECRET_KEY</code></td><td>любой</td><td>длинный случайный</td></tr>
+            <tr><td><code>ALLOWED_HOSTS</code></td><td><code>localhost,127.0.0.1</code></td><td>домен</td></tr>
+            <tr><td><code>DB_NAME</code></td><td><code>habit</code></td><td><code>habit</code></td></tr>
+            <tr><td><code>DB_USER</code></td><td><code>habit</code></td><td><code>habit</code></td></tr>
+            <tr><td><code>DB_HOST</code></td><td><code>db</code></td><td><code>db</code></td></tr>
+            <tr><td><code>DB_PASSWORD</code></td><td>простой</td><td>сильный</td></tr>
+            <tr><td><code>CORS_ALLOWED_ORIGINS</code></td><td><code>http://localhost:5173</code></td><td>адрес SPA</td></tr>
+            <tr><td><code>CELERY_BROKER_URL</code></td><td><code>redis://redis:6379/0</code></td><td>то же</td></tr>
+            <tr><td><code>CELERY_RESULT_BACKEND</code></td><td><code>redis://redis:6379/1</code></td><td>то же</td></tr>
+            <tr><td><code>TELEGRAM_BOT_TOKEN</code></td><td>тестовый</td><td>боевой</td></tr>
+            <tr><td><code>TIME_ZONE</code></td><td><code>Europe/Moscow</code></td><td>то же</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Имена могут отличаться, если в проекте 8 ты назвал их иначе. Важно, чтобы <code class="inl">.env.template</code> совпадал с кодом, а реальный <code class="inl">.env</code> не был в git. <code class="inl">CORS_ALLOWED_ORIGINS</code> нужен, чтобы SPA мог обращаться к API с другого адреса.</p>
+
+      <figure class="art">
+        <img src="assets/maps/env-prod.svg" alt="Схема: шаблон в репозитории, .env на сервере и переменные в контейнере" width="1040" height="380" loading="lazy">
+        <figcaption>Один файл на сервере, три уровня передачи секретов.</figcaption>
+      </figure>
+    </section>
+
+    <section class="section" id="repo">
+      <div class="kicker">Репозиторий</div>
+      <h2 class="h2"><span class="badge">📁</span>Что где лежит</h2>
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">habit-tracker/</span><span class="codecard__badge">tree</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">habit-tracker/
+├── README.md
+├── .gitignore
+├── Dockerfile
+├── docker-compose.yml
+├── docker-compose.prod.yml
+├── .env.template
+├── .dockerignore
+├── pyproject.toml
+├── poetry.lock
+├── manage.py
+├── config/
+├── users/
+├── habits/
+├── telegram/
+├── deploy/
+│   ├── nginx/default.conf
+│   └── entrypoint.sh
+└── .github/workflows/</code></pre>
+      </div>
+      <p>Тесты лежат внутри приложений (<code class="inl">habits/tests.py</code> и т. п.), отдельная папка <code class="inl">tests/</code> не нужна. <code class="inl">entrypoint.sh</code> — не обязателен. Если он есть, не запускай в нём <code class="inl">migrate</code> при каждом старте нескольких реплик: миграции должны быть отдельным шагом деплоя.</p>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">🧪</span>Проверь себя</h2>
+
+      <div class="try">
+        <div class="try__label">Задача 1 · Роли</div>
+        <h3>Кто за что отвечает</h3>
+        <p>Почему <code class="inl">worker</code> и <code class="inl">beat</code> — разные сервисы, хотя используют один образ?</p>
+        <details class="answer"><summary>Показать ответ</summary><p><code class="inl">beat</code> только планирует и кладёт задачи в очередь; <code class="inl">worker</code> их выполняет. Если объединить, планировщик может выполняться в нескольких экземплярах и дублировать задачи.</p></details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 2 · Тома</div>
+        <h3>Что переживёт пересоздание</h3>
+        <p>Какие данные исчезнут, если сделать <code class="inl">docker compose down</code> без <code class="inl">-v</code>?</p>
+        <details class="answer"><summary>Показать ответ</summary><p>Никакие: тома остаются. Исчезнут только контейнеры и их временные слои. С <code class="inl">-v</code> удалятся <code class="inl">pgdata</code>, <code class="inl">static</code>; redis — опционально.</p></details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Задача 3 · Env</div>
+        <h3>Почему не в образе</h3>
+        <p>Почему <code class="inl">TELEGRAM_BOT_TOKEN</code> нельзя записать в <code class="inl">ENV</code> Dockerfile?</p>
+        <details class="answer"><summary>Показать ответ</summary><p>Он попадёт в слои образа и будет виден через <code class="inl">docker history</code> любому, у кого есть образ. Секреты передаются в контейнер из <code class="inl">.env</code> или secret-хранилища.</p></details>
+      </div>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Зачем web, worker и beat один образ?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Чтобы они работали в одном контейнере</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Одинаковые код и зависимости, разные команды запуска</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Иначе Docker не запустит Celery</button>
+        </div>
+        <p class="quiz__why" hidden>Образ — это среда. Роль определяется командой, а не отдельной сборкой.</p>
+      </div>
+
+      <div class="quiz" data-answer="a">
+        <p class="quiz__q">Где должен жить <code>.env</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Вне git, рядом с compose на каждой машине</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">В Dockerfile, чтобы всегда был под рукой</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">В репозитории, чтобы не потерять</button>
+        </div>
+        <p class="quiz__why" hidden>В git — только <code>.env.template</code>. Реальные значения создаются на машине или сервере.</p>
+      </div>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">Web не видит базу</div>
+          <p><code>DB_HOST</code> должен быть именем сервиса <code>db</code>, а не <code>localhost</code>: внутри контейнера localhost — это он сам.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">Задачи не выполняются</div>
+          <p>Worker не запущен или смотрит не на ту очередь/Redis. Проверь <code>logs worker</code>, <code>CELERY_BROKER_URL</code> и <code>CELERY_RESULT_BACKEND</code>.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">После down пропали привычки</div>
+          <p>Был использован <code>down -v</code>. Тома удалены. Восстановление — только из бэкапа.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Что должно быть на карте</div>
+      <ul>
+        <li>Шесть сервисов: nginx, web, db, redis, worker, beat.</li>
+        <li>Один образ для web/worker/beat, разные команды.</li>
+        <li>Тома: pgdata, static; redis — по желанию.</li>
+        <li>Наружу — только 80/443 (и 22 для SSH).</li>
+        <li>Секреты — в <code class="inl">.env</code>, не в образе и не в git.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+    <footer class="footer">
+      <span>Курсовой проект · этап 9</span>
+      <span><a href="index.html">Обложка</a> · <a href="02-docker.html">Дальше: контейнеры</a> · <a href="06-submit.html">Чек-лист</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

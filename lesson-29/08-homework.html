@@ -1,0 +1,247 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>08 · Домашка — Урок 29</title>
+<meta name="description" content="Домашка по деплою: VPS, доступ по IP, Nginx, production .env, статика, GitHub Actions; HTTPS — бонус. 12 критериев, тест-кейсы и чек-лист без готового решения.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="homework">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">29</span>
+      <span class="brand__title">Наружу<small>Урок 29 · сервер, Nginx и CI/CD</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 8 · Домашка</div>
+      <h1>Сайт <span class="accent">в интернете</span></h1>
+      <p class="hero__lead">Задача: развернуть <b>school-api</b> на своём VPS так, чтобы он открывался по адресу сервера, статика работала, а обновление уезжало по push в <code class="inl">main</code>. Минимальный путь — <code class="inl">http://IP</code>; домен и HTTPS — необязательный бонус. Готового workflow нет — есть критерии и проверки.</p>
+      <div class="meta">
+        <span class="chip">🏁 12 критериев</span>
+        <span class="chip">🧪 5 тест-кейсов</span>
+        <span class="chip">🌿 ветка homework</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-homework.svg" alt="Иллюстрация: чек-лист домашки и pull request" width="640" height="440" loading="eager">
+      <figcaption>Проверка — с телефона, а не только с сервера.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Домашка — это не «сайт открылся». Это «сайт открылся у человека, который не знает твой IP», «после перезагрузки сервера всё поднялось», «статика не пропала», «новый коммит доехал сам».</p>
+        <p>Проверяй сценарии, а не один удачный кадр.</p>
+      </div>
+    </div>
+
+    <section class="section" id="task">
+      <div class="kicker">Задание</div>
+      <h2 class="h2"><span class="badge">📋</span>Что нужно сделать</h2>
+      <ol>
+        <li>Создать ветку <code class="inl">homework</code> от <code class="inl">develop</code>.</li>
+        <li>Подготовить VPS: пользователь <code class="inl">deploy</code>, SSH-ключ, UFW, Docker.</li>
+        <li>Записать IP сервера. Домен привязать только если делаешь HTTPS.</li>
+        <li>Добавить <code class="inl">docker-compose.prod.yml</code> и конфиг Nginx.</li>
+        <li>Создать <code class="inl">.env</code> на сервере, настроить <code class="inl">.env.example</code>.</li>
+        <li>По желанию: настроить HTTPS через Let's Encrypt, если есть домен.</li>
+        <li>Добиться работающей статики и админки.</li>
+        <li>Настроить GitHub Actions: тесты и деплой по <code class="inl">main</code>.</li>
+        <li>Описать в README развёртывание, обновление и откат.</li>
+        <li>Сделать PR в <code class="inl">develop</code>, затем смержить <code class="inl">develop</code> в <code class="inl">main</code> и проверить деплой.</li>
+      </ol>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Границы</div>
+        <p>Не коммить <code class="inl">.env</code>, ключи и дампы базы. Не открывай 5432/6379 наружу. Не удаляй том с базой ради «чистого перезапуска». Если домена нет — сдавай по <code class="inl">http://IP</code>: это рабочий вариант. HTTPS-критерий помечен как бонус и требует домен.</p>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ HTTP по IP — только для учебного стенда</div>
+        <p>По HTTP пароль админки и токены идут открытым текстом. Для себя на время учёбы это допустимо; для реальных пользователей нужен HTTPS и домен. Не называй HTTP-вариант production-готовым.</p>
+      </div>
+    </section>
+
+    <section class="section" id="criteria">
+      <div class="kicker">Критерии</div>
+      <h2 class="h2"><span class="badge">✅</span>Что проверяется</h2>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>№</th><th>Критерий</th><th>Где смотреть</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td>VPS Ubuntu, пользователь <code>deploy</code>, вход по ключу</td><td><code>ssh deploy@…</code>, <code>whoami</code></td></tr>
+            <tr><td>2</td><td>UFW: открыты 22 и 80; 443 — если HTTPS</td><td><code>sudo ufw status</code></td></tr>
+            <tr><td>3</td><td>Docker Engine и Compose установлены</td><td><code>docker --version</code>, <code>docker compose version</code></td></tr>
+            <tr><td>4</td><td>IP сервера записан; если HTTPS — домен A-записью смотрит на IP</td><td><code>ssh</code>, <code>Resolve-DnsName</code> или <code>getent hosts</code></td></tr>
+            <tr><td>5</td><td><code>docker-compose.prod.yml</code>: nginx, web, db, redis; web без <code>ports</code></td><td>файл в репозитории</td></tr>
+            <tr><td>6</td><td>Nginx: прокси на <code>web:8000</code>, <code>/static/</code> и <code>/media/</code> из томов</td><td>конфиг, <code>nginx -t</code></td></tr>
+            <tr><td>7</td><td>Сайт открывается по IP; HTTPS — бонус, если есть домен</td><td><code>curl.exe -I http://IP/admin/</code>, браузер</td></tr>
+            <tr><td>8</td><td><code>.env</code> на сервере, права 600, не в git</td><td><code>ls -l</code>, <code>git status</code></td></tr>
+            <tr><td>9</td><td><code>DEBUG=0</code>, <code>ALLOWED_HOSTS</code>, <code>CSRF_TRUSTED_ORIGINS</code></td><td><code>exec web env</code> после <code>up</code></td></tr>
+            <tr><td>10</td><td>Статика — 200; админка до входа — 302 на логин, после входа — 200</td><td><code>curl.exe -I /static/…</code></td></tr>
+            <tr><td>11</td><td>CI: тесты с PostgreSQL; деплой только после зелёного CI</td><td>вкладка Actions</td></tr>
+            <tr><td>12</td><td>Повторный push обновляет сайт; есть README и план отката</td><td>Actions, README</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="tests">
+      <div class="kicker">Проверка</div>
+      <h2 class="h2"><span class="badge">🧪</span>Пять тест-кейсов</h2>
+
+      <div class="try">
+        <div class="try__label">Тест 1 · Снаружи</div>
+        <h3>Сайт открывается по IP</h3>
+        <p>Что должно вернуть <code class="inl">curl.exe -I http://IP/admin/</code> и что проверить, если ответа нет?</p>
+        <details class="answer"><summary>Подсказка</summary><p><code class="inl">302</code> на логин. Если ответа нет — проверь <code class="inl">ALLOWED_HOSTS</code>, <code class="inl">docker compose ps</code> и <code class="inl">logs nginx</code>. Для HTTPS-бонуса дополнительно проверь сертификат и <code class="inl">nginx -t</code>.</p></details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Тест 2 · Порт 80</div>
+        <h3>Порт 80 отвечает</h3>
+        <p>Как проверить, что снаружи открыт именно 80 и Nginx отдаёт статику?</p>
+        <details class="answer"><summary>Подсказка</summary><p><code class="inl">curl.exe -I http://IP/static/admin/css/base.css</code> → <code class="inl">200</code> и <code class="inl">text/css</code>. Если <code class="inl">404</code> — статика/alias; если таймаут — UFW или firewall провайдера.</p></details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Тест 3 · Статика</div>
+        <h3>CSS и админка</h3>
+        <p>Как отличить «файла нет» от «nginx не видит том»?</p>
+        <details class="answer"><summary>Подсказка</summary><p><code class="inl">run --rm web ls /app/staticfiles/admin/css</code>, затем то же в nginx через <code class="inl">run --rm --no-deps --entrypoint ls nginx /app/staticfiles</code>. Если в web есть, а в nginx нет — проблема в томе; если нет в web — <code class="inl">collectstatic</code>.</p></details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Тест 4 · Секреты</div>
+        <h3>Git чистый</h3>
+        <p>Как убедиться, что боевые пароли не попали в репозиторий и образ?</p>
+        <details class="answer"><summary>Подсказка</summary><p><code class="inl">git ls-files .env</code> (пусто), <code class="inl">git check-ignore -v .env</code>, <code class="inl">docker image inspect --format '{{json .Config.Env}}' school-api-web</code>. Если попали — смени пароли, историю чистить отдельно.</p></details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Тест 5 · Конвейер</div>
+        <h3>Push обновляет сайт</h3>
+        <p>Как проверить, что деплой идемпотентен и не требует ручных команд?</p>
+        <details class="answer"><summary>Подсказка</summary><p>Внеси маленькое изменение, push в <code>main</code>, дождись зелёного Actions, проверь <code>git log -1</code> на сервере и новое поведение сайта. Повтори второй раз — должно сработать так же.</p></details>
+      </div>
+    </section>
+
+    <section class="section" id="hints">
+      <div class="kicker">Подсказки</div>
+      <h2 class="h2"><span class="badge">💡</span>Если застрял</h2>
+      <ul>
+        <li><b>502.</b> Смотри логи web: gunicorn, миграции, <code>ALLOWED_HOSTS</code>.</li>
+        <li><b>Без домена.</b> Сайт по <code>http://IP</code> — это нормально; HTTPS не обязателен. Если делаешь — сначала HTTP-01 на 80, потом HTTPS-конфиг.</li>
+        <li><b>Статика.</b> Один том в web и nginx, одинаковый путь, слэши в alias.</li>
+        <li><b>Секреты.</b> <code>.env</code> на сервере, <code>.env.example</code> в git, 600 и deploy.</li>
+        <li><b>Actions.</b> Сначала CI с Postgres, потом отдельный deploy с <code>needs</code>.</li>
+        <li><b>Откат.</b> Тег релиза + дамп базы; проверь восстановление заранее.</li>
+      </ul>
+    </section>
+
+    <section class="section" id="checklist">
+      <div class="kicker">Сдача</div>
+      <h2 class="h2"><span class="badge">🏁</span>Чек-лист</h2>
+      <div class="checklist">
+        <label class="check"><input type="checkbox" data-check="hw-01"><span><b>Ветка и PR.</b> <code>homework</code> от <code>develop</code>, PR в <code>develop</code>, затем merge в <code>main</code> для деплоя.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-02"><span><b>Сервер.</b> Ubuntu, <code>deploy</code>, SSH-ключ, root и пароли закрыты.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-03"><span><b>Firewall.</b> Открыты 22 и 80; 443 — если HTTPS. База и Redis наружу не смотрят.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-04"><span><b>Docker.</b> Engine и Compose установлены, <code>hello-world</code> прошёл.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-05"><span><b>Адрес.</b> IP записан и открывается. Если делаешь HTTPS — домен A-записью на IP.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-06"><span><b>Compose.</b> nginx, web, db, redis; web без публикации 8000.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-07"><span><b>Nginx.</b> Прокси на web:8000, static/media из томов, <code>nginx -t</code> зелёный.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-08"><span><b>HTTPS <span class="muted">(бонус)</span>.</b> Если есть домен: валидный сертификат и продление. Без домена пункт пропускается.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-09"><span><b>.env.</b> Создан на сервере, 600, не в git; <code>.env.example</code> в git.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-10"><span><b>Статика.</b> <code>collectstatic</code> выполнен, CSS — 200; админка до входа — 302, после входа — 200.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-11"><span><b>CI/CD.</b> Тесты с Postgres; деплой только после зелёного CI.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-12"><span><b>Повторяемость.</b> Push обновляет сайт; README и план отката есть.</span></label>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">🧪</span>Два вопроса на понимание</h2>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Почему web не должен публиковать 8000?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Иначе не хватит портов</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Иначе gunicorn доступен напрямую, минуя Nginx</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Иначе база не запустится</button>
+        </div>
+        <p class="quiz__why" hidden>Единственная точка входа — nginx. Прямой 8000 обходит TLS, заголовки и ограничения.</p>
+      </div>
+
+      <div class="quiz" data-answer="a">
+        <p class="quiz__q">Что должно быть в git из секретов?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Только <code>.env.example</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б"><code>.env</code> с боевыми значениями</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Дамп базы для восстановления</button>
+        </div>
+        <p class="quiz__why" hidden><code>.env.example</code> показывает имена переменных. Настоящие значения и дампы — вне git.</p>
+      </div>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">Сайт открылся, но без стилей</div>
+          <p><code>collectstatic</code> или том/alias. Проверь файлы в web и nginx, потом конфиг.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">Actions зелёный, сайт старый</div>
+          <p>Сервер тянет не ту ветку или workflow деплоит не туда. Сверь <code>git log -1</code> и <code>cd</code> в скрипте.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Что должно получиться</div>
+      <ul>
+        <li>Сайт открывается с телефона по IP; если есть домен — по HTTPS.</li>
+        <li>Статика и админка работают.</li>
+        <li>Секреты только на сервере.</li>
+        <li>Push в <code>main</code> обновляет сайт после зелёных тестов.</li>
+        <li>Сервер переживает перезагрузку.</li>
+        <li>Есть README, бэкап и план отката.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 29 · «Наружу»</span>
+      <span><a href="07-ops.html">Назад: эксплуатация</a> · <a href="09-cheatsheet.html">Дальше: шпаргалка</a> · <a href="index.html">Обложка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

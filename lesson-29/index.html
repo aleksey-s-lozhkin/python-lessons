@@ -1,0 +1,157 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Урок 29. Наружу — сервер, Nginx, доступ по IP и CI/CD</title>
+<meta name="description" content="Выводим school-api в интернет: VPS и SSH-ключи, Nginx и доступ по IP, production .env на сервере, статика, первый деплой, GitHub Actions и эксплуатация; HTTPS — по желанию. 8 остановок и домашка.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="home" data-nopager="1">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">29</span>
+      <span class="brand__title">Наружу<small>Урок 29 · сервер, Nginx и CI/CD</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="cover-hero">
+    <div class="cover-hero__grid">
+      <div>
+        <div class="hero__eyebrow">Урок 29 · 8 остановок</div>
+        <h1>Проект<span class="line2">наружу</span></h1>
+        <p class="cover-hero__lead">Локально <b>school-api</b> уже поднимается одной командой. Но пока он живёт на ноутбуке, его никто не видит. Сегодня — сервер, доступ по IP, production <code class="inl">.env</code>, статика и автодеплой через GitHub Actions. Домен и HTTPS — по желанию, без них сайт тоже работает. По шагам и без магии.</p>
+        <div class="meta meta--top">
+          <span class="chip">⏱ ~4 часа</span>
+          <span class="chip">🖥 VPS Ubuntu</span>
+          <span class="chip">🛡 Nginx + IP</span>
+          <span class="chip">⚙️ GitHub Actions</span>
+        </div>
+        <a class="continue-card" id="continue" hidden href="01-server.html"></a>
+      </div>
+      <div class="cover-hero__art">
+        <img src="assets/img/mascot-medyanka.webp" alt="Медянка — медная змейка, главный объяснятор урока" width="900" height="900">
+        <div class="cover-hero__badge">С тобой будет Медянка<span>медная змейка и главный объяснятор</span></div>
+      </div>
+    </div>
+  </header>
+
+  <div class="narrow">
+
+    <section class="section" id="why">
+      <div class="kicker">Почему это важно</div>
+      <h2 class="h2"><span class="badge">🌍</span>Ноутбук — не сервер</h2>
+      <p>На ноутбуке у тебя есть <b>три удобства</b>, которых не будет в интернете: ты рядом, чтобы перезапустить; <code class="inl">DEBUG=True</code> показывает ошибки; локальная база и Redis уже запущены. На сервере ничего этого нет.</p>
+      <p>Деплой — это не «скопировать папку». Это ответить на четыре вопроса: <b>где</b> живёт код, <b>кто</b> его запускает, <b>откуда</b> берутся секреты и <b>как</b> туда попадает новая версия. Каждый из них — отдельная остановка урока.</p>
+
+      <div class="principles principles--2x2">
+        <div class="principle">
+          <div class="principle__icon">🖥️</div>
+          <h3>Сервер</h3>
+          <p>Чужая машина в дата-центре с Ubuntu. Ты подключаешься по SSH и больше не можешь «просто открыть папку».</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🛡️</div>
+          <h3>Nginx</h3>
+          <p>Встречает запросы на 80, отдаёт статику и проксирует в Django. TLS добавляется, только если есть домен.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🔐</div>
+          <h3>.env на сервере</h3>
+          <p>Боевые пароли и адрес сервера. Файл создаётся вручную, лежит вне git и читается только владельцем.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">⚙️</div>
+          <h3>CI/CD</h3>
+          <p>Push в <code class="inl">main</code> → тесты → образ → сервер. Руками — только когда что-то сломалось.</p>
+        </div>
+      </div>
+
+      <p>Главная мысль урока: <b>деплой — это процесс, а не одна команда</b>. Сначала руками, потом автоматически. Если не понимаешь, какой шаг делаешь, автоматизация просто быстрее сломает прод.</p>
+    </section>
+
+    <section class="section" id="map">
+      <div class="kicker">Маршрут</div>
+      <h2 class="h2"><span class="badge">🗺️</span>Восемь остановок</h2>
+      <p>Сначала сервер и доступ. Потом Nginx и адрес: IP сразу, домен — если захочешь HTTPS. Дальше — два больных места: <code class="inl">.env</code> и статика. После этого — первый ручной деплой, автоматизация и жизнь проекта после запуска.</p>
+
+      <figure class="art art--map">
+        <img src="assets/maps/map-lesson.svg" alt="Маршрут урока: восемь остановок от сервера до домашки с деплоем" width="1040" height="320" loading="lazy">
+        <figcaption>Маршрут: сервер → Nginx → секреты → статика → деплой → CI/CD → операции → домашка.</figcaption>
+      </figure>
+
+      <div class="stops-grid" id="stops"></div>
+
+      <div class="note">
+        <div class="callout__title">🧭 Как читать</div>
+        <p>Остановки 1–2 — инфраструктура: сервер, SSH, Nginx и доступ по IP; TLS — необязательный бонус. 3–4 — то, что чаще всего ломается: <code class="inl">.env</code> и статика. 5–6 — деплой и Actions. 7 — что делать после запуска. 8 — домашка. Все команды и конфиги — в <a href="09-cheatsheet.html">шпаргалке</a>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="need">
+      <div class="kicker">Что нужно</div>
+      <h2 class="h2"><span class="badge">🧰</span>Перед стартом</h2>
+      <div class="principles">
+        <div class="principle">
+          <div class="principle__icon">🖥️</div>
+          <h3>VPS</h3>
+          <p>1–2 ГБ RAM, Ubuntu 24.04, свой IP. Подойдёт Timeweb, Beget, Hetzner, Selectel. Ориентир — 200–400 ₽/мес.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🌐</div>
+          <h3>Домен <span class="muted">(по желанию)</span></h3>
+          <p>Можно сдать по IP: сайт откроется по <code class="inl">http://IP</code>. Домен нужен для красивого имени и HTTPS; дешёвый — 100–300 ₽/год.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🔑</div>
+          <h3>SSH-ключ</h3>
+          <p>Пара ключей на ноутбуке. Пароль root на сервере лучше выключить сразу после первого входа.</p>
+        </div>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Деньги и риск</div>
+        <p>Сервер — платный, и он виден всему интернету. Не храни на нём чужие персональные данные, не открывай базу наружу и сразу настрой firewall. Всё, что попадёт в git, считается публичным.</p>
+      </div>
+
+      <div class="meta meta--top">
+        <span class="chip">🗂 11 страниц</span>
+        <span class="chip">🧪 реальные проверки</span>
+        <span class="chip">🏁 12 пунктов домашки</span>
+      </div>
+
+      <p>Начнём с подготовки: заведём ветку, купим сервер, настроим SSH-ключ и запишем IP. Домен понадобится только если решишь делать HTTPS.</p>
+      <p><a class="btn" href="00-start.html">Начать урок →</a></p>
+    </section>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 29 · «Наружу»</span>
+      <span><a href="../index.html">Серия</a> · <a href="00-start.html">Подготовка</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

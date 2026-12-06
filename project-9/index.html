@@ -1,0 +1,199 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Курсовой проект этапа 9. Трекер в контейнере — Docker и деплой</title>
+<meta name="description" content="Курсовой проект серии «Python с нуля»: упаковать трекер привычек в Docker, поднять PostgreSQL, Redis, worker и beat, вывести сайт на VPS с Nginx и HTTPS, настроить GitHub Actions и защитить работу.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="home">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">КП</span>
+      <span class="brand__title">Трекер в контейнере<small>Курсовой проект · этап 9</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки проекта"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="06-submit.html">✅ Чек-лист</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="cover-hero">
+    <div class="cover-hero__grid">
+      <div>
+        <div class="hero__eyebrow">Курсовой проект этапа 9 · 6 остановок</div>
+        <h1>Трекер<span class="line2">в контейнере</span></h1>
+        <p class="cover-hero__lead">В проекте 8 трекер привычек запускался на ноутбуке. Теперь у него будет адрес в интернете: Docker, PostgreSQL и Redis, Celery worker и beat, Nginx с HTTPS, production <code class="inl">.env</code> и деплой по push. Это бонус к урокам 28–29: те же навыки, но на твоём проекте целиком.</p>
+        <div class="meta meta--top">
+          <span class="chip">⏱ ~8–10 часов</span>
+          <span class="chip">🐳 Docker</span>
+          <span class="chip">🌍 VPS</span>
+          <span class="chip">⚙️ Actions</span>
+        </div>
+        <a class="continue-card" id="continue" hidden href="01-plan.html"></a>
+      </div>
+      <div class="cover-hero__art">
+        <img src="assets/img/mascot-medyanka.webp" alt="Медянка — медная змейка, маскот серии «Python с нуля»" width="900" height="900" loading="eager">
+        <div class="cover-hero__badge">С тобой будет Медянка<span>медная змейка и главный объяснятор</span></div>
+      </div>
+    </div>
+  </header>
+
+  <div class="narrow">
+
+    <section class="section" id="why">
+      <div class="kicker">Почему проект</div>
+      <h2 class="h2"><span class="badge">🧱</span>Собрать то, что уже есть</h2>
+      <p>У трекера привычек есть всё, что любят контейнеры: веб-приложение, база, Redis, фоновые задачи по расписанию и файлы, которые нельзя потерять. Это не учебная «коробка», а маленький боевой сервис.</p>
+      <p>Задача проекта — не написать новый код, а <b>довезти существующий до пользователя</b>. Научиться упаковывать, запускать, обновлять и чинить. Именно этого не хватает после локальной разработки.</p>
+
+      <div class="principles principles--2x2">
+        <div class="principle">
+          <div class="principle__icon">📦</div>
+          <h3>Упаковать</h3>
+          <p>Один Dockerfile для web, worker и beat. Зависимости, non-root, gunicorn, healthcheck.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🔌</div>
+          <h3>Связать</h3>
+          <p>Compose с PostgreSQL, Redis, worker и beat; тома для базы и статики (redis — по желанию).</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">🌍</div>
+          <h3>Вывести</h3>
+          <p>VPS, домен, Nginx, TLS, production <code class="inl">.env</code> и статика через общий том.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">⚙️</div>
+          <h3>Автоматизировать</h3>
+          <p>GitHub Actions: тесты с Postgres и Redis, деплой только после зелёного CI.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="what">
+      <div class="kicker">Что сдаём</div>
+      <h2 class="h2"><span class="badge">🎯</span>Результат проекта</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Артефакт</th><th>Как выглядит</th></tr></thead>
+          <tbody>
+            <tr><td>Репозиторий</td><td>ветка <code class="inl">homework</code>, PR в <code class="inl">develop</code>, merge в <code class="inl">main</code>, README</td></tr>
+            <tr><td>Docker</td><td><code class="inl">Dockerfile</code>, <code class="inl">docker-compose.yml</code>, <code class="inl">docker-compose.prod.yml</code></td></tr>
+            <tr><td>Сервер</td><td>VPS, домен, HTTPS, сайт открывается с телефона</td></tr>
+            <tr><td>Секреты</td><td><code class="inl">.env.template</code> в git, <code class="inl">.env</code> на сервере</td></tr>
+            <tr><td>CI/CD</td><td>workflow с тестами и деплоем после merge в <code class="inl">main</code></td></tr>
+            <tr><td>Защита</td><td>демо-сценарий, ответы на вопросы, план отката</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <div class="warn">
+        <div class="callout__title">⚠️ Границы</div>
+        <p>Код трекера уже написан в проекте 8. Здесь не нужно переписывать модели и API. Но если при запуске в контейнере всплывут проблемы (пути, настройки, статика, задачи) — их придётся чинить: это часть деплоя.</p>
+      </div>
+    </section>
+
+    <section class="section" id="route">
+      <div class="kicker">Маршрут</div>
+      <h2 class="h2"><span class="badge">🗺️</span>Шесть остановок</h2>
+      <p>Сначала карта сервисов и переменных. Потом локальные контейнеры. Дальше — production, сервер и конвейер. Финал — приёмка и защита.</p>
+
+      <div class="stops-grid" id="stops"></div>
+
+      <div class="note">
+        <div class="callout__title">🧭 Где не срезать</div>
+        <p>Остановка 3 (прод) и 4 (деплой) — самые болезненные: <code class="inl">.env</code> и статика. Если время поджимает, не пропускай 4 и 6: именно там видно, работает ли проект на самом деле.</p>
+      </div>
+    </section>
+
+    <section class="section" id="need">
+      <div class="kicker">Подготовка</div>
+      <h2 class="h2"><span class="badge">🎒</span>Что понадобится</h2>
+      <div class="need">
+        <span class="need__item">🐳 Docker Desktop</span>
+        <span class="need__item">🌿 Git и GitHub</span>
+        <span class="need__item">🖥 VPS Ubuntu</span>
+        <span class="need__item">🌍 Домен <span class="muted">(для HTTPS)</span></span>
+        <span class="need__item">🔑 SSH-ключ</span>
+        <span class="need__item">🗄 PostgreSQL в контейнере</span>
+        <span class="need__item">🔴 Redis</span>
+        <span class="need__item">🤖 Токен Telegram-бота</span>
+      </div>
+      <p>Проект называется <code class="inl">habit-tracker</code>. Ветка — <code class="inl">feature/docker-deploy</code> от <code class="inl">develop</code>, сдача — PR из <code class="inl">homework</code> в <code class="inl">develop</code>, затем merge в <code class="inl">main</code> для деплоя.</p>
+      <p>Если сервера пока нет, первые три остановки можно пройти локально. Деплой и CI потребуют VPS; сайт можно открыть по IP. Домен понадобится только для HTTPS — это отдельный бонус, а не обязательный старт.</p>
+
+      <div class="tip">
+        <div class="callout__title">💡 Сначала локально</div>
+        <p>Не арендуй сервер, пока <code class="inl">docker compose up</code> не поднимает весь проект на ноутбуке. Иначе будешь чинить две проблемы сразу: контейнеры и сервер.</p>
+      </div>
+
+      <a class="big-cta" href="01-plan.html">
+        <span>
+          <span class="big-cta__title">Поехали — остановка 1</span>
+          <span class="big-cta__sub">Архитектура: шесть сервисов, тома для базы и статики (redis — по желанию)</span>
+        </span>
+        <span class="big-cta__arrow" aria-hidden="true">→</span>
+      </a>
+    </section>
+
+    <section class="section" id="honest">
+      <div class="kicker">Правила игры</div>
+      <h2 class="h2"><span class="badge">🚫</span>Готового деплоя не будет</h2>
+      <p>В уроках 28–29 были готовые Dockerfile и compose, чтобы разобрать механику. Здесь иначе: ты получаешь требования, таблицы сервисов и критерии. Конфигурацию собираешь сам — по образцу уроков, но под свой проект.</p>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что даём</th><th>Чего не даём</th></tr></thead>
+          <tbody>
+            <tr><td>карту сервисов и томов</td><td>готовый <code class="inl">docker-compose.prod.yml</code></td></tr>
+            <tr><td>требования к Dockerfile</td><td>готовый Dockerfile целиком</td></tr>
+            <tr><td>конфиг Nginx по частям</td><td>скопированный <code class="inl">default.conf</code></td></tr>
+            <tr><td>команды проверки</td><td>готовый workflow</td></tr>
+            <tr><td>критерии и тест-кейсы</td><td>решение «под ключ»</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Опора — <a href="../lesson-28/index.html">урок 28</a> (Docker) и <a href="../lesson-29/index.html">урок 29</a> (сервер, Nginx, CI/CD). Возвращайся к ним, когда застрял: там есть команды и разбор ошибок.</p>
+    </section>
+
+    <section class="section" id="ready">
+      <div class="kicker">Старт</div>
+      <h2 class="h2"><span class="badge">✅</span>Проверь готовность</h2>
+      <ul>
+        <li>Проект 8 запускается локально и проходит тесты.</li>
+        <li>Есть аккаунт GitHub и доступ к репозиторию.</li>
+        <li>Docker Desktop работает: <code class="inl">docker run hello-world</code>.</li>
+        <li>Есть VPS с Ubuntu и SSH-доступом (или готовность арендовать).</li>
+        <li>Есть IP сервера; домен — если планируешь HTTPS.</li>
+        <li>Токен Telegram-бота и chat_id не хранятся в git.</li>
+      </ul>
+      <p>Если четыре пункта из шести — уже можно начинать. Сервер понадобится к остановке 4; домен — только для HTTPS.</p>
+    </section>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Курсовой проект · этап 9</span>
+      <span><a href="01-plan.html">Остановка 1</a> · <a href="../lesson-29/index.html">Урок 29</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

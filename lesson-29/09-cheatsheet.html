@@ -1,0 +1,271 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Шпаргалка урока 29 — сервер, Nginx, TLS, CI/CD</title>
+<meta name="description" content="Шпаргалка по деплою Django: SSH и UFW, Docker на Ubuntu, Nginx и доступ по IP, TLS по желанию, .env на сервере, статика, обновления, GitHub Actions и диагностика.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="cheatsheet">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">29</span>
+      <span class="brand__title">Наружу<small>Урок 29 · сервер, Nginx и CI/CD</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+  <div class="narrow">
+    <header class="hero hero--compact">
+      <div>
+        <div class="hero__eyebrow">Шпаргалка · урок 29</div>
+        <h1>Деплой на одном листе</h1>
+        <p class="hero__lead">SSH, UFW, Docker, Nginx, TLS, <code class="inl">.env</code>, статика, обновления и Actions. Держи под рукой, когда сервер отвечает не так, как ожидал.</p>
+        <div class="meta meta--top">
+          <span class="chip">📌 7 таблиц</span>
+          <span class="chip">🩺 диагностика</span>
+          <span class="chip">🖨 Можно печатать</span>
+        </div>
+      </div>
+    </header>
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Деплой — это последовательность, а не набор заклинаний. Если что-то сломалось, найди слой: DNS, порт, Nginx, web, база, статика. Не меняй всё сразу.</p>
+      </div>
+    </div>
+
+    <section class="section" id="ssh">
+      <h2 class="h2"><span class="badge">🔑</span>SSH и сервер</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Команда</th><th>Что делает</th></tr></thead>
+          <tbody>
+            <tr><td><code>ssh-keygen -t ed25519</code></td><td>создать пару ключей</td></tr>
+            <tr><td><code>ssh deploy@IP</code></td><td>войти на сервер</td></tr>
+            <tr><td><code>ssh -T git@github.com</code></td><td>проверить deploy key</td></tr>
+            <tr><td><code>sudo ufw status verbose</code></td><td>правила firewall</td></tr>
+            <tr><td><code>sudo ufw allow OpenSSH</code></td><td>разрешить SSH до включения</td></tr>
+            <tr><td><code>sudo reboot</code></td><td>перезагрузка (после бэкапа)</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Открыты 22 и 80; 443 — только если настроил HTTPS. Закрыты 8000, 5432, 6379.</p>
+    </section>
+
+    <section class="section" id="docker">
+      <h2 class="h2"><span class="badge">🐳</span>Docker на сервере</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Команда</th><th>Что делает</th></tr></thead>
+          <tbody>
+            <tr><td><code>docker compose -f docker-compose.prod.yml ps</code></td><td>статус сервисов</td></tr>
+            <tr><td><code>… logs --tail=100 web</code></td><td>последние логи</td></tr>
+            <tr><td><code>… build web</code></td><td>пересобрать образ</td></tr>
+            <tr><td><code>… run --rm web migrate</code></td><td>миграции одноразовым контейнером</td></tr>
+            <tr><td><code>… exec web env</code></td><td>переменные внутри</td></tr>
+            <tr><td><code>… up -d</code></td><td>поднять/обновить</td></tr>
+            <tr><td><code>… down</code></td><td>остановить (тома живы)</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="nginx">
+      <h2 class="h2"><span class="badge">🛡️</span>Nginx</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Директива</th><th>Смысл</th></tr></thead>
+          <tbody>
+            <tr><td><code>listen 80;</code></td><td>HTTP и ACME</td></tr>
+            <tr><td><code>return 301 https://…</code></td><td>редирект</td></tr>
+            <tr><td><code>listen 443 ssl;</code></td><td>HTTPS</td></tr>
+            <tr><td><code>ssl_certificate …</code></td><td>fullchain</td></tr>
+            <tr><td><code>proxy_pass http://web:8000;</code></td><td>в приложение</td></tr>
+            <tr><td><code>alias /app/staticfiles/;</code></td><td>статика</td></tr>
+            <tr><td><code>X-Forwarded-Proto</code></td><td>Django знает про HTTPS</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>По IP достаточно <code>listen 80</code>; блоки с <code>443 ssl</code> нужны только для HTTPS.</p>
+    </section>
+
+    <section class="section" id="tls">
+      <h2 class="h2"><span class="badge">🔒</span>TLS <span class="muted">(если есть домен)</span></h2>
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash"># выпускаем сертификат; домен должен уже смотреть на IP
+sudo certbot certonly --webroot -w /srv/school-api/certbot/www \
+  -d school.example -d www.school.example
+# проверяем, что автопродление сработает
+sudo certbot renew --dry-run</code></pre>
+      </div>
+      <p>Сертификат на 90 дней. Продление — timer/cron + reload Nginx.</p>
+    </section>
+
+    <section class="section" id="env">
+      <h2 class="h2"><span class="badge">🔐</span>.env на сервере</h2>
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash"># создаём .env из шаблона
+cp .env.example .env
+# доступ только у владельца
+chmod 600 .env
+chown deploy:deploy .env
+# проверяем, какие значения подставились
+docker compose -f docker-compose.prod.yml config</code></pre>
+      </div>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Переменная</th><th>Значение</th></tr></thead>
+          <tbody>
+            <tr><td><code>DEBUG</code></td><td><code>0</code></td></tr>
+            <tr><td><code>ALLOWED_HOSTS</code></td><td>IP; если HTTPS — ещё домен и www</td></tr>
+            <tr><td><code>CSRF_TRUSTED_ORIGINS</code></td><td><code>http://IP</code> или <code>https://домен</code></td></tr>
+            <tr><td><code>DB_NAME</code>, <code>DB_USER</code>, <code>DB_PASSWORD</code></td><td>те же, что <code>POSTGRES_*</code></td></tr>
+            <tr><td><code>DB_HOST</code></td><td><code>db</code></td></tr>
+            <tr><td><code>CELERY_BROKER_URL</code></td><td><code>redis://redis:6379/0</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="static">
+      <h2 class="h2"><span class="badge">🎨</span>Статика</h2>
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash"># собираем статику в общий том
+docker compose -f docker-compose.prod.yml exec web python manage.py collectstatic --noinput
+# проверяем, что nginx видит тот же том
+docker compose -f docker-compose.prod.yml exec nginx ls /app/staticfiles</code></pre>
+      </div>
+      <p>Один том в web и nginx, одинаковый путь, слэши в <code>alias</code>. Media — отдельно.</p>
+    </section>
+
+    <section class="section" id="deploy">
+      <h2 class="h2"><span class="badge">🚀</span>Деплой и обновление</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Шаг</th><th>Команда</th></tr></thead>
+          <tbody>
+            <tr><td>код</td><td><code>git pull</code></td></tr>
+            <tr><td>образ</td><td><code>… build web</code></td></tr>
+            <tr><td>схема</td><td><code>… run --rm web migrate</code></td></tr>
+            <tr><td>статика</td><td><code>… run --rm web collectstatic --noinput</code></td></tr>
+            <tr><td>запуск</td><td><code>… up -d</code></td></tr>
+            <tr><td>проверка</td><td><code>curl -I http://IP/admin/</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Перед миграцией — <code>pg_dump</code>. Перед обновлением — тег релиза.</p>
+    </section>
+
+    <section class="section" id="actions">
+      <h2 class="h2"><span class="badge">⚙️</span>GitHub Actions</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Ключ</th><th>Зачем</th></tr></thead>
+          <tbody>
+            <tr><td><code>on.push.branches</code></td><td>когда запускать</td></tr>
+            <tr><td><code>services</code></td><td>PostgreSQL рядом с тестами</td></tr>
+            <tr><td><code>needs</code></td><td>деплой после тестов</td></tr>
+            <tr><td><code>secrets</code></td><td>ключи и хост</td></tr>
+            <tr><td><code>actions/checkout</code></td><td>код в раннер</td></tr>
+            <tr><td><code>setup-python</code></td><td>Python 3.12</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="debug">
+      <h2 class="h2"><span class="badge">🔍</span>Диагностика</h2>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Симптом</th><th>Куда смотреть</th></tr></thead>
+          <tbody>
+            <tr><td>сайт не открывается</td><td><code>getent hosts</code>, <code>curl -I</code>, <code>ss -tulpn</code></td></tr>
+            <tr><td>502</td><td><code>logs web</code>, <code>proxy_pass</code></td></tr>
+            <tr><td>404 статика</td><td><code>collectstatic</code>, том, alias</td></tr>
+            <tr><td>403 статика</td><td>права 644/755</td></tr>
+            <tr><td>DisallowedHost</td><td><code>ALLOWED_HOSTS</code></td></tr>
+            <tr><td>CSRF failed</td><td><code>CSRF_TRUSTED_ORIGINS</code></td></tr>
+            <tr><td>сертификат (если HTTPS)</td><td><code>certbot renew --dry-run</code></td></tr>
+            <tr><td>диск</td><td><code>df -h</code>, <code>docker system df</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="print">
+      <h2 class="h2"><span class="badge">🖨️</span>Распечатать</h2>
+      <p>Два листа A4: команды, конфиги и диагностика.</p>
+      <p><button class="big-cta" type="button" onclick="window.print()"><span><span class="big-cta__title">Распечатать шпаргалку</span><span class="big-cta__sub">Ctrl+P или ⌘+P</span></span><span class="big-cta__arrow" aria-hidden="true">🖨️</span></button></p>
+    </section>
+
+    <section class="section" id="quiz">
+      <h2 class="h2"><span class="badge">🧪</span>Два вопроса на выход</h2>
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Что открыто наружу?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">22, 80, 443, 8000</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">22 и 80; 443 — только если настроил HTTPS</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Только 443</button>
+        </div>
+        <p class="quiz__why" hidden>SSH нужен для управления, 80 — для сайта по IP (и ACME при HTTPS), 443 — только для HTTPS. 8000 живёт внутри Docker-сети.</p>
+      </div>
+      <div class="quiz" data-answer="a">
+        <p class="quiz__q">Где создаётся production .env?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">На сервере, вручную, рядом с compose</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">В Dockerfile</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">В git, чтобы не потерять</button>
+        </div>
+        <p class="quiz__why" hidden>Git не хранит секреты. Dockerfile запекает их в образ. Только сервер и права 600.</p>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Минимум, который надо помнить</div>
+      <ul>
+        <li>Наружу — 22 и 80; 443 — только если настроил HTTPS.</li>
+        <li>Nginx — единственная точка входа.</li>
+        <li><code class="inl">.env</code> — на сервере, 600, не в git.</li>
+        <li>Статика — общий том и alias.</li>
+        <li>Миграции — после бэкапа.</li>
+        <li>CI красный — деплоя нет.</li>
+        <li>Сломалось — сначала логи.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 29 · «Наружу»</span>
+      <span><a href="08-homework.html">Назад: домашка</a> · <a href="index.html">Обложка</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

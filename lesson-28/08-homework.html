@@ -1,0 +1,240 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>08 · Домашка — Урок 28</title>
+<meta name="description" content="Домашка по Docker: Dockerfile и .dockerignore для school-api, docker-compose.yml с web, db и redis, healthcheck, тома и .env. 12 критериев, тест-кейсы и чек-лист без готового решения.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="homework">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">28</span>
+      <span class="brand__title">Контейнер<small>Урок 28 · Docker и Docker Compose</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 8 · Домашка</div>
+      <h1>Собрать <span class="accent">school-api</span> целиком</h1>
+      <p class="hero__lead">Задача: упаковать проект в образ и описать compose так, чтобы одна команда поднимала web, PostgreSQL и Redis. Готового решения здесь нет — есть критерии, тест-кейсы и подсказки.</p>
+      <div class="meta">
+        <span class="chip">🏁 12 критериев</span>
+        <span class="chip">🧪 5 тест-кейсов</span>
+        <span class="chip">🌿 ветка homework</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-homework.svg" alt="Иллюстрация: чек-лист домашки и pull request" width="640" height="440">
+      <figcaption>Пять этапов: образ → compose → запуск → проверки → PR.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Домашка — это не «написать Dockerfile». Это собрать коробку, в которой проект действительно запускается: с базой, Redis, переменными и сохранёнными данными.</p>
+        <p>Проверяй не «собралось ли», а «поднимается ли с нуля». Удали контейнеры и тома, запусти снова — только так видно, что ничего не забыто.</p>
+      </div>
+    </div>
+
+    <section class="section" id="task">
+      <div class="kicker">Задание</div>
+      <h2 class="h2"><span class="badge">📋</span>Что нужно сделать</h2>
+      <ol>
+        <li>Создать ветку <code class="inl">homework</code> от <code class="inl">develop</code>.</li>
+        <li>Добавить <code class="inl">Dockerfile</code> и <code class="inl">.dockerignore</code> в корень проекта.</li>
+        <li>Добавить <code class="inl">docker-compose.yml</code> с сервисами <code class="inl">web</code>, <code class="inl">db</code>, <code class="inl">redis</code>.</li>
+        <li>Настроить <code class="inl">.env.example</code> и <code class="inl">.env</code>; настоящий <code class="inl">.env</code> не коммитить.</li>
+        <li>Добиться, чтобы <code class="inl">docker compose up -d</code> поднимал проект, выполнял миграции и собирал статику.</li>
+        <li>Проверить, что данные базы переживают <code class="inl">down</code> и повторный <code class="inl">up</code>.</li>
+        <li>Дописать README: как запустить локально и как проверить.</li>
+        <li>Сделать PR в <code class="inl">develop</code>.</li>
+      </ol>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Границы</div>
+        <p>Сервер, Nginx и CI/CD в этой домашке не нужны — это урок 29. Здесь только локальный запуск через Docker Compose. Не добавляй секреты в git и не коммить <code class="inl">.env</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="criteria">
+      <div class="kicker">Критерии</div>
+      <h2 class="h2"><span class="badge">✅</span>Что проверяется</h2>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>№</th><th>Критерий</th><th>Где смотреть</th></tr></thead>
+          <tbody>
+            <tr><td>1</td><td><code>Dockerfile</code> в корне, база <code>python:3.12-slim</code></td><td>корень проекта</td></tr>
+            <tr><td>2</td><td><code>.dockerignore</code> исключает <code>.git</code>, <code>.venv</code>, <code>__pycache__</code>, <code>*.sqlite3</code>, <code>.env</code></td><td><code>.dockerignore</code></td></tr>
+            <tr><td>3</td><td>зависимости ставятся до копирования кода</td><td>порядок <code>COPY</code> и <code>RUN</code></td></tr>
+            <tr><td>4</td><td>запуск через gunicorn, не <code>runserver</code></td><td><code>CMD</code> или <code>command</code></td></tr>
+            <tr><td>5</td><td>процесс не от root</td><td><code>USER</code> в Dockerfile</td></tr>
+            <tr><td>6</td><td>в compose есть <code>web</code>, <code>db</code>, <code>redis</code></td><td><code>docker-compose.yml</code></td></tr>
+            <tr><td>7</td><td><code>db</code> — <code>postgres:16</code>, том <code>postgres_data</code>, healthcheck</td><td>сервис <code>db</code></td></tr>
+            <tr><td>8</td><td><code>web</code> ждёт здоровую базу</td><td><code>depends_on</code> + <code>condition</code></td></tr>
+            <tr><td>9</td><td><code>DB_HOST=db</code>, <code>CELERY_BROKER_URL=redis://redis:6379/0</code>, <code>DB_NAME</code> и <code>DB_USER</code> заполнены</td><td><code>.env</code>/<code>.env.example</code></td></tr>
+            <tr><td>10</td><td><code>.env</code> не в git, есть <code>.env.example</code></td><td><code>git status</code>, <code>.gitignore</code></td></tr>
+            <tr><td>11</td><td><code>up -d</code> поднимает проект, миграции и статика выполняются</td><td>логи <code>web</code></td></tr>
+            <tr><td>12</td><td>данные переживают <code>down</code> и повторный <code>up</code></td><td>том базы</td></tr>
+          </tbody>
+        </table>
+      </div>
+    </section>
+
+    <section class="section" id="tests">
+      <div class="kicker">Проверка</div>
+      <h2 class="h2"><span class="badge">🧪</span>Пять тест-кейсов</h2>
+      <p>Это не готовые команды решения, а проверки, которые должны пройти. Выполняй их по одной и записывай результат.</p>
+
+      <div class="try">
+        <div class="try__label">Тест 1 · Конфигурация</div>
+        <h3>Compose читается без ошибок</h3>
+        <p>Какая команда покажет итоговую конфигурацию и заодно проверит переменные? Что должно быть в выводе для <code class="inl">web</code>?</p>
+        <details class="answer"><summary>Подсказка</summary><p><code class="inl">docker compose config</code>. В выводе — собранные сервисы, <code class="inl">environment</code>, <code class="inl">ports</code>, <code class="inl">volumes</code> и подставленные значения. Если переменная пустая — ищи предупреждение <code class="inl">variable is not set</code>.</p></details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Тест 2 · Приложение</div>
+        <h3>Сайт отвечает</h3>
+        <p>После <code class="inl">up -d</code> открой <code class="inl">http://localhost:8000/admin/</code> и <code class="inl">http://localhost:8000/api/docs/</code>. Что должно вернуться и что смотреть, если 502/Connection refused?</p>
+        <details class="answer"><summary>Подсказка</summary><p><code class="inl">/admin/</code> — <code class="inl">302</code> на логин, <code class="inl">/api/docs/</code> — <code class="inl">200</code> со Swagger. Корень сайта может отдать <code class="inl">404</code>: отдельного маршрута <code class="inl">/</code> в проекте нет. Если ответа нет — <code class="inl">docker compose ps</code> (запущен ли web), <code class="inl">logs web</code> (не упал ли gunicorn), <code class="inl">ports</code> (опубликован ли порт).</p></details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Тест 3 · Переменные</div>
+        <h3>Django видит базу</h3>
+        <p>Как проверить, что внутри контейнера <code class="inl">DB_HOST=db</code>, а не <code class="inl">localhost</code>?</p>
+        <details class="answer"><summary>Подсказка</summary><p><code class="inl">docker compose exec web env | grep DB_HOST</code> или <code class="inl">python manage.py shell -c "…"</code> с выводом <code class="inl">settings.DATABASES</code>. Ожидается <code class="inl">db</code>.</p></details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Тест 4 · Данные</div>
+        <h3>База переживает перезапуск</h3>
+        <p>Создай запись через админку, сделай <code class="inl">down</code> (без <code class="inl">-v</code>) и <code class="inl">up -d</code>. Запись на месте?</p>
+        <details class="answer"><summary>Подсказка</summary><p>Если запись исчезла — том не подключён к <code class="inl">/var/lib/postgresql/data</code> или использован <code class="inl">down -v</code>. Проверь <code class="inl">docker volume ls</code> и секцию <code class="inl">volumes</code>.</p></details>
+      </div>
+
+      <div class="try">
+        <div class="try__label">Тест 5 · Секреты</div>
+        <h3>В образе нет паролей</h3>
+        <p>Как убедиться, что <code class="inl">SECRET_KEY</code> и пароль базы не попали в слои?</p>
+        <details class="answer"><summary>Подсказка</summary><p><code class="inl">docker image history school-api:dev</code> и поиск по выводу. Если значение видно — оно пришло через <code class="inl">ENV</code>/<code class="inl">ARG</code>; перенеси в <code class="inl">.env</code> и пересобери.</p></details>
+      </div>
+    </section>
+
+    <section class="section" id="hints">
+      <div class="kicker">Подсказки</div>
+      <h2 class="h2"><span class="badge">💡</span>Если застрял</h2>
+      <ul>
+        <li><b>Миграции.</b> Выполняй их при старте: в <code class="inl">command</code> или entrypoint, до gunicorn.</li>
+        <li><b>Статика.</b> <code class="inl">collectstatic --noinput</code> и том на <code class="inl">/app/staticfiles</code>.</li>
+        <li><b>База.</b> Healthcheck <code class="inl">pg_isready</code> с теми же <code class="inl">POSTGRES_USER</code>/<code class="inl">POSTGRES_DB</code>, что в <code class="inl">.env</code>.</li>
+        <li><b>Порядок.</b> <code class="inl">depends_on</code> с <code class="inl">condition: service_healthy</code>, а не просто список.</li>
+        <li><b>Права.</b> Папку для статики создай в образе и отдай <code class="inl">appuser</code> до <code class="inl">USER</code>.</li>
+      </ul>
+    </section>
+
+    <section class="section" id="checklist">
+      <div class="kicker">Сдача</div>
+      <h2 class="h2"><span class="badge">🏁</span>Чек-лист</h2>
+      <div class="checklist">
+        <label class="check"><input type="checkbox" data-check="hw-01"><span><b>Ветка и PR.</b> <code>homework</code> создана от <code>develop</code>, PR нацелен в <code>develop</code>.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-02"><span><b>Dockerfile в корне.</b> База <code>python:3.12-slim</code>, зависимости ставятся до кода.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-03"><span><b>.dockerignore.</b> Исключены <code>.git</code>, <code>.venv</code>, <code>__pycache__</code>, <code>*.sqlite3</code>, <code>.env</code>.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-04"><span><b>Не root.</b> В Dockerfile есть <code>USER</code>, процесс не работает от root.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-05"><span><b>Gunicorn.</b> Контейнер запускает gunicorn, а не <code>runserver</code>.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-06"><span><b>Compose.</b> Есть <code>web</code>, <code>db</code>, <code>redis</code>; <code>db</code> — <code>postgres:16</code>.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-07"><span><b>Том базы.</b> <code>postgres_data</code> подключён к <code>/var/lib/postgresql/data</code>.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-08"><span><b>Healthcheck.</b> У <code>db</code> есть проверка, <code>web</code> ждёт <code>service_healthy</code>.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-09"><span><b>Адреса.</b> <code>DB_HOST=db</code>, <code>CELERY_BROKER_URL</code>, <code>DB_NAME</code>/<code>DB_USER</code> заполнены.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-10"><span><b>Секреты.</b> <code>.env</code> не в git, <code>.env.example</code> в git, в образе секретов нет.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-11"><span><b>Запуск с нуля.</b> <code>down</code> → <code>up -d</code> поднимает проект, миграции и статика выполняются.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-12"><span><b>Данные.</b> Запись в базе переживает <code>down</code> и повторный <code>up</code>.</span></label>
+      </div>
+    </section>
+
+    <section class="section" id="practice">
+      <h2 class="h2"><span class="badge">🧪</span>Два вопроса на понимание</h2>
+
+      <div class="quiz" data-answer="b">
+        <p class="quiz__q">Почему <code>web</code> не должен стартовать раньше готовой базы?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Иначе база займёт порт web</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Миграции упадут с connection refused, если база ещё инициализируется</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Compose не умеет запускать несколько контейнеров</button>
+        </div>
+        <p class="quiz__why" hidden>Контейнер базы может быть уже запущен, но ещё не принимать соединения. <code>healthcheck</code> + <code>service_healthy</code> решают это.</p>
+      </div>
+
+      <div class="quiz" data-answer="a">
+        <p class="quiz__q">Что будет, если запустить <code>docker compose down -v</code>?</p>
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="А">Тома удалятся, данные базы пропадут</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Тома останутся, удалятся только контейнеры</button>
+          <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Удалится только образ web</button>
+        </div>
+        <p class="quiz__why" hidden><code>down</code> без <code>-v</code> сохраняет тома. С <code>-v</code> удаляет и их — это осознанная потеря данных.</p>
+      </div>
+
+      <div class="errors">
+        <div class="error-card">
+          <div class="error-card__title">web перезапускается по кругу</div>
+          <p>Смотри <code class="inl">logs web</code>. Чаще всего — миграция до готовности базы, неверный <code class="inl">DB_HOST</code> или нет <code class="inl">ALLOWED_HOSTS</code>.</p>
+        </div>
+        <div class="error-card">
+          <div class="error-card__title">Статика 404</div>
+          <p><code class="inl">collectstatic</code> не выполнился или том не смонтирован. Проверь <code class="inl">exec web ls /app/staticfiles</code>.</p>
+        </div>
+      </div>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Что должно получиться</div>
+      <ul>
+        <li>Одна команда <code class="inl">docker compose up -d</code> поднимает web, базу и Redis.</li>
+        <li>Миграции и <code class="inl">collectstatic</code> выполняются автоматически.</li>
+        <li>База лежит в томе и переживает перезапуск.</li>
+        <li>Секретов нет ни в git, ни в образе.</li>
+        <li>Web стартует только после здоровой базы.</li>
+        <li>README объясняет запуск и проверку.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>Урок 28 · «Контейнер»</span>
+      <span><a href="07-compose.html">Назад: Compose</a> · <a href="09-cheatsheet.html">Дальше: шпаргалка</a> · <a href="index.html">Обложка</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
