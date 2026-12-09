@@ -1,0 +1,294 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0 · Подготовка — 6.6</title>
+<meta name="description" content="Подготовка к уроку 6.6: проверяем папку templates, настройку APP_DIRS и первый шаблон, который открывается по адресу школы.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="start">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.6</span>
+      <span class="brand__title">Шаблон и слепок<small>Этап 6 · урок 6.6 · шаблоны Django: контекст, теги, фильтры и наследование</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Подготовка</div>
+
+      <h1>Подготовка: <span class="accent">форма для страниц</span></h1>
+
+      <p class="hero__lead">Пятнадцать минут на проверку: папка шаблонов на месте, Django её видит, первый render работает. После этого можно спокойно строить страницы.</p>
+
+      <div class="meta"><span class="chip">⏱ ~15 минут</span><span class="chip">🧰 PyCharm</span><span class="chip">🧩 Django</span></div>
+
+    </div>
+
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-start.svg" alt="Иллюстрация: Подготовка" width="1200" height="800">
+      
+    </figure>
+
+  </header>
+
+  <div class="narrow">
+<div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+
+      <div><div class="analogy__label">Медянка объясняет</div>
+<p>Перед лепкой из глины сначала готовят форму. Если форма кривая, сколько ни старайся, каждый слепок получится с браком.</p>
+<p>С шаблонами так же: пока не проверил папку и настройки, каждая следующая ошибка будет выглядеть загадочно. Начнём с формы.</p>
+</div>
+
+    </div>
+
+<p><b>Алиса</b> открыла проект и первым делом показывает <b>Денису</b> дерево папок: «Смотри, шаблоны лежат внутри приложения, а не в корне проекта». <b>Сергей</b> добавляет: «И в настройках включён <code class="inl">APP_DIRS</code> — иначе Django туда даже не заглянет».</p>
+
+<p>Ниже — короткий чек-лист. Если что-то уже настроено на прошлых уроках, просто отметь пункт и иди дальше. Ничего пересоздавать не нужно.</p>
+
+<div class="term"><div class="term__word">Каталог шаблонов</div>
+<p>Папка templates внутри приложения, где Django ищет HTML-файлы. Внутри неё обычно есть подпапка с именем приложения.</p>
+<p class="term__example"><code class="inl">students/templates/students/</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">APP_DIRS</div>
+<p>Настройка движка шаблонов, которая разрешает Django искать templates внутри каждого приложения из INSTALLED_APPS.</p>
+<p class="term__example">Включается флагом <code class="inl">True</code> в словаре <code class="inl">TEMPLATES</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">Пространство имён</div>
+<p>Подпапка внутри templates с именем приложения. Она защищает от путаницы, когда в проекте несколько приложений с файлом index.html.</p>
+<p class="term__example"><code class="inl">students/index.html</code>, а не просто <code class="inl">index.html</code>.</p>
+</div>
+
+<section class="section" id="tree"><h2 class="h2"><span class="badge">🗂</span>Где Django ищет шаблоны</h2>
+
+<p>Шаблоны приложения лежат в папке <code class="inl">templates</code>. Внутри неё создай подпапку <code class="inl">students</code> — по имени приложения. Так Django не перепутает твой <code class="inl">index.html</code> с чужим.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">PowerShell · структура приложения</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">students/
+├── __init__.py
+├── admin.py
+├── apps.py
+├── migrations/
+├── models.py
+├── templates/
+│   └── students/
+│       ├── base.html
+│       ├── header.html
+│       └── index.html
+└── views.py</code></pre>
+    </div>
+
+<p>Если папки <code class="inl">templates/students</code> нет, создай её в PyCharm: правый клик по <code class="inl">students</code> → <b>New → Directory</b>. Файлы создавай внутри, а не в корне проекта.</p>
+
+<div class="note"><div class="callout__title">🧠 Имя файла — часть адреса</div>
+<p>В <code class="inl">render()</code> ты указываешь путь от папки <code class="inl">templates</code>: <code class="inl">'students/index.html'</code>. Если положить файл сразу в <code class="inl">templates/index.html</code>, путь будет другим, и это быстро превращается в кашу.</p>
+</div>
+
+</section>
+
+<section class="section" id="settings"><h2 class="h2"><span class="badge">⚙️</span>Настройки движка</h2>
+
+<p>Открой <code class="inl">school/settings.py</code> и найди список <code class="inl">TEMPLATES</code>. Нас интересуют две строки: <code class="inl">APP_DIRS</code> и <code class="inl">DIRS</code>.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">school/settings.py</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">TEMPLATES = [
+    {
+        'BACKEND': 'django.template.backends.django.DjangoTemplates',
+        'DIRS': [],
+        'APP_DIRS': True,
+        'OPTIONS': {
+            'context_processors': [
+                'django.template.context_processors.request',
+                'django.contrib.auth.context_processors.auth',
+                'django.contrib.messages.context_processors.messages',
+            ],
+        },
+    },
+]</code></pre>
+    </div>
+
+<p><code class="inl">APP_DIRS: True</code> означает: ищи шаблоны в папках <code class="inl">templates</code> каждого приложения. <code class="inl">DIRS</code> — дополнительные общие папки, если они нужны. Для нашего проекта достаточно первого.</p>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Настройка</th>
+<th>Что делает</th>
+<th>Когда менять</th>
+</tr>
+</thead>
+<tbody><tr><td><code>APP_DIRS</code></td>
+<td>ищет шаблоны внутри приложений</td>
+<td>оставить <code>True</code></td>
+</tr>
+<tr><td><code>DIRS</code></td>
+<td>добавляет общие папки проекта</td>
+<td>когда шаблоны вне приложений</td>
+</tr>
+<tr><td><code>INSTALLED_APPS</code></td>
+<td>подключает приложение</td>
+<td>когда создал новое приложение</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>Если приложение <code class="inl">students</code> не добавлено в <code class="inl">INSTALLED_APPS</code>, Django может не увидеть его папку с шаблонами. Проверь список глазами, а не по памяти.</p>
+
+</section>
+
+<section class="section" id="first"><h2 class="h2"><span class="badge">🧪</span>Первый шаблон</h2>
+
+<p>Сделаем самую простую проверку: страница с заголовком, без данных из базы. Если она открывается, значит папка и настройки в порядке.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/views.py</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from django.shortcuts import render
+
+def index(request):
+    return render(request, 'students/index.html')</code></pre>
+    </div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/templates/students/index.html</span><span class="codecard__badge">html</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-html">&lt;!DOCTYPE html&gt;
+&lt;html lang="ru"&gt;
+&lt;head&gt;
+    &lt;meta charset="UTF-8"&gt;
+    &lt;title&gt;Школа&lt;/title&gt;
+&lt;/head&gt;
+&lt;body&gt;
+    &lt;h1&gt;Школа Skypro&lt;/h1&gt;
+    &lt;p&gt;Первый шаблон работает.&lt;/p&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">school/urls.py</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from django.contrib import admin
+from django.urls import path
+
+from students import views
+
+urlpatterns = [
+    path('admin/', admin.site.urls),
+    path('', views.index, name='index'),
+]</code></pre>
+    </div>
+
+<p>Запусти сервер и открой <code class="inl">http://127.0.0.1:8000/</code>. Если видишь заголовок — форма готова, можно лепить страницы.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">PowerShell · запуск сервера</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">poetry run python manage.py runserver</code></pre>
+    </div>
+
+<div class="note"><div class="callout__title">🖥 Адрес для проверки</div>
+<p>Сервер разработки по умолчанию слушает <code class="inl">127.0.0.1:8000</code>. Не открывай файл шаблона двойным щелчком: Django-теги в браузере не выполнятся, ты увидишь сырой текст.</p>
+</div>
+
+</section>
+
+<section class="section" id="ready"><h2 class="h2"><span class="badge">🎒</span>Что должно быть готово</h2>
+
+<ol class="steps"><li class="step"><div class="step__title">Проект school открывается</div>
+<p>В PyCharm выбери папку проекта, дождись индексации и проверь, что терминал стартует там, где лежит <code class="inl">manage.py</code>.</p>
+</li>
+<li class="step"><div class="step__title">Зависимости установлены</div>
+<p>Django и драйвер PostgreSQL на месте. Если окружение Poetry не активировано, команды запускаются через <code class="inl">poetry run python manage.py ...</code>.</p>
+</li>
+<li class="step"><div class="step__title">Папка templates создана</div>
+<p>Внутри приложения <code class="inl">students</code> есть <code class="inl">templates/students/</code>.</p>
+</li>
+<li class="step"><div class="step__title">Сервер запускается</div>
+<p><code class="inl">poetry run python manage.py runserver</code> не падает с ошибкой настроек.</p>
+</li>
+<li class="step"><div class="step__title">Первый шаблон открывается</div>
+<p>По адресу <code class="inl">http://127.0.0.1:8000/</code> виден заголовок школы.</p>
+</li>
+</ol>
+
+<div class="try">
+      <div class="try__label">Разминка · диагностика</div>
+
+      <h3>Страница не открылась. С чего начать?</h3>
+
+      <p>Ты запустил сервер, открыл адрес, а в ответ — ошибка <code class="inl">TemplateDoesNotExist</code>. Какие три вещи проверить первыми?</p>
+
+      <details class="answer"><summary>Показать порядок проверки</summary><p>Сначала путь в <code>render()</code>: он должен начинаться с <code>students/</code>. Потом наличие файла в <code>templates/students/</code>. Затем <code>APP_DIRS</code> и наличие приложения в <code>INSTALLED_APPS</code>. Только после этого смотри содержимое шаблона.</p>
+</details>
+      
+    </div>
+
+<div class="predict"><p class="predict__q">Что увидит браузер, если открыть файл <code class="inl">index.html</code> из папки templates двойным щелчком?</p>
+<details class="answer"><summary>Проверить себя</summary><p>Сырой HTML с тегами Django: <code>{{ }}</code> и <code>{% %}</code> не выполняются без сервера. Шаблон рендерит Django, а не файловая система.</p>
+</details></div>
+
+</section>
+
+<div class="errors"><div class="error-card"><div class="error-card__title"><code class="inl">TemplateDoesNotExist</code></div>
+<div class="error-card__row"><b>Причина:</b> Путь в <code class="inl">render()</code> не совпадает с файлом или папка templates лежит не там.</div>
+<div class="error-card__row"><b>Лечение:</b> Проверь путь <code class="inl">'students/index.html'</code>, наличие <code class="inl">templates/students/</code> и <code class="inl">APP_DIRS: True</code>.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Страница пустая, ошибки нет</div>
+<div class="error-card__row"><b>Причина:</b> Шаблон найден, но в нём нет текста или он перекрыт другим файлом с тем же именем.</div>
+<div class="error-card__row"><b>Лечение:</b> Открой именно тот файл, который указан в <code class="inl">render()</code>, и проверь, что в проекте нет второго <code class="inl">index.html</code> без подпапки приложения.</div>
+</div>
+</div>
+
+<div class="summary"><div class="summary__title">✓ Что ты теперь понимаешь</div>
+<ul><li>Шаблоны Django лежат в <code class="inl">templates</code> внутри приложения.</li>
+<li>Подпапка с именем приложения защищает от путаницы между файлами.</li>
+<li><code class="inl">APP_DIRS: True</code> разрешает Django искать шаблоны в приложениях.</li>
+<li><code class="inl">render()</code> принимает запрос, путь к шаблону и контекст.</li>
+<li>Проверять страницу нужно через сервер, а не двойным щелчком по файлу.</li>
+</ul>
+</div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.6 · «Шаблон и слепок»</span>
+      <span><a href="index.html">Назад: Обложка</a> · <a href="01-context.html">Дальше: Контекст</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

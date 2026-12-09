@@ -1,0 +1,202 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6.6. Шаблон и слепок — шаблоны Django: контекст, теги, фильтры и наследование</title>
+<meta name="description" content="6.6: шаблоны Django. Контекст, переменные, теги if и for, фильтры, наследование, include и {% url %} в проекте school.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="home" data-nopager="1">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.6</span>
+      <span class="brand__title">Шаблон и слепок<small>Этап 6 · урок 6.6 · шаблоны Django: контекст, теги, фильтры и наследование</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="cover-hero">
+    <div class="cover-hero__grid">
+      <div>
+        <div class="hero__eyebrow">Этап 6 · урок 6.6 · 8 остановок</div>
+
+        <h1>Шаблон<span class="line2">и слепок</span></h1>
+
+        <p class="cover-hero__lead">Пора перестать копировать один и тот же HTML в каждый контроллер. Сделаем шаблоны, передадим в них данные из базы, научимся выводить списки и оценки и соберём общий каркас для всех страниц школы.</p>
+
+        <div class="meta meta--top"><span class="chip">⏱ ~3,5 часа</span><span class="chip">🪟 Windows 11</span><span class="chip">🐍 Python 3.12+</span><span class="chip">🧩 Django</span></div>
+
+        
+        <a class="continue-card" id="continue" hidden href="00-start.html"></a>
+      </div>
+
+      <div class="cover-hero__art">
+        <img src="assets/img/hero-cover.svg" alt="Иллюстрация: форма для слепка, шаблон страницы и карточки студентов" width="1200" height="800">
+        <img class="cover-hero__mascot" src="assets/img/mascot-medyanka.webp" alt="Медянка — медная змейка" width="900" height="900" loading="lazy">
+        <div class="cover-hero__badge">С тобой будет Медянка<span>медная змейка и главный объяснятор</span></div>
+
+      </div>
+
+    </div>
+
+  </header>
+
+  <div class="narrow">
+<p><b>Сергей</b> открыл папку <code class="inl">students/templates/students/</code> и увидел три почти одинаковых файла. В каждом — одна и та же шапка с меню, один и тот же подвал и одни и те же подключённые стили. <b>Алиса</b> поменяла название школы в одном файле и удивлённо спросила: «А почему на остальных страницах старое?»</p>
+
+<p>Потому что шаблона ещё нет. Есть три HTML-копии, которые живут своей жизнью. Чинить их по одной — то же самое, что переписывать от руки каждый экземпляр справки, хотя бланк уже придуман.</p>
+
+<p>В этом уроке ты соберёшь форму для страниц: контроллер положит данные в контекст, шаблон подставит их в разметку, а базовый шаблон избавит от копипасты. В конце — страницы групп и студентов, которые собираются из базы автоматически.</p>
+
+<section class="section" id="why"><h2 class="h2"><span class="badge">🧠</span>Зачем вообще шаблон?</h2>
+
+<p>В прошлых уроках контроллер возвращал готовый HTML или простую строку. Для одной страницы это работает. Для десяти — превращается в свалку: данные лежат в одном месте, разметка в другом, а общие куски дублируются в каждом файле.</p>
+
+<p><b>Шаблонизация</b> — это процесс создания HTML-страниц на основе шаблонов, которые содержат и статический контент, и динамический, полученный с сервера. Django берёт шаблон, подставляет значения из контекста и отдаёт браузеру готовую страницу.</p>
+
+<div class="principles principles--2x2"><div class="principle"><div class="principle__icon">🗂</div>
+<h3>Контекст</h3>
+<p>Словарь с данными, который контроллер передаёт в шаблон. Ключи становятся именами переменных.</p>
+</div>
+<div class="principle"><div class="principle__icon">🧩</div>
+<h3>Теги</h3>
+<p><code class="inl">{% if %}</code> и <code class="inl">{% for %}</code> добавляют в разметку условия и циклы.</p>
+</div>
+<div class="principle"><div class="principle__icon">🎛</div>
+<h3>Фильтры</h3>
+<p><code class="inl">|date</code>, <code class="inl">|length</code> и <code class="inl">|truncatechars</code> меняют значение перед выводом.</p>
+</div>
+<div class="principle"><div class="principle__icon">🧱</div>
+<h3>Наследование</h3>
+<p><code class="inl">{% extends %}</code> и <code class="inl">{% block %}</code> собирают страницы из одного каркаса.</p>
+</div>
+</div>
+
+<div class="note"><div class="callout__title">🧠 Принцип DRY</div>
+<p>DRY (don't repeat yourself — не повторяйся) — принцип разработки, который снижает повторение информации. Шаблоны помогают его соблюдать: общая шапка живёт в одном файле, а не в каждом.</p>
+</div>
+
+<p>Шаблон — это не программа. В нём нет полноценной логики Python: только условия, циклы и вывод значений. Вся подготовка данных остаётся в контроллере — об этом ещё поговорим на странице ошибок.</p>
+
+</section>
+
+<section class="section" id="overview"><h2 class="h2"><span class="badge">🗺</span>Что соберём к концу урока</h2>
+
+<p>Мы продолжаем проект <code class="inl">school</code> и приложение <code class="inl">students</code> из прошлого урока. Модели <code class="inl">Group</code>, <code class="inl">Student</code> и <code class="inl">Grade</code> уже есть, данные лежат в PostgreSQL. Не хватает только страниц.</p>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Что</th>
+<th>Где живёт</th>
+<th>Кто отвечает</th>
+</tr>
+</thead>
+<tbody><tr><td>Данные</td>
+<td>в базе и в контексте</td>
+<td>контроллер</td>
+</tr>
+<tr><td>Разметка</td>
+<td>в файлах шаблонов</td>
+<td>HTML и теги Django</td>
+</tr>
+<tr><td>Логика показа</td>
+<td>в шаблоне</td>
+<td>теги и фильтры</td>
+</tr>
+<tr><td>Общий каркас</td>
+<td>в <code>base.html</code></td>
+<td>наследование и include</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<ul><li>шаблон списка групп и шаблон деталей группы;</li>
+<li>страница студента с курсом и оценками;</li>
+<li>базовый шаблон и подшаблон с меню;</li>
+<li>ссылки через <code class="inl">{% url %}</code>, без ручных путей;</li>
+<li>домашка: свои страницы, наследование и фильтры, PR в ветке.</li>
+</ul>
+
+<p>К концу урока у тебя будет не набор HTML-файлов, а система: изменил шапку в одном месте — она поменялась на всех страницах.</p>
+
+</section>
+
+    <section class="section" id="map">
+      <div class="kicker">Маршрут</div>
+
+      <h2 class="h2"><span class="badge">🗺️</span>8 остановок</h2>
+
+      <p>Каждая остановка — один понятный шаг. Идти лучше по порядку: следующий урок опирается на предыдущий.</p>
+
+      <figure class="art"><img src="assets/maps/map-lesson.svg" alt="Маршрут урока: 8 остановок" width="1040" height="300" loading="lazy"><figcaption>Маршрут урока: контекст → теги → фильтры → наследование → url в шаблонах → страницы → ошибки → домашка.</figcaption></figure>
+
+      <div class="stops-grid" id="stops"></div>
+
+      <div class="note"><div class="callout__title">🧭 Как читать</div>
+<p>Иди по остановкам по порядку: каждая следующая использует то, что собрано на предыдущей. Код копируй в PyCharm, команды выполняй в PowerShell из корня проекта school. Если страница не открывается — сначала прочитай текст ошибки, потом загляни в карточки ошибок.</p>
+</div>
+
+    </section>
+
+    <section class="section" id="how">
+      <div class="kicker">Правила игры</div>
+
+      <h2 class="h2"><span class="badge">🎮</span>Три правила, чтобы не запутаться</h2>
+
+      <div class="principles"><div class="principle"><div class="principle__icon">📦</div>
+<h3>Данные — в контекст</h3>
+<p>Шаблон не ходит в базу. Всё, что нужно показать, контроллер достаёт через ORM и кладёт в словарь контекста.</p>
+</div>
+<div class="principle"><div class="principle__icon">🧠</div>
+<h3>Логика — во view</h3>
+<p>Фильтровать, сортировать и считать лучше в Python. Шаблон только показывает готовый результат.</p>
+</div>
+<div class="principle"><div class="principle__icon">🧱</div>
+<h3>Каркас — в base.html</h3>
+<p>Шапка, меню и подвал живут в одном базовом шаблоне. Дочерние страницы заполняют только свои блоки.</p>
+</div>
+</div>
+
+      <div class="meta meta--top"><span class="chip">🗂 11 страниц</span><span class="chip">🏁 11 пунктов домашки</span></div>
+
+      <p>Начнём с подготовки: проверим, где Django ищет шаблоны и как устроена папка приложения.</p>
+
+      <p><a class="btn" href="00-start.html">Начать урок →</a></p>
+
+    </section>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.6 · «Шаблон и слепок»</span>
+      <span><a href="../index.html">Серия</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://cdn.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

@@ -1,0 +1,327 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4 · Сервер без фреймворка — 6.1</title>
+<meta name="description" content="Первый веб-сервер на чистом Python: http.server, HTTPServer и BaseHTTPRequestHandler, обработка GET и POST, Content-Type и запуск на 127.0.0.1:8000.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="server">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.1</span>
+      <span class="brand__title">Невидимая сеть<small>Этап 6 · урок 6.1 · как работает веб: сеть, DNS, HTTP и сервер без фреймворка</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 4 · Свой сервер</div>
+
+      <h1>Сервер без <span class="accent">фреймворка</span></h1>
+
+      <p class="hero__lead">Django — это удобная надстройка. Но под ним всё тот же HTTP: сокет, порт, запрос, ответ. Соберём сервер на стандартной библиотеке Python, чтобы увидеть этот слой своими руками.</p>
+
+      <div class="meta"><span class="chip">⏱ ~35 минут</span><span class="chip">🐍 http.server</span><span class="chip">🖥 порт 8000</span></div>
+
+    </div>
+
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-server.svg" alt="Иллюстрация: Свой сервер" width="1200" height="800">
+      
+    </figure>
+
+  </header>
+
+  <div class="narrow">
+<div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+
+      <div><div class="analogy__label">Медянка объясняет</div>
+<p>Раньше ты писал письма и относил их на почту. Теперь ты ставишь у дома собственный почтовый ящик и сам решаешь, что делать с каждым конвертом: прочитать, ответить или переслать.</p>
+<p>Фреймворк — это почтовое отделение с сортировкой. Но ящик и конверт никуда не деваются.</p>
+</div>
+
+    </div>
+
+<p><b>Сергей</b> запускает первый сервер и говорит: «Он просто отвечает <code class="inl">{"message": "OK"}</code>». <b>Алиса</b> удивляется: «И это всё, что нужно для веба?»</p>
+
+<p><b>Денис</b> уточняет: «Это минимум. Зато здесь видно каждый шаг: принять соединение, прочитать запрос, отправить код, заголовки и тело».</p>
+
+<section class="section" id="builtin"><h2 class="h2"><span class="badge">📦</span>Что уже есть в Python</h2>
+
+<p>В стандартной библиотеке есть модуль <code class="inl">http.server</code>. Он умеет принимать HTTP-запросы и отдавать ответы. Для статических файлов хватает одной команды, для своей логики — наследника <code class="inl">BaseHTTPRequestHandler</code>.</p>
+
+<div class="term"><div class="term__word">HTTPServer</div>
+<p>Класс из <code class="inl">http.server</code>, который слушает адрес и порт и передаёт входящие запросы обработчику.</p>
+<p class="term__example"><code class="inl">HTTPServer((hostName, serverPort), MyServer)</code>.</p>
+</div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">Статические файлы одной командой</span><span class="codecard__badge">PowerShell</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">python -m http.server 8000</code></pre>
+    </div>
+
+<p>Эта команда поднимает простой сервер в текущей папке. Он отдаёт файлы как есть — удобно, чтобы быстро посмотреть HTML. Своей логики, например обработки POST, у него нет.</p>
+
+<div class="note"><div class="callout__title">⚠️ Порт занят</div>
+<p>Порт 8000 может быть занят другим процессом. Если сервер не стартует, попробуй 8080 и запомни: один порт — один процесс.</p>
+</div>
+
+</section>
+
+<section class="section" id="handler"><h2 class="h2"><span class="badge">🧩</span>BaseHTTPRequestHandler: свой обработчик</h2>
+
+<div class="term"><div class="term__word">BaseHTTPRequestHandler</div>
+<p>Базовый класс для обработки входящих HTTP-запросов. Ты наследуешь его и описываешь методы <code class="inl">do_GET</code>, <code class="inl">do_POST</code> и другие.</p>
+<p class="term__example">Именно он решает, что вернуть на конкретный запрос.</p>
+</div>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Метод обработчика</th>
+<th>На какой запрос отвечает</th>
+</tr>
+</thead>
+<tbody><tr><td><code class="inl">do_GET</code></td>
+<td>GET</td>
+</tr>
+<tr><td><code class="inl">do_POST</code></td>
+<td>POST</td>
+</tr>
+<tr><td><code class="inl">do_PUT</code></td>
+<td>PUT</td>
+</tr>
+<tr><td><code class="inl">do_DELETE</code></td>
+<td>DELETE</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>Внутри обработчика есть три ключевых шага: отправить код, отправить заголовки, завершить заголовки и записать тело. Если пропустить <code class="inl">end_headers()</code>, клиент не поймёт, где кончаются заголовки.</p>
+
+<div class="term"><div class="term__word">Content-Type</div>
+<p>Заголовок ответа, который говорит клиенту, что за данные в теле: HTML, JSON, обычный текст.</p>
+<p class="term__example"><code class="inl">self.send_header("Content-Type", "application/json")</code>.</p>
+</div>
+
+<div class="try">
+      <div class="try__label">Задача 1 · Выбери обработчик</div>
+
+      <h3>GET или POST?</h3>
+
+      <p>Клиент отправляет данные формы на сервер. Какой метод обработчика вызовется и что нужно прочитать в первую очередь?</p>
+
+      <details class="answer"><summary>Показать ответ</summary><p>Вызовется <code>do_POST</code>. Сначала читаем <code>Content-Length</code> из заголовков, затем ровно столько байт из <code>rfile</code> и декодируем тело.</p>
+</details>
+      
+    </div>
+
+</section>
+
+<section class="section" id="code"><h2 class="h2"><span class="badge">🐍</span>Минимальный сервер на GET</h2>
+
+<p>Собери файл <code class="inl">server.py</code>. Он слушает <code class="inl">localhost:8000</code> и на GET отвечает JSON-строкой. Код почти дословно из источника, только тело записано валидным JSON.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">server.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from http.server import BaseHTTPRequestHandler, HTTPServer
+
+hostName = "localhost"
+serverPort = 8000
+
+class MyServer(BaseHTTPRequestHandler):
+    def do_GET(self):
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json")
+        self.end_headers()
+        self.wfile.write(b'{"message": "OK"}')
+
+if __name__ == "__main__":
+    webServer = HTTPServer((hostName, serverPort), MyServer)
+    print("Server started http://%s:%s" % (hostName, serverPort))
+    try:
+        webServer.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    webServer.server_close()
+    print("Server stopped.")</code></pre>
+    </div>
+
+<ol class="steps"><li class="step"><div class="step__title">Импорт</div>
+<p><code class="inl">BaseHTTPRequestHandler</code> и <code class="inl">HTTPServer</code> — из стандартной библиотеки.</p>
+</li>
+<li class="step"><div class="step__title">Настройки</div>
+<p><code class="inl">hostName</code> и <code class="inl">serverPort</code> задают адрес и порт.</p>
+</li>
+<li class="step"><div class="step__title">Класс</div>
+<p><code class="inl">MyServer</code> наследует обработчик и описывает <code class="inl">do_GET</code>.</p>
+</li>
+<li class="step"><div class="step__title">Ответ</div>
+<p>Код 200, заголовок <code class="inl">Content-Type</code>, конец заголовков, тело.</p>
+</li>
+<li class="step"><div class="step__title">Запуск</div>
+<p><code class="inl">HTTPServer</code> принимает пару адрес-порт и класс, затем <code class="inl">serve_forever()</code>.</p>
+</li>
+</ol>
+
+<p>Запусти файл из PyCharm или командой <code class="inl">python server.py</code>. В консоли появится строка о старте. Открой <code class="inl">http://localhost:8000</code> в браузере — увидишь JSON. Остановить сервер можно <b>Ctrl + C</b>.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">Запуск</span><span class="codecard__badge">PowerShell</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">python server.py</code></pre>
+    </div>
+
+</section>
+
+<section class="section" id="post"><h2 class="h2"><span class="badge">📥</span>Добавляем POST</h2>
+
+<p>GET уже работает. Теперь научим сервер принимать данные. У POST тело лежит в запросе, поэтому его надо прочитать: узнать длину из заголовка <code class="inl">Content-Length</code> и прочитать ровно столько байт.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">POST-обработчик</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">    def do_POST(self):
+        length = int(self.headers.get("Content-Length", 0))
+        body = self.rfile.read(length).decode("utf-8")
+        print("Получено:", body, flush=True)
+        self.send_response(200)
+        self.send_header("Content-Type", "application/json; charset=utf-8")
+        self.end_headers()
+        self.wfile.write(body.encode("utf-8"))</code></pre>
+    </div>
+
+<p>Метод <code class="inl">do_POST</code> добавляется в тот же класс. Он печатает тело в консоль и возвращает его обратно. Для учебного echo-сервера этого достаточно; в реальном приложении тело сначала проверяют и разбирают.</p>
+
+<ul><li><code class="inl">self.headers</code> — заголовки запроса.</li>
+<li><code class="inl">self.rfile</code> — поток, из которого читается тело.</li>
+<li><code class="inl">Content-Length</code> — сколько байт читать; без него можно зависнуть.</li>
+<li><code class="inl">self.wfile</code> — поток ответа.</li>
+</ul>
+
+<div class="predict"><p class="predict__q">Что вернёт сервер, если отправить POST, а <code>do_POST</code> не описан?</p>
+<details class="answer"><summary>Проверить себя</summary><p>Код 501 Unsupported method. Базовый обработчик знает, что метод POST есть, но конкретного действия для него не задано. Это не 404: путь тот же, а метод не поддержан.</p>
+</details></div>
+
+</section>
+
+<section class="section" id="check"><h2 class="h2"><span class="badge">✅</span>Проверь себя</h2>
+
+<div class="try">
+      <div class="try__label">Задача 2 · Проверь ответ</div>
+
+      <h3>Что смотреть?</h3>
+
+      <p>Ты открыл <code class="inl">http://127.0.0.1:8000</code> и видишь JSON. Как убедиться, что сервер вернул именно <code class="inl">application/json</code>, а не просто текст?</p>
+
+      <details class="answer"><summary>Показать ответ</summary><p>Посмотреть заголовки ответа: в браузере — вкладка Network, в терминале — <code>curl.exe -i http://127.0.0.1:8000</code>. В ответе должна быть строка <code>Content-Type: application/json</code>.</p>
+</details>
+      
+    </div>
+
+<div class="try">
+      <div class="try__label">Задача 3 · Добавь маршрут</div>
+
+      <h3>Разные ответы на разные пути</h3>
+
+      <p>Сейчас сервер отвечает одинаково на любой GET. Как сделать, чтобы <code class="inl">/</code> отдавал приветствие, а <code class="inl">/about</code> — текст о сервере?</p>
+
+      <details class="answer"><summary>Показать подсказку</summary><p>В <code>do_GET</code> посмотри на <code>self.path</code> и выбери тело и заголовок в зависимости от пути. Неизвестный путь стоит завершать кодом 404, а не отдавать приветствие.</p>
+</details>
+      
+    </div>
+
+<div class="quiz" data-answer="c">
+        <p class="quiz__q">Что произойдёт, если не вызвать <code>end_headers()</code>?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">Порт сменится на 80</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">Сервер не запустится</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">Клиент не поймёт, где кончаются заголовки</button>
+        </div>
+
+        <p class="quiz__why" hidden>Без завершения заголовков ответ будет некорректным: тело может слиться с заголовками.</p>
+
+      </div>
+
+<div class="quiz" data-answer="a">
+        <p class="quiz__q">Где взять длину тела POST-запроса?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">Из заголовка Content-Length</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">Из URL</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">Из имени сервера</button>
+        </div>
+
+        <p class="quiz__why" hidden>Сервер читает ровно <code>Content-Length</code> байт из <code>rfile</code>. В URL лежат параметры GET, а не тело POST.</p>
+
+      </div>
+
+</section>
+
+<div class="errors"><div class="error-card"><div class="error-card__title">Address already in use</div>
+<div class="error-card__row"><b>Причина:</b> Порт занят другим процессом, часто прошлым запуском сервера.</div>
+<div class="error-card__row"><b>Лечение:</b> Останови старый процесс или возьми другой порт.</div>
+</div>
+<div class="error-card"><div class="error-card__title">501 Unsupported method</div>
+<div class="error-card__row"><b>Причина:</b> Для метода нет обработчика <code class="inl">do_POST</code> или <code class="inl">do_PUT</code>.</div>
+<div class="error-card__row"><b>Лечение:</b> Добавь нужный метод в класс.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Ответ пришёл, но браузер показывает пустоту</div>
+<div class="error-card__row"><b>Причина:</b> Не вызван <code class="inl">end_headers()</code> или тело не записано.</div>
+<div class="error-card__row"><b>Лечение:</b> Проверь порядок: код, заголовки, <code class="inl">end_headers()</code>, тело.</div>
+</div>
+<div class="error-card"><div class="error-card__title">POST зависает</div>
+<div class="error-card__row"><b>Причина:</b> Сервер читает тело без <code class="inl">Content-Length</code> или читает больше, чем пришло.</div>
+<div class="error-card__row"><b>Лечение:</b> Бери длину из заголовка и читай ровно столько байт.</div>
+</div>
+</div>
+
+<div class="summary"><div class="summary__title">✓ Что ты теперь понимаешь</div>
+<ul><li><code class="inl">http.server</code> входит в стандартную библиотеку Python.</li>
+<li><code class="inl">HTTPServer</code> слушает адрес и порт, <code class="inl">BaseHTTPRequestHandler</code> обрабатывает запрос.</li>
+<li>GET и POST описываются методами <code class="inl">do_GET</code> и <code class="inl">do_POST</code>.</li>
+<li><code class="inl">Content-Type</code> сообщает клиенту формат тела ответа.</li>
+<li>Без обработчика метод получает 501, без ресурса — 404.</li>
+</ul>
+</div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.1 · «Невидимая сеть»</span>
+      <span><a href="03-curl.html">Назад: curl и Postman</a> · <a href="05-getpost.html">Дальше: GET и POST</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

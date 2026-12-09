@@ -1,0 +1,295 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0 · Подготовка — 6.7</title>
+<meta name="description" content="Подготовка к уроку 6.7: проверяем проект school, приложение students, данные в базе и первый маршрут, который вернёт класс.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="start">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.7</span>
+      <span class="brand__title">Два способа<small>Этап 6 · урок 6.7 · FBV и CBV: функции и классы, CRUD на дженериках</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Подготовка</div>
+
+      <h1>Подготовка: <span class="accent">проект и данные</span></h1>
+
+      <p class="hero__lead">Пятнадцать минут на проверку: проект открывается, модели на месте, данные в базе есть, сервер запускается. После этого можно спокойно переводить контроллеры на классы.</p>
+
+      <div class="meta"><span class="chip">⏱ ~15 минут</span><span class="chip">🧰 PyCharm</span><span class="chip">🧩 Django</span></div>
+
+    </div>
+
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-start.svg" alt="Иллюстрация: Подготовка" width="1200" height="800">
+      
+    </figure>
+
+  </header>
+
+  <div class="narrow">
+<div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+
+      <div><div class="analogy__label">Медянка объясняет</div>
+<p>Перед заменой проводки в квартире электрик проверяет, что автоматы рабочие и напряжение есть. Иначе не поймёшь, что сломалось: старая проводка или новая.</p>
+<p>С классами так же: пока не убедился, что проект и данные в порядке, любая ошибка будет выглядеть загадочно. Начнём с проверки.</p>
+</div>
+
+    </div>
+
+<p><b>Алиса</b> открыла проект и первым делом показывает <b>Денису</b> дерево папок: «Смотри, модели и контроллеры лежат в приложении <code class="inl">students</code>, а настройки — в пакете <code class="inl">school</code>». <b>Сергей</b> добавляет: «И данные в базе уже есть, иначе список будет пустым и я снова буду думать, что сломал шаблон».</p>
+
+<p>Ниже — короткий чек-лист. Если что-то уже настроено на прошлых уроках, просто отметь пункт и иди дальше. Ничего пересоздавать не нужно.</p>
+
+<div class="term"><div class="term__word">Контроллер</div>
+<p>Часть приложения, которая принимает запрос и возвращает ответ. В Django это функция (FBV) или класс (CBV) в файле views.py.</p>
+<p class="term__example"><code class="inl">def student_list(request)</code> или <code class="inl">class StudentListView(ListView)</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">Маршрут</div>
+<p>Правило, которое связывает адрес в браузере с контроллером. Живёт в файле urls.py.</p>
+<p class="term__example"><code class="inl">path('students/', StudentListView.as_view())</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">pk</div>
+<p>Первичный ключ объекта — число, по которому Django находит одну конкретную запись в таблице.</p>
+<p class="term__example"><code class="inl">students/3/</code> — карточка студента с pk=3.</p>
+</div>
+
+<section class="section" id="project"><h2 class="h2"><span class="badge">🗂</span>Проект под рукой</h2>
+
+<p>Открой папку проекта в PyCharm и дождись индексации. Терминал должен стартовать там, где лежит <code class="inl">manage.py</code>: от этого зависит, найдут ли команды настройки.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">PowerShell · структура проекта</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">school/
+├── manage.py
+├── pyproject.toml
+├── school/
+│   ├── __init__.py
+│   ├── settings.py
+│   ├── urls.py
+│   └── wsgi.py
+└── students/
+    ├── __init__.py
+    ├── admin.py
+    ├── apps.py
+    ├── models.py
+    ├── views.py
+    └── templates/
+        └── students/</code></pre>
+    </div>
+
+<p>Если окружение Poetry не активировано, команды запускаются через <code class="inl">poetry run python manage.py ...</code>. Проверить, что Django видит проект, можно командой <code class="inl">poetry run python manage.py check</code> — она не запускает сервер и быстро показывает ошибки настроек.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">PowerShell · проверка проекта</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">poetry run python manage.py check</code></pre>
+    </div>
+
+<div class="note"><div class="callout__title">🧠 Одна команда — один вопрос</div>
+<p>Сначала <code class="inl">check</code>: настройки в порядке? Потом <code class="inl">runserver</code>: страница открывается? Не смешивай проверки, иначе не поймёшь, какая из них упала.</p>
+</div>
+
+</section>
+
+<section class="section" id="data"><h2 class="h2"><span class="badge">🗄</span>Данные для проверки</h2>
+
+<p>Списку нужно что показывать. Загляни в админку и убедись, что там есть хотя бы две-три группы и несколько студентов. Если база пустая, добавь записи через админку — это быстрее, чем разбираться с фикстурами.</p>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Модель</th>
+<th>Что проверить</th>
+<th>Зачем</th>
+</tr>
+</thead>
+<tbody><tr><td><code>Group</code></td>
+<td>есть 2–3 группы</td>
+<td>список и фильтр по группе</td>
+</tr>
+<tr><td><code>Student</code></td>
+<td>у студентов заполнены имя и группа</td>
+<td>карточка и список</td>
+</tr>
+<tr><td><code>Grade</code></td>
+<td>есть оценки хотя бы у одного студента</td>
+<td>страница с оценками</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>Если модели ещё не мигрировали, примени миграции. После изменения моделей Django попросит сделать новые — это обычный цикл работы.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">PowerShell · миграции</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">poetry run python manage.py makemigrations
+poetry run python manage.py migrate</code></pre>
+    </div>
+
+<div class="predict"><p class="predict__q">В базе нет ни одной группы. Что покажет страница списка групп, если шаблон её просто перебирает циклом?</p>
+<details class="answer"><summary>Проверить себя</summary><p>Пустой список без текста: цикл не выполнится ни разу. Это не ошибка, но пользователь увидит пустое место. На уроке 6.6 для такого случая был <code class="inl">{% empty %}</code>.</p>
+</details></div>
+
+</section>
+
+<section class="section" id="first"><h2 class="h2"><span class="badge">🧪</span>Первый маршрут класса</h2>
+
+<p>Сделаем самую простую проверку: страница, которая ничего не читает из базы, но возвращается классом. Так ты увидишь разницу между функцией и классом на минимальном примере.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/views.py</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from django.views.generic import TemplateView
+
+class AboutView(TemplateView):
+    template_name = 'students/about.html'</code></pre>
+    </div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/templates/students/about.html</span><span class="codecard__badge">html</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-html">&lt;!DOCTYPE html&gt;
+&lt;html lang="ru"&gt;
+&lt;head&gt;
+    &lt;meta charset="UTF-8"&gt;
+    &lt;title&gt;О школе&lt;/title&gt;
+&lt;/head&gt;
+&lt;body&gt;
+    &lt;h1&gt;Школа Skypro&lt;/h1&gt;
+    &lt;p&gt;Страница собрана классовым представлением.&lt;/p&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">school/urls.py</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from django.contrib import admin
+from django.urls import path
+
+from students.views import AboutView
+
+urlpatterns = [
+    path('admin/', admin.site.urls),
+    path('about/', AboutView.as_view(), name='about'),
+]</code></pre>
+    </div>
+
+<p>Обрати внимание на <code class="inl">.as_view()</code>: в маршрут передаётся не сам класс, а результат вызова этого метода. Он превращает класс в объект, который Django умеет вызывать как обычный контроллер.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">PowerShell · запуск сервера</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">poetry run python manage.py runserver</code></pre>
+    </div>
+
+<p>Открой <code class="inl">http://127.0.0.1:8000/about/</code>. Если видишь заголовок — класс работает, можно переходить к настоящим страницам.</p>
+
+<div class="note"><div class="callout__title">🖥 Адрес для проверки</div>
+<p>Сервер разработки по умолчанию слушает <code class="inl">127.0.0.1:8000</code>. Адрес <code class="inl">/about/</code> со слэшем на конце: в маршруте слэш тоже стоит.</p>
+</div>
+
+</section>
+
+<section class="section" id="ready"><h2 class="h2"><span class="badge">🎒</span>Что должно быть готово</h2>
+
+<ol class="steps"><li class="step"><div class="step__title">Проект открывается</div>
+<p>В PyCharm видна папка <code class="inl">school</code> с <code class="inl">manage.py</code>, терминал стартует в ней.</p>
+</li>
+<li class="step"><div class="step__title">Зависимости установлены</div>
+<p>Django и драйвер PostgreSQL на месте. Если окружение Poetry не активировано, используй <code class="inl">poetry run</code>.</p>
+</li>
+<li class="step"><div class="step__title">Миграции применены</div>
+<p><code class="inl">poetry run python manage.py migrate</code> проходит без ошибок, модели видны в админке.</p>
+</li>
+<li class="step"><div class="step__title">Данные есть</div>
+<p>В админке есть группы, студенты и хотя бы несколько оценок.</p>
+</li>
+<li class="step"><div class="step__title">Сервер запускается</div>
+<p><code class="inl">poetry run python manage.py runserver</code> не падает, <code class="inl">/about/</code> открывается.</p>
+</li>
+<li class="step"><div class="step__title">Ветка для работы</div>
+<p>Создана отдельная ветка от <code class="inl">develop</code>, например <code class="inl">feature/homework-36</code>. Домашку будешь сдавать из неё.</p>
+</li>
+</ol>
+
+<div class="try">
+      <div class="try__label">Разминка · диагностика</div>
+
+      <h3>Класс не открывается. С чего начать?</h3>
+
+      <p>Маршрут добавлен, сервер запущен, но по адресу — ошибка. Какие три вещи проверить первыми?</p>
+
+      <details class="answer"><summary>Показать порядок проверки</summary><p>Сначала <code>as_view()</code> в <code>urls.py</code>: без него Django получит класс, а не контроллер. Потом путь к шаблону в <code>template_name</code>. Затем наличие самого файла шаблона в <code>students/templates/students/</code>.</p>
+</details>
+      
+    </div>
+
+</section>
+
+<div class="errors"><div class="error-card"><div class="error-card__title">`TemplateDoesNotExist` у класса</div>
+<div class="error-card__row"><b>Причина:</b> Путь в <code class="inl">template_name</code> не совпадает с файлом или папка шаблонов лежит не там.</div>
+<div class="error-card__row"><b>Лечение:</b> Проверь строку <code class="inl">'students/about.html'</code> и файл в <code class="inl">templates/students/</code>.</div>
+</div>
+<div class="error-card"><div class="error-card__title">`TypeError: view must be a callable`</div>
+<div class="error-card__row"><b>Причина:</b> В маршрут передан класс без <code class="inl">as_view()</code>.</div>
+<div class="error-card__row"><b>Лечение:</b> Напиши <code class="inl">AboutView.as_view()</code>, а не <code class="inl">AboutView</code>.</div>
+</div>
+</div>
+
+<div class="summary"><div class="summary__title">✓ Что ты теперь понимаешь</div>
+<ul><li>Проект <code class="inl">school</code> и приложение <code class="inl">students</code> готовы к работе.</li>
+<li>В базе есть группы, студенты и оценки для проверки страниц.</li>
+<li>Класс попадает в маршрут через <code class="inl">.as_view()</code>.</li>
+<li><code class="inl">poetry run python manage.py check</code> — быстрая проверка настроек.</li>
+<li>Работа идёт в отдельной ветке, из неё потом соберётся PR.</li>
+</ul>
+</div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.7 · «Два способа»</span>
+      <span><a href="index.html">Назад: Обложка</a> · <a href="01-fbv-cbv.html">Дальше: FBV и CBV</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

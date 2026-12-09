@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>7 · Свой мини-сервер — 6.1</title>
+<meta name="description" content="Собираем мини-сервер на Python: отдаёт HTML-страницу на GET /, принимает POST /echo, печатает тело и возвращает JSON. Проверка через curl.exe.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="practice">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.1</span>
+      <span class="brand__title">Невидимая сеть<small>Этап 6 · урок 6.1 · как работает веб: сеть, DNS, HTTP и сервер без фреймворка</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 7 · Практика</div>
+
+      <h1>Свой <span class="accent">мини-сервер</span></h1>
+
+      <p class="hero__lead">Теперь соберём всё вместе: страница на GET, приём JSON на POST, печать тела в консоль и проверка через curl.exe. Это ещё не Django, но уже настоящее веб-приложение.</p>
+
+      <div class="meta"><span class="chip">⏱ ~40 минут</span><span class="chip">🛠 практика</span><span class="chip">🐍 server.py</span></div>
+
+    </div>
+
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-practice.svg" alt="Иллюстрация: Практика" width="1200" height="800">
+      
+    </figure>
+
+  </header>
+
+  <div class="narrow">
+<div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+
+      <div><div class="analogy__label">Медянка объясняет</div>
+<p>Ты собрал почтовый ящик, научился читать конверты и отвечать. Пора повесить на дверь табличку «Приём заявок» и завести два окошка: одно выдаёт бланк, другое принимает заполненный.</p>
+<p>Два маршрута — два окошка. Всё остальное — детали реализации.</p>
+</div>
+
+    </div>
+
+<p><b>Сергей</b> хочет страницу с приветствием. <b>Алиса</b> — чтобы сервер принимал JSON и возвращал его обратно. <b>Денис</b> предлагает сделать два маршрута: <code class="inl">GET /</code> и <code class="inl">POST /echo</code>.</p>
+
+<p>Сначала определим контракт, потом напишем код. Так проще проверять: для каждого маршрута заранее известно, какой код и какое тело ждать.</p>
+
+<section class="section" id="plan"><h2 class="h2"><span class="badge">🗺</span>План и контракт</h2>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Маршрут</th>
+<th>Метод</th>
+<th>Что делает</th>
+<th>Ответ</th>
+</tr>
+</thead>
+<tbody><tr><td><code class="inl">/</code></td>
+<td>GET</td>
+<td>отдаёт HTML-страницу</td>
+<td>200, <code class="inl">text/html</code></td>
+</tr>
+<tr><td><code class="inl">/echo</code></td>
+<td>POST</td>
+<td>печатает тело, возвращает его</td>
+<td>200, <code class="inl">application/json</code></td>
+</tr>
+<tr><td>другой путь</td>
+<td>GET/POST</td>
+<td>сообщает, что ресурса нет</td>
+<td>404, <code class="inl">text/plain</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div class="term"><div class="term__word">Эндпоинт</div>
+<p>Точка входа: адрес и метод, по которым сервер принимает запрос. Например, <code class="inl">POST /echo</code>.</p>
+<p class="term__example">Один путь может иметь разные эндпоинты для GET и POST.</p>
+</div>
+
+<div class="term"><div class="term__word">Маршрут</div>
+<p>Правило «какой путь — какой обработчик». В нашем сервере маршрут выбирается по <code class="inl">self.path</code>.</p>
+<p class="term__example"><code class="inl">/</code> и <code class="inl">/echo</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">Echo-сервер</div>
+<p>Учебный сервер, который возвращает обратно то, что получил. Удобен, чтобы проверить, дошли ли данные и в каком виде.</p>
+<p class="term__example">POST <code class="inl">{"message":"hello"}</code> → тот же JSON.</p>
+</div>
+
+<ol class="steps"><li class="step"><div class="step__title">Создай файл</div>
+<p><code class="inl">web-practice/server.py</code>.</p>
+</li>
+<li class="step"><div class="step__title">Задай страницу</div>
+<p>HTML-строкой в переменной <code class="inl">PAGE</code>.</p>
+</li>
+<li class="step"><div class="step__title">Опиши помощник</div>
+<p>Функция, которая отправляет код, <code class="inl">Content-Type</code>, <code class="inl">Content-Length</code> и тело.</p>
+</li>
+<li class="step"><div class="step__title">Обработай GET</div>
+<p>Для <code class="inl">/</code> отдай страницу, для остальных путей — 404.</p>
+</li>
+<li class="step"><div class="step__title">Обработай POST</div>
+<p>Для <code class="inl">/echo</code> прочитай тело, напечатай его и верни.</p>
+</li>
+<li class="step"><div class="step__title">Запусти и проверь</div>
+<p>Браузером — страницу, <code class="inl">curl.exe</code> — POST.</p>
+</li>
+</ol>
+
+<div class="try">
+      <div class="try__label">Задача 1 · Спроектируй маршрут</div>
+
+      <h3>Ещё один эндпоинт</h3>
+
+      <p>Нужно добавить <code class="inl">GET /health</code>, который отвечает JSON <code class="inl">{"status":"ok"}</code>. Что изменится в контракте и коде?</p>
+
+      <details class="answer"><summary>Показать ответ</summary><p>В таблице маршрутов появится <code>GET /health</code> с ответом 200 и <code>application/json</code>. В <code>do_GET</code> добавится ветка для этого пути; остальные неизвестные пути по-прежнему 404.</p>
+</details>
+      
+    </div>
+
+</section>
+
+<section class="section" id="code"><h2 class="h2"><span class="badge">🐍</span>Код сервера</h2>
+
+<p>Код ниже — рабочий минимум. Он использует только стандартную библиотеку: <code class="inl">http.server</code> и <code class="inl">urllib.parse</code> для разбора пути.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">server.py</span><span class="codecard__badge">Python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from http.server import BaseHTTPRequestHandler, HTTPServer
+from urllib.parse import urlparse
+
+PAGE = """&lt;!doctype html&gt;
+&lt;html lang="ru"&gt;
+&lt;head&gt;&lt;meta charset="utf-8"&gt;&lt;title&gt;Мини-сервер&lt;/title&gt;&lt;/head&gt;
+&lt;body&gt;
+&lt;h1&gt;Мини-сервер работает&lt;/h1&gt;
+&lt;p&gt;Отправь POST на /echo с JSON.&lt;/p&gt;
+&lt;/body&gt;
+&lt;/html&gt;"""
+
+class Handler(BaseHTTPRequestHandler):
+    def _send(self, code, content_type, body):
+        data = body.encode("utf-8")
+        self.send_response(code)
+        self.send_header("Content-Type", content_type)
+        self.send_header("Content-Length", str(len(data)))
+        self.end_headers()
+        self.wfile.write(data)
+
+    def do_GET(self):
+        path = urlparse(self.path).path
+        if path == "/":
+            self._send(200, "text/html; charset=utf-8", PAGE)
+        else:
+            self._send(404, "text/plain; charset=utf-8", "Not found")
+
+    def do_POST(self):
+        path = urlparse(self.path).path
+        length = int(self.headers.get("Content-Length", 0))
+        body = self.rfile.read(length).decode("utf-8")
+        print("POST", path, body, flush=True)
+        if path == "/echo":
+            self._send(200, "application/json; charset=utf-8", body)
+        else:
+            self._send(404, "text/plain; charset=utf-8", "Not found")
+
+if __name__ == "__main__":
+    server = HTTPServer(("127.0.0.1", 8000), Handler)
+    print("Server started http://127.0.0.1:8000")
+    try:
+        server.serve_forever()
+    except KeyboardInterrupt:
+        pass
+    server.server_close()
+    print("Server stopped.")</code></pre>
+    </div>
+
+<p>Обрати внимание на <code class="inl">Content-Length</code>: мы считаем длину уже закодированного тела в байтах. Для кириллицы это важно — символов меньше, чем байт.</p>
+
+<div class="note"><div class="callout__title">⚠️ Один порт — один сервер</div>
+<p>Не запускай два сервера на одном порту. Если <code class="inl">8000</code> занят, поменяй число в <code class="inl">HTTPServer</code> и в адресах проверки.</p>
+</div>
+
+</section>
+
+<section class="section" id="run"><h2 class="h2"><span class="badge">▶️</span>Запуск</h2>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">Запуск сервера</span><span class="codecard__badge">PowerShell</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">cd D:\projects\web-practice
+python server.py</code></pre>
+    </div>
+
+<p>В консоли появится строка о старте. Не закрывай терминал: пока процесс жив, сервер слушает порт. Остановка — <b>Ctrl + C</b>.</p>
+
+<p>Открой <code class="inl">http://127.0.0.1:8000/</code> в браузере. Должна открыться страница с заголовком «Мини-сервер работает». Если браузер пишет «не удаётся подключиться», проверь, что сервер запущен и порт совпадает.</p>
+
+</section>
+
+<section class="section" id="test"><h2 class="h2"><span class="badge">🧪</span>Проверка через curl.exe</h2>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">GET страницы</span><span class="codecard__badge">PowerShell</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">curl.exe -i http://127.0.0.1:8000/</code></pre>
+    </div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">POST echo</span><span class="codecard__badge">PowerShell</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">curl.exe -i -X POST http://127.0.0.1:8000/echo -H "Content-Type: application/json" --data-raw '{"message":"hello"}'</code></pre>
+    </div>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Что проверяем</th>
+<th>Ожидаемо</th>
+</tr>
+</thead>
+<tbody><tr><td>GET <code class="inl">/</code></td>
+<td>200 и HTML-страница</td>
+</tr>
+<tr><td>GET <code class="inl">/nope</code></td>
+<td>404 и текст Not found</td>
+</tr>
+<tr><td>POST <code class="inl">/echo</code> с JSON</td>
+<td>200, тот же JSON в теле</td>
+</tr>
+<tr><td>консоль сервера</td>
+<td>строка <code class="inl">POST /echo {...}</code></td>
+</tr>
+<tr><td>POST <code class="inl">/other</code></td>
+<td>404</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div class="try">
+      <div class="try__label">Задача 2 · Проверь 404</div>
+
+      <h3>Что вернёт сервер?</h3>
+
+      <p>Ты открыл <code class="inl">http://127.0.0.1:8000/about</code>. Что должен вернуть сервер и почему?</p>
+
+      <details class="answer"><summary>Показать ответ</summary><p>404 и текст <code>Not found</code>. В <code>do_GET</code> описан только путь <code>/</code>; всё остальное уходит в ветку else. Это нормальное поведение для учебного сервера.</p>
+</details>
+      
+    </div>
+
+<div class="predict"><p class="predict__q">Ты отправил POST на <code>/echo</code> с телом, но без <code>Content-Type</code>. Сервер вернёт тело?</p>
+<details class="answer"><summary>Проверить себя</summary><p>Да, наш сервер не проверяет заголовок: он читает тело и возвращает его. Но клиент может не понять, что это JSON. В реальном приложении <code>Content-Type</code> проверяют.</p>
+</details></div>
+
+</section>
+
+<section class="section" id="improve"><h2 class="h2"><span class="badge">🔧</span>Что улучшить</h2>
+
+<ul><li>Добавь маршрут <code class="inl">/about</code> с отдельной HTML-страницей.</li>
+<li>Для неизвестного метода возвращай 405, а не стандартный 501.</li>
+<li>Проверяй <code class="inl">Content-Type</code> у POST и возвращай 400, если пришёл не JSON.</li>
+<li>Логируй метод, путь и код ответа в одну строку.</li>
+</ul>
+
+<div class="try">
+      <div class="try__label">Задача 3 · Добавь маршрут</div>
+
+      <h3>Своя страница</h3>
+
+      <p>Сделай так, чтобы <code class="inl">GET /about</code> отдавал короткий HTML с текстом о сервере, а остальные неизвестные пути — 404.</p>
+
+      <details class="answer"><summary>Показать подсказку</summary><p>В <code>do_GET</code> добавь ветку <code>elif path == "/about"</code> и вызови <code>_send(200, "text/html; charset=utf-8", ABOUT)</code>. Не забудь определить строку <code>ABOUT</code>.</p>
+</details>
+      
+    </div>
+
+<div class="quiz" data-answer="c">
+        <p class="quiz__q">Какой код вернёт сервер на <code>GET /nope</code>?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">500</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">200</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">404</button>
+        </div>
+
+        <p class="quiz__why" hidden>Путь не описан — ресурса нет. 404 Not Found.</p>
+
+      </div>
+
+<div class="quiz" data-answer="a">
+        <p class="quiz__q">Где сервер берёт длину тела POST?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">Из заголовка Content-Length</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">Из пути URL</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">Из порта</button>
+        </div>
+
+        <p class="quiz__why" hidden>Длина тела приходит в заголовке <code>Content-Length</code>. Сервер читает ровно столько байт.</p>
+
+      </div>
+
+</section>
+
+<div class="errors"><div class="error-card"><div class="error-card__title">Браузер не подключается</div>
+<div class="error-card__row"><b>Причина:</b> Сервер не запущен или слушает другой порт.</div>
+<div class="error-card__row"><b>Лечение:</b> Проверь строку старта и адрес; порт в браузере должен совпадать.</div>
+</div>
+<div class="error-card"><div class="error-card__title">POST возвращает 501</div>
+<div class="error-card__row"><b>Причина:</b> В классе нет <code class="inl">do_POST</code>.</div>
+<div class="error-card__row"><b>Лечение:</b> Добавь метод или проверь, что файл сохранился.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Кириллица превращается в кракозябры</div>
+<div class="error-card__row"><b>Причина:</b> Не указан charset или длина посчитана в символах, а не байтах.</div>
+<div class="error-card__row"><b>Лечение:</b> Ставь <code class="inl">charset=utf-8</code> и кодируй тело перед подсчётом длины.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Страница есть, но пустая</div>
+<div class="error-card__row"><b>Причина:</b> Не записано тело или не вызван <code class="inl">end_headers()</code>.</div>
+<div class="error-card__row"><b>Лечение:</b> Проверь порядок отправки в помощнике <code class="inl">_send</code>.</div>
+</div>
+</div>
+
+<div class="summary"><div class="summary__title">✓ Что ты теперь понимаешь</div>
+<ul><li>Мини-сервер на <code class="inl">http.server</code> умеет отдавать страницу и принимать POST.</li>
+<li>Маршрут выбирается по пути; неизвестный путь получает 404.</li>
+<li>Тело POST читается по <code class="inl">Content-Length</code> и декодируется из UTF-8.</li>
+<li>Проверка идёт через браузер и <code class="inl">curl.exe</code>.</li>
+<li>Этот же цикл «запрос → обработчик → ответ» будет внутри Django.</li>
+</ul>
+</div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.1 · «Невидимая сеть»</span>
+      <span><a href="06-webapp.html">Назад: Веб-приложение</a> · <a href="08-homework.html">Дальше: Домашка</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

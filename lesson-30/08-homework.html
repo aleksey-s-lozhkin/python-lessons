@@ -1,0 +1,334 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8 · Домашка по шагам — 6.1</title>
+<meta name="description" content="Домашка урока 6.1: tracert 8.8.8.8, POST в Postman на httpbin.org/post, curl GET и POST, мини-сервер с GET / и POST /echo, разбор кодов ответа.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="homework">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.1</span>
+      <span class="brand__title">Невидимая сеть<small>Этап 6 · урок 6.1 · как работает веб: сеть, DNS, HTTP и сервер без фреймворка</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 8 · Домашка</div>
+
+      <h1>Домашка <span class="accent">по шагам</span></h1>
+
+      <p class="hero__lead">Домашка проверяет не память, а навык: увидеть путь запроса, отправить его без браузера, поднять сервер и объяснить коды ответа. Готового кода нет — есть критерии и подсказки.</p>
+
+      <div class="meta"><span class="chip">⏱ ~90 минут</span><span class="chip">🏁 10 критериев</span><span class="chip">🛠 практика</span></div>
+
+    </div>
+
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-homework.svg" alt="Иллюстрация: Домашка" width="1200" height="800">
+      
+    </figure>
+
+  </header>
+
+  <div class="narrow">
+<div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+
+      <div><div class="analogy__label">Медянка объясняет</div>
+<p>Перед сменой повар проходит по кухне: плита, холодильник, ножи, вода. Никто не готовит за него — просто проверяют, что всё на месте и он понимает, где что лежит.</p>
+<p>Домашка — та же проверка: пять инструментов, десять критериев и твоя голова.</p>
+</div>
+
+    </div>
+
+<p><b>Денис</b> сдаёт работу первым и пишет: «Сервер отвечает, но POST возвращает пусто». <b>Алиса</b> просит открыть консоль: «Скорее всего, тело не читается или <code class="inl">Content-Length</code> не тот».</p>
+
+<p><b>Сергей</b> добавляет: «У меня tracert показал звёздочки на седьмом узле. Это ведь не значит, что домашка плохая?» — «Нет, — говорит Алиса, — это нормальный сценарий, главное объяснить».</p>
+
+<p>Работай по шагам и после каждого шага проверяй себя. Если что-то не получается, сначала смотри критерий: там написано, что именно должно быть видно.</p>
+
+<section class="section" id="goal"><h2 class="h2"><span class="badge">🎯</span>Что нужно сдать</h2>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Задание</th>
+<th>Что делаем</th>
+<th>Где смотреть результат</th>
+</tr>
+</thead>
+<tbody><tr><td>1</td>
+<td><code class="inl">tracert 8.8.8.8</code></td>
+<td>путь запроса и объяснение узлов</td>
+</tr>
+<tr><td>2</td>
+<td>Postman: POST на <code class="inl">httpbin.org/post</code></td>
+<td>код, JSON в теле, заголовки</td>
+</tr>
+<tr><td>3</td>
+<td><code class="inl">curl.exe</code>: GET к httpbin</td>
+<td>код 200 и параметры в ответе</td>
+</tr>
+<tr><td>4</td>
+<td><code class="inl">curl.exe</code>: POST с JSON</td>
+<td>тело и <code class="inl">Content-Type</code> дошли</td>
+</tr>
+<tr><td>5</td>
+<td>Мини-сервер: <code class="inl">GET /</code> и <code class="inl">POST /echo</code></td>
+<td>страница, echo, печать в консоль</td>
+</tr>
+<tr><td>6</td>
+<td>Разбор кодов 200, 301, 404, 500</td>
+<td>таблица с примерами</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>Пять инструментов — tracert, Postman, curl, браузер и Python. Ни один не заменяет другой: каждый показывает свой слой.</p>
+
+<div class="try">
+      <div class="try__label">Разминка · инструменты</div>
+
+      <h3>Чем проверять?</h3>
+
+      <p>Тебе нужно (а) увидеть путь до 8.8.8.8, (б) отправить JSON без кода, (в) проверить свой сервер из терминала. Какие инструменты возьмёшь?</p>
+
+      <details class="answer"><summary>Показать ответ</summary><p>(а) <code>tracert 8.8.8.8</code>, (б) Postman, (в) <code>curl.exe</code>. Браузер тоже пригодится для GET-страницы, но тело POST и коды удобнее смотреть через curl.</p>
+</details>
+      
+    </div>
+
+</section>
+
+<section class="section" id="steps"><h2 class="h2"><span class="badge">🪜</span>Порядок работы</h2>
+
+<ol class="steps"><li class="step"><div class="step__title">Начни с сети</div>
+<p>Сделай <code class="inl">tracert 8.8.8.8</code> и сохрани вывод. Отметь, где локальная сеть, где провайдер, где узел назначения.</p>
+</li>
+<li class="step"><div class="step__title">Проверь httpbin в Postman</div>
+<p>POST на <code class="inl">https://httpbin.org/post</code>, заголовок <code class="inl">Content-Type: application/json</code>, тело — произвольный JSON.</p>
+</li>
+<li class="step"><div class="step__title">Повтори GET через curl</div>
+<p>Отправь GET с двумя параметрами и флагом <code class="inl">-i</code>, чтобы увидеть код и заголовки.</p>
+</li>
+<li class="step"><div class="step__title">Повтори POST через curl</div>
+<p>Отправь JSON с <code class="inl">--data-raw</code> и заголовком <code class="inl">Content-Type</code>.</p>
+</li>
+<li class="step"><div class="step__title">Собери мини-сервер</div>
+<p>Два маршрута: <code class="inl">GET /</code> отдаёт HTML, <code class="inl">POST /echo</code> печатает и возвращает тело.</p>
+</li>
+<li class="step"><div class="step__title">Проверь коды</div>
+<p>Открой существующий путь, несуществующий путь и сломай обработчик — посмотри, какие коды возвращаются.</p>
+</li>
+</ol>
+
+<div class="note"><div class="callout__title">🧠 Сначала диагностика</div>
+<p>Не копируй код из практики без понимания. Если сервер не отвечает, сначала проверь, что процесс жив и порт совпадает. Это самая частая причина.</p>
+</div>
+
+</section>
+
+<section class="section" id="checks"><h2 class="h2"><span class="badge">✅</span>Критерии приёмки</h2>
+
+<p>Отмечай пункты по мере готовности. Каждый критерий проверяется глазами и командой, а не «на ощущение».</p>
+
+<div class="checks"><label class="check"><input type="checkbox" data-check="hw-01"><span><b>Путь tracert</b> — сохранён вывод <code class="inl">tracert 8.8.8.8</code> и подписаны хотя бы три участка: локальная сеть, провайдер, сервер назначения.</span></label>
+<label class="check"><input type="checkbox" data-check="hw-02"><span><b>Объяснение звёздочек</b> — в работе сказано, почему на части узлов может быть <code class="inl">*</code> и что это не обязательно авария.</span></label>
+<label class="check"><input type="checkbox" data-check="hw-03"><span><b>Postman POST</b> — запрос на <code class="inl">https://httpbin.org/post</code> вернул 200, в ответе есть твой JSON.</span></label>
+<label class="check"><input type="checkbox" data-check="hw-04"><span><b>Postman заголовок</b> — в запросе выставлен <code class="inl">Content-Type: application/json</code>; это видно в ответе httpbin.</span></label>
+<label class="check"><input type="checkbox" data-check="hw-05"><span><b>curl GET</b> — <code class="inl">curl.exe -i</code> вернул 200, в ответе видны переданные параметры.</span></label>
+<label class="check"><input type="checkbox" data-check="hw-06"><span><b>curl POST</b> — JSON ушёл с <code class="inl">--data-raw</code>, httpbin показал его в поле <code class="inl">json</code>.</span></label>
+<label class="check"><input type="checkbox" data-check="hw-07"><span><b>Сервер запускается</b> — <code class="inl">python server.py</code> слушает <code class="inl">127.0.0.1:8000</code>, в консоли есть строка старта.</span></label>
+<label class="check"><input type="checkbox" data-check="hw-08"><span><b>GET /</b> — браузер открывает страницу, ответ 200 и <code class="inl">Content-Type: text/html</code>.</span></label>
+<label class="check"><input type="checkbox" data-check="hw-09"><span><b>POST /echo</b> — <code class="inl">curl.exe -i -X POST</code> возвращает 200, тот же JSON и печатает тело в консоль сервера.</span></label>
+<label class="check"><input type="checkbox" data-check="hw-10"><span><b>Коды ответов</b> — таблица с 200, 301, 404, 500 и примером ситуации для каждого кода.</span></label></div>
+
+</section>
+
+<section class="section" id="tests"><h2 class="h2"><span class="badge">🧪</span>Тест-кейсы</h2>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Проверка</th>
+<th>Команда / действие</th>
+<th>Ожидаемо</th>
+</tr>
+</thead>
+<tbody><tr><td>сеть</td>
+<td><code class="inl">tracert 8.8.8.8</code></td>
+<td>список узлов; звёздочки допустимы</td>
+</tr>
+<tr><td>GET httpbin</td>
+<td><code class="inl">curl.exe -i "https://httpbin.org/get?city=msk&amp;days=3"</code></td>
+<td>200, параметры в <code class="inl">args</code></td>
+</tr>
+<tr><td>POST httpbin</td>
+<td><code class="inl">curl.exe -i -X POST https://httpbin.org/post -H "Content-Type: application/json" --data-raw '{"name":"Alice"}'</code></td>
+<td>200, JSON в поле <code class="inl">json</code></td>
+</tr>
+<tr><td>GET страницы</td>
+<td><code class="inl">curl.exe -i http://127.0.0.1:8000/</code></td>
+<td>200 и HTML</td>
+</tr>
+<tr><td>POST echo</td>
+<td><code class="inl">curl.exe -i -X POST http://127.0.0.1:8000/echo -H "Content-Type: application/json" --data-raw '{"message":"hello"}'</code></td>
+<td>200, тот же JSON</td>
+</tr>
+<tr><td>неизвестный путь</td>
+<td><code class="inl">curl.exe -i http://127.0.0.1:8000/nope</code></td>
+<td>404</td>
+</tr>
+<tr><td>неизвестный метод</td>
+<td><code class="inl">curl.exe -i -X PUT http://127.0.0.1:8000/echo</code></td>
+<td>501, если <code class="inl">do_PUT</code> не описан</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>Тест-кейс — это не «посмотреть, работает ли». Это конкретное действие и конкретное ожидание. Если ожидание не совпало, у тебя уже есть направление поиска.</p>
+
+<div class="term"><div class="term__word">Критерий приёмки</div>
+<p>Проверяемое условие: что должно быть в работе и как это увидеть. Не «сделать красиво», а «POST возвращает 200 и тот же JSON».</p>
+<p class="term__example">Один критерий — одна проверка.</p>
+</div>
+
+<div class="term"><div class="term__word">Тест-кейс</div>
+<p>Конкретный сценарий проверки: что сделать и что ожидать. По нему удобно проверять себя до сдачи.</p>
+<p class="term__example">GET <code class="inl">/nope</code> → 404.</p>
+</div>
+
+</section>
+
+<section class="section" id="hints"><h2 class="h2"><span class="badge">💡</span>Подсказки и спойлеры</h2>
+
+<ul><li>Если <code class="inl">curl.exe</code> не найден, проверь, что пишешь именно с <code class="inl">.exe</code>, а не псевдоним PowerShell.</li>
+<li>Если httpbin не видит JSON, проверь заголовок <code class="inl">Content-Type</code> и кавычки в теле.</li>
+<li>Если сервер не стартует, порт может быть занят: попробуй 8080.</li>
+<li>Если POST возвращает 501, в классе нет <code class="inl">do_POST</code>.</li>
+<li>Если echo возвращает пусто, проверь <code class="inl">Content-Length</code> и чтение <code class="inl">rfile</code>.</li>
+</ul>
+
+<div class="try">
+      <div class="try__label">Разминка · порядок</div>
+
+      <h3>Что сначала?</h3>
+
+      <p>Расставь шаги: поднять сервер, проверить GET, проверить POST, посмотреть консоль. С чего начнёшь и почему?</p>
+
+      <details class="answer"><summary>Показать ответ</summary><p>Сначала поднять сервер и убедиться, что он слушает порт. Потом GET — базовая проверка, что сервер отвечает. Затем POST с телом. Консоль смотрят после каждого запроса: она показывает, дошёл ли запрос и что прочитал сервер.</p>
+</details>
+      
+    </div>
+
+<div class="predict"><p class="predict__q">Ты открыл <code>http://127.0.0.1:8000/nope</code>, а сервер вернул 200 и ту же страницу. Что не так?</p>
+<details class="answer"><summary>Проверить себя</summary><p>В <code>do_GET</code> нет ветки для неизвестного пути: любой путь отдаёт страницу. Нужно сравнивать <code>self.path</code> с <code>/</code> и на остальное возвращать 404.</p>
+</details></div>
+
+<div class="try">
+      <div class="try__label">Разминка · коды</div>
+
+      <h3>Поставь код</h3>
+
+      <p>Подбери код для ситуаций: (а) страница отдана, (б) страницы нет, (в) в коде сервера исключение, (г) ресурс переехал навсегда.</p>
+
+      <details class="answer"><summary>Показать ответ</summary><p>(а) 200, (б) 404, (в) 500, (г) 301. Первые две ситуации — про ресурс, третья — про сервер, четвёртая — перенаправление.</p>
+</details>
+      
+    </div>
+
+</section>
+
+<div class="errors"><div class="error-card"><div class="error-card__title">Сдал без проверки POST</div>
+<div class="error-card__row"><b>Причина:</b> GET работает, а тело POST не читается.</div>
+<div class="error-card__row"><b>Лечение:</b> Проверь <code class="inl">Content-Length</code>, кодировку и то, что <code class="inl">do_POST</code> вообще вызывается.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Скриншот вместо вывода</div>
+<div class="error-card__row"><b>Причина:</b> Критерий требует команду и результат, а не картинку «вроде работает».</div>
+<div class="error-card__row"><b>Лечение:</b> Приложи текст команды и код ответа.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Секреты в URL</div>
+<div class="error-card__row"><b>Причина:</b> Пароль попал в query string и сохранился в истории.</div>
+<div class="error-card__row"><b>Лечение:</b> Секреты — только в теле POST по HTTPS.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Сервер живёт в одном терминале, проверка в другом</div>
+<div class="error-card__row"><b>Причина:</b> Порт занят или сервер остановлен.</div>
+<div class="error-card__row"><b>Лечение:</b> Держи терминал открытым, проверяй тот же порт.</div>
+</div>
+</div>
+
+<section class="section" id="check"><h2 class="h2"><span class="badge">✅</span>Проверь себя</h2>
+
+<div class="quiz" data-answer="b">
+        <p class="quiz__q">Какой код должен вернуть <code>POST /echo</code> при успехе?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">301</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">200</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">404</button>
+        </div>
+
+        <p class="quiz__why" hidden>Запрос обработан, тело возвращено — 200 OK. 404 был бы для неизвестного пути.</p>
+
+      </div>
+
+<div class="quiz" data-answer="c">
+        <p class="quiz__q">Что проверить первым, если <code>curl.exe</code> не подключается к серверу?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">Цвет терминала</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">Версию Postman</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">Запущен ли сервер и тот ли порт</button>
+        </div>
+
+        <p class="quiz__why" hidden>Сначала проверяют, что процесс жив и слушает тот же адрес и порт. Потом уже смотрят заголовки и тело.</p>
+
+      </div>
+
+</section>
+
+<div class="summary"><div class="summary__title">✓ Что ты теперь понимаешь</div>
+<ul><li>Домашка состоит из пяти инструментов и десяти критериев.</li>
+<li>tracert показывает путь, Postman и curl отправляют запросы, Python-сервер принимает их.</li>
+<li>Критерий приёмки — проверяемое условие, тест-кейс — конкретное действие и ожидание.</li>
+<li>Коды 200, 301, 404, 500 нужно не только получить, но и объяснить.</li>
+<li>Проверяй себя после каждого шага, а не в конце.</li>
+</ul>
+</div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.1 · «Невидимая сеть»</span>
+      <span><a href="07-practice.html">Назад: Практика</a> · <a href="09-cheatsheet.html">Дальше: Шпаргалка</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

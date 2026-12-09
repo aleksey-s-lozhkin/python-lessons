@@ -1,0 +1,326 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3 · Фильтры — 6.6</title>
+<meta name="description" content="Шаблонные фильтры Django: upper, lower, date, length, default и truncatechars, вертикальная черта и цепочки фильтров.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="filters">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.6</span>
+      <span class="brand__title">Шаблон и слепок<small>Этап 6 · урок 6.6 · шаблоны Django: контекст, теги, фильтры и наследование</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 3 · Фильтры</div>
+
+      <h1>Фильтры: <span class="accent">обработать на месте</span></h1>
+
+      <p class="hero__lead">Иногда значение нужно слегка поправить: дату отформатировать, длинный текст обрезать, пустое поле заменить подписью. Для этого в шаблоне есть фильтры.</p>
+
+      <div class="meta"><span class="chip">⏱ ~30 минут</span><span class="chip">🎛 |фильтр</span><span class="chip">🔗 цепочки</span></div>
+
+    </div>
+
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-filters.svg" alt="Иллюстрация: Фильтры" width="1200" height="800">
+      
+    </figure>
+
+  </header>
+
+  <div class="narrow">
+<div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+
+      <div><div class="analogy__label">Медянка объясняет</div>
+<p>Фотограф не переснимает кадр, чтобы сделать его чёрно-белым. Он накладывает фильтр: снимок тот же, вид другой.</p>
+<p>Шаблонный фильтр делает то же с данными: значение остаётся в базе прежним, но на страницу попадает в нужном виде — с большой буквы, без лишних символов, в формате даты.</p>
+</div>
+
+    </div>
+
+<p><b>Алиса</b> смотрит на журнал оценок и морщится: дата выводится как <code class="inl">2026-02-14 09:30:00+03:00</code>. <b>Денис</b> предлагает хранить красивые строки в базе. <b>Сергей</b> возражает: «База — для данных, а красота — для страницы». Фильтр — компромисс.</p>
+
+<p>Фильтр применяется через вертикальную черту: <code class="inl">{{ переменная|фильтр }}</code>. У некоторых фильтров есть аргумент после двоеточия: <code class="inl">{{ дата|date:"d M Y" }}</code>. Это не изменяет объект в базе — только вывод.</p>
+
+<div class="term"><div class="term__word">Шаблонный фильтр</div>
+<p>Инструмент Django, который меняет значение переменной непосредственно в шаблоне: форматирует, сокращает, переводит регистр.</p>
+<p class="term__example"><code class="inl">{{ student.first_name|upper }}</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">Цепочка фильтров</div>
+<p>Несколько фильтров подряд. Каждый следующий получает результат предыдущего.</p>
+<p class="term__example"><code class="inl">{{ group.name|lower|truncatechars:20 }}</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">truncatechars</div>
+<p>Сокращает текст до указанного числа символов и добавляет многоточие, если текст длиннее.</p>
+<p class="term__example"><code class="inl">|truncatechars:100</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">default</div>
+<p>Подставляет значение по умолчанию, если переменная пуста или отсутствует.</p>
+<p class="term__example"><code class="inl">|default:"Комментарий отсутствует"</code>.</p>
+</div>
+
+<section class="section" id="base"><h2 class="h2"><span class="badge">🧰</span>Как устроен фильтр</h2>
+
+<p>Слева — значение, справа после черты — фильтр. Django берёт результат переменной и передаёт его фильтру как аргумент.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/templates/students/student_page.html · фрагмент</span><span class="codecard__badge">html</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-html">&lt;p&gt;Имя: {{ student.first_name|upper }}&lt;/p&gt;
+&lt;p&gt;Фамилия: {{ student.last_name|lower }}&lt;/p&gt;</code></pre>
+    </div>
+
+<p>Если имя «Иван», фильтр <code class="inl">upper</code> выведет «ИВАН». Если фамилия «Петров», <code class="inl">lower</code> даст «петров». В базе при этом ничего не меняется.</p>
+
+<div class="note"><div class="callout__title">🧠 Регистр — не данные</div>
+<p>Не храни имя капсом в базе, чтобы оно красиво выглядело. Хранение и оформление — разные задачи. Для оформления есть фильтр.</p>
+</div>
+
+</section>
+
+<section class="section" id="list"><h2 class="h2"><span class="badge">📚</span>Основные фильтры</h2>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Фильтр</th>
+<th>Что делает</th>
+<th>Пример</th>
+</tr>
+</thead>
+<tbody><tr><td><code>|upper</code></td>
+<td>переводит строку в верхний регистр</td>
+<td><code>{{ student.first_name|upper }}</code></td>
+</tr>
+<tr><td><code>|lower</code></td>
+<td>переводит строку в нижний регистр</td>
+<td><code>{{ student.last_name|lower }}</code></td>
+</tr>
+<tr><td><code>|date:"d M Y"</code></td>
+<td>форматирует дату</td>
+<td><code>{{ grade.created_at|date:"d M Y" }}</code></td>
+</tr>
+<tr><td><code>|length</code></td>
+<td>считает длину списка или строки</td>
+<td><code>{{ groups|length }}</code></td>
+</tr>
+<tr><td><code>|default:"…"</code></td>
+<td>подставляет текст, если значения нет</td>
+<td><code>{{ student.birth_date|default:"Не указана" }}</code></td>
+</tr>
+<tr><td><code>|truncatechars:100</code></td>
+<td>обрезает текст и ставит многоточие</td>
+<td><code>{{ grade.subject|truncatechars:20 }}</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>Дата в примере <code class="inl">2023-07-01</code> после фильтра <code class="inl">date:"d M Y"</code> выглядит как <code class="inl">01 Jul 2023</code>. Формат собирается из букв: <code class="inl">d</code> — день, <code class="inl">M</code> — месяц, <code class="inl">Y</code> — год.</p>
+
+<p><code class="inl">length</code> удобен, когда не хочется считать в контроллере: <code class="inl">{{ group.students.all|length }}</code> покажет число студентов в группе.</p>
+
+<p><code class="inl">truncatechars</code> пригодится для длинного названия или описания. Если текст короче лимита, он останется как есть; если длиннее — обрежется и получит многоточие.</p>
+
+<div class="note"><div class="callout__title">🧠 Полный список</div>
+<p>Встроенных фильтров много. Полный справочник — в документации Django по шаблонным фильтрам. Наизусть учить не нужно: запомни принцип и пять-шесть рабочих.</p>
+</div>
+
+</section>
+
+<section class="section" id="example"><h2 class="h2"><span class="badge">🧪</span>Фильтры на карточке студента</h2>
+
+<p>Соберём страницу, где встречаются разные фильтры. Контроллер передаёт студента и его оценки, шаблон оформляет вывод.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/views.py</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from django.shortcuts import render
+
+from .models import Student
+
+def student_detail(request, pk):
+    student = Student.objects.get(pk=pk)
+    grades = student.grades.all()
+    context = {'student': student, 'grades': grades}
+    return render(request, 'students/student_detail.html', context)</code></pre>
+    </div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/templates/students/student_detail.html</span><span class="codecard__badge">html</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-html">&lt;h1&gt;{{ student.first_name|upper }} {{ student.last_name|lower }}&lt;/h1&gt;
+&lt;p&gt;Курс: {{ student.get_year_display }}&lt;/p&gt;
+&lt;p&gt;Группа: {{ student.group.name|default:"Без группы" }}&lt;/p&gt;
+&lt;p&gt;Оценок: {{ grades|length }}&lt;/p&gt;
+&lt;ul&gt;
+    {% for grade in grades %}
+        &lt;li&gt;
+            {{ grade.subject|truncatechars:20 }}
+            — {{ grade.value }}
+            ({{ grade.created_at|date:"d M Y" }})
+        &lt;/li&gt;
+    {% endfor %}
+&lt;/ul&gt;</code></pre>
+    </div>
+
+<p>В конспекте похожий пример строится вокруг полей <code class="inl">birth_date</code>, <code class="inl">comment</code> и <code class="inl">description</code>. В нашей модели есть <code class="inl">birth_date</code>, а <code class="inl">comment</code> и <code class="inl">description</code> отсутствуют, поэтому мы применили те же фильтры к дате рождения, дате оценки, предмету и названию группы. Смысл тот же.</p>
+
+<div class="note"><div class="callout__title">🧠 Фильтр не спасает от пустоты</div>
+<p><code class="inl">default</code> срабатывает, когда значение пустое или отсутствует. Если в базе лежит строка из пробелов, она не пустая — фильтр её не заменит.</p>
+</div>
+
+</section>
+
+<section class="section" id="chain"><h2 class="h2"><span class="badge">🔗</span>Цепочки фильтров</h2>
+
+<p>Фильтры можно ставить друг за другом. Порядок важен: сначала применяется тот, что ближе к переменной.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">Цепочка</span><span class="codecard__badge">html</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-html">{{ group.name|lower|truncatechars:20 }}
+{{ student.last_name|truncatechars:10|upper }}</code></pre>
+    </div>
+
+<p>В первой строке название группы сначала станет нижним регистром, потом обрежется. Во второй — сначала обрежется фамилия, потом станет заглавной. Для регистра результат одинаковый, для более сложных фильтров порядок может менять смысл.</p>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Запись</th>
+<th>Результат</th>
+</tr>
+</thead>
+<tbody><tr><td><code>{{ groups|length }}</code></td>
+<td>число групп</td>
+</tr>
+<tr><td><code>{{ group.name|length }}</code></td>
+<td>число символов в названии</td>
+</tr>
+<tr><td><code>{{ grade.created_at|date:"d M Y" }}</code></td>
+<td>дата без времени</td>
+</tr>
+<tr><td><code>{{ grade.subject|default:"Без предмета" }}</code></td>
+<td>подпись вместо пустоты</td>
+</tr>
+<tr><td><code>{{ group.name|truncatechars:15 }}</code></td>
+<td>короткое название</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>Не превращай шаблон в калькулятор. Если цепочка из пяти фильтров считает бизнес-показатель, это сигнал: расчёт место в контроллере или модели.</p>
+
+</section>
+
+<div class="try">
+      <div class="try__label">Практика · подбери фильтр</div>
+
+      <h3>Журнал без лишнего</h3>
+
+      <p>На странице группы нужно вывести название капсом, количество студентов и дату последней оценки. Какие фильтры возьмёшь?</p>
+
+      <details class="answer"><summary>Показать вариант</summary><p>Название — <code>{{ group.name|upper }}</code>. Количество — <code>{{ group.students.all|length }}</code>. Дату — <code>{{ grade.created_at|date:"d M Y" }}</code>. Если даты может не быть, добавь <code>|default:"Оценок пока нет"</code>.</p>
+</details>
+      
+    </div>
+
+<div class="predict"><p class="predict__q">Что выведет <code class="inl">{{ student.birth_date|default:"Не указана" }}</code>, если дата рождения не заполнена?</p>
+<details class="answer"><summary>Проверить себя</summary><p>«Не указана». Незаполненная дата хранится как <code class="inl">None</code> и считается пустым значением, поэтому срабатывает значение по умолчанию.</p>
+</details></div>
+
+<div class="predict"><p class="predict__q">Текст длиной 8 символов обработали фильтром <code class="inl">truncatechars:20</code>. Что останется?</p>
+<details class="answer"><summary>Проверить себя</summary><p>Весь текст без изменений и без многоточия. Фильтр обрезает только то, что длиннее лимита.</p>
+</details></div>
+
+<div class="quiz" data-answer="b">
+        <p class="quiz__q">Что делает фильтр <code class="inl">upper</code>?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">Обрезает строку до 100 символов</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">Переводит строку в верхний регистр</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">Переводит строку в нижний регистр</button>
+        </div>
+
+        <p class="quiz__why" hidden><code>upper</code> поднимает регистр, <code>lower</code> опускает, <code>truncatechars</code> обрезает. Это разные фильтры.</p>
+
+      </div>
+
+<div class="quiz" data-answer="c">
+        <p class="quiz__q">Какой фильтр покажет запасной текст, если переменная пуста?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A"><code>|date:"d M Y"</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B"><code>|length</code></button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C"><code>|default:"Нет данных"</code></button>
+        </div>
+
+        <p class="quiz__why" hidden><code>default</code> подставляет значение, когда переменная пуста или отсутствует. <code>length</code> считает длину, <code>date</code> работает с датой.</p>
+
+      </div>
+
+<div class="errors"><div class="error-card"><div class="error-card__title">Фильтр выводится как текст</div>
+<div class="error-card__row"><b>Причина:</b> Пропущена вертикальная черта или используется неизвестное имя фильтра.</div>
+<div class="error-card__row"><b>Лечение:</b> Проверь запись <code class="inl">{{ value|upper }}</code>: черта перед именем обязательна, имя — из встроенного списка.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Дата выглядит одинаково</div>
+<div class="error-card__row"><b>Причина:</b> Фильтр <code class="inl">date</code> не применён или строка формата написана с ошибкой.</div>
+<div class="error-card__row"><b>Лечение:</b> Сверь запись <code class="inl">{{ grade.created_at|date:"d M Y" }}</code>. Формат — в кавычках после двоеточия.</div>
+</div>
+<div class="error-card"><div class="error-card__title"><code class="inl">default</code> не срабатывает</div>
+<div class="error-card__row"><b>Причина:</b> Значение не пустое: например, строка из пробелов или ноль.</div>
+<div class="error-card__row"><b>Лечение:</b> Проверь, что именно лежит в поле. Если нужен другой порог, обработай данные в контроллере.</div>
+</div>
+</div>
+
+<div class="summary"><div class="summary__title">✓ Что ты теперь понимаешь</div>
+<ul><li>Фильтр меняет значение только на выводе, а не в базе.</li>
+<li>Запись — через вертикальную черту: <code class="inl">{{ value|filter }}</code>.</li>
+<li><code class="inl">upper</code>, <code class="inl">lower</code>, <code class="inl">date</code>, <code class="inl">length</code>, <code class="inl">default</code> и <code class="inl">truncatechars</code> закрывают большинство задач.</li>
+<li>Фильтры можно объединять в цепочку, порядок имеет значение.</li>
+<li>Сложные расчёты оставляй Python, а не шаблону.</li>
+</ul>
+</div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.6 · «Шаблон и слепок»</span>
+      <span><a href="02-tags.html">Назад: Теги</a> · <a href="04-base.html">Дальше: Наследование</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

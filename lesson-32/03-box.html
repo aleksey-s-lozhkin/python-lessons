@@ -1,0 +1,536 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3 · Блоки и отступы — 6.3</title>
+<meta name="description" content="Блочная модель CSS: margin, padding, border, width, height, display и переполнение.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="box">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.3</span>
+      <span class="brand__title">Цвет и форма<small>Этап 6 · урок 6.3 · CSS, Flex, адаптивность и Bootstrap</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 3 · Блоки</div>
+
+      <h1>Коробка, поля и <span class="accent">рамка</span></h1>
+
+      <p class="hero__lead">Каждый элемент — коробка. Понял блочную модель — перестал гадать, почему карточки слиплись или фон не доходит до края.</p>
+
+      <div class="meta"><span class="chip">⏱ ~35 минут</span><span class="chip">📦 box model</span><span class="chip">↔️ margin</span><span class="chip">🧱 display</span></div>
+
+    </div>
+
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-box.svg" alt="Иллюстрация: Блоки" width="1200" height="800">
+      
+    </figure>
+
+  </header>
+
+  <div class="narrow">
+<div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+
+      <div><div class="analogy__label">Медянка объясняет</div>
+<p>Посылка: внутри подарок, вокруг него пузырчатая плёнка, снаружи картонная коробка, а между коробками на полке — зазор. Подарок — это содержимое, плёнка — padding, картон — border, зазор — margin.</p>
+<p>Если перепутать плёнку и зазор, подарок либо болтается внутри, либо коробки склеиваются. В CSS так же: padding добавляет место внутри, margin — снаружи.</p>
+</div>
+
+    </div>
+
+<p><b>Денис</b> сверстал три карточки товаров. Они идут вплотную друг к другу, текст прилип к краю фона, а кнопка вылезает за рамку. Он ставит <code class="inl">margin: 20px</code> — и карточки расходятся, но текст всё равно вплотную к краю.</p>
+
+<p><b>Алиса</b> объясняет: <code class="inl">margin</code> — это расстояние снаружи, между элементами. <code class="inl">padding</code> — внутри, между содержимым и рамкой. <b>Сергей</b> добавляет: «И не забудь, что <code class="inl">div</code> и <code class="inl">p</code> — блочные, а <code class="inl">span</code> — строчный».</p>
+
+<div class="term"><div class="term__word">Блочный элемент</div>
+<p>Элемент, который занимает всю доступную ширину и начинается с новой строки. Примеры: <code class="inl">div</code>, <code class="inl">p</code>, <code class="inl">h1</code>.</p>
+<p class="term__example">Каждый абзац <code class="inl">p</code> отображается на отдельной строке.</p>
+</div>
+
+<div class="term"><div class="term__word">Строчный элемент</div>
+<p>Элемент, который занимает только свою ширину и идёт внутри строки текста. Пример: <code class="inl">span</code>.</p>
+<p class="term__example"><code class="inl">&lt;span&gt;слово&lt;/span&gt;</code> не разрывает строку.</p>
+</div>
+
+<div class="term"><div class="term__word">margin</div>
+<p>Внешний отступ — расстояние от элемента до соседних элементов.</p>
+<p class="term__example">Фон элемента на margin не распространяется: это «воздух» снаружи.</p>
+</div>
+
+<div class="term"><div class="term__word">padding</div>
+<p>Внутренний отступ — расстояние от содержимого до рамки элемента.</p>
+<p class="term__example">Фон элемента на padding распространяется: это «набивка» внутри.</p>
+</div>
+
+<section class="section" id="model"><h2 class="h2"><span class="badge">📦</span>Блочная модель</h2>
+
+<p>CSS описывает элемент как прямоугольник из четырёх слоёв. В центре — содержимое: текст или картинка. Вокруг — <code class="inl">padding</code>. Дальше — <code class="inl">border</code>. И снаружи — <code class="inl">margin</code>.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">Слои коробки</span><span class="codecard__badge">css</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-css">.product-card {
+    width: 300px;
+    padding: 20px;
+    border: 1px solid #cccccc;
+    border-radius: 10px;
+    margin: 16px;
+}</code></pre>
+    </div>
+
+<p>Ширина, отступы и рамка складываются в общий размер коробки. Если поставить <code class="inl">width: 300px</code> и <code class="inl">padding: 20px</code> с каждой стороны, коробка станет шире 300 пикселей. Учитывай это, когда ставишь карточки в ряд.</p>
+
+<div class="note"><div class="callout__title">📐 Размеры</div>
+<p>Не путай «ширину содержимого» и «ширину коробки». Браузер по умолчанию прибавляет padding и border к width.</p>
+</div>
+
+</section>
+
+<section class="section" id="display"><h2 class="h2"><span class="badge">🧱</span>Блок или строка: display</h2>
+
+<p>Свойство <code class="inl">display</code> определяет тип отображения элемента. Основные значения: <code class="inl">block</code>, <code class="inl">inline</code> и <code class="inl">flex</code>.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">display в действии</span><span class="codecard__badge">css</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-css">.card {
+    display: block;
+}
+
+.label {
+    display: inline;
+}
+
+.row {
+    display: flex;
+}</code></pre>
+    </div>
+
+<p><code class="inl">block</code> — элемент занимает всю ширину и переносится на новую строку. <code class="inl">inline</code> — идёт внутри текста, как слово. <code class="inl">flex</code> — режим, в котором элементы можно выстраивать в ряд; подробнее на следующей остановке.</p>
+
+<p>Тег <code class="inl">div</code> — блочный контейнер для группировки других элементов. Тег <code class="inl">span</code> — строчный, для выделения части текста. Менять их поведение можно через CSS, но по умолчанию они разные.</p>
+
+<div class="quiz" data-answer="a">
+        <p class="quiz__q">Как поведёт себя элемент с display: block?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">займёт всю доступную ширину и начнётся с новой строки</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">исчезнет со страницы</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">встанет в одну строку с соседями</button>
+        </div>
+
+        <p class="quiz__why" hidden>block занимает всю доступную ширину и переносится на новую строку. Так ведут себя div, p и заголовки.</p>
+
+      </div>
+
+</section>
+
+<section class="section" id="spacing"><h2 class="h2"><span class="badge">↔️</span>margin и padding: где что</h2>
+
+<p>Главное различие простое. <code class="inl">margin</code> — внешний отступ: он отодвигает элемент от соседей, фон туда не заходит. <code class="inl">padding</code> — внутренний: он отодвигает содержимое от рамки, фон закрашивает это место.</p>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Свойство</th>
+<th>Где работает</th>
+<th>Что видно</th>
+</tr>
+</thead>
+<tbody><tr><td>margin</td>
+<td>снаружи элемента</td>
+<td>пустое место между блоками, фон не закрашен</td>
+</tr>
+<tr><td>padding</td>
+<td>внутри элемента</td>
+<td>фон тянется до рамки, текст отодвинут</td>
+</tr>
+<tr><td>border</td>
+<td>по границе</td>
+<td>видимая линия или рамка</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">До и после</span><span class="codecard__badge">css</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-css">/* Текст прилип к краю фона */
+.card {
+    background-color: #f5f5f5;
+}
+
+/* Добавили воздух внутри */
+.card {
+    background-color: #f5f5f5;
+    padding: 20px;
+}
+
+/* Добавили расстояние между карточками */
+.card {
+    margin-bottom: 16px;
+}</code></pre>
+    </div>
+
+<p><b>Денис</b> поставил <code class="inl">margin: 20px</code> и ждал, что серый фон карточки станет больше. Фон остался прежним: margin лежит снаружи. Чтобы фон «подрос», нужен <code class="inl">padding</code>.</p>
+
+<div class="quiz" data-answer="b">
+        <p class="quiz__q">Что добавит расстояние между содержимым и рамкой элемента?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">margin</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">padding</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">border-radius</button>
+        </div>
+
+        <p class="quiz__why" hidden>padding — внутренний отступ, он отодвигает содержимое от рамки и закрашивается фоном. margin отодвигает весь элемент от соседей.</p>
+
+      </div>
+
+</section>
+
+<section class="section" id="border"><h2 class="h2"><span class="badge">🖼</span>Рамка и скругление</h2>
+
+<p>Свойство <code class="inl">border</code> задаёт границу элемента. В короткой записи указывают толщину, стиль и цвет: <code class="inl">1px solid #cccccc</code>. <code class="inl">border-radius</code> скругляет углы.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">Кнопка и карточка</span><span class="codecard__badge">css</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-css">.btn {
+    background-color: purple;
+    color: white;
+    padding: 10px 20px;
+    border: none;
+    border-radius: 5px;
+    cursor: pointer;
+}
+
+.card {
+    border: 1px solid #cccccc;
+    border-radius: 10px;
+    padding: 20px;
+}</code></pre>
+    </div>
+
+<p><code class="inl">border: none</code> убирает рамку совсем. <code class="inl">cursor: pointer</code> меняет курсор на «руку» при наведении — так пользователь понимает, что элемент кликабельный.</p>
+
+<p>Скругление работает и без видимой рамки: если у блока есть фон, углы фона тоже скругятся. Поэтому <code class="inl">border-radius</code> часто ставят карточкам и кнопкам.</p>
+
+</section>
+
+<section class="section" id="fullcard"><h2 class="h2"><span class="badge">🛒</span>Карточка товара целиком</h2>
+
+<p>Соберём карточку товара в двух файлах: разметка и стили. Посмотри, как padding создаёт воздух внутри, margin разводит карточки, а border-radius скругляет углы.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">HTML</span><span class="codecard__badge">html</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-html">&lt;div class="product-card"&gt;
+    &lt;h2&gt;Ручка гелевая&lt;/h2&gt;
+    &lt;img src="images/pen.jpg" alt="Синяя гелевая ручка"&gt;
+    &lt;p class="price"&gt;120 ₽&lt;/p&gt;
+    &lt;a class="btn-buy" href="product-pen.html"&gt;Купить&lt;/a&gt;
+&lt;/div&gt;</code></pre>
+    </div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">CSS</span><span class="codecard__badge">css</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-css">.product-card {
+    width: 280px;
+    padding: 16px;
+    margin-bottom: 16px;
+    background-color: #ffffff;
+    border: 1px solid #dddddd;
+    border-radius: 10px;
+}
+
+.product-card h2 {
+    margin-top: 0;
+    font-size: 20px;
+}
+
+.product-card img {
+    width: 100%;
+    height: auto;
+    border-radius: 6px;
+}
+
+.price {
+    color: #1a6b3c;
+    font-weight: bold;
+}
+
+.btn-buy {
+    display: inline-block;
+    padding: 10px 20px;
+    background-color: purple;
+    color: white;
+    border-radius: 5px;
+}</code></pre>
+    </div>
+
+<p>Что здесь важно: у карточки есть ширина, внутренний отступ и рамка. Картинка занимает 100% ширины карточки, поэтому не вылезает за край. Кнопка — <code class="inl">display: inline-block</code>: она ведёт себя как текст, но ей можно задать padding.</p>
+
+<p>Отступ <code class="inl">margin-bottom</code> у карточки отделяет её от следующей. Если карточки стоят в ряд, понадобится ещё отступ справа или сетка — но это на следующей остановке.</p>
+
+<div class="predict"><p class="predict__q">Что станет с карточкой, если убрать <code class="inl">padding: 16px</code>?</p>
+<details class="answer"><summary>Проверить себя</summary><p>Текст и картинка прилипнут к рамке. Ширина содержимого не изменится, но общий размер коробки уменьшится на 32 пикселя по ширине и высоте. Фон останется только под содержимым.</p>
+</details></div>
+
+</section>
+
+<section class="section" id="sizes"><h2 class="h2"><span class="badge">📏</span>Размеры и переполнение</h2>
+
+<p>Ширина и высота задаются в пикселях, процентах и других единицах. Но элемент не обязан помещаться в родителя: если <code class="inl">width</code> больше контейнера, появится горизонтальная прокрутка.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">Ограничение ширины</span><span class="codecard__badge">css</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-css">.product-card {
+    width: 280px;
+    max-width: 100%;
+    padding: 16px;
+    border: 1px solid #dddddd;
+}
+
+.product-card img {
+    width: 100%;
+    height: auto;
+}</code></pre>
+    </div>
+
+<p><code class="inl">max-width: 100%</code> говорит: «не будь шире родителя». На широком экране карточка останется 280 пикселей, на узком — сожмётся. Картинка с <code class="inl">width: 100%</code> и <code class="inl">height: auto</code> сохранит пропорции.</p>
+
+<p><b>Денис</b> поставил картинке <code class="inl">width: 600px</code> и <code class="inl">height: 400px</code>, а потом удивился, что на телефоне она вылезает. Фиксированные размеры не знают о ширине экрана.</p>
+
+<div class="note"><div class="callout__title">📱 Горизонтальный скролл</div>
+<p>Переполнение по ширине почти всегда означает фиксированный размер. Ищи width, min-width, картинку без ограничения и длинную строку без переноса.</p>
+</div>
+
+</section>
+
+<section class="section" id="border2"><h2 class="h2"><span class="badge">🖼</span>Рамка и скругление на примере</h2>
+
+<p>Соберём уведомление: рамка, скругление, внутренний отступ и цвет фона. Маргин снаружи отделит его от соседних блоков.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">Уведомление</span><span class="codecard__badge">css</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-css">.alert-box {
+    padding: 16px;
+    border: 2px solid #e8733a;
+    border-left-width: 8px;
+    border-radius: 8px;
+    margin-bottom: 16px;
+    background-color: #fdf2e6;
+    color: #5d6577;
+}</code></pre>
+    </div>
+
+<p>Толщину рамки можно задать отдельно для стороны: <code class="inl">border-left-width</code>. Так получается акцентная полоса слева, как у уведомлений.</p>
+
+<p>Если рамка не видна, проверь три вещи: задана толщина, задан стиль (например, solid) и цвет не совпадает с фоном. <code class="inl">border: none</code> убирает рамку полностью.</p>
+
+</section>
+
+<section class="section" id="inline-block"><h2 class="h2"><span class="badge">🔤</span>Строчные и блочные на практике</h2>
+
+<p>Сравни два блока. <code class="inl">div</code> занимает всю ширину и начинает новую строку. <code class="inl">span</code> идёт внутри текста и занимает только свою ширину. Это видно, даже если убрать все стили.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">HTML</span><span class="codecard__badge">html</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-html">&lt;div class="box"&gt;Первый блочный блок&lt;/div&gt;
+&lt;div class="box"&gt;Второй блочный блок&lt;/div&gt;
+
+&lt;p&gt;
+    Обычный текст,
+    &lt;span class="mark"&gt;выделенное слово&lt;/span&gt;
+    и продолжение текста.
+&lt;/p&gt;</code></pre>
+    </div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">CSS</span><span class="codecard__badge">css</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-css">.box {
+    padding: 12px;
+    margin-bottom: 8px;
+    background-color: #f5f5f5;
+}
+
+.mark {
+    color: red;
+    font-weight: bold;
+}</code></pre>
+    </div>
+
+<p>Фон у <code class="inl">div</code> растягивается на всю ширину родителя. У <code class="inl">span</code> фон будет только под словом. Если нужно, чтобы <code class="inl">span</code> занял всю строку, добавь <code class="inl">display: block</code>.</p>
+
+<p><b>Алиса</b> использует <code class="inl">span</code> для выделения слова в цене, а <code class="inl">div</code> — для всей карточки. <b>Денис</b> сделал карточку через <code class="inl">span</code> и удивился, что она не занимает ширину.</p>
+
+</section>
+
+<section class="section" id="three"><h2 class="h2"><span class="badge">📐</span>Три отступа на одном блоке</h2>
+
+<p>Соберём блок, в котором видны все три расстояния: padding внутри, border по краю, margin снаружи. Открой страницу и посмотри, где заканчивается фон.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">Все три отступа</span><span class="codecard__badge">css</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-css">.notice {
+    padding: 20px;
+    border: 2px solid #e8733a;
+    border-radius: 8px;
+    margin: 24px;
+    background-color: #fdf2e6;
+    color: #5d6577;
+}</code></pre>
+    </div>
+
+<p>Фон <code class="inl">#fdf2e6</code> закрашивает содержимое и padding, доходит до рамки. За рамкой начинается margin — он прозрачный. Если увеличить padding, блок станет больше; если margin, блок отодвинется от соседей.</p>
+
+<p>Одинаковые значения можно записывать коротко: <code class="inl">padding: 10px 20px</code> — сверху и снизу 10, слева и справа 20. Для рамки короткая запись включает толщину, стиль и цвет.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">Короткая запись отступов</span><span class="codecard__badge">css</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-css">.card {
+    padding: 10px 20px;
+    margin: 0 auto;
+    border: 1px solid #cccccc;
+}</code></pre>
+    </div>
+
+<p>Четыре значения задают отступы по часовой стрелке: сверху, справа, снизу, слева. Два значения — вертикаль и горизонталь. Одно — со всех сторон.</p>
+
+<div class="note"><div class="callout__title">🧭 Порядок настройки</div>
+<p>Сначала задай padding, потом border, и только потом margin. Так проще понять, что именно изменилось.</p>
+</div>
+
+</section>
+
+<section class="section" id="practice"><h2 class="h2"><span class="badge">🛠</span>Практика</h2>
+
+<div class="try">
+      <div class="try__label">Задача 1 · Разведи карточки</div>
+
+      <h3>Почини слипшийся каталог</h3>
+
+      <p>Три карточки идут вплотную, текст прилип к краям. Добавь внутренний отступ 16 пикселей и расстояние между карточками 12 пикселей. Объясни, какое свойство за что отвечает.</p>
+
+      <details class="answer"><summary>Показать разбор</summary><p><code class="inl">padding: 16px</code> даст воздух внутри каждой карточки. <code class="inl">margin-bottom: 12px</code> (или <code class="inl">margin: 12px</code>) разведёт карточки по вертикали. Фон карточки останется внутри рамки, а зазор между карточками будет прозрачным.</p>
+</details>
+      <div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">Черновик</span><span class="codecard__badge">css</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-css">.card {
+    width: 280px;
+    background-color: #f5f5f5;
+    border: 1px solid #cccccc;
+}</code></pre>
+    </div>
+
+    </div>
+
+<div class="try">
+      <div class="try__label">Задача 2 · Строчный и блочный</div>
+
+      <h3>Сделай подпись в строке</h3>
+
+      <p>Нужно, чтобы слово «Хит» стояло в одной строке с названием товара и было красным. Какой тег и какое свойство использовать?</p>
+
+      <details class="answer"><summary>Показать ответ</summary><p>Для части строки подойдёт <code class="inl">span</code> с классом, например <code class="inl">.hit</code>. Если поставить <code class="inl">div</code> или <code class="inl">p</code>, они по умолчанию займут всю ширину и уедут на новую строку.</p>
+</details>
+      
+    </div>
+
+<div class="try">
+      <div class="try__label">Задача 3 · Почини переполнение</div>
+
+      <h3>Карточка шире экрана</h3>
+
+      <p>На телефоне карточка с <code class="inl">width: 320px</code> и <code class="inl">padding: 20px</code> даёт горизонтальный скролл. Предложи два исправления и объясни разницу.</p>
+
+      <details class="answer"><summary>Показать разбор</summary><p>Первое: заменить <code class="inl">width</code> на <code class="inl">max-width: 100%</code>, чтобы карточка сжималась. Второе: уменьшить width и padding. Первое надёжнее, потому что работает на любой ширине экрана.</p>
+</details>
+      
+    </div>
+
+<p>Проверь себя на числах: карточка с width 300, padding 20 и border 1 занимает 342 пикселя. В контейнер шириной 320 она не поместится — вылезет или перенесётся.</p>
+
+</section>
+
+<section class="section" id="errors"><h2 class="h2"><span class="badge">🚑</span>Частые ошибки</h2>
+
+<div class="errors"><div class="error-card"><div class="error-card__title">margin вместо padding</div>
+<div class="error-card__row"><b>Причина:</b> Нужно отодвинуть текст от края, а автор добавляет внешний отступ и ждёт, что фон карточки вырастет.</div>
+<div class="error-card__row"><b>Лечение:</b> Внутреннее расстояние задаёт <code class="inl">padding</code>; <code class="inl">margin</code> только отодвигает блок от соседей.</div>
+</div>
+<div class="error-card"><div class="error-card__title">padding вместо margin</div>
+<div class="error-card__row"><b>Причина:</b> Нужно развести две карточки, а <code class="inl">padding</code> увеличивает саму карточку и её фон.</div>
+<div class="error-card__row"><b>Лечение:</b> Расстояние между блоками задавай через <code class="inl">margin</code> или <code class="inl">gap</code> у контейнера.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Забыт display для строчного</div>
+<div class="error-card__row"><b>Причина:</b> <code class="inl">span</code> остался строчным, поэтому <code class="inl">width</code>, <code class="inl">padding</code> и <code class="inl">margin</code> по вертикали работают не так, как ожидается.</div>
+<div class="error-card__row"><b>Лечение:</b> Для блочного поведения добавь <code class="inl">display: block</code>, для строчно-блочного — <code class="inl">inline-block</code>.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Ширина без учёта отступов</div>
+<div class="error-card__row"><b>Причина:</b> Карточка шириной 300 px с padding и border занимает больше 300 px и вылезает из ряда.</div>
+<div class="error-card__row"><b>Лечение:</b> Учитывай <code class="inl">padding</code> и <code class="inl">border</code> или используй <code class="inl">box-sizing: border-box</code>, чтобы width включал их.</div>
+</div>
+</div>
+
+</section>
+
+<div class="summary"><div class="summary__title">✓ Что ты теперь понимаешь</div>
+<ul><li>Каждый элемент — коробка: содержимое, padding, border, margin.</li>
+<li>padding — внутри, фон закрашивает; margin — снаружи, фон не закрашивает.</li>
+<li>display: block занимает всю ширину, inline идёт в строке, flex выстраивает в ряд.</li>
+<li>border и border-radius рисуют рамку и скругляют углы.</li>
+<li>Общий размер коробки больше width, если есть padding и border.</li>
+</ul>
+</div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.3 · «Цвет и форма»</span>
+      <span><a href="02-textstyle.html">Назад: Цвет и шрифт</a> · <a href="04-flex.html">Дальше: Flex</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

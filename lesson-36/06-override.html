@@ -1,0 +1,351 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6 · Переопределение методов — 6.7</title>
+<meta name="description" content="Переопределение методов CBV в Django: super(), get_context_data, get_queryset, get_object, form_valid и form_invalid на примере студентов школы.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="override">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.7</span>
+      <span class="brand__title">Два способа<small>Этап 6 · урок 6.7 · FBV и CBV: функции и классы, CRUD на дженериках</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 6 · Методы</div>
+
+      <h1>Дописать <span class="accent">поведение</span></h1>
+
+      <p class="hero__lead">Готовый класс закрывает типовой сценарий, но иногда нужно чуть больше: добавить счётчик в контекст, сузить выборку, проверить объект перед показом. Для этого методы переопределяют — аккуратно, через super().</p>
+
+      <div class="meta"><span class="chip">⏱ ~35 минут</span><span class="chip">🔧 super()</span><span class="chip">🧩 5 методов</span></div>
+
+    </div>
+
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-override.svg" alt="Иллюстрация: Методы" width="1200" height="800">
+      
+    </figure>
+
+  </header>
+
+  <div class="narrow">
+<div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+
+      <div><div class="analogy__label">Медянка объясняет</div>
+<p>Ты купил готовый кухонный гарнитур. Он уже собран и работает, но тебе нужна полка для специй. Ты не разбираешь шкафы заново — прикручиваешь одну полку к готовой конструкции.</p>
+<p>Переопределение метода — это та самая полка. Ты вызываешь готовое поведение через super(), добавляешь своё и возвращаешь результат. Разбирать базовый класс не нужно.</p>
+</div>
+
+    </div>
+
+<p><b>Алиса</b> просит на карточке студента показать, сколько у него оценок. <b>Сергей</b> предлагает переписать контроллер с нуля. <b>Денис</b> возражает: «Зачем? Добавь в контекст одно поле — остальное класс уже сделал».</p>
+
+<p>Дженерик вызывает методы в определённом порядке. Если переопределить один из них и вызвать родительскую версию через <code class="inl">super()</code>, стандартная логика сохранится, а твоя добавится.</p>
+
+<div class="term"><div class="term__word">super()</div>
+<p>Функция, которая вызывает метод базового класса из дочернего. Позволяет добавить логику, сохранив исходное поведение.</p>
+<p class="term__example"><code class="inl">context = super().get_context_data(**kwargs)</code></p>
+</div>
+
+<div class="term"><div class="term__word">get_context_data</div>
+<p>Метод, который собирает данные для шаблона. Переопределяют, чтобы добавить в контекст свои значения.</p>
+<p class="term__example"><code class="inl">context['grades_count'] = ...</code></p>
+</div>
+
+<div class="term"><div class="term__word">get_object</div>
+<p>Метод, который получает один объект для представления. Переопределяют, чтобы изменить правила выбора или проверить объект.</p>
+<p class="term__example"><code class="inl">obj = super().get_object(queryset)</code></p>
+</div>
+
+<div class="term"><div class="term__word">form_valid</div>
+<p>Метод, который вызывается после успешной валидации формы. В нём можно дополнить объект перед сохранением.</p>
+<p class="term__example"><code class="inl">return super().form_valid(form)</code></p>
+</div>
+
+<section class="section" id="context"><h2 class="h2"><span class="badge">📦</span>get_context_data: добавить данные</h2>
+
+<p>Контекст собирает базовый класс. Мы вызываем его версию, получаем готовый словарь и добавляем туда свои ключи. Ничего не перезаписываем и не теряем.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/views.py · счётчик оценок</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from django.views.generic import DetailView
+
+from .models import Grade, Student
+
+class StudentDetailView(DetailView):
+    model = Student
+    template_name = 'students/student_detail.html'
+    context_object_name = 'student'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['grades_count'] = Grade.objects.filter(student=self.object).count()
+        return context</code></pre>
+    </div>
+
+<p>В методе доступен <code class="inl">self.object</code> — тот самый студент, которого уже нашёл <code class="inl">DetailView</code>. Поэтому счётчик считается по нему, а не по всему журналу.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">Фрагмент шаблона</span><span class="codecard__badge">html</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-html">&lt;p&gt;Оценок в журнале: {{ grades_count }}&lt;/p&gt;</code></pre>
+    </div>
+
+<div class="note"><div class="callout__title">🧠 Сначала вызови родителя</div>
+<p>Если забыть <code class="inl">super().get_context_data(**kwargs)</code>, в контексте не окажется объекта, и шаблон потеряет <code class="inl">{{ student }}</code>. Сначала базовый словарь, потом свои ключи.</p>
+</div>
+
+</section>
+
+<section class="section" id="queryset"><h2 class="h2"><span class="badge">🎯</span>get_queryset: сузить выборку</h2>
+
+<p>Список тоже можно настроить. Метод <code class="inl">get_queryset</code> возвращает набор данных, который попадёт в представление, — здесь и живёт фильтрация.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/views.py · только первокурсники</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from django.views.generic import ListView
+
+from .models import Student
+
+class StudentListView(ListView):
+    model = Student
+    template_name = 'students/student_list.html'
+    context_object_name = 'students'
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        return queryset.filter(year='first')</code></pre>
+    </div>
+
+<p>В конспекте был похожий пример для книг: показывать только опубликованные после 2000 года. Приём тот же — взять базовый набор и сузить его условием.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">Пример из конспекта · книги после 2000 года</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">class BooksListView(ListView):
+    model = Book
+    template_name = 'library/books_list.html'
+    context_object_name = 'books'
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        return queryset.filter(publication_date__year__gt=2000)</code></pre>
+    </div>
+
+<div class="predict"><p class="predict__q">Что вернёт <code class="inl">Student.objects.filter(year='first')</code>, если первокурсников нет?</p>
+<details class="answer"><summary>Проверить себя</summary><p>Пустой QuerySet. Цикл в шаблоне не выполнится ни разу, и без <code class="inl">{% empty %}</code> пользователь увидит пустое место. Ошибки не будет.</p>
+</details></div>
+
+</section>
+
+<section class="section" id="object"><h2 class="h2"><span class="badge">🔎</span>get_object: проверить объект</h2>
+
+<p>Иногда мало найти запись по pk — нужно ещё убедиться, что её можно показывать. Для этого переопределяют <code class="inl">get_object</code>: получают объект у базового класса и добавляют проверку.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/views.py · объект с проверкой</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from django.http import Http404
+from django.views.generic import DetailView
+
+from .models import Student
+
+class StudentDetailView(DetailView):
+    model = Student
+    template_name = 'students/student_detail.html'
+    context_object_name = 'student'
+
+    def get_object(self, queryset=None):
+        obj = super().get_object(queryset)
+        if obj.group_id is None:
+            raise Http404('Студент без группы')
+        return obj</code></pre>
+    </div>
+
+<p>Метод принимает необязательный <code class="inl">queryset</code>: если он не указан, используется стандартный набор для модели. Исключение <code class="inl">Http404</code> превращается в страницу «не найдено» с кодом 404.</p>
+
+<p>Проверка с группой — это пример приёма, а не обязательное правило школы. Если группа у студента заполняется всегда, условие просто никогда не сработает; суть в том, что после <code class="inl">super()</code> можно добавить любое условие.</p>
+
+<p>Тот же метод используют, когда при открытии страницы нужно изменить объект, а не только прочитать. Например, увеличить счётчик просмотров и сохранить его — этот приём понадобится в домашке.</p>
+
+<div class="note"><div class="callout__title">🧠 404 — это ответ, а не сбой</div>
+<p>Если объект нельзя показывать, лучше честно вернуть 404, чем отрисовать половину страницы. Пользователь поймёт, что записи нет, а поисковик не проиндексирует лишнее.</p>
+</div>
+
+</section>
+
+<section class="section" id="form"><h2 class="h2"><span class="badge">📝</span>form_valid и form_invalid</h2>
+
+<p>Методы формы вызываются после её проверки. <code class="inl">form_valid</code> — когда данные корректны, <code class="inl">form_invalid</code> — когда есть ошибки. Оба можно дополнить своей логикой.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/views.py · дописать владельца</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from django.urls import reverse_lazy
+from django.views.generic.edit import CreateView
+
+from .models import Student
+
+class StudentCreateView(CreateView):
+    model = Student
+    fields = ['first_name', 'last_name', 'email', 'year', 'group']
+    template_name = 'students/student_form.html'
+    success_url = reverse_lazy('students:student_list')
+
+    def form_valid(self, form):
+        form.instance.created_by = self.request.user
+        return super().form_valid(form)
+
+    def form_invalid(self, form):
+        response = super().form_invalid(form)
+        response.context_data['error_message'] = 'Проверь поля формы.'
+        return response</code></pre>
+    </div>
+
+<p>Здесь <code class="inl">self.request</code> — текущий запрос, а <code class="inl">form.instance</code> — объект, который ещё не сохранён. Так можно проставить поле, которого нет в форме: автора, дату, статус.</p>
+
+<p>Важно, чтобы поле <code class="inl">created_by</code> действительно было в модели. Если его нет, Python не упадёт, но значение никуда не сохранится — атрибут останется только в памяти до конца запроса.</p>
+
+<p>Главное — вызвать <code class="inl">super().form_valid(form)</code> в конце. Именно базовый метод сохраняет объект и перенаправляет на <code class="inl">success_url</code>. Без него сохранение и редирект придётся писать самому.</p>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Метод</th>
+<th>Когда вызывается</th>
+<th>Что добавляют</th>
+</tr>
+</thead>
+<tbody><tr><td><code>get_context_data</code></td>
+<td>перед рендером</td>
+<td>свои значения в контекст</td>
+</tr>
+<tr><td><code>get_queryset</code></td>
+<td>при получении списка</td>
+<td>фильтры и сортировку</td>
+</tr>
+<tr><td><code>get_object</code></td>
+<td>при получении объекта</td>
+<td>проверки и изменения</td>
+</tr>
+<tr><td><code>form_valid</code></td>
+<td>после валидной формы</td>
+<td>дополнить объект</td>
+</tr>
+<tr><td><code>form_invalid</code></td>
+<td>после ошибок формы</td>
+<td>сообщение об ошибке</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+</section>
+
+<div class="try">
+      <div class="try__label">Практика · счётчик в карточке</div>
+
+      <h3>Сколько книг у автора</h3>
+
+      <p>В конспекте на карточке книги показывали количество книг этого автора. Сделай то же для студента: выведи число его оценок. Какой метод переопределишь и что вызовешь внутри?</p>
+
+      <details class="answer"><summary>Показать ход мысли</summary><p><code>get_context_data</code>. Внутри — <code>context = super().get_context_data(**kwargs)</code>, затем <code>context['grades_count'] = Grade.objects.filter(student=self.object).count()</code> и <code>return context</code>. В шаблоне появится <code>{{ grades_count }}</code>.</p>
+</details>
+      
+    </div>
+
+<div class="quiz" data-answer="b">
+        <p class="quiz__q">Зачем в переопределённом методе вызывают <code>super()</code>?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">Чтобы Django нашёл шаблон</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">Чтобы выполнилась стандартная логика базового класса</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">Чтобы метод выполнился дважды</button>
+        </div>
+
+        <p class="quiz__why" hidden><code>super()</code> вызывает версию метода из родительского класса: собирает контекст, находит объект, сохраняет форму. Своя логика добавляется поверх, а не вместо.</p>
+
+      </div>
+
+<div class="quiz" data-answer="c">
+        <p class="quiz__q">Какой метод переопределяют, чтобы отфильтровать список объектов?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A"><code>form_valid</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B"><code>get_context_data</code></button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C"><code>get_queryset</code></button>
+        </div>
+
+        <p class="quiz__why" hidden><code>get_queryset</code> возвращает набор данных для представления — там и живёт фильтрация. <code>get_context_data</code> добавляет значения, <code>form_valid</code> работает с формой.</p>
+
+      </div>
+
+<div class="errors"><div class="error-card"><div class="error-card__title">Пропал объект из шаблона</div>
+<div class="error-card__row"><b>Причина:</b> В <code class="inl">get_context_data</code> не вызвали <code class="inl">super()</code> и вернули только свой словарь.</div>
+<div class="error-card__row"><b>Лечение:</b> Начни с <code class="inl">context = super().get_context_data(**kwargs)</code>, добавляй ключи в него.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Форма не сохраняется после переопределения</div>
+<div class="error-card__row"><b>Причина:</b> В <code class="inl">form_valid</code> нет вызова <code class="inl">super().form_valid(form)</code>.</div>
+<div class="error-card__row"><b>Лечение:</b> Верни результат базового метода: <code class="inl">return super().form_valid(form)</code> — он сохраняет объект и делает редирект.</div>
+</div>
+<div class="error-card"><div class="error-card__title">`AttributeError: 'super' object has no attribute`</div>
+<div class="error-card__row"><b>Причина:</b> Метод с таким именем не существует у родителя: опечатка в названии.</div>
+<div class="error-card__row"><b>Лечение:</b> Сверь имя с методом дженерика: <code class="inl">get_queryset</code>, <code class="inl">get_context_data</code>, <code class="inl">get_object</code>.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Фильтр работает, а пагинация сломалась</div>
+<div class="error-card__row"><b>Причина:</b> Метод вернул обычный список Python вместо QuerySet.</div>
+<div class="error-card__row"><b>Лечение:</b> Возвращай результат <code class="inl">filter()</code> или <code class="inl">super().get_queryset()</code>, а не <code class="inl">list(...)</code>.</div>
+</div>
+</div>
+
+<div class="summary"><div class="summary__title">✓ Что ты теперь понимаешь</div>
+<ul><li><code class="inl">super()</code> сохраняет поведение базового класса.</li>
+<li><code class="inl">get_context_data</code> добавляет данные в контекст.</li>
+<li><code class="inl">get_queryset</code> сужает список объектов.</li>
+<li><code class="inl">get_object</code> меняет правила выбора одного объекта.</li>
+<li><code class="inl">form_valid</code> дополняет объект перед сохранением и возвращает результат <code class="inl">super()</code>.</li>
+</ul>
+</div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.7 · «Два способа»</span>
+      <span><a href="05-practice.html">Назад: Практика</a> · <a href="07-choose.html">Дальше: Выбор</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

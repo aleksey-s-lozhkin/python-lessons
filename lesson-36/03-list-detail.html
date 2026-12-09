@@ -1,0 +1,323 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3 · ListView и DetailView — 6.7</title>
+<meta name="description" content="ListView и DetailView в Django: model, template_name, context_object_name, автоматическое имя шаблона, объект по pk и фильтрация через get_queryset.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="list-detail">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.7</span>
+      <span class="brand__title">Два способа<small>Этап 6 · урок 6.7 · FBV и CBV: функции и классы, CRUD на дженериках</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 3 · Списки</div>
+
+      <h1>Списки и <span class="accent">карточки</span></h1>
+
+      <p class="hero__lead">Две самые частые страницы — список объектов и карточка одного объекта. Для них есть готовые классы: ListView и DetailView. Научимся настраивать их тремя атрибутами и фильтровать данные.</p>
+
+      <div class="meta"><span class="chip">⏱ ~30 минут</span><span class="chip">📋 ListView</span><span class="chip">🔎 DetailView</span></div>
+
+    </div>
+
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-list-detail.svg" alt="Иллюстрация: Списки" width="1200" height="800">
+      
+    </figure>
+
+  </header>
+
+  <div class="narrow">
+<div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+
+      <div><div class="analogy__label">Медянка объясняет</div>
+<p>В учительской на стене висит список класса: фамилии по порядку, без подробностей. А в шкафу лежит личное дело каждого ученика: дата рождения, группа, оценки.</p>
+<p>ListView — это список на стене. DetailView — личное дело. Оба берут данные из одной базы, но показывают разный объём: много записей или одну.</p>
+</div>
+
+    </div>
+
+<p><b>Денис</b> просит страницу со всеми студентами. <b>Сергей</b> уже начал писать функцию с <code class="inl">Student.objects.all()</code>, но <b>Алиса</b> останавливает: «Это же типовой список. Скажи классу, какая модель, — он сам достанет записи и отдаст в шаблон».</p>
+
+<p>Так и есть: для списка и карточки Django даёт два дженерика, в которых уже написаны запрос к базе, контекст и рендер. Нужно только назвать модель и шаблон.</p>
+
+<div class="term"><div class="term__word">ListView</div>
+<p>Класс для отображения списка объектов. Автоматически получает набор данных и передаёт его в шаблон.</p>
+<p class="term__example"><code class="inl">class StudentListView(ListView): model = Student</code></p>
+</div>
+
+<div class="term"><div class="term__word">DetailView</div>
+<p>Класс для отображения деталей конкретного объекта. Автоматически получает объект по первичному ключу и передаёт его в шаблон.</p>
+<p class="term__example"><code class="inl">class StudentDetailView(DetailView): model = Student</code></p>
+</div>
+
+<div class="term"><div class="term__word">template_name</div>
+<p>Атрибут с путём к шаблону. Если его не указать, Django попробует угадать имя по модели и типу представления.</p>
+<p class="term__example"><code class="inl">template_name = 'students/student_list.html'</code></p>
+</div>
+
+<div class="term"><div class="term__word">context_object_name</div>
+<p>Имя переменной, под которым объект или список попадёт в шаблон. Без него Django использует имя модели в нижнем регистре.</p>
+<p class="term__example"><code class="inl">context_object_name = 'students'</code></p>
+</div>
+
+<section class="section" id="list"><h2 class="h2"><span class="badge">📋</span>ListView: много объектов</h2>
+
+<p>Класс списка состоит из трёх строк. Модель говорит, откуда брать данные, шаблон — куда их выводить, имя переменной — как к ним обращаться внутри разметки.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/views.py</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from django.views.generic import ListView
+
+from .models import Student
+
+class StudentListView(ListView):
+    model = Student
+    template_name = 'students/student_list.html'
+    context_object_name = 'students'</code></pre>
+    </div>
+
+<p>Шаблон получает список и перебирает его циклом. Никакого запроса к базе внутри шаблона нет — данные уже пришли из контроллера.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/templates/students/student_list.html</span><span class="codecard__badge">html</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-html">&lt;h1&gt;Студенты школы&lt;/h1&gt;
+&lt;ul&gt;
+    {% for student in students %}
+        &lt;li&gt;
+            &lt;a href="{% url 'students:student_detail' student.pk %}"&gt;
+                {{ student.first_name }} {{ student.last_name }}
+            &lt;/a&gt;
+        &lt;/li&gt;
+    {% empty %}
+        &lt;li&gt;Студентов пока нет.&lt;/li&gt;
+    {% endfor %}
+&lt;/ul&gt;</code></pre>
+    </div>
+
+<p>Обрати внимание на имя переменной: в контексте это <code class="inl">students</code>, потому что мы задали <code class="inl">context_object_name</code>. Если атрибут убрать, Django подставит имя по умолчанию — <code class="inl">student_list</code>.</p>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Представление</th>
+<th>Имя по умолчанию</th>
+<th>Как задать своё</th>
+</tr>
+</thead>
+<tbody><tr><td><code>ListView</code></td>
+<td><code>&lt;model&gt;_list</code></td>
+<td><code>context_object_name</code></td>
+</tr>
+<tr><td><code>DetailView</code></td>
+<td><code>&lt;model&gt;</code></td>
+<td><code>context_object_name</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div class="note"><div class="callout__title">🧠 Своё имя читается лучше</div>
+<p>Для списка студентов <code class="inl">students</code> понятнее, чем <code class="inl">student_list</code>. Атрибут <code class="inl">context_object_name</code> существует именно для того, чтобы шаблон читался как обычный текст.</p>
+</div>
+
+</section>
+
+<section class="section" id="detail"><h2 class="h2"><span class="badge">🔎</span>DetailView: один объект</h2>
+
+<p>Карточка получает объект по <code class="inl">pk</code> из адреса. Класс сам обращается к базе, сам находит запись и сам кладёт её в контекст под указанным именем.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/views.py</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from django.views.generic import DetailView
+
+from .models import Student
+
+class StudentDetailView(DetailView):
+    model = Student
+    template_name = 'students/student_detail.html'
+    context_object_name = 'student'</code></pre>
+    </div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/templates/students/student_detail.html</span><span class="codecard__badge">html</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-html">&lt;h1&gt;{{ student.first_name }} {{ student.last_name }}&lt;/h1&gt;
+&lt;p&gt;Курс: {{ student.get_year_display }}&lt;/p&gt;
+&lt;p&gt;Группа: {{ student.group.name }}&lt;/p&gt;
+&lt;a href="{% url 'students:student_list' %}"&gt;← Ко всем студентам&lt;/a&gt;</code></pre>
+    </div>
+
+<p>В адресе карточки обязателен <code class="inl">pk</code>: именно по нему Django понимает, какую запись показывать. Если объекта с таким номером нет, класс вернёт страницу 404, а не пустую разметку.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/urls.py</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from django.urls import path
+
+from .views import StudentDetailView, StudentListView
+
+app_name = 'students'
+
+urlpatterns = [
+    path('', StudentListView.as_view(), name='student_list'),
+    path('&lt;int:pk&gt;/', StudentDetailView.as_view(), name='student_detail'),
+]</code></pre>
+    </div>
+
+<p>Файл подключается в корневом <code class="inl">urls.py</code> через <code class="inl">include('students.urls')</code> по адресу <code class="inl">students/</code>. Поэтому в шаблонах имена маршрутов пишут с префиксом приложения: <code class="inl">students:student_detail</code>.</p>
+
+<div class="predict"><p class="predict__q">Модель <code class="inl">Group</code> лежит в приложении <code class="inl">students</code>. Где Django будет искать шаблон для <code class="inl">GroupListView</code>, если не указать <code class="inl">template_name</code>?</p>
+<details class="answer"><summary>Проверить себя</summary><p>По пути <code class="inl">students/group_list.html</code>: имя приложения, имя модели в нижнем регистре и тип представления. Для <code class="inl">DetailView</code> — <code class="inl">students/group_detail.html</code>.</p>
+</details></div>
+
+</section>
+
+<section class="section" id="filter"><h2 class="h2"><span class="badge">🎯</span>Фильтр через get_queryset</h2>
+
+<p>Иногда нужны не все записи. Например, на странице группы — только её студенты, или в списке — только первокурсники. Для этого переопределяют <code class="inl">get_queryset</code>: он возвращает набор данных, который попадёт в представление.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/views.py · только первый курс</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">class FirstYearListView(ListView):
+    model = Student
+    template_name = 'students/student_list.html'
+    context_object_name = 'students'
+
+    def get_queryset(self):
+        return Student.objects.filter(year='first')</code></pre>
+    </div>
+
+<p>Метод возвращает QuerySet, а не список Python. Это важно: фильтрация выполняется в базе, а не в памяти. Если понадобится дополнительное условие, его можно добавить в цепочку.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/views.py · с вызовом базового метода</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">class StudentListView(ListView):
+    model = Student
+    template_name = 'students/student_list.html'
+    context_object_name = 'students'
+
+    def get_queryset(self):
+        queryset = super().get_queryset()
+        return queryset.filter(group__isnull=False)</code></pre>
+    </div>
+
+<p>Здесь <code class="inl">super().get_queryset()</code> возвращает стандартный набор для модели, а мы его сужаем. Такой вариант безопаснее: если базовый класс когда-нибудь добавит свою логику, она сохранится.</p>
+
+<div class="note"><div class="callout__title">🧠 Фильтр — это данные, а не шаблон</div>
+<p>Не пытайся отфильтровать список тегом <code class="inl">{% if %}</code> внутри цикла. Запрос должен вернуть только нужные записи — тогда база сделает работу быстрее, а шаблон останется простым.</p>
+</div>
+
+</section>
+
+<div class="try">
+      <div class="try__label">Практика · список и карточка</div>
+
+      <h3>Страница группы</h3>
+
+      <p>Нужна страница группы: вверху название, ниже — студенты только этой группы. Какие два класса понадобятся, что указать в атрибутах и где взять студентов группы?</p>
+
+      <details class="answer"><summary>Показать ход мысли</summary><p>Для списка групп — <code>ListView</code> с <code>model = Group</code>. Для страницы одной группы — <code>DetailView</code> с <code>context_object_name = 'group'</code>. Студентов можно вывести в шаблоне через <code>group.students.all</code> либо переопределить <code>get_queryset</code> у отдельного <code>ListView</code> и фильтровать по pk группы.</p>
+</details>
+      
+    </div>
+
+<div class="quiz" data-answer="b">
+        <p class="quiz__q">Какой атрибут задаёт имя переменной со списком в шаблоне?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A"><code>template_name</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B"><code>context_object_name</code></button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C"><code>model</code></button>
+        </div>
+
+        <p class="quiz__why" hidden><code>template_name</code> указывает файл шаблона, <code>model</code> — таблицу, а <code>context_object_name</code> — имя переменной, под которым данные попадут в разметку.</p>
+
+      </div>
+
+<div class="quiz" data-answer="c">
+        <p class="quiz__q">По какому значению <code>DetailView</code> находит объект по умолчанию?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">По первому объекту в таблице</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">По имени шаблона</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">По <code>pk</code> из адреса</button>
+        </div>
+
+        <p class="quiz__why" hidden>Класс берёт первичный ключ из маршрута — поэтому в адресе есть <code>&lt;int:pk&gt;</code>. Если записи с таким ключом нет, вернётся 404.</p>
+
+      </div>
+
+<div class="errors"><div class="error-card"><div class="error-card__title">В шаблоне пусто, хотя записи есть</div>
+<div class="error-card__row"><b>Причина:</b> Имя переменной в шаблоне не совпадает с <code class="inl">context_object_name</code> или с именем по умолчанию.</div>
+<div class="error-card__row"><b>Лечение:</b> Проверь атрибут в классе и имя в цикле. Для <code class="inl">ListView</code> по умолчанию это <code class="inl">&lt;model&gt;_list</code>.</div>
+</div>
+<div class="error-card"><div class="error-card__title">`NoReverseMatch` в ссылке на карточку</div>
+<div class="error-card__row"><b>Причина:</b> В <code class="inl">{% url %}</code> не передан pk или имя маршрута другое.</div>
+<div class="error-card__row"><b>Лечение:</b> Передай объект или его pk: <code class="inl">{% url 'students:student_detail' student.pk %}</code> и сверь имя в <code class="inl">urls.py</code>.</div>
+</div>
+<div class="error-card"><div class="error-card__title">`Page not found` на карточке</div>
+<div class="error-card__row"><b>Причина:</b> В адресе нет pk или он не совпадает ни с одной записью.</div>
+<div class="error-card__row"><b>Лечение:</b> Открой адрес вида <code class="inl">/students/3/</code> и проверь, что студент с pk=3 существует.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Фильтр не применяется</div>
+<div class="error-card__row"><b>Причина:</b> Метод назван <code class="inl">get_queryset</code> с ошибкой или возвращает не QuerySet.</div>
+<div class="error-card__row"><b>Лечение:</b> Сверь имя метода и убедись, что возвращается результат <code class="inl">filter()</code>, а не обычный список.</div>
+</div>
+</div>
+
+<div class="summary"><div class="summary__title">✓ Что ты теперь понимаешь</div>
+<ul><li><code class="inl">ListView</code> отдаёт список объектов, <code class="inl">DetailView</code> — один по pk.</li>
+<li>Три атрибута: <code class="inl">model</code>, <code class="inl">template_name</code>, <code class="inl">context_object_name</code>.</li>
+<li>Без <code class="inl">template_name</code> Django угадывает путь по приложению, модели и типу представления.</li>
+<li><code class="inl">get_queryset</code> сужает набор данных до нужных записей.</li>
+<li>Ссылки на карточки строятся через <code class="inl">{% url %}</code> с pk объекта.</li>
+</ul>
+</div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.7 · «Два способа»</span>
+      <span><a href="02-view.html">Назад: View</a> · <a href="04-crud.html">Дальше: CRUD</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

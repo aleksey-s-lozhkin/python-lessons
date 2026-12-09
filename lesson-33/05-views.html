@@ -1,0 +1,262 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5 · Контроллеры — 6.4</title>
+<meta name="description" content="Django views: функция-контроллер, HttpRequest, HttpResponse и первый ответ браузеру.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="views">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.4</span>
+      <span class="brand__title">Знакомство с Django<small>Этап 6 · урок 6.4 · Проект, приложение, маршруты и первый ответ</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 5 · View</div>
+
+      <h1>Контроллеры: <span class="accent">официант проекта</span></h1>
+
+      <p class="hero__lead">Пользователь стучится по адресу, Django передаёт запрос контроллеру, а тот возвращает ответ. Разберём, что такое <code class="inl">HttpRequest</code> и <code class="inl">HttpResponse</code>, как вернуть HTML через <code class="inl">HttpResponse</code> и почему функция без аргумента <code class="inl">request</code> не работает.</p>
+
+      <div class="meta"><span class="chip">⏱ ~30 минут</span><span class="chip">🧑‍🍳 views.py</span><span class="chip">📄 HttpResponse</span></div>
+
+    </div>
+
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-views.svg" alt="Иллюстрация: View" width="1200" height="800">
+      
+    </figure>
+
+  </header>
+
+  <div class="narrow">
+<div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+
+      <div><div class="analogy__label">Медянка объясняет</div>
+<p>В кафе ты не ходишь на кухню сам. Ты говоришь официанту: «Мне пасту и воду». Официант запоминает заказ, уходит на кухню, возвращается с тарелкой. Кухня и зал друг друга не видят — их связывает официант.</p>
+<p>Контроллер — это официант. Он принимает запрос (<code class="inl">request</code>), решает, что нужно достать, и приносит ответ (<code class="inl">response</code>). HTTP-ответ — это тарелка, на которой блюдо подают клиенту.</p>
+</div>
+
+    </div>
+
+<p><b>Сергей</b> написал первую функцию и вернул из неё строку <code class="inl">"Привет"</code>. Django ответил ошибкой: контроллер обязан вернуть HTTP-ответ, а не просто текст. <b>Алиса</b> смеётся: «Ты отдал официанту записку вместо блюда».</p>
+
+<p>Контроллеры в Django — это компоненты, которые обрабатывают HTTP-запросы и формируют HTTP-ответы. Они определяют, что произойдёт, когда пользователь обратится по конкретному адресу. Пока работаем с контроллерами-функциями; контроллеры-классы появятся позже.</p>
+
+<section class="section" id="first"><h2 class="h2"><span class="badge">🧑‍🍳</span>Первая функция-контроллер</h2>
+
+<p>Контроллер — обычная функция Python. У неё есть обязательный первый аргумент <code class="inl">request</code>, а возвращает она объект ответа.</p>
+
+<div class="term"><div class="term__word">Контроллер (View)</div>
+<p>Функция или класс, который принимает HTTP-запрос и возвращает HTTP-ответ. В Django его называют представлением.</p>
+<p class="term__example">Живёт в <code class="inl">students/views.py</code>.</p>
+</div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/views.py · минимальный контроллер</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from django.http import HttpResponse
+
+def index(request):
+    return HttpResponse("&lt;h1&gt;Школа&lt;/h1&gt;")</code></pre>
+    </div>
+
+<p>Здесь есть всё необходимое: импорт ответа, функция с аргументом <code class="inl">request</code> и возврат <code class="inl">HttpResponse</code>. Такой контроллер уже можно привязать к адресу — этим займёмся на следующей остановке.</p>
+
+<div class="term"><div class="term__word">HttpRequest</div>
+<p>Объект запроса. Хранит метод, заголовки, параметры и данные, которые прислал клиент. Django передаёт его контроллеру первым аргументом.</p>
+<p class="term__example"><code class="inl">request.method</code>, <code class="inl">request.GET</code>, <code class="inl">request.POST</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">HttpResponse</div>
+<p>Объект ответа, который контроллер возвращает клиенту. Внутри — тело ответа, статус и заголовки.</p>
+<p class="term__example"><code class="inl">HttpResponse("Данные отправлены!")</code>.</p>
+</div>
+
+</section>
+
+<section class="section" id="request"><h2 class="h2"><span class="badge">📨</span>Что внутри request</h2>
+
+<p>Параметр <code class="inl">request</code> — это экземпляр класса <code class="inl">HttpRequest</code>. В нём лежит всё, что нужно знать о запросе.</p>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Атрибут</th>
+<th>Что содержит</th>
+<th>Пример</th>
+</tr>
+</thead>
+<tbody><tr><td><code>request.method</code></td>
+<td>HTTP-метод запроса</td>
+<td><code>'GET'</code> или <code>'POST'</code></td>
+</tr>
+<tr><td><code>request.GET</code></td>
+<td>параметры GET-запроса</td>
+<td><code>?page=2</code></td>
+</tr>
+<tr><td><code>request.POST</code></td>
+<td>данные POST-формы</td>
+<td><code>name</code>, <code>message</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>Метод запроса — это способ, которым клиент обращается к серверу. GET обычно просит данные, POST отправляет их на сервер. Контроллер может вести себя по-разному в зависимости от метода.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/views.py · проверка метода</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from django.http import HttpResponse
+
+def show_data(request):
+    if request.method == 'GET':
+        return HttpResponse('&lt;h1&gt;Данные получены&lt;/h1&gt;')
+    return HttpResponse('Метод не поддерживается', status=405)</code></pre>
+    </div>
+
+<p>Обрати внимание: сравнение метода с <code class="inl">'GET'</code> записывается через двойное равно. Одна ошибка с одинарным равно превратит проверку в присваивание, и логика сломается.</p>
+
+<div class="note"><div class="callout__title">🧠 request — не словарь</div>
+<p>Это объект с атрибутами. <code class="inl">request.method</code> — строка, <code class="inl">request.GET</code> и <code class="inl">request.POST</code> — словари с параметрами. Их удобно читать через <code class="inl">.get()</code>.</p>
+</div>
+
+</section>
+
+<section class="section" id="practice"><h2 class="h2"><span class="badge">🎯</span>Практика: ответ и методы</h2>
+
+<div class="try">
+      <div class="try__label">Задача 1 · первый ответ</div>
+
+      <h3>Верни текст в ответе</h3>
+
+      <p>Создай в <code class="inl">students/views.py</code> контроллер <code class="inl">hello</code>, который возвращает <code class="inl">HttpResponse</code> с текстом «Школа на связи». Проверь себя: какие два импорта понадобятся и почему у функции обязателен аргумент?</p>
+
+      <details class="answer"><summary>Показать разбор</summary><p>Нужен <code class="inl">from django.http import HttpResponse</code>. Функция объявляется как <code class="inl">def hello(request):</code> и возвращает <code class="inl">HttpResponse("Школа на связи")</code>. Аргумент <code class="inl">request</code> обязателен: Django передаёт в него объект запроса, даже если ты его пока не используешь.</p>
+</details>
+      
+    </div>
+
+<div class="try">
+      <div class="try__label">Задача 2 · страница about</div>
+
+      <h3>Собери HTML в контроллере</h3>
+
+      <p>Создай контроллер <code class="inl">about</code>, который возвращает <code class="inl">HttpResponse</code> с заголовком «О школе», абзацем текста и ссылкой на главную. Проверь страницу в браузере.</p>
+
+      <details class="answer"><summary>Показать разбор</summary><p>Собери HTML в тройных кавычках: <code class="inl">return HttpResponse("""&lt;h1&gt;О школе&lt;/h1&gt;&lt;p&gt;…&lt;/p&gt;&lt;a href="/"&gt;На главную&lt;/a&gt;""")</code>. Так код остаётся читаемым, а страница — обычным HTML. Шаблоны, которые убирают HTML из контроллера, будут в 6.6.</p>
+</details>
+      
+    </div>
+
+<div class="try">
+      <div class="try__label">Задача 3 · только GET</div>
+
+      <h3>Верни 405 для POST</h3>
+
+      <p>Напиши контроллер, который на <code class="inl">GET</code> возвращает список учеников, а на любой другой метод — ответ со статусом 405. Проверь оба случая.</p>
+
+      <details class="answer"><summary>Показать разбор</summary><p>Проверь <code class="inl">request.method == 'GET'</code> и верни <code class="inl">HttpResponse</code> со списком. В else верни <code class="inl">HttpResponse("Метод не поддерживается", status=405)</code>. Статус 405 значит «метод не разрешён».</p>
+</details>
+      
+    </div>
+
+<div class="predict"><p class="predict__q">Что произойдёт, если контроллер вернёт обычную строку <code class="inl">"Привет"</code> вместо <code class="inl">HttpResponse</code>?</p>
+<details class="answer"><summary>Проверить себя</summary><p>Django выдаст ошибку: контроллер должен вернуть HTTP-ответ. Строка не является ответом, поэтому сервер не сможет отправить её клиенту. Нужно обернуть текст в <code class="inl">HttpResponse</code>.</p>
+</details></div>
+
+<div class="quiz" data-answer="c">
+        <p class="quiz__q">Что контроллер Django обязан вернуть?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">Обычную строку</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">Словарь с данными</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">Объект HTTP-ответа, например <code>HttpResponse</code></button>
+        </div>
+
+        <p class="quiz__why" hidden>Контроллер возвращает HTTP-ответ. Строку нужно обернуть в HttpResponse, иначе Django не сможет отправить её клиенту.</p>
+
+      </div>
+
+<div class="quiz" data-answer="a">
+        <p class="quiz__q">Что такое контроллер в Django?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">Компонент, который обрабатывает запрос и формирует ответ</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">Файл со стилями страницы</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">Компонент, который хранит данные в базе</button>
+        </div>
+
+        <p class="quiz__why" hidden>Контроллер (View) принимает HTTP-запрос и возвращает HTTP-ответ. Данные хранит модель, стили — статика.</p>
+
+      </div>
+
+</section>
+
+<section class="section" id="trouble"><h2 class="h2"><span class="badge">⚠️</span>Ошибки в контроллерах</h2>
+
+<div class="errors"><div class="error-card"><div class="error-card__title">Функция без аргумента request</div>
+<div class="error-card__row"><b>Причина:</b> Django передаёт первым аргументом объект запроса, а функция его не принимает.</div>
+<div class="error-card__row"><b>Лечение:</b> Объяви <code>def index(request):</code>. Даже если запрос пока не нужен, аргумент обязателен.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Контроллер вернул строку</div>
+<div class="error-card__row"><b>Причина:</b> Строка — не HTTP-ответ, поэтому Django не может отправить её клиенту.</div>
+<div class="error-card__row"><b>Лечение:</b> Оберни текст в <code>HttpResponse("...")</code> или верни <code>render(...)</code>, когда появятся шаблоны.</div>
+</div>
+<div class="error-card"><div class="error-card__title">В проверке метода = вместо ==</div>
+<div class="error-card__row"><b>Причина:</b> Одинарное равно присваивает значение, а не сравнивает; условие ведёт себя непредсказуемо.</div>
+<div class="error-card__row"><b>Лечение:</b> Сравнивай через <code>==</code>: <code>if request.method == 'GET':</code>. Строку метода бери в кавычки.</div>
+</div>
+</div>
+
+</section>
+
+<div class="summary"><div class="summary__title">✓ Что ты теперь понимаешь</div>
+<ul><li>Контроллер принимает <code>request</code> и возвращает HTTP-ответ.</li>
+<li><code>HttpRequest</code> хранит метод, параметры и данные запроса.</li>
+<li><code>HttpResponse</code> возвращает клиенту текст, HTML или другой ответ.</li>
+<li><code>HttpResponse</code> отправляет клиенту HTML-строку и код ответа.</li>
+<li>HTML-строка живёт прямо в контроллере; выносить её в шаблон будем в 6.6.</li>
+</ul>
+</div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.4 · «Знакомство с Django»</span>
+      <span><a href="04-app.html">Назад: Приложение</a> · <a href="06-urls.html">Дальше: URLs</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

@@ -1,0 +1,309 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6 · Что такое веб-приложение — 6.1</title>
+<meta name="description" content="Веб-приложение как клиент-серверная система: контроллеры, модели и отображения, API, зачем нужен фреймворк и чем поможет Django.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="webapp">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.1</span>
+      <span class="brand__title">Невидимая сеть<small>Этап 6 · урок 6.1 · как работает веб: сеть, DNS, HTTP и сервер без фреймворка</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 6 · Веб-приложение</div>
+
+      <h1>Что такое <span class="accent">веб-приложение</span></h1>
+
+      <p class="hero__lead">Сайт с одной страницей и сервис с базой данных устроены похоже: клиент отправляет HTTP-запрос, сервер выбирает данные и собирает ответ. Разберём, из каких частей состоит такое приложение и зачем ему фреймворк.</p>
+
+      <div class="meta"><span class="chip">⏱ ~25 минут</span><span class="chip">🧩 архитектура</span><span class="chip">🐍 Django — анонс</span></div>
+
+    </div>
+
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-webapp.svg" alt="Иллюстрация: Веб-приложение" width="1200" height="800">
+      
+    </figure>
+
+  </header>
+
+  <div class="narrow">
+<div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+
+      <div><div class="analogy__label">Медянка объясняет</div>
+<p>Ресторан: зал с меню — отображение, официант — контроллер, склад и повар — модель. Гость не ходит на склад сам: он делает заказ, а дальше работают роли.</p>
+<p>Веб-приложение — тот же ресторан, только заказ приходит по HTTP.</p>
+</div>
+
+    </div>
+
+<p><b>Сергей</b> говорит: «Хочу, чтобы у сайта была база студентов и страница с оценками». <b>Алиса</b> уточняет: «Значит, нужен сервер, который умеет брать данные из базы и отдавать страницу».</p>
+
+<p><b>Денис</b> рисует три блока: контроллер, модель, отображение. «Пока мы писали сервер вручную, — говорит он, — а фреймворк даст эти блоки готовыми».</p>
+
+<section class="section" id="what"><h2 class="h2"><span class="badge">🌍</span>Веб-приложение — это что?</h2>
+
+<div class="term"><div class="term__word">Веб-приложение</div>
+<p>Клиент-серверное приложение, которое использует браузер или другой инструмент, умеющий отправлять HTTP-запросы, для взаимодействия клиента и сервера.</p>
+<p class="term__example">Сайт, соцсеть, интернет-магазин, база знаний.</p>
+</div>
+
+<p>Веб-приложениями называют и сайты, и сервисы, и даже упакованные приложения вроде Discord или VS Code: внутри они тоже общаются по HTTP.</p>
+
+<ul><li><b>Кросс-системное</b>: запускается на разных операционных системах.</li>
+<li><b>Динамическое</b>: есть база данных, которая пополняется и меняется.</li>
+<li><b>Кросс-языковое</b>: серверную часть можно писать на разных языках, мы будем на Python.</li>
+</ul>
+
+<p>У приложения есть страницы и адреса: главная, сообщения, друзья, вход, профиль. Каждый адрес ведёт к своему контроллеру, а тот решает, какие данные взять и что показать.</p>
+
+</section>
+
+<section class="section" id="client"><h2 class="h2"><span class="badge">🔁</span>Клиент и сервер: кто с кем говорит</h2>
+
+<p>Клиент отправляет запрос. Сервер принимает его, выполняет работу и возвращает ответ. Браузер — типичный клиент, но им может быть мобильное приложение, Postman или другой сервер.</p>
+
+<ol class="steps"><li class="step"><div class="step__title">Клиент формирует запрос</div>
+<p>Метод, URL, заголовки, иногда тело.</p>
+</li>
+<li class="step"><div class="step__title">Сервер принимает запрос</div>
+<p>Определяет, какой контроллер должен обработать этот адрес.</p>
+</li>
+<li class="step"><div class="step__title">Контроллер берёт данные</div>
+<p>Обращается к модели или хранилищу.</p>
+</li>
+<li class="step"><div class="step__title">Сервер собирает ответ</div>
+<p>Статус-код, заголовки, тело: HTML или JSON.</p>
+</li>
+<li class="step"><div class="step__title">Клиент показывает результат</div>
+<p>Браузер рисует страницу, приложение разбирает JSON.</p>
+</li>
+</ol>
+
+<p>Одна и та же логика может отдавать и страницу, и JSON. Страница — это отображение для человека, JSON — данные для программы.</p>
+
+</section>
+
+<section class="section" id="parts"><h2 class="h2"><span class="badge">🧱</span>Три составные части</h2>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Часть</th>
+<th>Что делает</th>
+<th>Пример</th>
+</tr>
+</thead>
+<tbody><tr><td>Контроллер</td>
+<td>принимает запрос и готовит данные для вывода</td>
+<td>функция, которая вернула список студентов</td>
+</tr>
+<tr><td>Модель</td>
+<td>хранит данные и правила работы с ними</td>
+<td>таблица студентов в базе</td>
+</tr>
+<tr><td>Отображение</td>
+<td>то, что видит клиент</td>
+<td>HTML-страница или JSON-файл</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div class="term"><div class="term__word">Контроллер</div>
+<p>Функция или класс, который принимает входящий HTTP-запрос и возвращает HTTP-ответ. Он решает, какие данные взять и в каком виде отдать.</p>
+<p class="term__example">В Django это view.</p>
+</div>
+
+<p>Модель — не просто таблица. Это данные, которые отправляются пользователю по запросу и хранятся в базе или другом хранилище. Отображение — не обязательно HTML: JSON тоже считается отображением.</p>
+
+<div class="note"><div class="callout__title">🧠 Зачем разделять</div>
+<p>Разделение на контроллер, модель и отображение — не бюрократия. Оно позволяет менять базу, не переписывая страницы, и менять страницы, не трогая данные.</p>
+</div>
+
+<div class="try">
+      <div class="try__label">Задача 1 · Разложи по ролям</div>
+
+      <h3>Кто за что отвечает?</h3>
+
+      <p>Контроллер получает запрос списка студентов, берёт данные и отдаёт JSON. Где здесь модель, а где отображение?</p>
+
+      <details class="answer"><summary>Показать ответ</summary><p>Модель — данные о студентах в хранилище. Отображение — JSON, который увидит клиент. Контроллер связывает их: принимает запрос и собирает ответ.</p>
+</details>
+      
+    </div>
+
+</section>
+
+<section class="section" id="api"><h2 class="h2"><span class="badge">🔌</span>Что такое API</h2>
+
+<div class="term"><div class="term__word">API</div>
+<p>Набор адресов и правил, по которым сервер принимает запросы и отдаёт данные. Клиент не знает, как устроен сервер внутри, но знает, куда и что отправить.</p>
+<p class="term__example">Адрес <code class="inl">/api/students</code> возвращает JSON со списком.</p>
+</div>
+
+<p>API — это контракт. Если он говорит «POST <code class="inl">/echo</code> с JSON возвращает 200 и тот же JSON», клиенту не важно, на чём написан сервер. Важно, что правила соблюдаются.</p>
+
+<p>Веб-приложение может одновременно отдавать страницы людям и API программам. Один и тот же сервер, разные адреса и разные отображения.</p>
+
+<div class="try">
+      <div class="try__label">Задача 2 · Страница или API</div>
+
+      <h3>Что вернётся?</h3>
+
+      <p>Ты открыл <code class="inl">/students</code> в браузере и получил HTML, а <code class="inl">/api/students</code> — JSON. Это одно приложение или два?</p>
+
+      <details class="answer"><summary>Показать разбор</summary><p>Скорее всего, одно приложение с двумя отображениями. HTML — для браузера, JSON — для программ. Контроллеры могут быть разными, но модели и база общие.</p>
+</details>
+      
+    </div>
+
+<div class="predict"><p class="predict__q">Нужен ли API, если у приложения есть только HTML-страницы?</p>
+<details class="answer"><summary>Проверить себя</summary><p>Не обязательно. API нужен, когда данные должны получать другие программы: мобильное приложение, фронтенд на JavaScript, чужой сервис. Для простого сайта можно обойтись страницами.</p>
+</details></div>
+
+</section>
+
+<section class="section" id="framework"><h2 class="h2"><span class="badge">🧰</span>Зачем фреймворк</h2>
+
+<p>Сервер на <code class="inl">http.server</code> показал, что HTTP можно обрабатывать вручную. Но в реальном приложении нужно ещё многое: разбор URL, маршрутизация, работа с базой, шаблоны, формы, защита, миграции.</p>
+
+<div class="term"><div class="term__word">Фреймворк</div>
+<p>Готовая основа для приложения: набор инструментов и правил, которые берут на себя типовые задачи, чтобы ты писал логику, а не заново изобретал сервер.</p>
+<p class="term__example">Django — один из самых популярных веб-фреймворков на Python.</p>
+</div>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Своими руками</th>
+<th>С фреймворком</th>
+</tr>
+</thead>
+<tbody><tr><td>разбирать путь и параметры вручную</td>
+<td>маршрутизация готова</td>
+</tr>
+<tr><td>писать SQL и миграции</td>
+<td>ORM и миграции</td>
+</tr>
+<tr><td>собирать HTML строками</td>
+<td>шаблоны</td>
+</tr>
+<tr><td>самому думать о безопасности</td>
+<td>готовые механизмы</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>В уроке 6.4 мы установим <b>Django</b> и создадим проект <code class="inl">school</code> с приложением <code class="inl">students</code>. Пока достаточно понимать: Django не отменяет HTTP, а надстраивается над ним.</p>
+
+<div class="try">
+      <div class="try__label">Задача 3 · Зачем Django</div>
+
+      <h3>Что он заберёт себе?</h3>
+
+      <p>Назови три задачи, которые фреймворк возьмёт на себя, чтобы ты не писал их вручную.</p>
+
+      <details class="answer"><summary>Показать ответ</summary><p>Маршрутизацию, работу с базой через ORM и миграции, шаблоны для HTML. Ещё — формы, авторизацию и базовую защиту. HTTP при этом остаётся: запрос и ответ никуда не деваются.</p>
+</details>
+      
+    </div>
+
+</section>
+
+<div class="errors"><div class="error-card"><div class="error-card__title">Путаю фронтенд и бэкенд</div>
+<div class="error-card__row"><b>Причина:</b> Фронтенд — то, что видит клиент; бэкенд — контроллеры, модели и база на сервере.</div>
+<div class="error-card__row"><b>Лечение:</b> На уроке мы делаем бэкенд, даже когда отдаём HTML.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Думаю, фреймворк отменяет HTTP</div>
+<div class="error-card__row"><b>Причина:</b> Django работает поверх HTTP и подчиняется тем же кодам и заголовкам.</div>
+<div class="error-card__row"><b>Лечение:</b> Сначала пойми запрос и ответ, потом изучай фреймворк.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Считаю API отдельным сервером</div>
+<div class="error-card__row"><b>Причина:</b> API — это набор адресов и правил, часто часть того же приложения.</div>
+<div class="error-card__row"><b>Лечение:</b> Смотри на путь и <code class="inl">Content-Type</code>, а не на слово «API».</div>
+</div>
+<div class="error-card"><div class="error-card__title">Смешиваю модель и контроллер</div>
+<div class="error-card__row"><b>Причина:</b> Модель хранит данные, контроллер обрабатывает запрос.</div>
+<div class="error-card__row"><b>Лечение:</b> Контроллер вызывает модель, а не наоборот.</div>
+</div>
+</div>
+
+<section class="section" id="check"><h2 class="h2"><span class="badge">✅</span>Проверь себя</h2>
+
+<div class="quiz" data-answer="a">
+        <p class="quiz__q">Что такое веб-приложение?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">Клиент-серверное приложение, использующее HTTP</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">Файл HTML на диске</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">Программа, которая работает только офлайн</button>
+        </div>
+
+        <p class="quiz__why" hidden>Веб-приложение общается по HTTP: клиент отправляет запрос, сервер возвращает ответ.</p>
+
+      </div>
+
+<div class="quiz" data-answer="b">
+        <p class="quiz__q">За что отвечает контроллер?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">Хранит данные в базе</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">Принимает запрос и готовит ответ</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">Рисует интерфейс в браузере</button>
+        </div>
+
+        <p class="quiz__why" hidden>Контроллер принимает входящий запрос и возвращает ответ. Данные хранит модель, интерфейс строит клиент.</p>
+
+      </div>
+
+</section>
+
+<div class="summary"><div class="summary__title">✓ Что ты теперь понимаешь</div>
+<ul><li>Веб-приложение — клиент-серверное приложение на HTTP.</li>
+<li>Оно состоит из контроллеров, моделей и отображений.</li>
+<li>Контроллер принимает запрос, модель даёт данные, отображение показывает результат.</li>
+<li>API — набор адресов и правил обмена данными, часто JSON.</li>
+<li>Фреймворк берёт на себя типовые задачи; Django — следующий шаг.</li>
+</ul>
+</div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.1 · «Невидимая сеть»</span>
+      <span><a href="05-getpost.html">Назад: GET и POST</a> · <a href="07-practice.html">Дальше: Практика</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

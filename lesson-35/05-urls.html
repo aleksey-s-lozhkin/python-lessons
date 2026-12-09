@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5 · Ссылки и URL — 6.6</title>
+<meta name="description" content="Тег url в шаблонах Django: имя маршрута, параметры, pk и reverse. Как избавиться от жёстко прописанных адресов в ссылках.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="urls">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.6</span>
+      <span class="brand__title">Шаблон и слепок<small>Этап 6 · урок 6.6 · шаблоны Django: контекст, теги, фильтры и наследование</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 5 · URL в шаблонах</div>
+
+      <h1>Ссылки и <span class="accent">URL</span></h1>
+
+      <p class="hero__lead">Пока адреса прописаны руками, любое изменение маршрута ломает все ссылки. Научимся строить их по имени маршрута — и в шаблоне, и в Python-коде.</p>
+
+      <div class="meta"><span class="chip">⏱ ~25 минут</span><span class="chip">🔗 {% url %}</span><span class="chip">🧭 name</span></div>
+
+    </div>
+
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-urls.svg" alt="Иллюстрация: URL в шаблонах" width="1200" height="800">
+      
+    </figure>
+
+  </header>
+
+  <div class="narrow">
+<div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+
+      <div><div class="analogy__label">Медянка объясняет</div>
+<p>В адресной книге ты ищешь человека по имени, а не по номеру квартиры. Переехал — поменял адрес в одной книге, а не в сотне записок.</p>
+<p>Имя маршрута в Django — это имя человека. Шаблон просит адрес по имени, а Django сам подставляет актуальный путь. Поменялся URL — ссылки остались рабочими.</p>
+</div>
+
+    </div>
+
+<p><b>Денис</b> скопировал ссылку <code class="inl">/students/1/</code> в шаблон и радуется. На следующий день <b>Сергей</b> поменял маршрут на <code class="inl">/school/students/1/</code> — и все ссылки дружно отдали 404. <b>Алиса</b> достаёт спасательный круг: <code class="inl">{% url %}</code>.</p>
+
+<p>Смысл простой: маршруту дают имя, а в шаблоне указывают это имя и аргументы. Тогда путь существует в одном месте — в <code class="inl">urls.py</code>.</p>
+
+<div class="term"><div class="term__word">Имя маршрута</div>
+<p>Уникальная строка, которой подписан path в urls.py. По ней Django находит адрес, не завися от текста пути.</p>
+<p class="term__example"><code class="inl">name='student_detail'</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">Тег url</div>
+<p>Шаблонный тег, который строит адрес по имени маршрута и аргументам.</p>
+<p class="term__example"><code class="inl">{% url 'student_detail' student.pk %}</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">reverse()</div>
+<p>Python-функция, которая делает то же, что тег url: возвращает адрес по имени маршрута.</p>
+<p class="term__example"><code class="inl">reverse('student_detail', kwargs={'pk': student.pk})</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">pk</div>
+<p>Первичный ключ объекта. В шаблоне доступен как атрибут модели и чаще всего передаётся в адрес.</p>
+<p class="term__example"><code class="inl">{{ student.pk }}</code>.</p>
+</div>
+
+<section class="section" id="hardcode"><h2 class="h2"><span class="badge">⚠️</span>Проблема жёстких ссылок</h2>
+
+<p>Жёсткая ссылка — это путь, вписанный в HTML или Python строкой. Пока маршрут не менялся, она работает. После первого рефакторинга превращается в мусор.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">Как не надо</span><span class="codecard__badge">html</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-html">&lt;a href="/students/1/"&gt;Студент&lt;/a&gt;
+&lt;a href="/groups/"&gt;Все группы&lt;/a&gt;</code></pre>
+    </div>
+
+<p>Здесь зашиты и путь, и идентификатор. Для одного студента это выглядит невинно, но в цикле по сорока студентам придётся склеивать строки вручную — и ошибаться в слэшах.</p>
+
+<div class="note"><div class="callout__title">🧠 Один источник адреса</div>
+<p>Путь должен жить в <code class="inl">urls.py</code>. Шаблон и контроллер обращаются к маршруту по имени. Тогда переименование URL — это правка одной строки.</p>
+</div>
+
+</section>
+
+<section class="section" id="names"><h2 class="h2"><span class="badge">🧭</span>Имена в urls.py</h2>
+
+<p>Открой <code class="inl">students/urls.py</code> или маршруты приложения в корневом <code class="inl">urls.py</code> и добавь каждому path параметр <code class="inl">name</code>. Имена делай короткими и говорящими.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/urls.py</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from django.urls import path
+
+from . import views
+
+urlpatterns = [
+    path('groups/', views.group_list, name='group_list'),
+    path('groups/&lt;int:pk&gt;/', views.group_detail, name='group_detail'),
+    path('students/&lt;int:pk&gt;/', views.student_detail, name='student_detail'),
+]</code></pre>
+    </div>
+
+<p>В угловых скобках — конвертер и имя параметра: <code class="inl">&lt;int:pk&gt;</code> принимает целое число и передаёт его в контроллер как <code class="inl">pk</code>. Имя маршрута должно быть уникальным внутри проекта.</p>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Маршрут</th>
+<th>Имя</th>
+<th>Аргумент</th>
+</tr>
+</thead>
+<tbody><tr><td><code>/groups/</code></td>
+<td><code>group_list</code></td>
+<td>нет</td>
+</tr>
+<tr><td><code>/groups/3/</code></td>
+<td><code>group_detail</code></td>
+<td><code>pk=3</code></td>
+</tr>
+<tr><td><code>/students/7/</code></td>
+<td><code>student_detail</code></td>
+<td><code>pk=7</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>Имя маршрута — не URL. Пользователь видит <code class="inl">/students/7/</code>, а Django внутри ищет <code class="inl">student_detail</code>. Эти две вещи можно менять независимо.</p>
+
+</section>
+
+<section class="section" id="template"><h2 class="h2"><span class="badge">🔗</span>Ссылки в шаблоне</h2>
+
+<p>Тег <code class="inl">{% url %}</code> принимает имя маршрута в кавычках. Если маршруту нужен аргумент, передай его следом — без запятых и скобок.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/templates/students/group_detail.html · фрагмент</span><span class="codecard__badge">html</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-html">&lt;a href="{% url 'group_list' %}"&gt;Все группы&lt;/a&gt;
+
+&lt;ul&gt;
+    {% for student in group.students.all %}
+        &lt;li&gt;
+            &lt;a href="{% url 'student_detail' student.pk %}"&gt;
+                {{ student.first_name }} {{ student.last_name }}
+            &lt;/a&gt;
+        &lt;/li&gt;
+    {% endfor %}
+&lt;/ul&gt;</code></pre>
+    </div>
+
+<p>В первой ссылке аргументов нет. Во второй <code class="inl">student.pk</code> подставляется в маршрут <code class="inl">/students/&lt;int:pk&gt;/</code>. Django сам соберёт правильный путь.</p>
+
+<p>Если маршрут принимает именованный аргумент, в шаблоне можно передать его так: <code class="inl">{% url 'student_detail' pk=student.pk %}</code>. Результат тот же, но запись явнее.</p>
+
+<div class="note"><div class="callout__title">🧠 Кавычки обязательны</div>
+<p><code class="inl">{% url student_detail student.pk %}</code> Django попробует найти переменную <code class="inl">student_detail</code> и не поймёт, что это имя маршрута. Имя всегда в кавычках.</p>
+</div>
+
+</section>
+
+<section class="section" id="reverse"><h2 class="h2"><span class="badge">🐍</span>reverse() в Python</h2>
+
+<p>Иногда адрес нужен не в шаблоне, а в контроллере: например, чтобы вернуть пользователя на страницу после действия. Для этого есть <code class="inl">reverse()</code>.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/views.py · пример</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from django.urls import reverse
+
+def student_link(student):
+    return reverse('student_detail', kwargs={'pk': student.pk})</code></pre>
+    </div>
+
+<p>Функция принимает имя маршрута и именованные аргументы. На выходе — строка с адресом. Если имя не найдено или аргумент не передан, Django выбросит <code class="inl">NoReverseMatch</code>.</p>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Где строишь</th>
+<th>Инструмент</th>
+<th>Пример</th>
+</tr>
+</thead>
+<tbody><tr><td>в шаблоне</td>
+<td><code>{% url %}</code></td>
+<td><code>{% url 'group_list' %}</code></td>
+</tr>
+<tr><td>в Python</td>
+<td><code>reverse()</code></td>
+<td><code>reverse('group_detail', kwargs={'pk': 3})</code></td>
+</tr>
+<tr><td>в редиректе</td>
+<td><code>redirect()</code></td>
+<td>принимает имя маршрута</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>Правило простое: адрес строится из имени, а не из текста пути. Тогда URL можно менять без страха, что где-то осталась старая строка.</p>
+
+</section>
+
+<div class="try">
+      <div class="try__label">Практика · замени ссылку</div>
+
+      <h3>От списка к студенту</h3>
+
+      <p>В цикле по студентам написано <code class="inl">&lt;a href="/students/{{ student.id }}/"&gt;</code>. Замени путь на имя маршрута <code class="inl">student_detail</code>.</p>
+
+      <details class="answer"><summary>Показать ответ</summary><p><code>&lt;a href="{% url 'student_detail' student.pk %}"&gt;{{ student.first_name }}&lt;/a&gt;</code>. Имя маршрута в кавычках, pk — вторым аргументом без запятой.</p>
+</details>
+      
+    </div>
+
+<div class="predict"><p class="predict__q">Маршрут переименовали с <code class="inl">/groups/</code> на <code class="inl">/school/groups/</code>, имя <code class="inl">group_list</code> не меняли. Что станет со ссылками <code class="inl">{% url 'group_list' %}</code>?</p>
+<details class="answer"><summary>Проверить себя</summary><p>Они продолжат работать и будут вести на новый адрес. Шаблон хранит имя маршрута, а не текст пути.</p>
+</details></div>
+
+<div class="predict"><p class="predict__q">Что произойдёт, если вызвать <code class="inl">{% url 'student_detail' %}</code> без pk?</p>
+<details class="answer"><summary>Проверить себя</summary><p>Django выбросит <code>NoReverseMatch</code>: маршруту нужен аргумент, а его не передали. Страница не отрендерится.</p>
+</details></div>
+
+<div class="quiz" data-answer="c">
+        <p class="quiz__q">Что делает тег <code class="inl">{% url %}</code>?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">Создаёт новый маршрут в urls.py</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">Отправляет HTTP-запрос на сервер</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">Строит адрес по имени маршрута и аргументам</button>
+        </div>
+
+        <p class="quiz__why" hidden>Тег только собирает адрес. Маршруты описываются в <code>urls.py</code>, а запросы делает браузер.</p>
+
+      </div>
+
+<div class="quiz" data-answer="a">
+        <p class="quiz__q">Какой аргумент связывает path с именем для {% url %}?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A"><code>name=</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B"><code>title=</code></button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C"><code>slug=</code></button>
+        </div>
+
+        <p class="quiz__why" hidden>Имя маршрута задаётся параметром <code>name</code>. Именно его потом указывают в теге <code>{% url %}</code> и в <code>reverse()</code>.</p>
+
+      </div>
+
+<div class="errors"><div class="error-card"><div class="error-card__title"><code class="inl">NoReverseMatch</code></div>
+<div class="error-card__row"><b>Причина:</b> Имя маршрута написано с ошибкой или не передан обязательный аргумент.</div>
+<div class="error-card__row"><b>Лечение:</b> Сверь имя с <code class="inl">urls.py</code> и проверь, что после имени идёт <code class="inl">student.pk</code>.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Ссылка ведёт на 404</div>
+<div class="error-card__row"><b>Причина:</b> В шаблоне остался жёстко прописанный старый путь.</div>
+<div class="error-card__row"><b>Лечение:</b> Замени <code class="inl">href="/students/..."</code> на <code class="inl">{% url 'student_detail' student.pk %}</code>.</div>
+</div>
+<div class="error-card"><div class="error-card__title"><code class="inl">Page not found</code> при правильном имени</div>
+<div class="error-card__row"><b>Причина:</b> Маршрут приложения не подключён в корневом <code class="inl">urls.py</code>.</div>
+<div class="error-card__row"><b>Лечение:</b> Проверь <code class="inl">include('students.urls')</code> в корневом списке маршрутов и префикс, с которым он подключён.</div>
+</div>
+</div>
+
+<div class="summary"><div class="summary__title">✓ Что ты теперь понимаешь</div>
+<ul><li>Каждому path дают имя через <code class="inl">name=</code>.</li>
+<li><code class="inl">{% url 'name' arg %}</code> строит ссылку в шаблоне.</li>
+<li><code class="inl">reverse()</code> строит адрес в Python-коде.</li>
+<li>Аргументы передаются без запятых: <code class="inl">student.pk</code>.</li>
+<li>Жёсткие пути заменяются именами маршрутов.</li>
+</ul>
+</div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.6 · «Шаблон и слепок»</span>
+      <span><a href="04-base.html">Назад: Наследование</a> · <a href="06-pages.html">Дальше: Страницы</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

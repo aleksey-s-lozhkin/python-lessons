@@ -1,0 +1,178 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6.1. Невидимая сеть — как работает веб: сеть, DNS, HTTP и сервер без фреймворка</title>
+<meta name="description" content="Как работает веб: IP и DNS, HTTP-запросы и коды ответов, curl и Postman, свой сервер на Python без фреймворка. 8 остановок и домашка по шагам.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="home" data-nopager="1">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.1</span>
+      <span class="brand__title">Невидимая сеть<small>Этап 6 · урок 6.1 · как работает веб: сеть, DNS, HTTP и сервер без фреймворка</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="cover-hero">
+    <div class="cover-hero__grid">
+      <div>
+        <div class="hero__eyebrow">Этап 6 · урок 6.1 · 8 остановок</div>
+
+        <h1>Невидимая<span class="line2">сеть</span></h1>
+
+        <p class="cover-hero__lead">Сайт — это разговор клиента и сервера: браузер спрашивает, сервер отвечает. Сегодня разберём невидимую часть — IP-адреса и DNS, HTTP-запросы и коды ответов, curl и Postman. А в конце поднимем свой сервер на чистом Python, без Django.</p>
+
+        <div class="meta meta--top"><span class="chip">⏱ ~3 часа</span><span class="chip">🪟 Windows</span><span class="chip">🧰 PyCharm</span><span class="chip">🐍 Python 3.12+</span></div>
+
+        
+        <a class="continue-card" id="continue" hidden href="00-start.html"></a>
+      </div>
+
+      <div class="cover-hero__art">
+        <img src="assets/img/hero-cover.svg" alt="Бумажная схема сети: браузер, DNS-справочная и сервер, соединённые пунктирными маршрутами" width="1200" height="800">
+        <img class="cover-hero__mascot" src="assets/img/mascot-medyanka.webp" alt="Медянка — медная змейка" width="900" height="900" loading="lazy">
+        <div class="cover-hero__badge">С тобой будет Медянка<span>медная змейка и главный объяснятор</span></div>
+
+      </div>
+
+    </div>
+
+  </header>
+
+  <div class="narrow">
+<section class="section" id="why"><h2 class="h2"><span class="badge">🌐</span>Зачем это важно</h2>
+
+<p>Ты открываешь сайт, и за долю секунды происходит десяток вещей: браузер находит адрес сервера, открывает соединение, отправляет запрос и получает ответ. Когда всё работает, этого не видно. Когда ломается — без понимания сети и HTTP остаётся только гадать.</p>
+
+<p>На этом уроке Django ещё не будет. Сначала — фундамент: адреса, домены, порты, запросы и ответы. Потом соберём сервер на стандартной библиотеке Python и увидим, что фреймворк — удобная надстройка, а не магия.</p>
+
+<div class="principles principles--2x2"><div class="principle"><div class="principle__icon">🧭</div>
+<h3>Адрес</h3>
+<p>IP и DNS приводят запрос к нужному серверу, порт — к нужной программе.</p>
+</div>
+<div class="principle"><div class="principle__icon">📨</div>
+<h3>Протокол</h3>
+<p>HTTP задаёт формат: метод, заголовки, тело, код ответа.</p>
+</div>
+<div class="principle"><div class="principle__icon">🧪</div>
+<h3>Проверка</h3>
+<p>curl и Postman показывают ответ сервера без украшений браузера.</p>
+</div>
+<div class="principle"><div class="principle__icon">🛠</div>
+<h3>Свой сервер</h3>
+<p>http.server показывает, что под фреймворком тот же запрос и ответ.</p>
+</div>
+</div>
+
+</section>
+
+<section class="section" id="path"><h2 class="h2"><span class="badge">🗺</span>Что происходит при открытии сайта</h2>
+
+<ol class="steps"><li class="step"><div class="step__title">Ты вводишь имя</div>
+<p>Например, <code class="inl">sky.pro</code>. Браузеру нужен IP-адрес.</p>
+</li>
+<li class="step"><div class="step__title">DNS ищет адрес</div>
+<p>Распределённая система отдаёт IP, а часто — из кеша.</p>
+</li>
+<li class="step"><div class="step__title">Браузер открывает соединение</div>
+<p>С нужным портом: 80 для HTTP, 443 для HTTPS.</p>
+</li>
+<li class="step"><div class="step__title">Уходит HTTP-запрос</div>
+<p>Метод, путь, заголовки, иногда тело.</p>
+</li>
+<li class="step"><div class="step__title">Сервер отвечает</div>
+<p>Код, заголовки и тело: HTML, JSON или что-то ещё.</p>
+</li>
+<li class="step"><div class="step__title">Браузер рисует результат</div>
+<p>Или показывает ошибку, если код 4xx/5xx.</p>
+</li>
+</ol>
+
+<div class="note"><div class="callout__title">🧭 Маршрут урока</div>
+<p>Восемь остановок ведут от адреса до своего сервера. Дальше — домашка и шпаргалка.</p>
+</div>
+
+</section>
+
+    <section class="section" id="map">
+      <div class="kicker">Маршрут</div>
+
+      <h2 class="h2"><span class="badge">🗺️</span>8 остановок</h2>
+
+      <p>Каждая остановка — один понятный шаг. Идти лучше по порядку: следующий урок опирается на предыдущий.</p>
+
+      <figure class="art"><img src="assets/maps/map-lesson.svg" alt="Маршрут урока: 8 остановок" width="1040" height="300" loading="lazy"><figcaption>Маршрут урока: сеть и dns → http → curl и postman → свой сервер → get и post → веб-приложение → практика → домашка.</figcaption></figure>
+
+      <div class="stops-grid" id="stops"></div>
+
+      <div class="note"><div class="callout__title">🧭 Как читать</div>
+<p>Иди по остановкам по порядку: сначала сеть и DNS, потом HTTP, затем инструменты и свой сервер. На каждой остановке есть сцена, термины, практика и два квиза. В конце — домашка с критериями и шпаргалка со всеми таблицами.</p>
+</div>
+
+    </section>
+
+    <section class="section" id="how">
+      <div class="kicker">Правила игры</div>
+
+      <h2 class="h2"><span class="badge">🎮</span>Три правила, чтобы не запутаться</h2>
+
+      <div class="principles"><div class="principle"><div class="principle__icon">🧭</div>
+<h3>Сначала адрес</h3>
+<p>Пока не понятно, на какой сервер и порт идёт запрос, не ищи ошибку в коде. Начни с IP, DNS и URL.</p>
+</div>
+<div class="principle"><div class="principle__icon">📨</div>
+<h3>Потом протокол</h3>
+<p>HTTP объясняет, что именно ушло и что вернулось. Метод, заголовки и код важнее догадок.</p>
+</div>
+<div class="principle"><div class="principle__icon">🔍</div>
+<h3>Проверяй инструментом</h3>
+<p>curl.exe и Postman показывают реальный ответ. Браузер показывает только то, что решил показать.</p>
+</div>
+</div>
+
+      <div class="meta meta--top"><span class="chip">🗂 11 страниц</span><span class="chip">🏁 10 пунктов домашки</span></div>
+
+      <p>Начнём с подготовки: проверим Python, PowerShell, curl.exe и Postman — и пойдём разбирать невидимую сеть.</p>
+
+      <p><a class="btn" href="00-start.html">Начать урок →</a></p>
+
+    </section>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.1 · «Невидимая сеть»</span>
+      <span><a href="../index.html">Серия</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://cdn.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

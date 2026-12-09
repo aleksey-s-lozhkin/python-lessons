@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3 · CRUD и интерфейс — 6.КП</title>
+<meta name="description" content="Остановка 3: CRUD для клиентов, сообщений и рассылок на классовых представлениях, список попыток, маршруты, шаблоны и навигация.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="crud">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.КП</span>
+      <span class="brand__title">Сервис рассылок<small>Этап 6 · курсовой 6.КП · рассылки, клиенты и статистика</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки проекта"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="06-submit.html">✅ Чек-лист</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 3 · CRUD</div>
+
+      <h1>Один шаблон, <span class="accent">четыре раздела</span></h1>
+
+      <p class="hero__lead">Модели готовы, но пользоваться ими через админку неудобно. На этой остановке собираем нормальный интерфейс: списки, создание, редактирование и удаление для клиентов, сообщений и рассылок. На классовых представлениях Django это быстрее, чем кажется, — если не копировать один и тот же код в каждый раздел.</p>
+
+      <div class="meta"><span class="chip">⏱ ~80 минут</span><span class="chip">🧩 CBV</span><span class="chip">🧭 URL namespace</span><span class="chip">🎨 шаблоны</span></div>
+
+    </div>
+
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-crud.svg" alt="Иллюстрация: CRUD" width="1200" height="800">
+      
+    </figure>
+
+  </header>
+
+  <div class="narrow">
+<div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+
+      <div><div class="analogy__label">Медянка объясняет</div>
+<p>У Алисы в студии четыре папки: клиенты, сообщения, рассылки и отправленные. Каждая подписана и стоит на своей полке. Когда приходит новый сотрудник, он открывает нужную папку и понимает, куда класть лист.</p>
+<p>Денис сначала сделал четыре отдельные страницы, каждая со своим меню и своей кнопкой «назад». Получился шкаф, где каждая дверца открывается своим ключом. Медянка предлагает иначе: один базовый шаблон, одно меню, а разделы отличаются только содержимым.</p>
+</div>
+
+    </div>
+
+<div class="term"><div class="term__word">Классовое представление</div>
+<p>Готовый класс Django, который берёт на себя типовой сценарий: показать список, показать объект, создать, изменить или удалить. Ты настраиваешь модель, шаблон и адрес, а не пишешь обработку заново.</p>
+<p class="term__example">ListView показывает список, CreateView принимает форму и сохраняет объект, DeleteView спрашивает подтверждение и удаляет.</p>
+</div>
+
+<div class="term"><div class="term__word">Пространство имён</div>
+<p>Префикс маршрутов приложения, чтобы имена не пересекались с другими приложениями проекта. В шаблонах и редиректах используется как newsletter:client_list.</p>
+<p class="term__example">Без namespace имя client_list может совпасть с чужим маршрутом. С namespace адрес однозначен.</p>
+</div>
+
+<div class="term"><div class="term__word">reverse</div>
+<p>Функция, которая строит URL по имени маршрута. Нужна, чтобы не хардкодить адреса в представлениях и шаблонах.</p>
+<p class="term__example">success_url можно задать через reverse_lazy: после сохранения пользователь попадёт в список, даже если адрес когда-то изменится.</p>
+</div>
+
+<div class="term"><div class="term__word">ModelForm</div>
+<p>Форма, автоматически собранная по модели. Она знает типы полей и базовые проверки, а тебе остаётся указать, какие поля редактируются, и добавить свои правила.</p>
+<p class="term__example">Для клиента достаточно полей email, full_name и comment. Служебный id в форму не попадает.</p>
+</div>
+
+<section class="section" id="routes"><h2 class="h2"><span class="badge">🧭</span>Маршруты и разделы</h2>
+
+<p>Сначала зафиксируй адреса. Один раздел — один префикс, внутри — стандартный набор операций. Так пользователь угадывает адрес, а ты не путаешься в именах.</p>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Адрес</th>
+<th>Что показывает</th>
+<th>Представление</th>
+</tr>
+</thead>
+<tbody><tr><td><code class="inl">/</code></td>
+<td>главная со счётчиками</td>
+<td>главная страница</td>
+</tr>
+<tr><td><code class="inl">/clients/</code></td>
+<td>список клиентов</td>
+<td>ListView</td>
+</tr>
+<tr><td><code class="inl">/clients/create/</code></td>
+<td>форма нового клиента</td>
+<td>CreateView</td>
+</tr>
+<tr><td><code class="inl">/clients/&lt;pk&gt;/edit/</code></td>
+<td>редактирование клиента</td>
+<td>UpdateView</td>
+</tr>
+<tr><td><code class="inl">/clients/&lt;pk&gt;/delete/</code></td>
+<td>подтверждение удаления</td>
+<td>DeleteView</td>
+</tr>
+<tr><td><code class="inl">/messages/</code></td>
+<td>список сообщений и те же три операции</td>
+<td>ListView + CBV</td>
+</tr>
+<tr><td><code class="inl">/mailings/</code></td>
+<td>список рассылок и те же три операции</td>
+<td>ListView + CBV</td>
+</tr>
+<tr><td><code class="inl">/attempts/</code></td>
+<td>история попыток отправки</td>
+<td>ListView, только чтение</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>Попытки не создаются и не редактируются через интерфейс: они появляются после отправки. Для четвёртой модели достаточно списка с фильтром по рассылке и статусу. Это тоже классовое представление, только без форм создания и удаления.</p>
+
+<p>Детальная страница не обязательна для каждого раздела, но полезна для рассылки: там видно сообщение, получателей, даты, статус и кнопку отправки. Для клиента и сообщения достаточно списка и формы.</p>
+
+<div class="note"><div class="callout__title">🧠 Имена маршрутов</div>
+<p>Придумай имена один раз и используй везде: <code class="inl">client_list</code>, <code class="inl">client_create</code>, <code class="inl">client_update</code>, <code class="inl">client_delete</code>. Одинаковая схема для всех трёх разделов экономит силы.</p>
+</div>
+
+</section>
+
+<section class="section" id="views"><h2 class="h2"><span class="badge">🧩</span>Что настроить в каждом представлении</h2>
+
+<p>Классовое представление не работает «само». Ему нужно сказать, с какой моделью иметь дело, какой шаблон показывать и куда возвращаться после успешного действия.</p>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Представление</th>
+<th>Обязательные настройки</th>
+<th>Частая ошибка</th>
+</tr>
+</thead>
+<tbody><tr><td>ListView</td>
+<td><code class="inl">model</code>, <code class="inl">template_name</code>, при необходимости <code class="inl">context_object_name</code></td>
+<td>шаблон не находит объекты, потому что имя контекста угадано неверно</td>
+</tr>
+<tr><td>CreateView</td>
+<td><code class="inl">model</code>, <code class="inl">fields</code> или <code class="inl">form_class</code>, <code class="inl">success_url</code></td>
+<td>после сохранения ImproperlyConfigured: не задан <code class="inl">success_url</code></td>
+</tr>
+<tr><td>UpdateView</td>
+<td>те же настройки, что у CreateView</td>
+<td>форма не подставляет текущие значения из-за неверного pk</td>
+</tr>
+<tr><td>DeleteView</td>
+<td><code class="inl">model</code>, <code class="inl">success_url</code>, шаблон подтверждения</td>
+<td>объект удаляется без экрана подтверждения</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>Если форма должна проверять больше, чем умеет модель, создай <code class="inl">forms.py</code> и опиши <code class="inl">clean()</code>. Например, дата окончания рассылки не может быть раньше даты старта. Это правило уровня формы, а не шаблона.</p>
+
+<div class="predict"><p class="predict__q">Что произойдёт после успешного сохранения в CreateView, если success_url не задан?</p>
+<details class="answer"><summary>Проверить себя</summary><p>Django не поймёт, куда перенаправлять пользователя, и представление завершится ошибкой. Нужно явно указать success_url — обычно на список раздела через reverse_lazy.</p>
+</details></div>
+
+</section>
+
+<section class="section" id="templates"><h2 class="h2"><span class="badge">🎨</span>Шаблоны и навигация</h2>
+
+<p>Базовый шаблон хранит то, что повторяется: шапку, меню, подвал и подключение стилей. Остальные шаблоны наследуют его и заполняют блоки содержимого. Меню должно вести в четыре места: главная, клиенты, сообщения, рассылки.</p>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Шаблон</th>
+<th>Роль</th>
+</tr>
+</thead>
+<tbody><tr><td><code class="inl">base.html</code></td>
+<td>каркас страницы и общее меню</td>
+</tr>
+<tr><td><code class="inl">client_list.html</code></td>
+<td>таблица клиентов и кнопка создания</td>
+</tr>
+<tr><td><code class="inl">client_form.html</code></td>
+<td>форма создания и редактирования</td>
+</tr>
+<tr><td><code class="inl">client_confirm_delete.html</code></td>
+<td>подтверждение удаления</td>
+</tr>
+<tr><td><code class="inl">message_list.html</code>, <code class="inl">message_form.html</code></td>
+<td>раздел сообщений</td>
+</tr>
+<tr><td><code class="inl">mailing_list.html</code>, <code class="inl">mailing_form.html</code></td>
+<td>раздел рассылок</td>
+</tr>
+<tr><td><code class="inl">attempt_list.html</code></td>
+<td>история попыток: время, статус, ответ, рассылка</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>В списках показывай только нужные колонки: для клиента — email и имя, для сообщения — тему, для рассылки — сообщение, даты, статус и число получателей. Кнопки «Редактировать» и «Удалить» ставь в строку, а «Создать» — над таблицей.</p>
+
+<p>Пустой список — тоже состояние. Если клиентов нет, покажи текст «Пока никого нет» и кнопку создания. Пустая таблица без объяснения выглядит как ошибка.</p>
+
+<div class="try">
+      <div class="try__label">Практика</div>
+
+      <h3>Собери навигацию</h3>
+
+      <p>Сделай базовый шаблон с меню из четырёх пунктов. Подключи его во всех разделах и проверь, что активный пункт подсвечивается, а переходы не теряют стили.</p>
+
+      <details class="answer"><summary>Подсказка: как не дублировать меню</summary><p>Вынеси меню в отдельный include или в блок базового шаблона. Тогда добавить новый раздел можно в одном месте, а не в шести шаблонах.</p>
+</details>
+      
+    </div>
+
+</section>
+
+<section class="section" id="checks"><h2 class="h2"><span class="badge">✅</span>Проверка CRUD</h2>
+
+<p>Пройди каждый раздел по одному сценарию: открыть список, создать запись, увидеть её в списке, отредактировать, удалить с подтверждением. Если хотя бы один шаг ломается — раздел не готов.</p>
+
+<div class="try">
+      <div class="try__label">Практика</div>
+
+      <h3>Прогони четыре сценария</h3>
+
+      <p>Создай клиента, сообщение и рассылку через интерфейс. Затем отредактируй клиента и удали его. Убедись, что после удаления рассылка не показывает несуществующего получателя.</p>
+
+      <details class="answer"><summary>Подсказка: что смотреть</summary><p>После каждого действия проверяй адресную строку и сообщения об ошибках. Редирект должен вести на список, а не на страницу с устаревшими данными.</p>
+</details>
+      
+    </div>
+
+<div class="quiz" data-answer="b">
+        <p class="quiz__q">Какое представление подходит для списка клиентов?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">CreateView</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">ListView</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">DeleteView</button>
+        </div>
+
+        <p class="quiz__why" hidden>ListView получает набор объектов и передаёт его в шаблон. CreateView нужен для формы создания, DeleteView — для удаления.</p>
+
+      </div>
+
+<div class="quiz" data-answer="c">
+        <p class="quiz__q">Зачем нужен success_url?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">Чтобы подключить базу данных</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">Чтобы отсортировать список</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">Чтобы указать, куда вернуть пользователя после успешного действия</button>
+        </div>
+
+        <p class="quiz__why" hidden>После создания, изменения или удаления Django делает редирект. success_url задаёт адрес, на который пользователь попадёт.</p>
+
+      </div>
+
+</section>
+
+<div class="errors"><div class="error-card"><div class="error-card__title">Нет success_url</div>
+<div class="error-card__row"><b>Причина:</b> CreateView или UpdateView сохраняет объект, но не знает, куда идти дальше. Пользователь видит ошибку вместо списка.</div>
+<div class="error-card__row"><b>Лечение:</b> Задай success_url через reverse_lazy на список раздела. Проверь и создание, и редактирование.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Неверный template_name</div>
+<div class="error-card__row"><b>Причина:</b> Представление ищет шаблон по умолчанию, а файл лежит в другой папке или назван иначе.</div>
+<div class="error-card__row"><b>Лечение:</b> Укажи template_name явно и держи шаблоны в newsletter/templates/newsletter/. Проверь путь глазами, а не по памяти.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Удаление без подтверждения</div>
+<div class="error-card__row"><b>Причина:</b> DeleteView настроен сразу удалять объект, а пользователь нажал кнопку случайно.</div>
+<div class="error-card__row"><b>Лечение:</b> Оставь шаблон подтверждения с названием объекта и двумя кнопками: «Удалить» и «Отмена».</div>
+</div>
+<div class="error-card"><div class="error-card__title">Форма не сохраняет получателей</div>
+<div class="error-card__row"><b>Причина:</b> Поле many-to-many исключено из формы или объект сохранён без сохранения связей.</div>
+<div class="error-card__row"><b>Лечение:</b> Добавь recipients в fields формы и проверь, что после сохранения выбранные клиенты действительно привязаны к рассылке.</div>
+</div>
+</div>
+
+<div class="summary"><div class="summary__title">✓ Что ты теперь понимаешь</div>
+<ul><li>Для клиентов, сообщений и рассылок работают списки, создание, редактирование и удаление.</li>
+<li>Попытки выводятся отдельным списком и не редактируются вручную.</li>
+<li>Маршруты собраны в пространство имён, имена одинаковы для всех разделов.</li>
+<li>Базовый шаблон хранит меню и каркас, страницы наследуют его.</li>
+<li>Формы проверяют обязательные поля и даты, удаление спрашивает подтверждение.</li>
+<li>Каждый раздел пройден по сценарию от создания до удаления.</li>
+</ul>
+</div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.КП · «Сервис рассылок»</span>
+      <span><a href="02-models.html">Назад: Модели</a> · <a href="04-sending.html">Дальше: Отправка</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

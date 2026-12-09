@@ -1,0 +1,248 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5 · Главная и статистика — 6.КП</title>
+<meta name="description" content="Остановка 5: главная страница сервиса рассылок — три счётчика, список рассылок, фильтры по статусу и проверка статистики на тестовых данных.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="main">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.КП</span>
+      <span class="brand__title">Сервис рассылок<small>Этап 6 · курсовой 6.КП · рассылки, клиенты и статистика</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки проекта"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="06-submit.html">✅ Чек-лист</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 5 · Статистика</div>
+
+      <h1>Главная — <span class="accent">пульт управления</span></h1>
+
+      <p class="hero__lead">Сервис умеет создавать рассылки и отправлять письма. Осталось собрать главную: три числа, по которым сразу видно состояние дел, и список рассылок с фильтрами. На этой остановке считаем записи в базе и проверяем, что цифры совпадают с реальностью.</p>
+
+      <div class="meta"><span class="chip">⏱ ~50 минут</span><span class="chip">📊 3 счётчика</span><span class="chip">🔎 фильтры</span><span class="chip">🧮 ORM</span></div>
+
+    </div>
+
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-main.svg" alt="Иллюстрация: Статистика" width="1200" height="800">
+      
+    </figure>
+
+  </header>
+
+  <div class="narrow">
+<div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+
+      <div><div class="analogy__label">Медянка объясняет</div>
+<p>В цветочной студии Алисы на стене висит грифельная доска: сколько заказов всего, сколько букетов в работе и сколько клиентов в базе. Алиса не считает это вручную каждый вечер — цифры должны обновляться сами.</p>
+<p>Главная страница сервиса — та же доска. Три числа отвечают на три вопроса: сколько рассылок я создал, сколько сейчас работает и сколько людей я могу охватить. Если цифры врут, доверия к сервису нет. Медянка советует проверять счётчики на маленьких данных, где ответ очевиден.</p>
+</div>
+
+    </div>
+
+<div class="term"><div class="term__word">QuerySet</div>
+<p>Набор объектов из базы, который описывается цепочкой методов: filter, exclude, order_by. Запрос выполняется не в момент описания, а когда результат реально нужен.</p>
+<p class="term__example">Mailing.objects.filter(status='Запущена') — ещё не список, а описание будущего запроса. Число появится после count().</p>
+</div>
+
+<div class="term"><div class="term__word">Агрегация</div>
+<p>Подсчёт сводных значений по набору записей: количество, сумма, среднее. В простом случае достаточно count(), для более сложных отчётов — aggregate.</p>
+<p class="term__example">Количество всех рассылок — это count() по всей таблице, а не длина списка в шаблоне.</p>
+</div>
+
+<div class="term"><div class="term__word">distinct</div>
+<p>Метод, который убирает повторяющиеся строки из результата. Нужен, когда клиент может встретиться в нескольких связях и его нельзя считать дважды.</p>
+<p class="term__example">Если считать получателей через рассылки, один клиент в двух рассылках попадёт дважды. distinct это исправляет.</p>
+</div>
+
+<div class="term"><div class="term__word">Аннотация</div>
+<p>Добавление вычисленного поля к каждой записи набора: например, числа получателей у рассылки. Позволяет вывести счётчик в списке без отдельного запроса на каждую строку.</p>
+<p class="term__example">Аннотация Count по связи recipients даёт колонку «получателей» в таблице рассылок.</p>
+</div>
+
+<section class="section" id="counters"><h2 class="h2"><span class="badge">📊</span>Три числа на главной</h2>
+
+<p>ТЗ требует ровно три показателя. Не добавляй десять графиков «для солидности»: сначала сделай три честных счётчика, которые совпадают с базой.</p>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Показатель</th>
+<th>Что считаем</th>
+<th>Частая ошибка</th>
+</tr>
+</thead>
+<tbody><tr><td>Всего рассылок</td>
+<td>все записи <code class="inl">Mailing</code></td>
+<td>считать только активные или только созданные</td>
+</tr>
+<tr><td>Активные рассылки</td>
+<td>записи со статусом «Запущена»</td>
+<td>путать с «Создана» или считать по дате старта</td>
+</tr>
+<tr><td>Уникальные получатели</td>
+<td>клиенты с разными email</td>
+<td>считать строки связи многие ко многим без <code class="inl">distinct</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>Числа считай в представлении и передавай в шаблон готовыми значениями. Шаблон не место для запросов к базе: он должен показывать, а не вычислять.</p>
+
+<div class="note"><div class="callout__title">🧠 Что значит «уникальный»</div>
+<p>У клиента email уникален на уровне модели, поэтому количество клиентов уже уникально. Если же ты считаешь получателей через рассылки, обязательно добавь <code class="inl">distinct</code>: иначе один человек в двух рассылках превратится в двоих.</p>
+</div>
+
+</section>
+
+<section class="section" id="list"><h2 class="h2"><span class="badge">🔎</span>Список рассылок и фильтры</h2>
+
+<p>Главная — не только счётчики. Под ними должен быть список рассылок, по которому можно быстро понять, что происходит: тема, даты, статус, число получателей и кнопка перехода.</p>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Колонка</th>
+<th>Зачем</th>
+</tr>
+</thead>
+<tbody><tr><td>Тема сообщения</td>
+<td>понять, о чём рассылка, без открытия карточки</td>
+</tr>
+<tr><td>Дата старта и окончания</td>
+<td>увидеть, работает ли окно отправки</td>
+</tr>
+<tr><td>Статус</td>
+<td>отличить созданную от запущенной и завершённой</td>
+</tr>
+<tr><td>Получатели</td>
+<td>оценить охват до открытия деталей</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>Фильтр по статусу — самый полезный. Достаточно ссылок «Все», «Созданы», «Запущены», «Завершены», которые передают параметр в адресной строке. Не усложняй: фильтр должен быть понятен без инструкции.</p>
+
+<p>Если фильтр не дал результатов, покажи текст «Ничего не найдено» и ссылку сброса. Пустой экран без объяснения пользователь воспринимает как поломку.</p>
+
+<div class="try">
+      <div class="try__label">Практика</div>
+
+      <h3>Сверь счётчики с базой</h3>
+
+      <p>Создай три рассылки: одну без отправки, одну запущенную и одну с датой окончания в прошлом. Добавь двух клиентов, причём один входит в две рассылки. Открой главную и проверь каждое число вручную.</p>
+
+      <details class="answer"><summary>Подсказка: как проверить</summary><p>Посчитай записи в админке или через <code class="inl">poetry run python manage.py shell</code>. Сравни с главной. Если «уникальные получатели» больше числа клиентов — скорее всего, потерян <code class="inl">distinct</code>.</p>
+</details>
+      
+    </div>
+
+<div class="predict"><p class="predict__q">Клиент входит в две рассылки. На сколько увеличится счётчик уникальных получателей после второй рассылки?</p>
+<details class="answer"><summary>Проверить себя</summary><p>Ни на сколько. Получатель уже учтён: уникальность считается по клиентам, а не по строкам связи. Если счётчик вырос — в запросе нет distinct.</p>
+</details></div>
+
+</section>
+
+<section class="section" id="check"><h2 class="h2"><span class="badge">🧪</span>Проверка главной</h2>
+
+<p>Счётчики можно сделать красивыми и неправильными. Проверяй их на данных, где ты знаешь ответ: ноль записей, одна рассылка, две рассылки с общим клиентом.</p>
+
+<ul><li>На пустой базе все три числа равны нулю.</li>
+<li>После создания рассылки без отправки «всего» растёт, «активные» — нет.</li>
+<li>После первой отправки «активные» увеличиваются на единицу.</li>
+<li>После завершения по дате активная рассылка уходит из этого счётчика.</li>
+<li>Один клиент в двух рассылках не удваивает уникальных получателей.</li>
+</ul>
+
+<div class="quiz" data-answer="c">
+        <p class="quiz__q">Какие рассылки попадают в счётчик «активные»?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">Все созданные, включая завершённые</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">Все, у которых заполнена дата старта</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">Только со статусом «Запущена»</button>
+        </div>
+
+        <p class="quiz__why" hidden>В ТЗ активная рассылка — это рассылка со статусом «Запущена». Дата старта сама по себе не делает рассылку активной.</p>
+
+      </div>
+
+<div class="quiz" data-answer="a">
+        <p class="quiz__q">Зачем нужен distinct при подсчёте получателей через рассылки?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">Чтобы убрать повторяющихся клиентов</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">Чтобы отсортировать рассылки по дате</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">Чтобы ускорить отправку писем</button>
+        </div>
+
+        <p class="quiz__why" hidden>Один клиент может входить в несколько рассылок. Без distinct он посчитается несколько раз, и «уникальные получатели» станут больше реального числа.</p>
+
+      </div>
+
+</section>
+
+<div class="errors"><div class="error-card"><div class="error-card__title">Счётчик считает попытки</div>
+<div class="error-card__row"><b>Причина:</b> «Всего рассылок» считается по Attempt или по числу отправленных писем. Цифра растёт от каждой отправки и не совпадает с числом рассылок.</div>
+<div class="error-card__row"><b>Лечение:</b> Считай именно Mailing. Попытки — отдельная сущность и отдельная статистика, если она понадобится.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Нет distinct</div>
+<div class="error-card__row"><b>Причина:</b> Получатели считаются через связь многие ко многим. Клиент в двух рассылках учитывается дважды.</div>
+<div class="error-card__row"><b>Лечение:</b> Добавь distinct к запросу по клиентам. Проверь на клиенте, который входит в две рассылки.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Статус не обновляется</div>
+<div class="error-card__row"><b>Причина:</b> Рассылка отправлена, но осталась «Создана». Главная показывает ноль активных, хотя письма уже уходили.</div>
+<div class="error-card__row"><b>Лечение:</b> Обновляй статус после первой отправки и при проверке даты окончания. Пересчитай счётчики после изменения.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Запросы в шаблоне</div>
+<div class="error-card__row"><b>Причина:</b> Шаблон сам фильтрует и считает объекты. Логика размазана, а число запросов растёт с каждой строкой.</div>
+<div class="error-card__row"><b>Лечение:</b> Считай в представлении, передавай готовые значения и аннотируй списки. Шаблон только выводит.</div>
+</div>
+</div>
+
+<div class="summary"><div class="summary__title">✓ Что ты теперь понимаешь</div>
+<ul><li>Главная показывает всего рассылок, активные рассылки и уникальных получателей.</li>
+<li>Счётчики считаются в представлении, а не в шаблоне.</li>
+<li>Уникальность получателей обеспечивается уникальным email и distinct там, где он нужен.</li>
+<li>Список рассылок показывает тему, даты, статус и число получателей.</li>
+<li>Фильтр по статусу проверен на пустой базе и на данных с общим клиентом.</li>
+</ul>
+</div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.КП · «Сервис рассылок»</span>
+      <span><a href="04-sending.html">Назад: Отправка</a> · <a href="06-submit.html">Дальше: Самопроверка</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

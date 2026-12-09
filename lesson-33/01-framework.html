@@ -1,0 +1,321 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1 · Зачем Django — 6.4</title>
+<meta name="description" content="Django: зачем нужен фреймворк, что такое MTV, из чего состоит проект и как не утонуть в деталях.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="framework">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.4</span>
+      <span class="brand__title">Знакомство с Django<small>Этап 6 · урок 6.4 · Проект, приложение, маршруты и первый ответ</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 1 · Фреймворк</div>
+
+      <h1>Зачем нужен <span class="accent">фреймворк</span></h1>
+
+      <p class="hero__lead">Писать веб-приложение на чистом Python можно. Долго, дорого и с шансом забыть про безопасность. Django даёт готовый каркас: модели, шаблоны, контроллеры, маршруты и админку. Разберём, из чего он состоит и почему его паттерн называется MTV.</p>
+
+      <div class="meta"><span class="chip">⏱ ~30 минут</span><span class="chip">🧠 теория</span><span class="chip">🧩 MTV</span></div>
+
+    </div>
+
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-framework.svg" alt="Иллюстрация: Фреймворк" width="1200" height="800">
+      
+    </figure>
+
+  </header>
+
+  <div class="narrow">
+<div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+
+      <div><div class="analogy__label">Медянка объясняет</div>
+<p>Представь, что ты собираешь кухню. Можно самому пилить доски, варить петли и придумывать, как крепить ящик. А можно купить каркас: стенки уже с отверстиями, петли в комплекте, осталось выбрать фасады и поставить ящики.</p>
+<p>Django — это каркас кухни. Он не решает, где будет чайник и какого цвета столешница. Но шкаф не развалится, дверца не отвалится, а ящики будут выдвигаться.</p>
+</div>
+
+    </div>
+
+<p><b>Сергей</b> хочет страницу со списком учеников. «Что тут сложного? — говорит он. — Возьму <code class="inl">http.server</code>, напишу обработчик и отдам HTML». <b>Денис</b> кивает: «Ага. А пароли? А сессии? А кто проверит, что ученик видит только свои оценки?»</p>
+
+<p>На чистом Python всё это придётся писать самому: разбирать запросы, придумывать хранение сессий, защищать формы, рисовать одну и ту же навигацию. Фреймворк собирает повторяющиеся задачи в одно место и даёт им проверенную реализацию.</p>
+
+<section class="section" id="why"><h2 class="h2"><span class="badge">🌐</span>Что обычно приходится делать веб-приложению</h2>
+
+<p>Список задач почти не меняется от проекта к проекту. Меняются детали, но не суть.</p>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Задача</th>
+<th>Чистый Python</th>
+<th>Django</th>
+</tr>
+</thead>
+<tbody><tr><td>Разбор HTTP-запроса</td>
+<td>свой обработчик и парсер</td>
+<td>готовый <code>HttpRequest</code></td>
+</tr>
+<tr><td>Хранение данных</td>
+<td>SQL и защита от инъекций</td>
+<td>ORM и миграции</td>
+</tr>
+<tr><td>Проверка пользователя</td>
+<td>свои сессии и хеши</td>
+<td>модуль <code>auth</code></td>
+</tr>
+<tr><td>Адреса страниц</td>
+<td>цепочка <code>if</code> по пути</td>
+<td><code>urls.py</code> и <code>path</code></td>
+</tr>
+<tr><td>HTML с данными</td>
+<td>склейка строк</td>
+<td>шаблоны и <code>render</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div class="note"><div class="callout__title">🧠 Важно</div>
+<p>Фреймворк экономит не только время. Он экономит ошибки: код авторизации и разбора запросов уже проверен тысячами проектов, а не написан вчера ночью.</p>
+</div>
+
+</section>
+
+<section class="section" id="mtv"><h2 class="h2"><span class="badge">🧩</span>MVC, MTV и три буквы Django</h2>
+
+<p>Почти любой веб-фреймворк делит приложение на три части, чтобы данные, показ и управление не смешивались в один файл. Классическая схема называется MVC.</p>
+
+<div class="term"><div class="term__word">MVC</div>
+<p>Model — View — Controller. Паттерн разделения данных, отображения и управляющей логики на три компонента.</p>
+<p class="term__example">Model хранит данные, View показывает, Controller обрабатывает запрос.</p>
+</div>
+
+<p>Django использует изменённую версию MVC и называет её MTV. Буквы поменялись местами не для красоты: в Django «view» — это не HTML-страница, а обработчик запроса.</p>
+
+<div class="term"><div class="term__word">MTV</div>
+<p>Model — Template — View. Паттерн Django: модель отвечает за данные, шаблон — за показ, представление — за обработку запроса и выбор шаблона.</p>
+<p class="term__example">Model → база, Template → HTML, View → функция в <code class="inl">views.py</code>.</p>
+</div>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Компонент</th>
+<th>Что делает</th>
+<th>Где живёт</th>
+</tr>
+</thead>
+<tbody><tr><td><b>Model</b></td>
+<td>описывает структуру данных и связи</td>
+<td><code>models.py</code></td>
+</tr>
+<tr><td><b>Template</b></td>
+<td>показывает данные пользователю</td>
+<td><code>templates/</code></td>
+</tr>
+<tr><td><b>View</b></td>
+<td>принимает запрос, работает с моделью, возвращает ответ</td>
+<td><code>views.py</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>В MVC контроллер выбирал представление и дёргал модель. В MTV эту работу делят view и template: view решает, что произошло, а template — как это выглядит. Поэтому в Django нет отдельного файла «controller»: его роль играет функция-представление.</p>
+
+<div class="term"><div class="term__word">Django</div>
+<p>Свободный веб-фреймворк на Python, использующий паттерн MTV и набор встроенных модулей.</p>
+<p class="term__example">Django 5 работает на Python 3.10+, в серии — 3.12+.</p>
+</div>
+
+</section>
+
+<section class="section" id="toolkit"><h2 class="h2"><span class="badge">🧰</span>Что уже лежит в коробке</h2>
+
+<p>Django часто называют фреймворком с батарейками. Это значит, что основные узлы уже стоят и работают, а не лежат отдельными деталями.</p>
+
+<p>Кроме этого, Django даёт кеширование, интернационализацию и формы. Начинать с них не нужно, но знать, что они есть, полезно.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">Код · что импортирует Django-разработчик</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from django.db import models
+from django.http import HttpResponse
+from django.shortcuts import render
+from django.urls import path, include</code></pre>
+    </div>
+
+<p>Эти четыре импорта встретятся в уроке чаще всего: модели, ответ, рендер шаблона и маршруты. Пока не запоминай — просто заметь, что каждая задача живёт в своём модуле.</p>
+
+</section>
+
+<section class="section" id="structure"><h2 class="h2"><span class="badge">🏗</span>Из чего состоит сам Django</h2>
+
+<p>Весь фреймворк удобно держать в голове как три слоя.</p>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Слой</th>
+<th>Что внутри</th>
+<th>Где видно</th>
+</tr>
+</thead>
+<tbody><tr><td>Базовая настройка</td>
+<td>параметры проекта и корневые маршруты</td>
+<td><code>settings.py</code>, <code>urls.py</code></td>
+</tr>
+<tr><td>База данных</td>
+<td>подключение и модели</td>
+<td>блок <code>DATABASES</code>, <code>models.py</code></td>
+</tr>
+<tr><td>Приложения</td>
+<td>логика: контроллеры, шаблоны, данные</td>
+<td>папка приложения</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>Отсюда главное разделение урока: <b>проект</b> — это коробка с настройками и общими маршрутами, а <b>приложение</b> — отдельная часть функциональности со своей логикой. Одно приложение можно перенести в другой проект, если оно не завязано на чужие настройки.</p>
+
+<div class="note"><div class="callout__title">💡 Проверь себя</div>
+<p>Если ты добавляешь новую страницу «О нас», где будет логика — в настройках проекта или в приложении? В приложении: контроллер и шаблон живут рядом с остальными страницами.</p>
+</div>
+
+</section>
+
+<section class="section" id="practice"><h2 class="h2"><span class="badge">🎯</span>Практика: разложи по полочкам</h2>
+
+<div class="try">
+      <div class="try__label">Задача 1 · MTV</div>
+
+      <h3>Кто за что отвечает</h3>
+
+      <p>У тебя есть список учеников в базе, HTML-страница со списком и функция, которая принимает запрос. Разложи три элемента по компонентам MTV.</p>
+
+      <details class="answer"><summary>Показать разбор</summary><p>Список учеников и правила его хранения — <b>Model</b>. HTML-страница с подстановкой имён — <b>Template</b>. Функция, которая принимает запрос, берёт учеников и возвращает страницу, — <b>View</b>. В Django view — это обработчик, а не сама страница.</p>
+</details>
+      
+    </div>
+
+<div class="try">
+      <div class="try__label">Задача 2 · проект или приложение</div>
+
+      <h3>Разложи файлы по местам</h3>
+
+      <p>У тебя есть <code class="inl">manage.py</code>, <code class="inl">config/settings.py</code>, <code class="inl">config/urls.py</code>, <code class="inl">students/views.py</code> и <code class="inl">students/models.py</code>. Что относится к проекту, а что — к приложению?</p>
+
+      <details class="answer"><summary>Показать разбор</summary><p><code class="inl">manage.py</code>, <code class="inl">config/settings.py</code> и <code class="inl">config/urls.py</code> — проект: общие настройки и корневые маршруты. <code class="inl">students/views.py</code> и <code class="inl">students/models.py</code> — приложение: логика и данные учеников.</p>
+</details>
+      
+    </div>
+
+<div class="try">
+      <div class="try__label">Задача 3 · границы</div>
+
+      <h3>Куда добавить расписание</h3>
+
+      <p>В школе появляется раздел «Расписание». Ты добавишь его в <code class="inl">students</code> или заведёшь отдельное приложение? Объясни решение в двух предложениях.</p>
+
+      <details class="answer"><summary>Показать разбор</summary><p>Если расписание тесно связано с учениками и использует их данные, его можно оставить в <code class="inl">students</code>. Если это самостоятельная область со своими моделями и страницами — лучше отдельное приложение <code class="inl">schedule</code>. Главное — не складывать всё в <code class="inl">config</code>.</p>
+</details>
+      
+    </div>
+
+<div class="predict"><p class="predict__q">Что произойдёт, если в проекте Django не добавить приложение в <code class="inl">INSTALLED_APPS</code>, но маршрут и контроллер уже написаны?</p>
+<details class="answer"><summary>Проверить себя</summary><p>Маршрут можно подключить, но Django не будет считать приложение частью проекта: не увидит его шаблоны, модели и команды. На практике ты получишь <code class="inl">TemplateDoesNotExist</code> или пустую админку. Регистрация приложения — не формальность, а подключение его к проекту.</p>
+</details></div>
+
+<div class="quiz" data-answer="a">
+        <p class="quiz__q">Какой паттерн использует Django?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">MTV — изменённый MVC</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">MVVM</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">MVC без изменений</button>
+        </div>
+
+        <p class="quiz__why" hidden>Django использует MTV: Model — Template — View. Это изменённая версия MVC, где представление отвечает за обработку запроса, а шаблон — за показ.</p>
+
+      </div>
+
+<div class="quiz" data-answer="b">
+        <p class="quiz__q">Что из перечисленного Django даёт «из коробки»?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">Готовый дизайн сайта</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">ORM, маршруты, шаблоны и админку</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">Автоматический деплой на сервер</button>
+        </div>
+
+        <p class="quiz__why" hidden>Django даёт инструменты для типовых задач: ORM, маршрутизацию, шаблоны, аутентификацию и админку. Дизайн и деплой он за тебя не делает.</p>
+
+      </div>
+
+</section>
+
+<section class="section" id="trouble"><h2 class="h2"><span class="badge">⚠️</span>Где чаще всего путаются</h2>
+
+<div class="errors"><div class="error-card"><div class="error-card__title">«Фреймворк напишет всё сам»</div>
+<div class="error-card__row"><b>Причина:</b> Django даёт каркас и готовые модули, но не знает, какие страницы, данные и правила нужны твоему проекту.</div>
+<div class="error-card__row"><b>Лечение:</b> Сначала опиши задачу и данные, затем выбери инструменты Django. Код страниц и бизнес-логику пишешь ты, а не фреймворк.</div>
+</div>
+<div class="error-card"><div class="error-card__title">«MVC и MTV — одно и то же»</div>
+<div class="error-card__row"><b>Причина:</b> В MVC запрос обрабатывает controller, а в Django эту роль играет view. Названия и буквы сдвинуты, поэтому схемы путаются.</div>
+<div class="error-card__row"><b>Лечение:</b> Держи соответствие: Model → Model, Template → View из MVC, View → Controller. В Django view — обработчик, template — показ.</div>
+</div>
+<div class="error-card"><div class="error-card__title">«Проект и приложение — одно и то же»</div>
+<div class="error-card__row"><b>Причина:</b> Проект хранит настройки и корневые маршруты, приложение — отдельную функциональность. Вложенные папки создают ощущение одного целого.</div>
+<div class="error-card__row"><b>Лечение:</b> Настройки ищи в config, страницы и логику — в students. Новую функциональность выноси в отдельное приложение, а не в настройки.</div>
+</div>
+</div>
+
+</section>
+
+<div class="summary"><div class="summary__title">✓ Что ты теперь понимаешь</div>
+<ul><li>Фреймворк — набор готовых решений и правил, который ускоряет разработку и снижает число ошибок.</li>
+<li>Django использует MTV: Model — Template — View.</li>
+<li>Model описывает данные, Template показывает, View обрабатывает запрос и выбирает шаблон.</li>
+<li>Из коробки Django даёт ORM, маршруты, шаблоны, аутентификацию и админку.</li>
+<li>Проект хранит настройки, приложение — логику конкретной части сайта.</li>
+</ul>
+</div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.4 · «Знакомство с Django»</span>
+      <span><a href="00-start.html">Назад: Подготовка</a> · <a href="02-install.html">Дальше: Установка</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

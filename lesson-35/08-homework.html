@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8 · Домашка по шагам — 6.6</title>
+<meta name="description" content="Домашка урока 6.6: страницы групп и студентов, базовый шаблон, include, теги и фильтры, ссылки через url. 11 критериев и тест-кейсы.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="homework">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.6</span>
+      <span class="brand__title">Шаблон и слепок<small>Этап 6 · урок 6.6 · шаблоны Django: контекст, теги, фильтры и наследование</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 8 · Домашка</div>
+
+      <h1>Домашка: <span class="accent">школа на шаблонах</span></h1>
+
+      <p class="hero__lead">Нужно превратить набор HTML-файлов в связанные страницы школы: список групп, детали группы, карточка студента, общий каркас и аккуратные ссылки.</p>
+
+      <div class="meta"><span class="chip">⏱ ~2 часа</span><span class="chip">🏁 11 критериев</span><span class="chip">🌿 PR</span></div>
+
+    </div>
+
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-homework.svg" alt="Иллюстрация: Домашка" width="1200" height="800">
+      
+    </figure>
+
+  </header>
+
+  <div class="narrow">
+<div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+
+      <div><div class="analogy__label">Медянка объясняет</div>
+<p>Слесарь не сдаёт заказ, пока не проверил, что дверь открывается, замок щёлкает и ключ не застревает. Сдать «вроде работает» — значит вернуться и переделывать.</p>
+<p>Домашка — твой заказ самому себе. Пройди по критериям и тест-кейсам до того, как открыть pull request, а не после.</p>
+</div>
+
+    </div>
+
+<p><b>Сергей</b> уже сделал список групп, но забыл страницу студента. <b>Алиса</b> собрала каркас, но оставила меню в каждом файле. <b>Денис</b> сделал всё, кроме пустого состояния. У каждого — своя причина вернуться к работе. Твоя задача — пройти все пункты сразу.</p>
+
+<p>Готового решения нет. Ниже — что должно получиться, как проверить себя и где искать подсказку. Шаблоны пиши сам: иначе на следующем уроке будет нечего продолжать.</p>
+
+<div class="term"><div class="term__word">Pull request</div>
+<p>Запрос на слияние ветки с домашкой в основную ветку проекта. В нём видно, какие файлы изменились.</p>
+<p class="term__example">Ветка <code class="inl">feature/homework-35</code> → <code class="inl">develop</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">Тест-кейс</div>
+<p>Конкретный сценарий проверки: что открыть, на что нажать, что ожидать увидеть.</p>
+<p class="term__example">Открыть список групп, нажать на группу — увидеть студентов.</p>
+</div>
+
+<div class="term"><div class="term__word">Критерий приёмки</div>
+<p>Проверяемое требование к работе. Его можно подтвердить или опровергнуть, не читая код целиком.</p>
+<p class="term__example">Все страницы расширяют один базовый шаблон.</p>
+</div>
+
+<section class="section" id="scope"><h2 class="h2"><span class="badge">🎯</span>Что должно получиться</h2>
+
+<ul><li>страница списка всех групп;</li>
+<li>страница группы со списком её студентов;</li>
+<li>карточка студента с курсом, группой и оценками;</li>
+<li>общий базовый шаблон с шапкой, меню и подвалом;</li>
+<li>подшаблон меню или шапки, подключённый через <code class="inl">include</code>;</li>
+<li>ссылки между страницами через <code class="inl">{% url %}</code>;</li>
+<li>фильтры хотя бы в одном месте каждой страницы;</li>
+<li>pull request из отдельной ветки.</li>
+</ul>
+
+<p>Страницы должны открываться без ошибок и на пустых данных. Если групп нет, пользователь увидит понятную подпись, а не белый экран.</p>
+
+<div class="note"><div class="callout__title">🧠 Не начинай с шаблона</div>
+<p>Сначала контроллер и контекст, потом разметка. Если данные не приходят, красивый шаблон всё равно останется пустым.</p>
+</div>
+
+</section>
+
+<section class="section" id="steps"><h2 class="h2"><span class="badge">🪜</span>Шаги</h2>
+
+<ol class="steps"><li class="step"><div class="step__title">Создай ветку</div>
+<p>От <code class="inl">develop</code> создай ветку <code class="inl">feature/homework-35</code>. Убедись, что <code class="inl">.gitignore</code> скрывает виртуальное окружение, <code class="inl">.env</code> и кэш Python.</p>
+</li>
+<li class="step"><div class="step__title">Проверь модели и данные</div>
+<p>В админке должны быть группы, студенты и оценки. Если данных нет, добавь несколько записей для проверки страниц.</p>
+</li>
+<li class="step"><div class="step__title">Собери base.html</div>
+<p>Вынеси общую обвязку, меню и подвал. Обозначь блоки <code class="inl">title</code> и <code class="inl">content</code>.</p>
+</li>
+<li class="step"><div class="step__title">Сделай список групп</div>
+<p>Контроллер отдаёт все группы, шаблон перебирает их циклом и показывает количество студентов. Добавь <code class="inl">{% empty %}</code>.</p>
+</li>
+<li class="step"><div class="step__title">Сделай страницу группы</div>
+<p>По pk получай группу и выводи её студентов. Каждый студент — ссылка на карточку.</p>
+</li>
+<li class="step"><div class="step__title">Сделай карточку студента</div>
+<p>Выведи имя, курс, группу и оценки. Используй дату, длину списка или обрезку текста.</p>
+</li>
+<li class="step"><div class="step__title">Свяжи ссылки</div>
+<p>Замени все ручные адреса на <code class="inl">{% url %}</code>. Проверь переходы в обе стороны.</p>
+</li>
+<li class="step"><div class="step__title">Пройди тест-кейсы</div>
+<p>Открой каждую страницу, проверь пустые состояния и отсутствие ошибок. Затем создай PR.</p>
+</li>
+</ol>
+
+</section>
+
+<section class="section" id="cases"><h2 class="h2"><span class="badge">🧪</span>Тест-кейсы</h2>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Что проверить</th>
+<th>Действие</th>
+<th>Ожидание</th>
+</tr>
+</thead>
+<tbody><tr><td>Список групп</td>
+<td>открыть <code>/groups/</code></td>
+<td>видны все группы и число студентов</td>
+</tr>
+<tr><td>Пустой список</td>
+<td>удалить все группы</td>
+<td>подпись «Групп пока нет»</td>
+</tr>
+<tr><td>Детали группы</td>
+<td>нажать на группу</td>
+<td>видны студенты этой группы</td>
+</tr>
+<tr><td>Пустая группа</td>
+<td>открыть группу без студентов</td>
+<td>понятная подпись, а не пустота</td>
+</tr>
+<tr><td>Карточка студента</td>
+<td>нажать на студента</td>
+<td>имя, курс, группа и оценки</td>
+</tr>
+<tr><td>Ссылка назад</td>
+<td>нажать «← К группе»</td>
+<td>возврат в ту же группу</td>
+</tr>
+<tr><td>Фильтры</td>
+<td>проверить дату и длину</td>
+<td>дата без времени, число верное</td>
+</tr>
+<tr><td>Наследование</td>
+<td>изменить меню в base.html</td>
+<td>меню поменялось на всех страницах</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>Для проверки пустых состояний временно удаляй данные или создавай группу без студентов. Не оставляй тестовые записи в финальной базе, если они мешают.</p>
+
+</section>
+
+<section class="section" id="hints"><h2 class="h2"><span class="badge">💡</span>Подсказки</h2>
+
+<div class="try">
+      <div class="try__label">Подсказка 1</div>
+
+      <h3>Где хранить общий каркас</h3>
+
+      <p>Создай <code class="inl">students/templates/students/base.html</code>. В нём — весь HTML-скелет и два блока. Дочерние шаблоны начинаются с <code class="inl">{% extends 'students/base.html' %}</code>.</p>
+
+      <details class="answer"><summary>Что проверить</summary><p>Путь в <code>extends</code> начинается с <code>students/</code>. Тег стоит первым, до него нет ни HTML, ни других тегов.</p>
+</details>
+      
+    </div>
+
+<div class="try">
+      <div class="try__label">Подсказка 2</div>
+
+      <h3>Как вывести студентов группы</h3>
+
+      <p>В модели <code class="inl">Student</code> есть <code class="inl">related_name='students'</code>. Значит, в шаблоне доступно <code class="inl">group.students.all</code>. Перебери его циклом и выведи имя каждого.</p>
+
+      <details class="answer"><summary>Если список пуст</summary><p>Проверь, что студенты действительно привязаны к этой группе в админке. И добавь <code>{% empty %}</code>, чтобы отличить пустую группу от ошибки в имени.</p>
+</details>
+      
+    </div>
+
+<div class="try">
+      <div class="try__label">Подсказка 3</div>
+
+      <h3>Как не запутаться в ссылках</h3>
+
+      <p>Дай каждому маршруту имя в <code class="inl">urls.py</code>. В шаблоне используй <code class="inl">{% url 'имя' объект.pk %}</code>. Если видишь <code class="inl">NoReverseMatch</code> — сверь имя и аргумент.</p>
+
+      <details class="answer"><summary>Порядок проверки</summary><p>Сначала имя маршрута, потом наличие pk, потом подключение маршрутов приложения в корневом <code>urls.py</code>.</p>
+</details>
+      
+    </div>
+
+</section>
+
+<section class="section" id="checks"><h2 class="h2"><span class="badge">✅</span>Критерии приёмки</h2>
+
+<div class="checks"><label class="check"><input type="checkbox" data-check="hw-01"><span><b>Ветка и PR</b> Работа лежит в отдельной ветке, PR направлен в <code class="inl">develop</code>, лишние файлы не попали в коммит.</span></label>
+<label class="check"><input type="checkbox" data-check="hw-02"><span><b>Зависимости</b> В проекте есть <code class="inl">pyproject.toml</code> или <code class="inl">requirements.txt</code>; установка проходит без ошибок.</span></label>
+<label class="check"><input type="checkbox" data-check="hw-03"><span><b>Базовый шаблон</b> Есть <code class="inl">base.html</code> с шапкой, меню и подвалом; общие стили подключены в нём.</span></label>
+<label class="check"><input type="checkbox" data-check="hw-04"><span><b>Подшаблон</b> Меню или шапка вынесены в отдельный файл и подключены через <code class="inl">{% include %}</code>.</span></label>
+<label class="check"><input type="checkbox" data-check="hw-05"><span><b>Наследование</b> Все страницы начинаются с <code class="inl">{% extends %}</code> и не дублируют полный HTML-скелет.</span></label>
+<label class="check"><input type="checkbox" data-check="hw-06"><span><b>Список групп</b> Контроллер отдаёт все группы, шаблон выводит их циклом и показывает число студентов.</span></label>
+<label class="check"><input type="checkbox" data-check="hw-07"><span><b>Детали группы</b> По pk из адреса получена группа, выведены её студенты и ссылки на карточки.</span></label>
+<label class="check"><input type="checkbox" data-check="hw-08"><span><b>Карточка студента</b> Видны имя, фамилия, курс, группа и оценки; используется <code class="inl">get_year_display</code>.</span></label>
+<label class="check"><input type="checkbox" data-check="hw-09"><span><b>Теги и фильтры</b> На страницах есть <code class="inl">for</code>, <code class="inl">if</code> или <code class="inl">empty</code> и хотя бы три разных фильтра.</span></label>
+<label class="check"><input type="checkbox" data-check="hw-10"><span><b>Ссылки через url</b> Переходы построены тегом <code class="inl">{% url %}</code>; жёстко прописанных путей нет.</span></label>
+<label class="check"><input type="checkbox" data-check="hw-11"><span><b>Пустые состояния</b> Пустой список групп, пустая группа и отсутствие оценок показывают понятный текст, а не белый экран.</span></label></div>
+
+<div class="note"><div class="callout__title">🧠 Проверь себя сам</div>
+<p>Пройди по каждому критерию и отметь его только после реальной проверки в браузере. PR с невыполненным пунктом вернётся на доработку — лучше поймать это до отправки.</p>
+</div>
+
+</section>
+
+<div class="quiz" data-answer="c">
+        <p class="quiz__q">Что должно быть в контексте страницы деталей группы, чтобы вывести её студентов?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">Только список всех студентов</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">Только pk из адреса</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">Объект группы</button>
+        </div>
+
+        <p class="quiz__why" hidden>Из объекта группы через <code>group.students.all</code> можно получить связанных студентов. Отдельный список всех студентов не нужен.</p>
+
+      </div>
+
+<div class="quiz" data-answer="a">
+        <p class="quiz__q">Где должна жить общая шапка сайта по итогам домашки?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">В базовом шаблоне или подшаблоне через include</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">В файле views.py</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">В каждом дочернем шаблоне отдельно</button>
+        </div>
+
+        <p class="quiz__why" hidden>Общая шапка выносится один раз. Тогда её изменение применяется ко всем страницам, а не к одной.</p>
+
+      </div>
+
+<div class="errors"><div class="error-card"><div class="error-card__title">PR содержит лишние файлы</div>
+<div class="error-card__row"><b>Причина:</b> В коммит попали <code class="inl">.env</code>, виртуальное окружение или кэш.</div>
+<div class="error-card__row"><b>Лечение:</b> Добавь их в <code class="inl">.gitignore</code> и убери из индекса git. Секреты не должны попадать в историю.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Страница падает на пустой базе</div>
+<div class="error-card__row"><b>Причина:</b> Нет блока <code class="inl">{% empty %}</code> или контроллер не передаёт пустой QuerySet.</div>
+<div class="error-card__row"><b>Лечение:</b> Проверь пустые состояния из тест-кейсов. Для списка добавь <code class="inl">{% empty %}</code>.</div>
+</div>
+</div>
+
+<div class="summary"><div class="summary__title">✓ Что ты теперь понимаешь</div>
+<ul><li>Домашка собирается из трёх связанных страниц и общего каркаса.</li>
+<li>Сначала контроллер и контекст, потом шаблон.</li>
+<li>Все страницы наследуют <code class="inl">base.html</code>, общие части — через include.</li>
+<li>Ссылки строятся через <code class="inl">{% url %}</code>.</li>
+<li>Перед PR пройди 11 критериев и тест-кейсы.</li>
+</ul>
+</div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.6 · «Шаблон и слепок»</span>
+      <span><a href="07-errors.html">Назад: Ошибки</a> · <a href="09-cheatsheet.html">Дальше: Шпаргалка</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

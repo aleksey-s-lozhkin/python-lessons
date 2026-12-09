@@ -1,0 +1,314 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3 · Проверка без браузера — 6.1</title>
+<meta name="description" content="Проверка HTTP без браузера: curl.exe в PowerShell, флаги -i, -v, -X, -H, --data-raw, Postman и запросы GET и POST к httpbin.org.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="curl">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.1</span>
+      <span class="brand__title">Невидимая сеть<small>Этап 6 · урок 6.1 · как работает веб: сеть, DNS, HTTP и сервер без фреймворка</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 3 · curl и Postman</div>
+
+      <h1>Проверка без <span class="accent">браузера</span></h1>
+
+      <p class="hero__lead">Браузер прячет запрос за красивой страницей. Когда что-то не работает, нужен инструмент, который покажет код ответа, заголовки и тело как есть. Сегодня это curl.exe и Postman.</p>
+
+      <div class="meta"><span class="chip">⏱ ~30 минут</span><span class="chip">🧪 curl.exe</span><span class="chip">📮 Postman</span></div>
+
+    </div>
+
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-curl.svg" alt="Иллюстрация: curl и Postman" width="1200" height="800">
+      
+    </figure>
+
+  </header>
+
+  <div class="narrow">
+<div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+
+      <div><div class="analogy__label">Медянка объясняет</div>
+<p>Врач не ставит диагноз по фотографии: он слушает, стучит и смотрит анализы. Браузер — фотография, а curl — стетоскоп: показывает, что именно ответил сервер.</p>
+<p>Postman — тот же стетоскоп, но с кнопками: удобно, когда запросов много и нужно сохранять коллекции.</p>
+</div>
+
+    </div>
+
+<p><b>Денис</b> говорит: «Сайт отдаёт 500, а браузер показывает просто „что-то пошло не так“». <b>Сергей</b> открывает PowerShell: «Сейчас увидим код и заголовки без украшений».</p>
+
+<p><b>Алиса</b> спрашивает, зачем нужен Postman, если есть curl. «Для одноразовой проверки хватит curl, — отвечает Денис. — Postman удобен, когда запросы повторяются и их надо хранить».</p>
+
+<section class="section" id="curl"><h2 class="h2"><span class="badge">🧪</span>curl: запрос из терминала</h2>
+
+<div class="term"><div class="term__word">curl</div>
+<p>Консольная программа для отправки HTTP-запросов. Позволяет проверить ресурс без браузера или мобильного приложения.</p>
+<p class="term__example">В PowerShell вызывается как <code class="inl">curl.exe</code>.</p>
+</div>
+
+<p>В Linux и macOS <code class="inl">curl</code> обычно уже установлен. Для Windows его можно скачать с <a href="https://curl.se/windows/" target="_blank">curl.se/windows</a>, но в Windows 11 <code class="inl">curl.exe</code> уже лежит в системе.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">GET-запрос</span><span class="codecard__badge">PowerShell</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">curl.exe -i https://httpbin.org/get</code></pre>
+    </div>
+
+<p>Флаг <code class="inl">-i</code> добавляет к телу ответа заголовки. Без него ты увидишь только тело, а код ответа и <code class="inl">Content-Type</code> останутся за кадром.</p>
+
+<ul><li><code class="inl">-X GET</code> или <code class="inl">-X POST</code> — явно указать метод.</li>
+<li><code class="inl">-H "Content-Type: application/json"</code> — добавить заголовок.</li>
+<li><code class="inl">--data-raw '{"name":"Alice"}'</code> — отправить тело POST-запроса.</li>
+<li><code class="inl">-i</code> — показать заголовки ответа.</li>
+<li><code class="inl">-v</code> — подробный лог: соединение, запрос, ответ.</li>
+</ul>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">POST с JSON</span><span class="codecard__badge">PowerShell</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">curl.exe -i -X POST https://httpbin.org/post -H "Content-Type: application/json" --data-raw '{"name":"Alice","level":1}'</code></pre>
+    </div>
+
+<div class="note"><div class="callout__title">⚠️ Кавычки в PowerShell</div>
+<p>В PowerShell кавычки — часть синтаксиса. Если JSON с пробелами, проще записать его в файл и передать через <code class="inl">--data-binary "@body.json"</code>. Так меньше шансов, что оболочка съест кавычки.</p>
+</div>
+
+</section>
+
+<section class="section" id="postman"><h2 class="h2"><span class="badge">📮</span>Postman: тот же запрос с кнопками</h2>
+
+<div class="term"><div class="term__word">Postman</div>
+<p>HTTP-клиент для тестирования веб-сервисов: ещё одна возможность обратиться к веб-ресурсу без браузера.</p>
+<p class="term__example">Позволяет хранить коллекции запросов и смотреть код, тело и время ответа.</p>
+</div>
+
+<p>В Postman запрос собирается из тех же частей, что и в curl: метод, URL, заголовки, тело. Разница — в интерфейсе и истории.</p>
+
+<ol class="steps"><li class="step"><div class="step__title">Создай коллекцию</div>
+<p>Например, <code class="inl">6.1</code>. Внутри можно делать папки под темы.</p>
+</li>
+<li class="step"><div class="step__title">Выбери метод</div>
+<p>GET, POST, PUT или DELETE в выпадающем списке слева от адреса.</p>
+</li>
+<li class="step"><div class="step__title">Введи URL</div>
+<p>Например, <code class="inl">https://httpbin.org/post</code>.</p>
+</li>
+<li class="step"><div class="step__title">Добавь заголовки</div>
+<p>Вкладка Headers: ключ <code class="inl">Content-Type</code>, значение <code class="inl">application/json</code>.</p>
+</li>
+<li class="step"><div class="step__title">Заполни тело</div>
+<p>Вкладка Body → raw → JSON. Вставь объект с произвольными данными.</p>
+</li>
+<li class="step"><div class="step__title">Нажми Send</div>
+<p>Снизу увидишь код ответа, тело, время и размер.</p>
+</li>
+</ol>
+
+<p>Postman показывает то же, что curl: статус, заголовки, тело. Если код 200, а тело не то, которое ты ждал, — смотри <code class="inl">Content-Type</code> и то, что реально ушло в запросе.</p>
+
+<div class="try">
+      <div class="try__label">Задача 1 · Собери Postman</div>
+
+      <h3>Метод, заголовок, тело</h3>
+
+      <p>Нужно отправить JSON <code class="inl">{"city":"msk"}</code> на <code class="inl">https://httpbin.org/post</code>. Что выбрать в Postman?</p>
+
+      <details class="answer"><summary>Показать ответ</summary><p>Метод POST, вкладка Body → raw → JSON, заголовок <code>Content-Type: application/json</code>. Без заголовка httpbin может положить тело в <code>data</code>, а не в <code>json</code>.</p>
+</details>
+      
+    </div>
+
+</section>
+
+<section class="section" id="httpbin"><h2 class="h2"><span class="badge">🌍</span>Тренировка на httpbin.org</h2>
+
+<p><a href="https://httpbin.org/" target="_blank">httpbin.org</a> — учебный сервис, который возвращает обратно всё, что ты ему отправил. Идеальная площадка, чтобы проверить GET и POST без своего сервера.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">GET с параметрами</span><span class="codecard__badge">PowerShell</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">curl.exe -i "https://httpbin.org/get?lang=python&amp;level=1"</code></pre>
+    </div>
+
+<p>В ответе будет JSON с полем <code class="inl">args</code>: там окажутся <code class="inl">lang</code> и <code class="inl">level</code>. Так ты увидишь, что параметры строки запроса действительно дошли до сервера.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">POST с телом</span><span class="codecard__badge">PowerShell</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">curl.exe -i -X POST https://httpbin.org/post -H "Content-Type: application/json" --data-raw '{"name":"Alice","level":1}'</code></pre>
+    </div>
+
+<p>В ответе будет поле <code class="inl">json</code> с твоим объектом и поле <code class="inl">headers</code> с заголовками, которые увидел сервер. Если <code class="inl">Content-Type</code> не тот, сервер может положить тело в <code class="inl">data</code>, а не в <code class="inl">json</code>.</p>
+
+<div class="try">
+      <div class="try__label">Задача 2 · Собери команду</div>
+
+      <h3>GET с двумя параметрами</h3>
+
+      <p>Нужно отправить GET на <code class="inl">https://httpbin.org/get</code> с параметрами <code class="inl">city=msk</code> и <code class="inl">days=3</code> и увидеть заголовки ответа. Запиши команду.</p>
+
+      <details class="answer"><summary>Показать ответ</summary><p><code>curl.exe -i "https://httpbin.org/get?city=msk&amp;days=3"</code>. Кавычки нужны, чтобы PowerShell не принял <code>&amp;</code> за разделитель команд.</p>
+</details>
+      
+    </div>
+
+<div class="predict"><p class="predict__q">Ты отправил POST с JSON, но забыл заголовок <code>Content-Type: application/json</code>. Что увидит httpbin?</p>
+<details class="answer"><summary>Проверить себя</summary><p>Тело всё равно дойдёт, но сервер не будет считать его JSON: данные окажутся в поле <code>data</code> или <code>form</code>, а не в <code>json</code>. Заголовок — часть контракта, а не украшение.</p>
+</details></div>
+
+</section>
+
+<section class="section" id="flags"><h2 class="h2"><span class="badge">🔍</span>Чем смотреть глубже</h2>
+
+<p>Когда ответ непонятный, полезно увидеть весь диалог: соединение, отправленные заголовки, ответ сервера.</p>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Флаг</th>
+<th>Что показывает</th>
+<th>Когда нужен</th>
+</tr>
+</thead>
+<tbody><tr><td><code class="inl">-i</code></td>
+<td>заголовки ответа + тело</td>
+<td>быстро проверить код и Content-Type</td>
+</tr>
+<tr><td><code class="inl">-v</code></td>
+<td>подробный лог соединения и запроса</td>
+<td>разобраться, что реально ушло</td>
+</tr>
+<tr><td><code class="inl">-X</code></td>
+<td>метод запроса</td>
+<td>POST, PUT, DELETE</td>
+</tr>
+<tr><td><code class="inl">-H</code></td>
+<td>заголовок запроса</td>
+<td>JSON, авторизация</td>
+</tr>
+<tr><td><code class="inl">-d</code> / <code class="inl">--data-raw</code></td>
+<td>тело запроса</td>
+<td>POST с формой или JSON</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div class="try">
+      <div class="try__label">Задача 3 · Выбери флаг</div>
+
+      <h3>Что нажать?</h3>
+
+      <p>Нужно понять, ушёл ли на сервер заголовок <code class="inl">Content-Type</code>. Какой флаг поможет?</p>
+
+      <details class="answer"><summary>Показать ответ</summary><p><code>-v</code>: в подробном логе видно строки запроса и заголовки. <code>-i</code> покажет только заголовки ответа, а нам нужен отправленный запрос.</p>
+</details>
+      
+    </div>
+
+<div class="note"><div class="callout__title">🧠 Ответ сервера ≠ сбой команды</div>
+<p>Код 404 или 500 — это не ошибка curl. Команда выполнилась, сервер ответил. Ошибка curl выглядит иначе: не удалось соединиться, не разрешилось имя, истёк таймаут.</p>
+</div>
+
+</section>
+
+<div class="errors"><div class="error-card"><div class="error-card__title">curl не понимает -X</div>
+<div class="error-card__row"><b>Причина:</b> В PowerShell <code class="inl">curl</code> — псевдоним <code class="inl">Invoke-WebRequest</code>.</div>
+<div class="error-card__row"><b>Лечение:</b> Пиши <code class="inl">curl.exe</code>.</div>
+</div>
+<div class="error-card"><div class="error-card__title">PowerShell ругается на амперсанд</div>
+<div class="error-card__row"><b>Причина:</b> Символ <code class="inl">&amp;</code> в URL оболочка считает разделителем команд.</div>
+<div class="error-card__row"><b>Лечение:</b> Бери URL в двойные кавычки.</div>
+</div>
+<div class="error-card"><div class="error-card__title">JSON пришёл битым</div>
+<div class="error-card__row"><b>Причина:</b> Оболочка съела кавычки или тело ушло без нужного заголовка.</div>
+<div class="error-card__row"><b>Лечение:</b> Проверь <code class="inl">-v</code>, используй файл и <code class="inl">--data-binary</code>, добавь <code class="inl">Content-Type</code>.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Считаю 404 ошибкой curl</div>
+<div class="error-card__row"><b>Причина:</b> Команда сработала, сервер вернул ответ.</div>
+<div class="error-card__row"><b>Лечение:</b> Смотри код и тело ответа; ошибка соединения выглядит иначе.</div>
+</div>
+</div>
+
+<section class="section" id="check"><h2 class="h2"><span class="badge">✅</span>Проверь себя</h2>
+
+<div class="quiz" data-answer="a">
+        <p class="quiz__q">Какой флаг curl показывает заголовки ответа вместе с телом?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">-i</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">-H</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">-X</button>
+        </div>
+
+        <p class="quiz__why" hidden><code>-i</code> добавляет заголовки ответа к телу. <code>-H</code> задаёт заголовок запроса, <code>-X</code> — метод.</p>
+
+      </div>
+
+<div class="quiz" data-answer="b">
+        <p class="quiz__q">Что делает Postman?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">Пишет код приложения</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">Тестирует веб-сервисы HTTP-запросами</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">Создаёт базы данных</button>
+        </div>
+
+        <p class="quiz__why" hidden>Postman — HTTP-клиент для тестирования веб-сервисов. Код приложения он не пишет.</p>
+
+      </div>
+
+</section>
+
+<div class="summary"><div class="summary__title">✓ Что ты теперь понимаешь</div>
+<ul><li>curl проверяет HTTP без браузера; в PowerShell — <code class="inl">curl.exe</code>.</li>
+<li><code class="inl">-i</code> показывает заголовки ответа, <code class="inl">-v</code> — подробный диалог.</li>
+<li><code class="inl">-X</code> задаёт метод, <code class="inl">-H</code> — заголовок, <code class="inl">--data-raw</code> — тело.</li>
+<li>Postman делает то же самое через интерфейс и хранит коллекции запросов.</li>
+<li>httpbin.org возвращает отправленные данные — удобно тренироваться.</li>
+</ul>
+</div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.1 · «Невидимая сеть»</span>
+      <span><a href="02-http.html">Назад: HTTP</a> · <a href="04-server.html">Дальше: Свой сервер</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

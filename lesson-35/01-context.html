@@ -1,0 +1,341 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1 · Шаблон и контекст — 6.6</title>
+<meta name="description" content="Контекст Django: как контроллер передаёт данные в шаблон, как работают переменные и точечная нотация на примере студентов школы.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="context">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.6</span>
+      <span class="brand__title">Шаблон и слепок<small>Этап 6 · урок 6.6 · шаблоны Django: контекст, теги, фильтры и наследование</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 1 · Контекст</div>
+
+      <h1>Шаблон и <span class="accent">контекст</span></h1>
+
+      <p class="hero__lead">Шаблон — это форма, а контекст — глина, которую в неё заливают. Сначала научимся отдавать страницу без данных, потом положим в словарь студента и выведем его поля.</p>
+
+      <div class="meta"><span class="chip">⏱ ~25 минут</span><span class="chip">📦 render</span><span class="chip">🧩 {{ }}</span></div>
+
+    </div>
+
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-context.svg" alt="Иллюстрация: Контекст" width="1200" height="800">
+      
+    </figure>
+
+  </header>
+
+  <div class="narrow">
+<div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+
+      <div><div class="analogy__label">Медянка объясняет</div>
+<p>Представь бланк справки: рамка, подписи, пустые строки. Сам по себе бланк бесполезен, пока в него не вписали имя и курс.</p>
+<p>Шаблон Django — тот же бланк. Контекст — данные, которые ты вписываешь. Один бланк подходит для сотни студентов, если правильно подписать поля.</p>
+</div>
+
+    </div>
+
+<p><b>Сергей</b> просит показать страницу студента. <b>Алиса</b> предлагает захардкодить имя прямо в HTML: «Ну это же один студент». <b>Денис</b> возражает: «Их сорок, и каждый день новые». Контекст решает спор: разметка одна, данные приходят из базы.</p>
+
+<p>Сначала посмотрим на контроллер, который просто отдаёт шаблон. В нём ещё нет данных, но уже есть <code class="inl">render()</code> — точка встречи контроллера и разметки.</p>
+
+<div class="term"><div class="term__word">render()</div>
+<p>Функция Django, которая принимает объект запроса, имя шаблона и словарь контекста, а возвращает готовый HTTP-ответ с HTML.</p>
+<p class="term__example"><code class="inl">render(request, 'students/index.html', context)</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">Контекст</div>
+<p>Структура данных (словарь), которая передаётся в шаблон. Ключи словаря становятся именами переменных.</p>
+<p class="term__example"><code class="inl">{'student': student, 'groups': groups}</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">Шаблонная переменная</div>
+<p>Имя в двойных фигурных скобках, вместо которого Django подставляет значение из контекста.</p>
+<p class="term__example"><code class="inl">{{ student_name }}</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">Точечная нотация</div>
+<p>Способ обращения к атрибутам и методам объекта через точку: имя объекта, точка, имя поля.</p>
+<p class="term__example"><code class="inl">{{ student.first_name }}</code>.</p>
+</div>
+
+<section class="section" id="render"><h2 class="h2"><span class="badge">📨</span>Контроллер отдаёт шаблон</h2>
+
+<p>Начнём с примера без данных. Такой код полезен, когда страница полностью статическая: например, «О школе» или «Контакты».</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/views.py</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from django.shortcuts import render
+
+def example_view(request):
+    return render(request, 'students/example.html')</code></pre>
+    </div>
+
+<p>Здесь <code class="inl">example_view</code> — функция контроллера, <code class="inl">request</code> — объект запроса, а строка <code class="inl">'students/example.html'</code> — путь к шаблону от папки <code class="inl">templates</code>.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/templates/students/example.html</span><span class="codecard__badge">html</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-html">&lt;!DOCTYPE html&gt;
+&lt;html lang="ru"&gt;
+&lt;head&gt;
+    &lt;meta charset="UTF-8"&gt;
+    &lt;title&gt;Пример&lt;/title&gt;
+&lt;/head&gt;
+&lt;body&gt;
+    &lt;h1&gt;Простой пример шаблона&lt;/h1&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+
+<p>По адресу контроллера пользователь увидит страницу с заголовком «Простой пример шаблона». Третьего аргумента у <code class="inl">render()</code> нет — значит, шаблон получит пустой контекст.</p>
+
+<div class="note"><div class="callout__title">🧠 Без данных — тоже шаблон</div>
+<p>Даже статическую страницу лучше держать в шаблоне, чем собирать HTML-строку в Python. Так разметка остаётся в HTML-файле, а контроллер занимается запросом.</p>
+</div>
+
+</section>
+
+<section class="section" id="context"><h2 class="h2"><span class="badge">🗂</span>Контекст — словарь данных</h2>
+
+<p>Теперь достанем студента из базы и положим в контекст. Ключ <code class="inl">'student'</code> придумываешь ты: именно по этому имени шаблон будет искать данные.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/views.py</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from django.shortcuts import render
+
+from .models import Student
+
+def student_page(request):
+    student = Student.objects.get(id=1)
+    context = {
+        'student': student,
+    }
+    return render(request, 'students/student_page.html', context)</code></pre>
+    </div>
+
+<p><code class="inl">Student.objects.get(id=1)</code> возвращает один объект. <code class="inl">context</code> — обычный словарь Python. В <code class="inl">render()</code> он попадает третьим аргументом и превращается в набор переменных шаблона.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/templates/students/student_page.html</span><span class="codecard__badge">html</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-html">&lt;!DOCTYPE html&gt;
+&lt;html lang="ru"&gt;
+&lt;head&gt;
+    &lt;meta charset="UTF-8"&gt;
+    &lt;title&gt;Студент&lt;/title&gt;
+&lt;/head&gt;
+&lt;body&gt;
+    &lt;h1&gt;Карточка студента&lt;/h1&gt;
+    &lt;p&gt;Имя: {{ student.first_name }}&lt;/p&gt;
+    &lt;p&gt;Фамилия: {{ student.last_name }}&lt;/p&gt;
+    &lt;p&gt;Курс: {{ student.get_year_display }}&lt;/p&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+
+<ul><li><code class="inl">{{ student.first_name }}</code> — поле объекта из контекста;</li>
+<li><code class="inl">{{ student.get_year_display }}</code> — метод модели, который возвращает читаемый курс;</li>
+<li>скобки после метода в шаблоне не пишут: Django вызовет его сам;</li>
+<li>ключи контекста и имена переменных должны совпадать, иначе на странице будет пусто.</li>
+</ul>
+
+<p>Словарь может содержать не только объект. Часто в него кладут отдельные строки: например, <code class="inl">'student_name': f'{student.first_name} {student.last_name}'</code>. Тогда в шаблоне будет <code class="inl">{{ student_name }}</code>.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/views.py · подготовленные строки</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">def index(request):
+    student = Student.objects.get(id=1)
+    context = {
+        'student_name': f'{student.first_name} {student.last_name}',
+        'student_year': student.get_year_display(),
+    }
+    return render(request, 'students/index.html', context)</code></pre>
+    </div>
+
+<div class="note"><div class="callout__title">🧠 Ключ — это имя переменной</div>
+<p>Если в контексте ключ <code class="inl">'student'</code>, а в шаблоне написано <code class="inl">{{ students.first_name }}</code>, ошибки не будет. Django молча подставит пустую строку. Поэтому опечатки в именах ищут глазами.</p>
+</div>
+
+</section>
+
+<section class="section" id="dot"><h2 class="h2"><span class="badge">🔍</span>Точечная нотация</h2>
+
+<p>Через точку в шаблоне можно добраться до поля, связанного объекта или метода. Это не Python-код, но правила похожи: <code class="inl">{{ object.field }}</code>.</p>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Выражение</th>
+<th>Что вернёт</th>
+<th>Где пригодится</th>
+</tr>
+</thead>
+<tbody><tr><td><code>{{ student.first_name }}</code></td>
+<td>имя студента</td>
+<td>карточка</td>
+</tr>
+<tr><td><code>{{ student.last_name }}</code></td>
+<td>фамилия</td>
+<td>список</td>
+</tr>
+<tr><td><code>{{ student.get_year_display }}</code></td>
+<td>«Первый курс»</td>
+<td>бейдж курса</td>
+</tr>
+<tr><td><code>{{ student.group.name }}</code></td>
+<td>название группы</td>
+<td>карточка и список</td>
+</tr>
+<tr><td><code>{{ grade.created_at }}</code></td>
+<td>дата выставления</td>
+<td>журнал оценок</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>Связи работают так же, как в ORM: <code class="inl">student.group</code> — объект группы, <code class="inl">.name</code> — её поле. Если связи нет, Django не упадёт, а покажет пустоту.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/views.py · детали студента</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from django.shortcuts import render
+
+from .models import Student
+
+def student_detail(request, student_id):
+    student = Student.objects.get(id=student_id)
+    context = {'student': student}
+    return render(request, 'students/student_detail.html', context)</code></pre>
+    </div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/templates/students/student_detail.html</span><span class="codecard__badge">html</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-html">&lt;h1&gt;Детали студента&lt;/h1&gt;
+&lt;p&gt;Имя: {{ student.first_name }}&lt;/p&gt;
+&lt;p&gt;Фамилия: {{ student.last_name }}&lt;/p&gt;
+&lt;p&gt;Курс: {{ student.get_year_display }}&lt;/p&gt;
+&lt;p&gt;Группа: {{ student.group.name }}&lt;/p&gt;</code></pre>
+    </div>
+
+<p>В конспекте есть пример с фотографией: <code class="inl">{{ student.photo.url }}</code>. Это тоже точечная нотация, только поле — <code class="inl">ImageField</code>, а <code class="inl">.url</code> даёт адрес файла. В нашей модели фото пока нет, поэтому этот пример оставляем как ориентир.</p>
+
+<div class="note"><div class="callout__title">🧠 Метод без скобок</div>
+<p>В шаблоне <code class="inl">{{ student.get_year_display }}</code> вызывается автоматически. Если написать скобки, Django их не поймёт: синтаксис переменной их не поддерживает.</p>
+</div>
+
+</section>
+
+<div class="try">
+      <div class="try__label">Практика · собери контекст</div>
+
+      <h3>Страница группы</h3>
+
+      <p>Нужно показать название группы и имя её куратора. Какие ключи положишь в контекст и как назовёшь переменные в шаблоне?</p>
+
+      <details class="answer"><summary>Показать один из вариантов</summary><p>В контекст можно положить сам объект: <code>{'group': group}</code>. В шаблоне — <code>{{ group.name }}</code>. Если куратор хранится отдельным полем, добавь <code>{{ group.curator }}</code>. Главное — одинаковые имена в словаре и в разметке.</p>
+</details>
+      
+    </div>
+
+<div class="predict"><p class="predict__q">В контексте ключ <code class="inl">'student'</code>. Что покажет <code class="inl">{{ student.first_name }}</code>, если у студента нет имени?</p>
+<details class="answer"><summary>Проверить себя</summary><p>Пустую строку. Django не выбрасывает ошибку для отсутствующего атрибута или пустого значения; страница просто останется без текста в этом месте.</p>
+</details></div>
+
+<div class="quiz" data-answer="a">
+        <p class="quiz__q">Что Django ожидает третьим аргументом функции <code class="inl">render()</code>?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">Словарь контекста</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">Объект запроса</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">Имя шаблона</button>
+        </div>
+
+        <p class="quiz__why" hidden>Порядок такой: <code>request</code>, путь к шаблону, контекст. Если контекст не нужен, третий аргумент можно не передавать.</p>
+
+      </div>
+
+<div class="quiz" data-answer="b">
+        <p class="quiz__q">В контексте лежит <code class="inl">{'student': student}</code>. Как вывести имя студента?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A"><code>{{ student->first_name }}</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B"><code>{{ student.first_name }}</code></button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C"><code>{% student.first_name %}</code></button>
+        </div>
+
+        <p class="quiz__why" hidden>Переменные заключаются в двойные фигурные скобки, а к полям обращаются через точку. Фигурные скобки с процентами — для тегов, стрелка — синтаксис из другого языка.</p>
+
+      </div>
+
+<div class="errors"><div class="error-card"><div class="error-card__title">На странице пусто вместо данных</div>
+<div class="error-card__row"><b>Причина:</b> Ключ в контексте и имя переменной в шаблоне не совпадают, либо контекст вообще не передан.</div>
+<div class="error-card__row"><b>Лечение:</b> Сравни <code class="inl">'student'</code> в словаре и <code class="inl">{{ student }}</code> в шаблоне. Проверь, что контекст стоит третьим аргументом <code class="inl">render()</code>.</div>
+</div>
+<div class="error-card"><div class="error-card__title"><code class="inl">DoesNotExist</code> у Student</div>
+<div class="error-card__row"><b>Причина:</b> В базе нет студента с таким <code class="inl">id</code>, а <code class="inl">get()</code> требует ровно один объект.</div>
+<div class="error-card__row"><b>Лечение:</b> Проверь данные в админке или через shell. Для страницы списка используй <code class="inl">all()</code>, а не <code class="inl">get()</code>.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Метод выводится как текст</div>
+<div class="error-card__row"><b>Причина:</b> В шаблоне написаны скобки: <code class="inl">{{ student.get_year_display() }}</code>.</div>
+<div class="error-card__row"><b>Лечение:</b> Убери скобки. Django вызывает метод сам, если в переменной указано его имя.</div>
+</div>
+</div>
+
+<div class="summary"><div class="summary__title">✓ Что ты теперь понимаешь</div>
+<ul><li>Контекст — словарь, который контроллер передаёт в шаблон.</li>
+<li>Переменные шаблона заключаются в <code class="inl">{{ }}</code>.</li>
+<li>Ключ контекста и имя переменной должны совпадать.</li>
+<li>К полям и связанным объектам обращаются через точку.</li>
+<li>Методы в шаблоне вызываются без скобок.</li>
+</ul>
+</div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.6 · «Шаблон и слепок»</span>
+      <span><a href="00-start.html">Назад: Подготовка</a> · <a href="02-tags.html">Дальше: Теги</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

@@ -1,0 +1,206 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6.7. Два способа — FBV и CBV: функции и классы, CRUD на дженериках</title>
+<meta name="description" content="6.7: FBV и CBV в Django. View и TemplateView, ListView и DetailView, CRUD на дженериках, переопределение методов и выбор подхода в проекте school.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="home" data-nopager="1">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.7</span>
+      <span class="brand__title">Два способа<small>Этап 6 · урок 6.7 · FBV и CBV: функции и классы, CRUD на дженериках</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="cover-hero">
+    <div class="cover-hero__grid">
+      <div>
+        <div class="hero__eyebrow">Этап 6 · урок 6.7 · 8 остановок</div>
+
+        <h1>Два<span class="line2">способа</span></h1>
+
+        <p class="cover-hero__lead">Ты уже писал контроллеры функциями: принял запрос, собрал контекст, вернул ответ. Теперь посмотрим на второй способ — классы, которые берут типовую работу на себя. Переведём страницы школы на дженерики Django и соберём полный CRUD студентов.</p>
+
+        <div class="meta meta--top"><span class="chip">⏱ ~3,5 часа</span><span class="chip">🪟 Windows 11</span><span class="chip">🐍 Python 3.12</span><span class="chip">🧩 Django</span></div>
+
+        
+        <a class="continue-card" id="continue" hidden href="00-start.html"></a>
+      </div>
+
+      <div class="cover-hero__art">
+        <img src="assets/img/hero-cover.svg" alt="Иллюстрация: два пульта управления рядом — простой рычаг и панель с готовыми режимами" width="1200" height="800">
+        <img class="cover-hero__mascot" src="assets/img/mascot-medyanka.webp" alt="Медянка — медная змейка" width="900" height="900" loading="lazy">
+        <div class="cover-hero__badge">С тобой будет Медянка<span>медная змейка и главный объяснятор</span></div>
+
+      </div>
+
+    </div>
+
+  </header>
+
+  <div class="narrow">
+<p><b>Сергей</b> открыл <code class="inl">students/views.py</code> и переписал контроллер списка в третий раз. <b>Алиса</b> принесла свой вариант — короткий класс на пять строк. <b>Денис</b> смотрит на оба файла и спрашивает: «А какой из них правильный?»</p>
+
+<p>Правильные оба. Функция и класс — это два способа описать одно и то же поведение. Функция прямолинейна: всё, что происходит, написано у тебя перед глазами. Класс наследует готовую логику и просит только настроить её под свою модель.</p>
+
+<p>В этом уроке ты переведёшь контроллеры школы на классы, соберёшь полный CRUD студентов на дженериках и научишься переопределять методы так, чтобы не сломать то, что Django уже умеет делать сам.</p>
+
+<section class="section" id="why"><h2 class="h2"><span class="badge">🧠</span>Зачем вообще второй способ?</h2>
+
+<p>FBV ты знаешь хорошо: функция принимает <code class="inl">request</code> и возвращает ответ. Всё видно сверху донизу, и для одной нестандартной страницы это по-прежнему лучший выбор.</p>
+
+<p>Но типовые страницы повторяются: список объектов, карточка объекта, форма создания, форма редактирования, подтверждение удаления. Писать для каждой такую функцию — значит снова и снова собирать одно и то же. Django предлагает готовые классы под эти задачи.</p>
+
+<p><b>CBV (Class-Based Views)</b> — это способ определения и обработки представлений в Django с помощью классов. Ты описываешь класс, наследуешь его от готового дженерика и настраиваешь атрибутами: какая модель, какой шаблон, куда перенаправить после сохранения.</p>
+
+<div class="principles principles--2x2"><div class="principle"><div class="principle__icon">🧩</div>
+<h3>FBV</h3>
+<p>Функция на каждый маршрут. Вся логика в одном месте, читается сверху вниз, легко добавить нестандартное условие.</p>
+</div>
+<div class="principle"><div class="principle__icon">🏗</div>
+<h3>CBV</h3>
+<p>Класс, унаследованный от готового представления. Поведение задаётся атрибутами и методами, а не порядком строк.</p>
+</div>
+<div class="principle"><div class="principle__icon">⚙️</div>
+<h3>Дженерики</h3>
+<p>Готовые классы Django для CRUD: <code class="inl">ListView</code>, <code class="inl">DetailView</code>, <code class="inl">CreateView</code>, <code class="inl">UpdateView</code>, <code class="inl">DeleteView</code>.</p>
+</div>
+<div class="principle"><div class="principle__icon">🔁</div>
+<h3>CRUD</h3>
+<p>Четыре операции с данными: создать, прочитать, изменить, удалить. Каждая связана со своим HTTP-методом.</p>
+</div>
+</div>
+
+<div class="note"><div class="callout__title">🧠 Меньше кода — не всегда проще</div>
+<p>Класс на пять строк выглядит изящно, но за ним стоит логика базового класса, которую ты не видишь. Пока ты знаешь, какой метод и когда вызывается, это удобно. Как только начинаешь гадать, почему форма не сохранилась, — читай документацию и исходники дженерика.</p>
+</div>
+
+</section>
+
+<section class="section" id="overview"><h2 class="h2"><span class="badge">🗺</span>Что соберём к концу урока</h2>
+
+<p>Мы продолжаем проект <code class="inl">school</code> и приложение <code class="inl">students</code>. Модели <code class="inl">Group</code>, <code class="inl">Student</code> и <code class="inl">Grade</code> уже есть, данные лежат в PostgreSQL. Задача — показать их через классы.</p>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Страница</th>
+<th>Класс Django</th>
+<th>Адрес</th>
+</tr>
+</thead>
+<tbody><tr><td>Список студентов</td>
+<td><code>ListView</code></td>
+<td><code>students/</code></td>
+</tr>
+<tr><td>Карточка студента</td>
+<td><code>DetailView</code></td>
+<td><code>students/&lt;int:pk&gt;/</code></td>
+</tr>
+<tr><td>Новый студент</td>
+<td><code>CreateView</code></td>
+<td><code>students/new/</code></td>
+</tr>
+<tr><td>Редактирование</td>
+<td><code>UpdateView</code></td>
+<td><code>students/&lt;int:pk&gt;/edit/</code></td>
+</tr>
+<tr><td>Удаление</td>
+<td><code>DeleteView</code></td>
+<td><code>students/&lt;int:pk&gt;/delete/</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<ul><li>базовый <code class="inl">View</code> и <code class="inl">TemplateView</code> для статических страниц;</li>
+<li>список и карточка через <code class="inl">ListView</code> и <code class="inl">DetailView</code>;</li>
+<li>полный CRUD на дженериках, включая формы и подтверждение удаления;</li>
+<li>переопределение <code class="inl">get_context_data</code>, <code class="inl">get_queryset</code>, <code class="inl">get_object</code> и <code class="inl">form_valid</code>;</li>
+<li>домашка: перевод контроллеров школы на CBV и PR в ветку <code class="inl">develop</code>.</li>
+</ul>
+
+<p>К концу урока у тебя будет не пять одинаковых функций, а пять коротких классов, в которых видно только то, что отличается от типового сценария.</p>
+
+</section>
+
+    <section class="section" id="map">
+      <div class="kicker">Маршрут</div>
+
+      <h2 class="h2"><span class="badge">🗺️</span>8 остановок</h2>
+
+      <p>Каждая остановка — один понятный шаг. Идти лучше по порядку: следующий урок опирается на предыдущий.</p>
+
+      <figure class="art"><img src="assets/maps/map-lesson.svg" alt="Маршрут урока: 8 остановок" width="1040" height="300" loading="lazy"><figcaption>Маршрут урока: fbv и cbv → view → списки → crud → практика → методы → выбор → домашка.</figcaption></figure>
+
+      <div class="stops-grid" id="stops"></div>
+
+      <div class="note"><div class="callout__title">🧭 Как читать</div>
+<p>Иди по остановкам по порядку: каждая следующая опирается на предыдущую. Код копируй в PyCharm, команды выполняй в PowerShell из корня проекта school. Если страница не открывается — сначала прочитай текст ошибки, потом загляни в карточки ошибок.</p>
+</div>
+
+    </section>
+
+    <section class="section" id="how">
+      <div class="kicker">Правила игры</div>
+
+      <h2 class="h2"><span class="badge">🎮</span>Три правила, чтобы не запутаться</h2>
+
+      <div class="principles"><div class="principle"><div class="principle__icon">✂️</div>
+<h3>Меньше кода не всегда проще</h3>
+<p>Дженерик прячет логику в базовом классе. Прежде чем радоваться короткому классу, убедись, что понимаешь, какой метод что делает.</p>
+</div>
+<div class="principle"><div class="principle__icon">🔗</div>
+<h3>URL и view связаны</h3>
+<p>Класс попадает в <code class="inl">urls.py</code> только через <code class="inl">.as_view()</code>. Имя маршрута и имя класса должны совпадать по смыслу.</p>
+</div>
+<div class="principle"><div class="principle__icon">🧭</div>
+<h3>Проверяй каждый маршрут</h3>
+<p>Пять адресов — пять проверок в браузере. Открыл список, карточку, форму, сохранение, удаление — только тогда CRUD считается рабочим.</p>
+</div>
+</div>
+
+      <div class="meta meta--top"><span class="chip">🗂 11 страниц</span><span class="chip">🏁 12 пунктов домашки</span></div>
+
+      <p>Начнём с подготовки: проверим проект, модели и первый маршрут, который вернёт класс.</p>
+
+      <p><a class="btn" href="00-start.html">Начать урок →</a></p>
+
+    </section>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.7 · «Два способа»</span>
+      <span><a href="../index.html">Серия</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://cdn.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

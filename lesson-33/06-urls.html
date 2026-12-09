@@ -1,0 +1,372 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6 · Маршруты — 6.4</title>
+<meta name="description" content="URLconf Django: path, include, name, параметры адреса и связь маршрута с view.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="urls">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.4</span>
+      <span class="brand__title">Знакомство с Django<small>Этап 6 · урок 6.4 · Проект, приложение, маршруты и первый ответ</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 6 · URLs</div>
+
+      <h1>Маршруты: <span class="accent">адресная книга</span></h1>
+
+      <p class="hero__lead">Контроллер написан, но браузер о нём не знает. Свяжем адреса с функциями через <code class="inl">path</code>, вынесем маршруты приложения в отдельный файл и подключим их через <code class="inl">include</code>. Заодно разберём пространство имён, чтобы два приложения не спорили за имя <code class="inl">about</code>.</p>
+
+      <div class="meta"><span class="chip">⏱ ~35 минут</span><span class="chip">🧭 urls.py</span><span class="chip">🔗 include</span></div>
+
+    </div>
+
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-urls.svg" alt="Иллюстрация: URLs" width="1200" height="800">
+      
+    </figure>
+
+  </header>
+
+  <div class="narrow">
+<div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+
+      <div><div class="analogy__label">Медянка объясняет</div>
+<p>В большом доме не ищут квартиру наугад. На входе висит указатель: «Стоматология — 2 этаж, бухгалтерия — 3 этаж». Внутри этажа свой список кабинетов.</p>
+<p>Маршруты работают так же. В <code class="inl">config/urls.py</code> написано, что адреса, начинающиеся с <code class="inl">students/</code>, обслуживает приложение <b>students</b>. А внутри <code class="inl">students/urls.py</code> — свой список: <code class="inl">about/</code>, <code class="inl">contact/</code>.</p>
+</div>
+
+    </div>
+
+<p><b>Сергей</b> написал контроллер <code class="inl">about</code>, открыл <code class="inl">/students/about/</code> и получил 404. <b>Алиса</b> нашла причину за минуту: маршрут приложения не был подключён в корневом <code class="inl">urls.py</code>. Контроллер есть, адреса в адресной книге нет.</p>
+
+<p>Маршрутизация — процесс, который связывает URL-адреса с функциями-контроллерами. Маршруты определяются в списке <code class="inl">urlpatterns</code>, где каждому шаблону адреса соответствует контроллер и, по желанию, имя.</p>
+
+<section class="section" id="path"><h2 class="h2"><span class="badge">🧭</span>Первый маршрут</h2>
+
+<p>В простейшем случае маршрут задаётся функцией <code class="inl">path</code>: первым аргументом идёт часть адреса, вторым — контроллер, третьим — имя маршрута.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/urls.py · базовый пример</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from django.urls import path
+from . import views
+
+urlpatterns = [
+    path('home/', views.home, name='home'),
+    path('about/', views.about, name='about'),
+]</code></pre>
+    </div>
+
+<div class="term"><div class="term__word">Маршрутизация</div>
+<p>Связывание URL-адресов с контроллерами. Django читает список <code class="inl">urlpatterns</code> сверху вниз и выбирает первый подходящий шаблон.</p>
+<p class="term__example"><code class="inl">path('about/', views.about)</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">urlpatterns</div>
+<p>Список маршрутов в файле <code class="inl">urls.py</code>. Порядок важен: более конкретные адреса ставят выше общих.</p>
+<p class="term__example"><code class="inl">urlpatterns = [ ... ]</code>.</p>
+</div>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Часть <code>path</code></th>
+<th>Что означает</th>
+</tr>
+</thead>
+<tbody><tr><td><code>'about/'</code></td>
+<td>часть URL, по которой открывается страница</td>
+</tr>
+<tr><td><code>views.about</code></td>
+<td>функция-контроллер</td>
+</tr>
+<tr><td><code>name='about'</code></td>
+<td>имя маршрута для ссылок и перенаправлений</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>Имя маршрута — не украшение. По нему можно строить адрес в HTML-строке или в коде через <code class="inl">reverse()</code>, и тогда при смене URL ссылки не придётся править по всему проекту.</p>
+
+<div class="note"><div class="callout__title">🧠 Слэш в конце</div>
+<p>В Django принято заканчивать маршрут слэшем: <code class="inl">'about/'</code>. Тогда адрес <code class="inl">/students/about/</code> открывается сразу, без лишнего перенаправления.</p>
+</div>
+
+</section>
+
+<section class="section" id="include"><h2 class="h2"><span class="badge">🔗</span>Подключаем маршруты приложения</h2>
+
+<p>Держать все адреса в одном <code class="inl">config/urls.py</code> неудобно: проект растёт, файл превращается в свалку. Поэтому маршруты приложения выносят в <code class="inl">students/urls.py</code>, а в корневом файле подключают через <code class="inl">include</code>.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">config/urls.py</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from django.contrib import admin
+from django.urls import path, include
+
+urlpatterns = [
+    path('admin/', admin.site.urls),
+    path('students/', include('students.urls')),
+]</code></pre>
+    </div>
+
+<div class="term"><div class="term__word">include</div>
+<p>Функция, которая подключает маршруты из другого файла под общим префиксом.</p>
+<p class="term__example"><code class="inl">path('students/', include('students.urls'))</code>.</p>
+</div>
+
+<p>Префикс <code class="inl">students/</code> в корневом файле наследуется всеми маршрутами приложения. Если внутри написано <code class="inl">about/</code>, итоговый адрес будет <code class="inl">/students/about/</code>.</p>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Маршрут в приложении</th>
+<th>Префикс в проекте</th>
+<th>Итоговый адрес</th>
+</tr>
+</thead>
+<tbody><tr><td><code>''</code></td>
+<td><code>students/</code></td>
+<td><code>/students/</code></td>
+</tr>
+<tr><td><code>about/</code></td>
+<td><code>students/</code></td>
+<td><code>/students/about/</code></td>
+</tr>
+<tr><td><code>contact/</code></td>
+<td><code>students/</code></td>
+<td><code>/students/contact/</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>Файл <code class="inl">students/urls.py</code> создаётся вручную — <code class="inl">startapp</code> его не делает. Внутри нужны импорт <code class="inl">path</code>, импорт <code class="inl">views</code> и список <code class="inl">urlpatterns</code>.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/urls.py</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from django.urls import path
+from students import views
+
+urlpatterns = [
+    path('about/', views.about, name='about'),
+]</code></pre>
+    </div>
+
+</section>
+
+<section class="section" id="namespace"><h2 class="h2"><span class="badge">🏷</span>Пространство имён</h2>
+
+<p>Представь, что в проекте два приложения — <b>students</b> и <b>courses</b> — и в обоих есть маршрут с именем <code class="inl">list</code>. Без разделения Django не поймёт, какой именно <code class="inl">list</code> имеется в виду.</p>
+
+<div class="term"><div class="term__word">Пространство имён (namespace)</div>
+<p>Способ сгруппировать маршруты приложения, чтобы их имена не конфликтовали с маршрутами других приложений.</p>
+<p class="term__example"><code class="inl">students:list</code> и <code class="inl">courses:list</code>.</p>
+</div>
+
+<p>Пространство имён задаётся в два шага: в <code class="inl">students/urls.py</code> появляется переменная <code class="inl">app_name</code>, а в корневом <code class="inl">include</code> — параметр <code class="inl">namespace</code>.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/urls.py · app_name</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from django.urls import path
+from . import views
+
+app_name = 'students'
+
+urlpatterns = [
+    path('', views.students_list, name='students_list'),
+]</code></pre>
+    </div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">config/urls.py · namespace</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from django.urls import path, include
+
+urlpatterns = [
+    path('students/', include('students.urls', namespace='students')),
+]</code></pre>
+    </div>
+
+<p>Теперь имя маршрута звучит как <code class="inl">students:students_list</code>. Если подключить второе приложение с <code class="inl">app_name = 'courses'</code>, его маршрут <code class="inl">list</code> станет <code class="inl">courses:list</code> и конфликта не будет.</p>
+
+<div class="note"><div class="callout__title">💡 Когда это нужно</div>
+<p>Для одного приложения пространство имён можно не вводить. Как только приложений становится два и больше — вводи: это дешевле, чем потом искать, почему ссылка ведёт не туда.</p>
+</div>
+
+</section>
+
+<section class="section" id="params"><h2 class="h2"><span class="badge">🔢</span>Параметры в адресе</h2>
+
+<p>Иногда адрес должен нести данные: номер ученика, страницу списка, slug статьи. В <code class="inl">path</code> для этого есть угловые скобки с типом и именем.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/urls.py · параметр</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from django.urls import path
+from . import views
+
+urlpatterns = [
+    path('item/&lt;int:item_id&gt;/', views.show_item, name='show_item'),
+]</code></pre>
+    </div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/views.py · приём параметра</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from django.http import HttpResponse
+
+def show_item(request, item_id):
+    return HttpResponse(f'&lt;h1&gt;Ученик {item_id}&lt;/h1&gt;')</code></pre>
+    </div>
+
+<p>Запись <code class="inl">&lt;int:item_id&gt;</code> означает: в этом месте адреса ожидается целое число, и контроллер получит его как аргумент <code class="inl">item_id</code>. Если в адрес подставить слово, маршрут не совпадёт.</p>
+
+<div class="note"><div class="callout__title">🧠 Порядок аргументов</div>
+<p>Сначала в функцию приходит <code class="inl">request</code>, затем параметры из адреса в том порядке, в котором они перечислены в <code class="inl">path</code>.</p>
+</div>
+
+</section>
+
+<section class="section" id="practice"><h2 class="h2"><span class="badge">🎯</span>Практика: от адреса к странице</h2>
+
+<div class="try">
+      <div class="try__label">Задача 1 · подключи about</div>
+
+      <h3>Сделай страницу доступной</h3>
+
+      <p>Создай <code class="inl">students/urls.py</code>, опиши маршрут <code class="inl">about/</code> и подключи файл в <code class="inl">config/urls.py</code> под префиксом <code class="inl">students/</code>. Какой адрес откроется в браузере?</p>
+
+      <details class="answer"><summary>Показать разбор</summary><p>В <code class="inl">students/urls.py</code>: <code class="inl">path('about/', views.about, name='about')</code>. В <code class="inl">config/urls.py</code>: <code class="inl">path('students/', include('students.urls'))</code>. Итоговый адрес — <code class="inl">http://127.0.0.1:8000/students/about/</code>. Если 404 — проверь, что <code class="inl">include</code> действительно добавлен в <code class="inl">urlpatterns</code>, а не просто импортирован.</p>
+</details>
+      
+    </div>
+
+<div class="try">
+      <div class="try__label">Задача 2 · собери адрес</div>
+
+      <h3>Сложи префиксы</h3>
+
+      <p>В корневом файле стоит <code class="inl">path('students/', include('students.urls'))</code>. В приложении — <code class="inl">path('about/', ...)</code> и <code class="inl">path('contact/', ...)</code>. Запиши оба итоговых адреса.</p>
+
+      <details class="answer"><summary>Показать разбор</summary><p>Получатся <code class="inl">/students/about/</code> и <code class="inl">/students/contact/</code>. Префикс из корневого файла складывается с маршрутом приложения; внутри приложения префикс <code class="inl">students/</code> повторять не нужно.</p>
+</details>
+      
+    </div>
+
+<div class="try">
+      <div class="try__label">Задача 3 · параметр</div>
+
+      <h3>Открой ученика по номеру</h3>
+
+      <p>Добавь маршрут <code class="inl">item/&lt;int:student_id&gt;/</code> и контроллер, который возвращает номер ученика. Проверь адреса <code class="inl">/students/item/1/</code> и <code class="inl">/students/item/abc/</code>.</p>
+
+      <details class="answer"><summary>Показать разбор</summary><p>Маршрут: <code class="inl">path('item/&lt;int:student_id&gt;/', views.show_item, name='show_item')</code>. Контроллер: <code class="inl">def show_item(request, student_id):</code> и <code class="inl">HttpResponse(f'Ученик {student_id}')</code>. Число откроется, слово <code class="inl">abc</code> не совпадёт с <code class="inl">&lt;int:...&gt;</code> и даст 404.</p>
+</details>
+      
+    </div>
+
+<div class="predict"><p class="predict__q">В корневом файле написано <code class="inl">path('students/', include('students.urls'))</code>, а внутри приложения — <code class="inl">path('students/about/', ...)</code>. Какой адрес получится?</p>
+<details class="answer"><summary>Проверить себя</summary><p>Получится <code class="inl">/students/students/about/</code>: префиксы складываются. Внутри приложения пишут часть адреса без префикса — <code class="inl">about/</code>.</p>
+</details></div>
+
+<div class="quiz" data-answer="b">
+        <p class="quiz__q">Что делает <code>include</code> в корневом <code>urls.py</code>?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">Создаёт базу данных</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">Подключает маршруты из другого файла</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">Запускает сервер разработки</button>
+        </div>
+
+        <p class="quiz__why" hidden>include подключает набор маршрутов из другого файла, например students.urls, под общим префиксом.</p>
+
+      </div>
+
+<div class="quiz" data-answer="c">
+        <p class="quiz__q">Зачем нужна переменная <code>app_name</code>?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">Переименовывает приложение в настройках</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">Указывает имя HTML-файла</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">Задаёт пространство имён для маршрутов приложения</button>
+        </div>
+
+        <p class="quiz__why" hidden>app_name задаёт пространство имён. Вместе с параметром namespace в include оно защищает имена маршрутов от конфликтов.</p>
+
+      </div>
+
+</section>
+
+<section class="section" id="trouble"><h2 class="h2"><span class="badge">⚠️</span>Ошибки маршрутизации</h2>
+
+<div class="errors"><div class="error-card"><div class="error-card__title">404 на существующий контроллер</div>
+<div class="error-card__row"><b>Причина:</b> Маршрут не попал в <code>urlpatterns</code> или <code>include</code> не подключён в корневом URLconf.</div>
+<div class="error-card__row"><b>Лечение:</b> Проверь <code>path(...)</code> в <code>students/urls.py</code> и <code>path('students/', include('students.urls'))</code> в <code>config/urls.py</code>.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Двойной префикс в адресе</div>
+<div class="error-card__row"><b>Причина:</b> Префикс указан и в корневом <code>include</code>, и внутри приложения.</div>
+<div class="error-card__row"><b>Лечение:</b> В приложении оставь только <code>about/</code>, а префикс <code>students/</code> — только в корневом файле. Итоговый адрес: <code>/students/about/</code>.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Namespace без app_name</div>
+<div class="error-card__row"><b>Причина:</b> <code>include(..., namespace='students')</code> требует <code>app_name</code> в файле маршрутов приложения.</div>
+<div class="error-card__row"><b>Лечение:</b> Добавь <code>app_name = 'students'</code> в <code>students/urls.py</code>. Если пространство имён не нужно, убери <code>namespace</code> из <code>include</code>.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Маршрут без слэша</div>
+<div class="error-card__row"><b>Причина:</b> <code>path('about')</code> не совпадает с адресом <code>/students/about/</code>; Django может отдать 404 или перенаправление.</div>
+<div class="error-card__row"><b>Лечение:</b> Пиши <code>path('about/', ...)</code> и открывай адрес со слэшем. Проверь, что в конце маршрута стоит <code>/</code>.</div>
+</div>
+</div>
+
+</section>
+
+<div class="summary"><div class="summary__title">✓ Что ты теперь понимаешь</div>
+<ul><li>Маршруты живут в <code>urls.py</code> и описываются в <code>urlpatterns</code>.</li>
+<li><code>path</code> связывает адрес, контроллер и имя маршрута.</li>
+<li><code>include</code> подключает маршруты приложения под общим префиксом.</li>
+<li><code>app_name</code> и <code>namespace</code> защищают имена маршрутов от конфликтов.</li>
+<li>Параметры адреса задаются как <code>&lt;int:item_id&gt;</code> и приходят в контроллер аргументами.</li>
+</ul>
+</div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.4 · «Знакомство с Django»</span>
+      <span><a href="05-views.html">Назад: View</a> · <a href="07-static.html">Дальше: Статика</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

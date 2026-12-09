@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4 · Базовый шаблон — 6.6</title>
+<meta name="description" content="Наследование шаблонов Django: base.html, теги extends и block, подшаблон header.html через include, структура папки templates.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="base">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.6</span>
+      <span class="brand__title">Шаблон и слепок<small>Этап 6 · урок 6.6 · шаблоны Django: контекст, теги, фильтры и наследование</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 4 · Наследование</div>
+
+      <h1>Базовый шаблон и <span class="accent">наследование</span></h1>
+
+      <p class="hero__lead">Шапка, меню и подвал повторяются на каждой странице. Вынесем их в один каркас, а дочерним шаблонам оставим только их собственное содержимое.</p>
+
+      <div class="meta"><span class="chip">⏱ ~30 минут</span><span class="chip">🧱 extends</span><span class="chip">🧩 include</span></div>
+
+    </div>
+
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-base.svg" alt="Иллюстрация: Наследование" width="1200" height="800">
+      
+    </figure>
+
+  </header>
+
+  <div class="narrow">
+<div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+
+      <div><div class="analogy__label">Медянка объясняет</div>
+<p>В типографии не рисуют заново бланк для каждой справки. Есть один утверждённый бланк с шапкой и подписью, а меняется только тело документа.</p>
+<p>Базовый шаблон — это бланк. Дочерние шаблоны заполняют его блоки. Если завтра поменяется шапка, правишь бланк один раз, и все страницы получают новую.</p>
+</div>
+
+    </div>
+
+<p><b>Сергей</b> открыл четыре шаблона и увидел, что меню скопировано в каждый. <b>Алиса</b> предлагает «просто не трогать меню», <b>Денис</b> — «сделать один файл и подключать». Второй вариант и есть наследование.</p>
+
+<p>Сначала разберёмся с терминами. Базовый шаблон содержит общие элементы. Дочерний расширяет его и переопределяет блоки. Подшаблон — маленький фрагмент, который включают внутрь другого шаблона.</p>
+
+<div class="term"><div class="term__word">Базовый шаблон</div>
+<p>Шаблон-основа с общими элементами: заголовком, меню, подвалом, подключением стилей.</p>
+<p class="term__example"><code class="inl">base.html</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">Дочерний шаблон</div>
+<p>Шаблон, который расширяет базовый и заполняет его блоки своим содержимым.</p>
+<p class="term__example"><code class="inl">group_list.html</code> с <code class="inl">{% extends 'students/base.html' %}</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">Тег block</div>
+<p>Именованное место в базовом шаблоне, которое дочерний шаблон может заменить.</p>
+<p class="term__example"><code class="inl">{% block content %}{% endblock %}</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">Тег include</div>
+<p>Включает содержимое другого шаблона в текущее место. Нужен для небольших повторяемых фрагментов.</p>
+<p class="term__example"><code class="inl">{% include 'students/header.html' %}</code>.</p>
+</div>
+
+<section class="section" id="tree"><h2 class="h2"><span class="badge">🗂</span>Структура шаблонов</h2>
+
+<p>Соберём папку так, чтобы общие файлы лежали рядом, а страницы — в той же подпапке приложения.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/ · дерево шаблонов</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">templates/
+└── students/
+    ├── base.html
+    ├── header.html
+    ├── group_list.html
+    ├── group_detail.html
+    └── student_detail.html</code></pre>
+    </div>
+
+<p><code class="inl">base.html</code> — каркас. <code class="inl">header.html</code> — маленький подшаблон с заголовком и подзаголовком. Остальные файлы — страницы, которые расширяют базу.</p>
+
+<div class="note"><div class="callout__title">🧠 Один каркас на все страницы</div>
+<p>Не обязательно делать ровно два файла. Если общих частей много, выдели несколько подшаблонов: меню, хлебные крошки, карточку студента. Главное — не дублировать разметку.</p>
+</div>
+
+</section>
+
+<section class="section" id="base"><h2 class="h2"><span class="badge">🧱</span>Пишем base.html</h2>
+
+<p>В базовом шаблоне остаётся всё, что повторяется: <code class="inl">&lt;html&gt;</code>, <code class="inl">&lt;head&gt;</code>, меню, контейнер для содержимого и подвал. Места, которые меняются, помечаем блоками.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/templates/students/base.html</span><span class="codecard__badge">html</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-html">&lt;!DOCTYPE html&gt;
+&lt;html lang="ru"&gt;
+&lt;head&gt;
+    &lt;meta charset="UTF-8"&gt;
+    &lt;meta name="viewport" content="width=device-width, initial-scale=1.0"&gt;
+    &lt;title&gt;{% block title %}Сайт студентов{% endblock %}&lt;/title&gt;
+&lt;/head&gt;
+&lt;body&gt;
+    &lt;nav&gt;
+        &lt;a href="{% url 'group_list' %}"&gt;Группы&lt;/a&gt;
+    &lt;/nav&gt;
+    &lt;main&gt;
+        {% block content %}{% endblock %}
+    &lt;/main&gt;
+    &lt;footer&gt;
+        &lt;p&gt;Школа Skypro&lt;/p&gt;
+    &lt;/footer&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+
+<p><code class="inl">{% block title %}</code> задаёт заголовок вкладки, <code class="inl">{% block content %}</code> — основное содержимое. Внутри блока может быть текст по умолчанию: он покажется, если дочерний шаблон блок не переопределил.</p>
+
+<div class="note"><div class="callout__title">🧠 Блоков может быть несколько</div>
+<p>Имена блоков придумываешь ты. Обычно хватает <code class="inl">title</code> и <code class="inl">content</code>, но можно добавить <code class="inl">sidebar</code> или <code class="inl">breadcrumbs</code>, если страницы действительно различаются.</p>
+</div>
+
+</section>
+
+<section class="section" id="child"><h2 class="h2"><span class="badge">🧩</span>Дочерний шаблон</h2>
+
+<p>Дочерний шаблон начинается с <code class="inl">{% extends %}</code>. Дальше он заполняет блоки, объявленные в базе. Всё, что стоит вне блоков, Django проигнорирует.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/templates/students/group_list.html</span><span class="codecard__badge">html</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-html">{% extends 'students/base.html' %}
+
+{% block title %}Группы{% endblock %}
+
+{% block content %}
+    &lt;h1&gt;Группы школы&lt;/h1&gt;
+    &lt;ul&gt;
+        {% for group in groups %}
+            &lt;li&gt;{{ group.name }}&lt;/li&gt;
+        {% empty %}
+            &lt;li&gt;Групп пока нет.&lt;/li&gt;
+        {% endfor %}
+    &lt;/ul&gt;
+{% endblock %}</code></pre>
+    </div>
+
+<p>Такой файл не содержит <code class="inl">&lt;html&gt;</code>, <code class="inl">&lt;head&gt;</code> и меню. Вся обвязка приходит из <code class="inl">base.html</code>, а страница добавляет только список групп.</p>
+
+<ul><li><code class="inl">{% extends %}</code> должен быть первым тегом шаблона;</li>
+<li>путь указывается от папки <code class="inl">templates</code>: <code class="inl">'students/base.html'</code>;</li>
+<li>имена блоков в дочернем шаблоне должны совпадать с базой;</li>
+<li>содержимое вне блоков не выводится — это частая причина пустой страницы.</li>
+</ul>
+
+<p>Если дочерний шаблон забыл <code class="inl">{% extends %}</code>, он станет обычной HTML-страницей без общего каркаса. Если забыл блок <code class="inl">content</code>, страница откроется, но без своего содержимого.</p>
+
+</section>
+
+<section class="section" id="include"><h2 class="h2"><span class="badge">📎</span>Подшаблон через include</h2>
+
+<p>Меню и шапку удобно вынести в отдельный файл. Тогда его можно вставить и в базовый шаблон, и в другую страницу, которая не наследует базу.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/templates/students/header.html</span><span class="codecard__badge">html</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-html">&lt;header&gt;
+    &lt;h1&gt;Сайт студентов&lt;/h1&gt;
+    &lt;p&gt;Добро пожаловать в школу Skypro!&lt;/p&gt;
+&lt;/header&gt;</code></pre>
+    </div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">Подключение в базовом шаблоне</span><span class="codecard__badge">html</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-html">&lt;body&gt;
+    {% include 'students/header.html' %}
+    &lt;nav&gt;
+        &lt;a href="{% url 'group_list' %}"&gt;Группы&lt;/a&gt;
+    &lt;/nav&gt;
+    &lt;main&gt;
+        {% block content %}{% endblock %}
+    &lt;/main&gt;
+&lt;/body&gt;</code></pre>
+    </div>
+
+<p>После <code class="inl">{% include 'students/header.html' %}</code> на каждой странице, которая расширяет базу, появятся заголовок и подзаголовок из подшаблона. Правишь один файл — меняются все страницы.</p>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Инструмент</th>
+<th>Что делает</th>
+<th>Когда выбирать</th>
+</tr>
+</thead>
+<tbody><tr><td><code>{% extends %}</code></td>
+<td>строит страницу на основе базы</td>
+<td>полноценные страницы</td>
+</tr>
+<tr><td><code>{% block %}</code></td>
+<td>место для замены</td>
+<td>внутри базового шаблона</td>
+</tr>
+<tr><td><code>{% include %}</code></td>
+<td>вставляет фрагмент</td>
+<td>меню, шапка, карточка</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div class="note"><div class="callout__title">🧠 Не путай extends и include</div>
+<p><code class="inl">extends</code> — это «страница является разновидностью базы». <code class="inl">include</code> — «вставь сюда кусочек». Первый задаёт каркас целиком, второй добавляет фрагмент внутрь.</p>
+</div>
+
+</section>
+
+<section class="section" id="refactor"><h2 class="h2"><span class="badge">🔧</span>Порядок рефакторинга</h2>
+
+<ol class="steps"><li class="step"><div class="step__title">Собери общее</div>
+<p>Открой два-три готовых шаблона и выпиши, что в них совпадает: <code class="inl">&lt;head&gt;</code>, меню, подвал, подключение стилей.</p>
+</li>
+<li class="step"><div class="step__title">Создай base.html</div>
+<p>Перенеси общие части в один файл, а различающиеся места замени блоками <code class="inl">title</code> и <code class="inl">content</code>.</p>
+</li>
+<li class="step"><div class="step__title">Переведи страницы</div>
+<p>В каждом дочернем шаблоне оставь <code class="inl">{% extends %}</code> и заполни только свои блоки. Убери повторяющуюся обвязку.</p>
+</li>
+<li class="step"><div class="step__title">Вынеси мелочи</div>
+<p>Шапку, меню или карточку оформи отдельным подшаблоном и подключи через <code class="inl">{% include %}</code>.</p>
+</li>
+<li class="step"><div class="step__title">Проверь все страницы</div>
+<p>Пройди по каждой ссылке: меню на месте, заголовок вкладки свой, содержимое не потерялось.</p>
+</li>
+</ol>
+
+<p>Рефакторинг делай маленькими шагами и проверяй страницы после каждого. Так проще понять, какой именно файл сломался.</p>
+
+</section>
+
+<div class="try">
+      <div class="try__label">Практика · раздели шаблон</div>
+
+      <h3>Куда вынести меню?</h3>
+
+      <p>На странице групп и на странице студента одинаковое меню. Что сделаешь: блок в base.html или отдельный header.html с include?</p>
+
+      <details class="answer"><summary>Показать рассуждение</summary><p>Если меню общее для всех страниц и меняется редко — достаточно блока или прямой вставки в <code>base.html</code>. Если меню большое или используется в нескольких каркасах — вынеси в <code>header.html</code> и подключай через <code>include</code>.</p>
+</details>
+      
+    </div>
+
+<div class="predict"><p class="predict__q">Дочерний шаблон содержит <code class="inl">&lt;h1&gt;Группы&lt;/h1&gt;</code> перед <code class="inl">{% block content %}</code>. Попадёт ли заголовок на страницу?</p>
+<details class="answer"><summary>Проверить себя</summary><p>Нет. В дочернем шаблоне выводится только содержимое блоков. Всё вне блоков игнорируется, даже если это обычный HTML.</p>
+</details></div>
+
+<div class="quiz" data-answer="a">
+        <p class="quiz__q">Что такое базовый шаблон в Django?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">Шаблон-основа с общими элементами для других шаблонов</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">Шаблон, который используется только на одной странице</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">Файл со стилями для всего проекта</button>
+        </div>
+
+        <p class="quiz__why" hidden>База содержит общий каркас, а дочерние шаблоны его расширяют. Стили — отдельная история, шаблон не заменяет CSS-файл.</p>
+
+      </div>
+
+<div class="quiz" data-answer="b">
+        <p class="quiz__q">Какой тег включает небольшой фрагмент в другой шаблон?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A"><code>{% extends %}</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B"><code>{% include %}</code></button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C"><code>{% block %}</code></button>
+        </div>
+
+        <p class="quiz__why" hidden><code>include</code> вставляет содержимое подшаблона. <code>extends</code> задаёт базу, <code>block</code> обозначает место для замены.</p>
+
+      </div>
+
+<div class="errors"><div class="error-card"><div class="error-card__title"><code class="inl">TemplateSyntaxError: 'extends' must be the first tag</code></div>
+<div class="error-card__row"><b>Причина:</b> Перед <code class="inl">{% extends %}</code> стоит другой тег или HTML.</div>
+<div class="error-card__row"><b>Лечение:</b> Поставь <code class="inl">{% extends %}</code> самой первой строкой шаблона. Комментарии и пустые строки до него тоже лучше убрать.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Страница без меню</div>
+<div class="error-card__row"><b>Причина:</b> Дочерний шаблон не расширяет базу или расширяет не тот файл.</div>
+<div class="error-card__row"><b>Лечение:</b> Проверь путь в <code class="inl">{% extends 'students/base.html' %}</code> и наличие файла по этому пути.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Содержимое страницы пропало</div>
+<div class="error-card__row"><b>Причина:</b> Текст стоит вне <code class="inl">{% block content %}</code> или имя блока не совпадает с базой.</div>
+<div class="error-card__row"><b>Лечение:</b> Перенеси содержимое внутрь блока и сверь имя: <code class="inl">content</code> в базе и в дочернем шаблоне.</div>
+</div>
+</div>
+
+<div class="summary"><div class="summary__title">✓ Что ты теперь понимаешь</div>
+<ul><li>Базовый шаблон хранит общие элементы страниц.</li>
+<li><code class="inl">{% extends %}</code> подключает базу и должен идти первым тегом.</li>
+<li><code class="inl">{% block %}</code> обозначает место, которое заполняет дочерний шаблон.</li>
+<li><code class="inl">{% include %}</code> вставляет небольшой подшаблон.</li>
+<li>Меню и шапка выносятся один раз и меняются во всех страницах сразу.</li>
+</ul>
+</div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.6 · «Шаблон и слепок»</span>
+      <span><a href="03-filters.html">Назад: Фильтры</a> · <a href="05-urls.html">Дальше: URL в шаблонах</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

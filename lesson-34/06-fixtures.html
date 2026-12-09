@@ -1,0 +1,318 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6 · Фикстуры — 6.5</title>
+<meta name="description" content="Фикстуры Django: dumpdata и loaddata, JSON, кодировка UTF-8, --indent и другие параметры. Сохраняем данные school в файл и загружаем их обратно.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="fixtures">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.5</span>
+      <span class="brand__title">Хранилище<small>Этап 6 · урок 6.5 · ORM, модели, миграции, админка и Django shell</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 6 · Фикстуры</div>
+
+      <h1>Фикстуры: <span class="accent">заготовки на зиму</span></h1>
+
+      <p class="hero__lead">Фикстура — файл с данными, который можно загрузить в базу одной командой. Удобно для тестов, демонстраций и начального наполнения. Экспортируем школу в JSON и вернём обратно.</p>
+
+      <div class="meta"><span class="chip">⏱ ~25 минут</span><span class="chip">🥫 dumpdata</span><span class="chip">📥 loaddata</span></div>
+
+    </div>
+
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-fixtures.svg" alt="Иллюстрация: Фикстуры" width="1200" height="800">
+      
+    </figure>
+
+  </header>
+
+  <div class="narrow">
+<div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+
+      <div><div class="analogy__label">Медянка объясняет</div>
+<p>Осенью варят варенье и подписывают банки: «вишня, 2026». Зимой не нужно искать свежие ягоды — открыл банку и получил тот же вкус.</p>
+<p>Фикстура — такая банка с данными. Ты один раз сохранил состав базы в файл, а потом загружаешь его на новом компьютере или в тестовой базе.</p>
+</div>
+
+    </div>
+
+<p><b>Сергей</b> каждый раз вручную создаёт группы и учеников, когда проверяет новую функцию. <b>Алиса</b> предлагает: «Сделай фикстуру. Один файл — и школа снова на месте».</p>
+
+<p><b>Денис</b> предупреждает: «Только не грузи её поверх старых данных вслепую. Сначала посмотри, что внутри».</p>
+
+<p>Разберём экспорт <code class="inl">dumpdata</code>, загрузку <code class="inl">loaddata</code> и параметры, которые особенно важны на Windows.</p>
+
+<div class="term"><div class="term__word">Фикстура</div>
+<p>Способ предварительно заполнить базу данными. Может быть файлом JSON, XML или YAML.</p>
+<p class="term__example"><code class="inl">students_fixture.json</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">dumpdata</div>
+<p>Команда, которая экспортирует данные моделей в файл фикстуры.</p>
+<p class="term__example"><code class="inl">poetry run python manage.py dumpdata students.Student</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">loaddata</div>
+<p>Команда, которая импортирует данные из файла фикстуры в базу, создавая объекты.</p>
+<p class="term__example"><code class="inl">poetry run python manage.py loaddata students_fixture.json</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">--indent</div>
+<p>Параметр <code class="inl">dumpdata</code>, который добавляет отступы в JSON и делает файл читаемым.</p>
+<p class="term__example"><code class="inl">--indent 4</code>.</p>
+</div>
+
+<section class="section" id="export"><h2 class="h2"><span class="badge">📤</span>Экспорт данных</h2>
+
+<p>Сначала в базе должны быть записи: создай их через shell или админку. Потом экспортируй нужную модель в файл.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">PowerShell · экспорт Student</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">poetry run python manage.py dumpdata students.Student --output students_fixture.json</code></pre>
+    </div>
+
+<p>Синтаксис: <code class="inl">dumpdata [app_label].[model_name] --output [output_file]</code>. В имени модели важен регистр: <code class="inl">students.Student</code>.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">PowerShell · с отступами и UTF-8</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">poetry run python -Xutf8 manage.py dumpdata students.Student --output students_fixture.json --indent 4</code></pre>
+    </div>
+
+<p><code class="inl">-Xutf8</code> указывает кодировку и помогает на Windows с кириллицей. <code class="inl">--indent 4</code> добавляет отступ в четыре пробела.</p>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Параметр</th>
+<th>Зачем нужен</th>
+</tr>
+</thead>
+<tbody><tr><td><code>[app].[Model]</code></td>
+<td>какую модель экспортировать</td>
+</tr>
+<tr><td><code>--output</code></td>
+<td>имя файла для записи</td>
+</tr>
+<tr><td><code>--indent</code></td>
+<td>отступы для читаемости JSON</td>
+</tr>
+<tr><td><code>-Xutf8</code></td>
+<td>корректная кодировка на Windows</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">PowerShell · несколько моделей</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">poetry run python -Xutf8 manage.py dumpdata students.Group students.Student students.Grade --output students_fixture.json --indent 4</code></pre>
+    </div>
+
+<div class="note"><div class="callout__title">🧠 Важная мысль</div>
+<p>Если экспортировать только <code class="inl">Student</code>, в файл не попадут группы. При загрузке ученик может ссылаться на несуществующую группу. Экспортируй связанные модели вместе.</p>
+</div>
+
+</section>
+
+<section class="section" id="load"><h2 class="h2"><span class="badge">📥</span>Загрузка данных</h2>
+
+<p>Команда <code class="inl">loaddata</code> читает файл и создаёт объекты. По умолчанию формат определяется по расширению.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">PowerShell · загрузка</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">poetry run python manage.py loaddata students_fixture.json</code></pre>
+    </div>
+
+<p>На Windows помогает явно указать формат. Это избавляет от проблем с кодировкой и расширением.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">PowerShell · формат явно</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">poetry run python manage.py loaddata students_fixture.json --format json</code></pre>
+    </div>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Параметр</th>
+<th>Что делает</th>
+</tr>
+</thead>
+<tbody><tr><td><code>--format</code></td>
+<td>явно задаёт формат файла</td>
+</tr>
+<tr><td><code>--app</code></td>
+<td>загружает данные только для приложения</td>
+</tr>
+<tr><td><code>--database</code></td>
+<td>выбирает базу, куда грузить</td>
+</tr>
+<tr><td><code>--ignorenonexistent</code></td>
+<td>игнорирует поля, которых нет в модели</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">PowerShell · дополнительные параметры</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">poetry run python manage.py loaddata students_fixture.json --app students
+poetry run python manage.py loaddata students_fixture.json --database default
+poetry run python manage.py loaddata students_fixture.json --ignorenonexistent</code></pre>
+    </div>
+
+<p><code class="inl">--app students</code> гарантирует, что данные загрузятся только для приложения <code class="inl">students</code>. <code class="inl">--database</code> полезен, когда баз несколько.</p>
+
+<div class="note"><div class="callout__title">🧠 Важная мысль</div>
+<p><code class="inl">--ignorenonexistent</code> скрывает несоответствия полей, но не лечит причину. Если поле переименовали, лучше обновить фикстуру, а не игнорировать ошибку.</p>
+</div>
+
+</section>
+
+<section class="section" id="workflow"><h2 class="h2"><span class="badge">🔄</span>Рабочий цикл с фикстурой</h2>
+
+<ol class="steps"><li class="step"><div class="step__title">Наполни базу</div>
+<p>Создай группы, учеников и оценки через shell или админку.</p>
+</li>
+<li class="step"><div class="step__title">Экспортируй</div>
+<p>Сохрани связанные модели в один JSON-файл с <code class="inl">--indent 4</code>.</p>
+</li>
+<li class="step"><div class="step__title">Проверь файл</div>
+<p>Открой JSON и убедись, что данные на месте, а кириллица читается.</p>
+</li>
+<li class="step"><div class="step__title">Загрузи на чистой базе</div>
+<p>Выполни <code class="inl">loaddata</code> и проверь, что объекты появились.</p>
+</li>
+<li class="step"><div class="step__title">Закоммить</div>
+<p>Добавь файл фикстуры в git, если он нужен команде или тестам.</p>
+</li>
+</ol>
+
+<div class="try">
+      <div class="try__label">Задача 1 · команда</div>
+
+      <h3>Экспорт с кириллицей</h3>
+
+      <p>Тебе нужно выгрузить группы и учеников в читаемый JSON на Windows. Какую команду напишешь?</p>
+
+      <details class="answer"><summary>Показать ответ</summary><p><code class="inl">poetry run python -Xutf8 manage.py dumpdata students.Group students.Student --output students_fixture.json --indent 4</code>. <code>-Xutf8</code> отвечает за кодировку, <code>--indent 4</code> — за читаемость.</p>
+</details>
+      
+    </div>
+
+<div class="try">
+      <div class="try__label">Задача 2 · порядок</div>
+
+      <h3>Сначала экспорт или загрузка?</h3>
+
+      <p>На новом компьютере база пустая. У тебя есть файл <code class="inl">students_fixture.json</code>. Что делать до <code class="inl">loaddata</code>?</p>
+
+      <details class="answer"><summary>Показать разбор</summary><p>Сначала применить миграции: <code>migrate</code>. Таблицы должны существовать, иначе загружать данные некуда. Потом уже <code>loaddata</code>.</p>
+</details>
+      
+    </div>
+
+<div class="predict"><p class="predict__q">Почему фикстура не заменяет миграции?</p>
+<details class="answer"><summary>Проверить себя</summary><p>Миграции создают и меняют структуру таблиц. Фикстуры наполняют уже существующие таблицы данными. Без миграций загружать будет некуда.</p>
+</details></div>
+
+</section>
+
+<div class="quiz" data-answer="a">
+        <p class="quiz__q">Какая команда создаёт файл фикстуры?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A"><code>poetry run python manage.py dumpdata</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B"><code>poetry run python manage.py createsuperuser</code></button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C"><code>poetry run python manage.py makemigrations</code></button>
+          <button class="quiz__opt" type="button" data-opt="d" data-letter="D"><code>poetry run python manage.py loaddata</code></button>
+        </div>
+
+        <p class="quiz__why" hidden><code>dumpdata</code> выгружает данные. <code>loaddata</code> загружает их обратно, <code>createsuperuser</code> создаёт пользователя, а <code>makemigrations</code> готовит миграции.</p>
+
+      </div>
+
+<div class="quiz" data-answer="b">
+        <p class="quiz__q">Что делает параметр <code>--indent 4</code>?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">задаёт кодировку файла</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">добавляет отступы в JSON для читаемости</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">выбирает базу данных</button>
+          <button class="quiz__opt" type="button" data-opt="d" data-letter="D">игнорирует несуществующие поля</button>
+        </div>
+
+        <p class="quiz__why" hidden><code>--indent 4</code> форматирует JSON с отступами. Кодировка — это <code>-Xutf8</code>, база — <code>--database</code>, поля — <code>--ignorenonexistent</code>.</p>
+
+      </div>
+
+<div class="errors"><div class="error-card"><div class="error-card__title">`No such file or directory`</div>
+<div class="error-card__row"><b>Причина:</b> Файл фикстуры не найден по указанному пути.</div>
+<div class="error-card__row"><b>Лечение:</b> Проверь имя и текущую папку. Указывай путь относительно корня проекта или полный путь.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Кракозябры вместо кириллицы</div>
+<div class="error-card__row"><b>Причина:</b> Файл сохранён или прочитан в неверной кодировке.</div>
+<div class="error-card__row"><b>Лечение:</b> Используй <code class="inl">-Xutf8</code> при экспорте и <code class="inl">--format json</code> при загрузке.</div>
+</div>
+<div class="error-card"><div class="error-card__title">`DeserializationError`</div>
+<div class="error-card__row"><b>Причина:</b> Повреждён JSON или не совпадают поля модели.</div>
+<div class="error-card__row"><b>Лечение:</b> Открой файл, проверь запятые и скобки. Сверь поля с текущей моделью.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Связь ссылается на отсутствующий объект</div>
+<div class="error-card__row"><b>Причина:</b> В фикстуре нет родительской записи, например группы.</div>
+<div class="error-card__row"><b>Лечение:</b> Экспортируй связанные модели вместе или загружай файлы в правильном порядке.</div>
+</div>
+</div>
+
+<div class="summary"><div class="summary__title">✓ Что ты теперь понимаешь</div>
+<ul><li><code class="inl">dumpdata</code> выгружает данные, <code class="inl">loaddata</code> загружает их обратно.</li>
+<li>Для читаемого JSON используй <code class="inl">--indent 4</code>, для кириллицы на Windows — <code class="inl">-Xutf8</code>.</li>
+<li>Связанные модели экспортируй вместе, иначе ссылки повиснут.</li>
+<li>Перед загрузкой данных таблицы должны быть созданы миграциями.</li>
+</ul>
+</div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.5 · «Хранилище»</span>
+      <span><a href="05-shell.html">Назад: Shell</a> · <a href="07-commands.html">Дальше: Команды</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

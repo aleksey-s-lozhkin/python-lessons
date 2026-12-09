@@ -1,0 +1,419 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>📌 · Шпаргалка — 6.6</title>
+<meta name="description" content="Шпаргалка по шаблонам Django: синтаксис переменных, теги if for url, фильтры, наследование и структура папки templates.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="cheatsheet">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.6</span>
+      <span class="brand__title">Шаблон и слепок<small>Этап 6 · урок 6.6 · шаблоны Django: контекст, теги, фильтры и наследование</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Шпаргалка</div>
+
+      <h1>Шпаргалка: <span class="accent">шаблоны Django</span></h1>
+
+      <p class="hero__lead">Одна страница на всё: синтаксис переменных, теги, фильтры, наследование и структура шаблонов. Держи под рукой во время домашки.</p>
+
+      <div class="meta"><span class="chip">📌 Справочник</span><span class="chip">🧩 Django</span><span class="chip">🏫 school</span></div>
+
+    </div>
+
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-cheatsheet.svg" alt="Иллюстрация: Шпаргалка" width="1200" height="800">
+      
+    </figure>
+
+  </header>
+
+  <div class="narrow">
+<p>Здесь собраны конструкции урока. Каждая строка — рабочий шаблон, а не псевдокод. Если забыл, где ставить закрывающий тег, начни с таблицы тегов.</p>
+
+<div class="term"><div class="term__word">Переменная</div>
+<p>Значение из контекста в двойных фигурных скобках.</p>
+<p class="term__example"><code class="inl">{{ student.first_name }}</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">Тег</div>
+<p>Управляющая конструкция в скобках с процентами.</p>
+<p class="term__example"><code class="inl">{% if %}</code>, <code class="inl">{% for %}</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">Фильтр</div>
+<p>Преобразование значения через вертикальную черту.</p>
+<p class="term__example"><code class="inl">{{ grade.created_at|date:"d M Y" }}</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">Наследование</div>
+<p>Сборка страницы из базового шаблона и блоков.</p>
+<p class="term__example"><code class="inl">{% extends 'students/base.html' %}</code>.</p>
+</div>
+
+<section class="section" id="syntax"><h2 class="h2"><span class="badge">🔤</span>Синтаксис</h2>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Что</th>
+<th>Запись</th>
+<th>Где живёт</th>
+</tr>
+</thead>
+<tbody><tr><td>Переменная</td>
+<td><code>{{ student.first_name }}</code></td>
+<td>в любом шаблоне</td>
+</tr>
+<tr><td>Поле объекта</td>
+<td><code>{{ student.group.name }}</code></td>
+<td>точечная нотация</td>
+</tr>
+<tr><td>Метод</td>
+<td><code>{{ student.get_year_display }}</code></td>
+<td>без скобок</td>
+</tr>
+<tr><td>Тег</td>
+<td><code>{% if %}...{% endif %}</code></td>
+<td>условия и циклы</td>
+</tr>
+<tr><td>Комментарий</td>
+<td><code>{# текст #}</code></td>
+<td>не выводится</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>Контекст — обычный словарь. Ключ становится переменной, значение — тем, что увидят на странице.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">views.py · контекст</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">context = {
+    'student': student,
+    'groups': groups,
+    'grades': student.grades.all(),
+}
+return render(request, 'students/student_detail.html', context)</code></pre>
+    </div>
+
+</section>
+
+<section class="section" id="tags"><h2 class="h2"><span class="badge">🔀</span>Теги</h2>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Тег</th>
+<th>Назначение</th>
+<th>Закрывающий</th>
+</tr>
+</thead>
+<tbody><tr><td><code>{% if %}</code></td>
+<td>условие</td>
+<td><code>{% endif %}</code></td>
+</tr>
+<tr><td><code>{% elif %}</code></td>
+<td>другое условие</td>
+<td>—</td>
+</tr>
+<tr><td><code>{% else %}</code></td>
+<td>иначе</td>
+<td>—</td>
+</tr>
+<tr><td><code>{% for %}</code></td>
+<td>цикл</td>
+<td><code>{% endfor %}</code></td>
+</tr>
+<tr><td><code>{% empty %}</code></td>
+<td>пустой список</td>
+<td>внутри for</td>
+</tr>
+<tr><td><code>{% url %}</code></td>
+<td>построение адреса</td>
+<td>—</td>
+</tr>
+<tr><td><code>{% extends %}</code></td>
+<td>наследование</td>
+<td>—</td>
+</tr>
+<tr><td><code>{% block %}</code></td>
+<td>место для замены</td>
+<td><code>{% endblock %}</code></td>
+</tr>
+<tr><td><code>{% include %}</code></td>
+<td>вставка подшаблона</td>
+<td>—</td>
+</tr>
+<tr><td><code>{% load %}</code></td>
+<td>свои теги и фильтры</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">Цикл и условие</span><span class="codecard__badge">html</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-html">{% for student in students %}
+    &lt;li&gt;
+        {{ student.first_name }} {{ student.last_name }}
+        {% if student.year == 'first' %}
+            — новичок
+        {% else %}
+            — продолжает учёбу
+        {% endif %}
+    &lt;/li&gt;
+{% empty %}
+    &lt;li&gt;Студентов пока нет.&lt;/li&gt;
+{% endfor %}</code></pre>
+    </div>
+
+</section>
+
+<section class="section" id="filters"><h2 class="h2"><span class="badge">🎛</span>Фильтры</h2>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Фильтр</th>
+<th>Результат</th>
+<th>Пример</th>
+</tr>
+</thead>
+<tbody><tr><td><code>upper</code></td>
+<td>верхний регистр</td>
+<td><code>{{ name|upper }}</code></td>
+</tr>
+<tr><td><code>lower</code></td>
+<td>нижний регистр</td>
+<td><code>{{ name|lower }}</code></td>
+</tr>
+<tr><td><code>date:"d M Y"</code></td>
+<td>дата без времени</td>
+<td><code>{{ grade.created_at|date:"d M Y" }}</code></td>
+</tr>
+<tr><td><code>length</code></td>
+<td>длина списка</td>
+<td><code>{{ groups|length }}</code></td>
+</tr>
+<tr><td><code>default</code></td>
+<td>запасной текст</td>
+<td><code>{{ value|default:"Нет данных" }}</code></td>
+</tr>
+<tr><td><code>truncatechars:20</code></td>
+<td>обрезка текста</td>
+<td><code>{{ subject|truncatechars:20 }}</code></td>
+</tr>
+<tr><td><code>join</code></td>
+<td>объединяет список</td>
+<td><code>{{ tags|join:", " }}</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>Фильтры ставятся подряд: <code class="inl">{{ group.name|lower|truncatechars:20 }}</code>. Каждый получает результат предыдущего.</p>
+
+<div class="note"><div class="callout__title">🧠 Фильтр не меняет базу</div>
+<p>Любой фильтр влияет только на вывод. Значение в PostgreSQL остаётся прежним.</p>
+</div>
+
+</section>
+
+<section class="section" id="inherit"><h2 class="h2"><span class="badge">🧱</span>Наследование и include</h2>
+
+<p>Базовый шаблон содержит общий каркас и блоки. Дочерний шаблон расширяет его и заполняет блоки. Подшаблон вставляется через include.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/templates/students/base.html · скелет</span><span class="codecard__badge">html</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-html">&lt;!DOCTYPE html&gt;
+&lt;html lang="ru"&gt;
+&lt;head&gt;
+    &lt;title&gt;{% block title %}Сайт студентов{% endblock %}&lt;/title&gt;
+&lt;/head&gt;
+&lt;body&gt;
+    {% include 'students/header.html' %}
+    &lt;main&gt;
+        {% block content %}{% endblock %}
+    &lt;/main&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">Дочерний шаблон</span><span class="codecard__badge">html</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-html">{% extends 'students/base.html' %}
+
+{% block title %}Группы{% endblock %}
+
+{% block content %}
+    &lt;h1&gt;Группы школы&lt;/h1&gt;
+{% endblock %}</code></pre>
+    </div>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Правило</th>
+<th>Почему</th>
+</tr>
+</thead>
+<tbody><tr><td><code>extends</code> первым тегом</td>
+<td>иначе TemplateSyntaxError</td>
+</tr>
+<tr><td>путь от <code>templates</code></td>
+<td>Django ищет по этому корню</td>
+</tr>
+<tr><td>имя блока совпадает</td>
+<td>иначе содержимое не попадёт на страницу</td>
+</tr>
+<tr><td>контент только в блоках</td>
+<td>всё вне блоков игнорируется</td>
+</tr>
+<tr><td><code>include</code> для фрагментов</td>
+<td>меню, шапка, карточка</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+</section>
+
+<section class="section" id="urls"><h2 class="h2"><span class="badge">🔗</span>URL</h2>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Задача</th>
+<th>Запись</th>
+</tr>
+</thead>
+<tbody><tr><td>Имя маршрута</td>
+<td><code>path('groups/', views.group_list, name='group_list')</code></td>
+</tr>
+<tr><td>Ссылка без аргумента</td>
+<td><code>{% url 'group_list' %}</code></td>
+</tr>
+<tr><td>Ссылка с pk</td>
+<td><code>{% url 'student_detail' student.pk %}</code></td>
+</tr>
+<tr><td>Адрес в Python</td>
+<td><code>reverse('student_detail', kwargs={'pk': student.pk})</code></td>
+</tr>
+<tr><td>Переход после действия</td>
+<td><code>redirect('group_list')</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/urls.py</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from django.urls import path
+
+from . import views
+
+urlpatterns = [
+    path('groups/', views.group_list, name='group_list'),
+    path('groups/&lt;int:pk&gt;/', views.group_detail, name='group_detail'),
+    path('students/&lt;int:pk&gt;/', views.student_detail, name='student_detail'),
+]</code></pre>
+    </div>
+
+</section>
+
+<section class="section" id="structure"><h2 class="h2"><span class="badge">🗂</span>Структура и ошибки</h2>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/ · дерево шаблонов</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">templates/
+└── students/
+    ├── base.html
+    ├── header.html
+    ├── group_list.html
+    ├── group_detail.html
+    └── student_detail.html</code></pre>
+    </div>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Ошибка</th>
+<th>Что проверить</th>
+</tr>
+</thead>
+<tbody><tr><td><code>TemplateDoesNotExist</code></td>
+<td>путь, папку templates, APP_DIRS</td>
+</tr>
+<tr><td><code>TemplateSyntaxError</code></td>
+<td>парность тегов, extends первым</td>
+</tr>
+<tr><td>Пустая страница</td>
+<td>ключи контекста и имена переменных</td>
+</tr>
+<tr><td><code>NoReverseMatch</code></td>
+<td>name маршрута и аргумент pk</td>
+</tr>
+<tr><td>Фильтр не сработал</td>
+<td>вертикальную черту и имя фильтра</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>Если сомневаешься, начни с вопроса: файл найден? теги целы? данные пришли? адрес собрался? Это четыре шага, которые закрывают почти все ошибки урока.</p>
+
+</section>
+
+<div class="try">
+      <div class="try__label">Мини-проверка</div>
+
+      <h3>Собери страницу по памяти</h3>
+
+      <p>Не подглядывая, напиши шаблон списка групп: extends, блок заголовка, цикл, empty и ссылка на детали.</p>
+
+      <details class="answer"><summary>Сверить с шпаргалкой</summary><p>Сверь пять элементов: <code>{% extends 'students/base.html' %}</code>, <code>{% block title %}</code>, <code>{% for group in groups %}</code>, <code>{% empty %}</code>, <code>{% url 'group_detail' group.pk %}</code>. Если все пять на месте — конструкция рабочая.</p>
+</details>
+      
+    </div>
+
+<div class="summary"><div class="summary__title">✓ Что ты теперь понимаешь</div>
+<ul><li>Переменные — <code class="inl">{{ }}</code>, теги — <code class="inl">{% %}</code>, фильтры — через <code class="inl">|</code>.</li>
+<li>Условие закрывается <code class="inl">endif</code>, цикл — <code class="inl">endfor</code>.</li>
+<li>Наследование: <code class="inl">extends</code> + <code class="inl">block</code>; фрагменты — <code class="inl">include</code>.</li>
+<li>Адреса строятся по имени маршрута через <code class="inl">{% url %}</code> и <code class="inl">reverse()</code>.</li>
+<li>Большинство ошибок — путь, парность тегов, контекст и имя маршрута.</li>
+</ul>
+</div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.6 · «Шаблон и слепок»</span>
+      <span><a href="08-homework.html">Назад: Домашка</a> · <a href="index.html">Обложка</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

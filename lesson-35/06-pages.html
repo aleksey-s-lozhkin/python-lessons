@@ -1,0 +1,368 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6 · Страницы студентов — 6.6</title>
+<meta name="description" content="Страницы приложения students: список групп, студенты группы и карточка студента с оценками. Контроллеры, контекст и шаблоны Django.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="pages">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.6</span>
+      <span class="brand__title">Шаблон и слепок<small>Этап 6 · урок 6.6 · шаблоны Django: контекст, теги, фильтры и наследование</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 6 · Страницы</div>
+
+      <h1>Страницы <span class="accent">школы</span></h1>
+
+      <p class="hero__lead">Собираем три связанные страницы: все группы, студенты выбранной группы и карточка студента с оценками. Каждая берёт данные из базы и ведёт к следующей.</p>
+
+      <div class="meta"><span class="chip">⏱ ~35 минут</span><span class="chip">🏫 3 страницы</span><span class="chip">🔗 связи</span></div>
+
+    </div>
+
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-pages.svg" alt="Иллюстрация: Страницы" width="1200" height="800">
+      
+    </figure>
+
+  </header>
+
+  <div class="narrow">
+<div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+
+      <div><div class="analogy__label">Медянка объясняет</div>
+<p>В школьном коридоре висят три стенда. На первом — список классов. На втором — ученики одного класса. На третьем — личное дело одного ученика.</p>
+<p>Стенды разные, но данные одни и те же. Наша задача — сделать такие стенды из шаблонов: список, детали группы и карточка студента. И повесить между ними понятные стрелки.</p>
+</div>
+
+    </div>
+
+<figure class="shot wide"><a href="assets/shots/s01-django-students.webp" target="_blank" rel="noopener"><img src="assets/shots/focus/s01-django-students.webp" alt="Браузер: учебная страница студентов с именами, группами и курсами (демо-проект на порту 8010)" width="1280" height="760" loading="lazy"></a><figcaption><b>Рис. 1.</b> Список студентов собран из объектов базы: шаблон получил queryset и разложил его по строкам. Кадр снят в отдельном учебном проекте на порту 8010 — в проекте урока адреса и меню другие, но принцип вывода тот же.</figcaption></figure>
+
+<p><b>Алиса</b> просит показать всех студентов школы. <b>Сергей</b> предлагает одну длинную страницу со всеми сразу. <b>Денис</b> морщится: «Сорок карточек в ряд — это не список, это простыня». Разбиваем на три страницы и связываем ссылками.</p>
+
+<p>Каждая страница — это пара «контроллер + шаблон». Контроллер достаёт данные через ORM, шаблон раскладывает их по разметке. Общий каркас берём из <code class="inl">base.html</code>.</p>
+
+<div class="term"><div class="term__word">Страница списка</div>
+<p>Показывает много объектов одного типа: группы, студенты, оценки. Данные приходят QuerySet-ом.</p>
+<p class="term__example"><code class="inl">Group.objects.all()</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">Страница деталей</div>
+<p>Показывает один объект и связанные с ним записи. Идентификатор приходит из адреса.</p>
+<p class="term__example"><code class="inl">/groups/3/</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">Связанные объекты</div>
+<p>Записи другой модели, связанные с текущей через ForeignKey. В шаблоне доступны через related_name.</p>
+<p class="term__example"><code class="inl">group.students.all</code>, <code class="inl">student.grades.all</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">Контекст страницы</div>
+<p>Словарь с данными именно для этого шаблона: объект, список, счётчики.</p>
+<p class="term__example"><code class="inl">{'group': group, 'students': group.students.all()}</code>.</p>
+</div>
+
+<section class="section" id="groups"><h2 class="h2"><span class="badge">🗂</span>Страница всех групп</h2>
+
+<p>Начнём с самого простого: список групп. Контроллер получает все записи и передаёт их в шаблон. Шаблон расширяет базу и выводит цикл.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/views.py</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from django.shortcuts import render
+
+from .models import Group
+
+def group_list(request):
+    groups = Group.objects.all()
+    context = {'groups': groups}
+    return render(request, 'students/group_list.html', context)</code></pre>
+    </div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/templates/students/group_list.html</span><span class="codecard__badge">html</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-html">{% extends 'students/base.html' %}
+
+{% block title %}Группы{% endblock %}
+
+{% block content %}
+    &lt;h1&gt;Группы школы&lt;/h1&gt;
+    &lt;p&gt;Всего групп: {{ groups|length }}&lt;/p&gt;
+    &lt;ul&gt;
+        {% for group in groups %}
+            &lt;li&gt;
+                &lt;a href="{% url 'group_detail' group.pk %}"&gt;
+                    {{ group.name }}
+                &lt;/a&gt;
+                — студентов: {{ group.students.all|length }}
+            &lt;/li&gt;
+        {% empty %}
+            &lt;li&gt;Групп пока нет. Добавь первую в админке.&lt;/li&gt;
+        {% endfor %}
+    &lt;/ul&gt;
+{% endblock %}</code></pre>
+    </div>
+
+<p>Здесь работают сразу несколько приёмов: <code class="inl">{% extends %}</code> подключает каркас, <code class="inl">{% for %}</code> перебирает группы, <code class="inl">{% empty %}</code> спасает пустую страницу, а <code class="inl">|length</code> считает студентов.</p>
+
+<div class="note"><div class="callout__title">🧠 Не считай вручную</div>
+<p><code class="inl">{{ group.students.all|length }}</code> для каждой группы выполняет отдельный запрос — это классический N+1. В учебном масштабе это незаметно, но если групп станет много, счётчики лучше подготовить в контроллере одним запросом.</p>
+</div>
+
+</section>
+
+<section class="section" id="group"><h2 class="h2"><span class="badge">👥</span>Страница группы</h2>
+
+<p>Теперь детали одной группы. Идентификатор приходит из адреса, контроллер достаёт объект и передаёт его в шаблон. Список студентов берём через обратную связь <code class="inl">group.students.all</code>.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/views.py</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from django.shortcuts import render
+
+from .models import Group
+
+def group_detail(request, pk):
+    group = Group.objects.get(pk=pk)
+    context = {'group': group}
+    return render(request, 'students/group_detail.html', context)</code></pre>
+    </div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/templates/students/group_detail.html</span><span class="codecard__badge">html</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-html">{% extends 'students/base.html' %}
+
+{% block title %}{{ group.name }}{% endblock %}
+
+{% block content %}
+    &lt;p&gt;&lt;a href="{% url 'group_list' %}"&gt;← Все группы&lt;/a&gt;&lt;/p&gt;
+    &lt;h1&gt;{{ group.name }}&lt;/h1&gt;
+    &lt;p&gt;Студентов: {{ group.students.all|length }}&lt;/p&gt;
+    &lt;ul&gt;
+        {% for student in group.students.all %}
+            &lt;li&gt;
+                &lt;a href="{% url 'student_detail' student.pk %}"&gt;
+                    {{ student.first_name }} {{ student.last_name }}
+                &lt;/a&gt;
+                — {{ student.get_year_display }}
+            &lt;/li&gt;
+        {% empty %}
+            &lt;li&gt;В этой группе пока нет студентов.&lt;/li&gt;
+        {% endfor %}
+    &lt;/ul&gt;
+{% endblock %}</code></pre>
+    </div>
+
+<p>Обрати внимание на заголовок вкладки: <code class="inl">{% block title %}{{ group.name }}{% endblock %}</code>. Он собирается из данных, а не пишется руками. У каждой группы вкладка будет своя.</p>
+
+<p>Если группы с таким <code class="inl">pk</code> нет, <code class="inl">get()</code> выбросит <code class="inl">DoesNotExist</code>. Для учебного проекта этого достаточно; как выглядит такая ошибка, разобрано в карточке на остановке «Шаблон и контекст».</p>
+
+</section>
+
+<section class="section" id="student"><h2 class="h2"><span class="badge">🎓</span>Карточка студента</h2>
+
+<p>Третья страница — личное дело. Контроллер достаёт студента и его оценки. Оценки связаны со студентом через <code class="inl">related_name='grades'</code>.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/views.py</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from django.shortcuts import render
+
+from .models import Student
+
+def student_detail(request, pk):
+    student = Student.objects.get(pk=pk)
+    grades = student.grades.all()
+    context = {
+        'student': student,
+        'grades': grades,
+    }
+    return render(request, 'students/student_detail.html', context)</code></pre>
+    </div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/templates/students/student_detail.html</span><span class="codecard__badge">html</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-html">{% extends 'students/base.html' %}
+
+{% block title %}{{ student.first_name }} {{ student.last_name }}{% endblock %}
+
+{% block content %}
+    &lt;p&gt;&lt;a href="{% url 'group_detail' student.group.pk %}"&gt;← К группе&lt;/a&gt;&lt;/p&gt;
+    &lt;h1&gt;{{ student.first_name }} {{ student.last_name }}&lt;/h1&gt;
+    &lt;p&gt;Курс: {{ student.get_year_display }}&lt;/p&gt;
+    &lt;p&gt;Группа: {{ student.group.name }}&lt;/p&gt;
+
+    &lt;h2&gt;Оценки&lt;/h2&gt;
+    &lt;p&gt;Всего: {{ grades|length }}&lt;/p&gt;
+    &lt;ul&gt;
+        {% for grade in grades %}
+            &lt;li&gt;
+                {{ grade.subject|truncatechars:20 }}
+                — {{ grade.value }}
+                ({{ grade.created_at|date:"d M Y" }})
+            &lt;/li&gt;
+        {% empty %}
+            &lt;li&gt;Оценок пока нет.&lt;/li&gt;
+        {% endfor %}
+    &lt;/ul&gt;
+{% endblock %}</code></pre>
+    </div>
+
+<p>Ссылка «К группе» использует <code class="inl">student.group.pk</code>: сначала переходим по связи к группе, потом берём её ключ. Это та же точечная нотация, что и в выводе полей.</p>
+
+<div class="note"><div class="callout__title">🧠 Навигация — часть страницы</div>
+<p>Каждая детальная страница должна иметь путь назад. Пользователь не обязан пользоваться кнопкой браузера, а ссылка «← Все группы» делает маршрут понятным.</p>
+</div>
+
+</section>
+
+<section class="section" id="nav"><h2 class="h2"><span class="badge">🧭</span>Как страницы связаны</h2>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Страница</th>
+<th>Маршрут</th>
+<th>Ведёт дальше</th>
+</tr>
+</thead>
+<tbody><tr><td>Список групп</td>
+<td><code>/groups/</code></td>
+<td>на детали группы</td>
+</tr>
+<tr><td>Детали группы</td>
+<td><code>/groups/&lt;pk&gt;/</code></td>
+<td>на карточку студента</td>
+</tr>
+<tr><td>Карточка студента</td>
+<td><code>/students/&lt;pk&gt;/</code></td>
+<td>назад к группе</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<ul><li>список получает все объекты через <code class="inl">all()</code>;</li>
+<li>детали получают один объект через <code class="inl">get(pk=pk)</code>;</li>
+<li>связанные записи доступны через <code class="inl">related_name</code>;</li>
+<li>ссылки строятся тегом <code class="inl">{% url %}</code>, а не руками.</li>
+</ul>
+
+<p>Такой набор страниц — уже маленькое приложение. Дальше его можно расширять: добавить оценки по предметам, поиск, пагинацию. Но база остаётся той же: контроллер, контекст, шаблон.</p>
+
+</section>
+
+<div class="try">
+      <div class="try__label">Практика · свяжи страницы</div>
+
+      <h3>Ссылка из группы в карточку</h3>
+
+      <p>В шаблоне группы есть цикл по <code class="inl">group.students.all</code>. Сделай имя студента ссылкой на его карточку. Какой маршрут и какой аргумент используешь?</p>
+
+      <details class="answer"><summary>Показать вариант</summary><p><code>&lt;a href="{% url 'student_detail' student.pk %}"&gt;{{ student.first_name }} {{ student.last_name }}&lt;/a&gt;</code>. Маршрут — <code>student_detail</code>, аргумент — <code>student.pk</code>.</p>
+</details>
+      
+    </div>
+
+<div class="predict"><p class="predict__q">Что покажет <code class="inl">{{ group.students.all|length }}</code>, если в группе три студента?</p>
+<details class="answer"><summary>Проверить себя</summary><p>Число 3. Фильтр <code>length</code> посчитает количество объектов в QuerySet.</p>
+</details></div>
+
+<div class="predict"><p class="predict__q">Что произойдёт, если открыть <code class="inl">/groups/999/</code>, а группы с таким pk нет?</p>
+<details class="answer"><summary>Проверить себя</summary><p>Контроллер выбросит <code>DoesNotExist</code>, и Django вернёт страницу ошибки 500. Для аккуратной обработки нужен отдельный сценарий — в учебном проекте достаточно знать причину.</p>
+</details></div>
+
+<div class="quiz" data-answer="b">
+        <p class="quiz__q">Как получить всех студентов выбранной группы в шаблоне?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A"><code>{{ group.student_set.all }}</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B"><code>{{ group.students.all }}</code> в цикле</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C"><code>{{ students.group }}</code></button>
+        </div>
+
+        <p class="quiz__why" hidden>В модели задан <code>related_name='students'</code>, поэтому обратная связь называется <code>students</code>. Вариант с <code>student_set</code> не совпадает с этим именем.</p>
+
+      </div>
+
+<div class="quiz" data-answer="c">
+        <p class="quiz__q">Что нужно передать в контекст для карточки студента?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">Только идентификатор из адреса</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">Только список всех студентов</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">Студента и его оценки</button>
+        </div>
+
+        <p class="quiz__why" hidden>Шаблон выводит поля студента и цикл по оценкам. Значит, в контексте нужны оба набора данных.</p>
+
+      </div>
+
+<div class="errors"><div class="error-card"><div class="error-card__title">В группе пусто, хотя студенты есть</div>
+<div class="error-card__row"><b>Причина:</b> Использовано не то обратное имя: например, <code class="inl">group.student_set.all</code> при <code class="inl">related_name='students'</code>.</div>
+<div class="error-card__row"><b>Лечение:</b> Сверь <code class="inl">related_name</code> в модели и обращение в шаблоне.</div>
+</div>
+<div class="error-card"><div class="error-card__title"><code class="inl">FieldError: Cannot resolve keyword</code></div>
+<div class="error-card__row"><b>Причина:</b> Опечатка в имени поля в <code class="inl">get()</code> или в шаблоне.</div>
+<div class="error-card__row"><b>Лечение:</b> Открой <code class="inl">models.py</code> и сверь имена: <code class="inl">first_name</code>, <code class="inl">group</code>, <code class="inl">grades</code>.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Ссылки ведут не туда</div>
+<div class="error-card__row"><b>Причина:</b> В <code class="inl">{% url %}</code> передан не тот объект или пропущен аргумент.</div>
+<div class="error-card__row"><b>Лечение:</b> Для студента — <code class="inl">student.pk</code>, для группы — <code class="inl">group.pk</code>. Проверь имя маршрута.</div>
+</div>
+</div>
+
+<div class="summary"><div class="summary__title">✓ Что ты теперь понимаешь</div>
+<ul><li>Страница списка получает QuerySet и перебирает его циклом.</li>
+<li>Страница деталей получает объект по pk из адреса.</li>
+<li>Связанные записи доступны через <code class="inl">related_name</code>.</li>
+<li>Каждая страница расширяет <code class="inl">base.html</code> и заполняет свои блоки.</li>
+<li>Ссылки между страницами строятся через <code class="inl">{% url %}</code>.</li>
+</ul>
+</div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.6 · «Шаблон и слепок»</span>
+      <span><a href="05-urls.html">Назад: URL в шаблонах</a> · <a href="07-errors.html">Дальше: Ошибки</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

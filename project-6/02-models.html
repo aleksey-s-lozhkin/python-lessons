@@ -1,0 +1,310 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2 · Модели и связи — 6.КП</title>
+<meta name="description" content="Остановка 2: четыре модели сервиса рассылок — клиент, сообщение, рассылка и попытка. Поля, связи, статусы, миграции и админка.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="models">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.КП</span>
+      <span class="brand__title">Сервис рассылок<small>Этап 6 · курсовой 6.КП · рассылки, клиенты и статистика</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки проекта"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="06-submit.html">✅ Чек-лист</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 2 · Модели</div>
+
+      <h1>Четыре модели и <span class="accent">три связи</span></h1>
+
+      <p class="hero__lead">Схема данных — фундамент сервиса. На этой остановке опишем клиента, сообщение, рассылку и попытку отправки, разберёмся со статусами и связями, сделаем миграции и проверим модели в админке. Кода в готовом виде не будет: только требования к полям и вопросы, на которые нужно ответить до написания моделей.</p>
+
+      <div class="meta"><span class="chip">⏱ ~70 минут</span><span class="chip">🗃 4 модели</span><span class="chip">🔗 FK и M2M</span><span class="chip">🧪 миграции</span></div>
+
+    </div>
+
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-models.svg" alt="Иллюстрация: Модели" width="1200" height="800">
+      
+    </figure>
+
+  </header>
+
+  <div class="narrow">
+<div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+
+      <div><div class="analogy__label">Медянка объясняет</div>
+<p>Денис решил сделать рассылки без моделей: список адресов в одном файле и текст письма рядом. Через неделю Алиса попросила отправить то же письмо второй группе клиентов, и Денис понял, что копирует адреса вручную. А потом потерял, кому уже отправлял.</p>
+<p>Модель — это договорённость о том, какие факты ты хранишь и как они связаны. Клиент не должен дублироваться, сообщение может использоваться в нескольких рассылках, а каждая отправка оставляет след. Медянка говорит: «Хорошая схема отвечает на вопросы, которые ты ещё не задал».</p>
+</div>
+
+    </div>
+
+<div class="term"><div class="term__word">Модель</div>
+<p>Класс Django, который описывает таблицу в базе: поля, типы, ограничения и поведение. Одна модель — одна сущность предметной области.</p>
+<p class="term__example">Модель Client описывает получателя, а не конкретного человека в интерфейсе. Запись в таблице — уже конкретный клиент.</p>
+</div>
+
+<div class="term"><div class="term__word">Внешний ключ</div>
+<p>Связь «один ко многим»: много записей одной модели ссылаются на одну запись другой. В коде это ForeignKey, в базе — колонка с идентификатором связанной записи.</p>
+<p class="term__example">У одной рассылки может быть много попыток отправки. У попытки — ровно одна рассылка.</p>
+</div>
+
+<div class="term"><div class="term__word">Многие ко многим</div>
+<p>Связь, где одна запись может ссылаться на много записей с обеих сторон. Django создаёт для неё отдельную промежуточную таблицу.</p>
+<p class="term__example">Один клиент может быть получателем нескольких рассылок, а у одной рассылки может быть несколько получателей.</p>
+</div>
+
+<div class="term"><div class="term__word">Миграция</div>
+<p>Файл с инструкцией, как изменить схему базы под новые модели или поля. Миграции применяются командой migrate и хранятся в репозитории.</p>
+<p class="term__example">Изменил поле с CharField на EmailField — создай новую миграцию. Удалять старые миграции из репозитория нельзя.</p>
+</div>
+
+<section class="section" id="entities"><h2 class="h2"><span class="badge">🗃</span>Четыре сущности</h2>
+
+<p>В ТЗ перечислены четыре модели. Не добавляй лишних сущностей «на будущее»: каждая должна быть оправдана требованием. И не смешивай сообщение с рассылкой — это разные вещи с разным жизненным циклом.</p>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Модель</th>
+<th>Поля</th>
+<th>Смысл</th>
+</tr>
+</thead>
+<tbody><tr><td><code class="inl">Client</code></td>
+<td><b>email</b> — строка, уникальная; <b>full_name</b> — строка; <b>comment</b> — текст</td>
+<td>получатель рассылки</td>
+</tr>
+<tr><td><code class="inl">Message</code></td>
+<td><b>subject</b> — строка; <b>body</b> — текст</td>
+<td>содержание письма, которое можно переиспользовать</td>
+</tr>
+<tr><td><code class="inl">Mailing</code></td>
+<td><b>start_datetime</b>, <b>end_datetime</b>, <b>status</b>, <b>message</b> (FK), <b>recipients</b> (M2M)</td>
+<td>запуск сообщения по списку клиентов в заданном окне</td>
+</tr>
+<tr><td><code class="inl">Attempt</code></td>
+<td><b>attempt_datetime</b>, <b>status</b>, <b>server_response</b>, <b>mailing</b> (FK), <b>client</b> (FK)</td>
+<td>запись об одной попытке отправить письмо конкретному клиенту</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>У каждой модели должен быть понятный <code class="inl">__str__</code>: у клиента — email, у сообщения — тема, у рассылки — сообщение и даты, у попытки — рассылка, клиент и статус. Это мелочь, которая делает админку и отладку читаемыми.</p>
+
+<div class="note"><div class="callout__title">🧠 Уникальность email</div>
+<p>Уникальность — это ограничение базы, а не только проверка формы. Поставь <code class="inl">unique=True</code> на уровне поля, иначе два одинаковых адреса рано или поздно появятся в обход интерфейса.</p>
+</div>
+
+</section>
+
+<section class="section" id="relations"><h2 class="h2"><span class="badge">🔗</span>Связи между моделями</h2>
+
+<p>Связи — самая частая причина ошибок на защите. Проговори каждую вслух: кто на кого ссылается, что происходит при удалении и как называется обратная связь.</p>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Связь</th>
+<th>Тип</th>
+<th>Что означает</th>
+</tr>
+</thead>
+<tbody><tr><td>Сообщение → рассылка</td>
+<td>один ко многим</td>
+<td>у сообщения может быть несколько рассылок; у рассылки одно сообщение</td>
+</tr>
+<tr><td>Рассылка ↔ клиенты</td>
+<td>многие ко многим</td>
+<td>рассылка выбирает список получателей; клиент может быть в нескольких рассылках</td>
+</tr>
+<tr><td>Рассылка → попытка</td>
+<td>один ко многим</td>
+<td>у рассылки много попыток; каждая попытка относится к одной рассылке</td>
+</tr>
+<tr><td>Попытка → клиент</td>
+<td>один ко многим</td>
+<td>у клиента много попыток; попытка хранит, кому именно ушло письмо</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Решение</th>
+<th>Вариант</th>
+<th>Последствие</th>
+</tr>
+</thead>
+<tbody><tr><td>Что делать при удалении сообщения</td>
+<td><code class="inl">PROTECT</code></td>
+<td>нельзя удалить сообщение, пока на него ссылается рассылка</td>
+</tr>
+<tr><td>Что делать при удалении сообщения</td>
+<td><code class="inl">CASCADE</code></td>
+<td>вместе с сообщением удалятся его рассылки, а с ними — история</td>
+</tr>
+<tr><td>Что делать при удалении рассылки</td>
+<td><code class="inl">CASCADE</code> для попыток</td>
+<td>история попыток исчезнет вместе с рассылкой</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>Назови обратные связи через <code class="inl">related_name</code>: например, <code class="inl">mailings</code> у сообщения и <code class="inl">attempts</code> у рассылки. Тогда в шаблоне не придётся писать <code class="inl">mailing_set</code> и гадать, что это.</p>
+
+<div class="predict"><p class="predict__q">Может ли один клиент быть получателем двух рассылок одновременно?</p>
+<details class="answer"><summary>Проверить себя</summary><p>Да. Это связь многие ко многим: клиент не принадлежит рассылке, а входит в её список получателей. Именно поэтому уникальность email не мешает участвовать в нескольких отправках.</p>
+</details></div>
+
+</section>
+
+<section class="section" id="statuses"><h2 class="h2"><span class="badge">🚦</span>Статусы рассылки</h2>
+
+<p>Статус — не украшение списка, а правило жизненного цикла. В ТЗ три значения, и каждое имеет условие перехода.</p>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Статус</th>
+<th>Когда ставится</th>
+<th>Что видит пользователь</th>
+</tr>
+</thead>
+<tbody><tr><td><b>Создана</b></td>
+<td>рассылка создана, но ещё ни разу не отправлялась</td>
+<td>можно запустить вручную</td>
+</tr>
+<tr><td><b>Запущена</b></td>
+<td>рассылка активна и была отправлена хотя бы один раз</td>
+<td>можно отправлять повторно, пока не истекло время</td>
+</tr>
+<tr><td><b>Завершена</b></td>
+<td>время окончания отправки прошло</td>
+<td>отправка недоступна, остаётся история</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>Статус хранится строкой с ограниченным набором значений. При отправке его нужно перевести в «Запущена», а при проверке даты окончания — в «Завершена». Если время окончания уже прошло, новая отправка не начинается.</p>
+
+<div class="predict"><p class="predict__q">Рассылка ни разу не отправлялась, но дата окончания уже в прошлом. Какой у неё статус?</p>
+<details class="answer"><summary>Проверить себя</summary><p>Завершена. Условие «время окончания прошло» сильнее условия «была отправка»: окно закрыто, отправлять больше нельзя.</p>
+</details></div>
+
+<div class="quiz" data-answer="c">
+        <p class="quiz__q">Какой связью соединяются рассылка и получатели?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">Один к одному</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">Внешним ключом из клиента в рассылку</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">Многие ко многим</button>
+        </div>
+
+        <p class="quiz__why" hidden>У рассылки много получателей, и один клиент может входить в несколько рассылок. Это многие ко многим; Django создаст промежуточную таблицу.</p>
+
+      </div>
+
+<div class="quiz" data-answer="a">
+        <p class="quiz__q">Что означает статус «Запущена»?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">Рассылка была отправлена хотя бы один раз и ещё не завершена</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">Рассылка удалена</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">Рассылка создана, но ещё не отправлялась</button>
+        </div>
+
+        <p class="quiz__why" hidden>«Создана» — до первой отправки, «Запущена» — после неё, «Завершена» — когда прошло время окончания.</p>
+
+      </div>
+
+</section>
+
+<section class="section" id="migrations"><h2 class="h2"><span class="badge">🧪</span>Миграции и проверка</h2>
+
+<p>После описания моделей создай миграции и примени их. Затем зарегистрируй модели в админке и создай тестовые записи: одного клиента, одно сообщение и одну рассылку с этим клиентом.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">Миграции и суперпользователь</span><span class="codecard__badge">PowerShell</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">poetry run python manage.py makemigrations newsletter
+poetry run python manage.py migrate
+poetry run python manage.py createsuperuser
+poetry run python manage.py runserver</code></pre>
+    </div>
+
+<div class="try">
+      <div class="try__label">Практика</div>
+
+      <h3>Проверь схему до CRUD</h3>
+
+      <p>Открой админку и создай по одной записи каждой модели. Попробуй сохранить двух клиентов с одинаковым email, рассылку без сообщения и попытку без рассылки. Каждое действие должно дать понятную ошибку, а не тихо испортить данные.</p>
+
+      <details class="answer"><summary>Подсказка: что проверить</summary><p>Убедись, что email действительно уникален, даты принимают дату и время, рассылка без сообщения не сохраняется, а в списке клиентов видны читаемые названия, а не «Client object (1)».</p>
+</details>
+      
+    </div>
+
+<div class="note"><div class="callout__title">🧠 Админка — не замена CRUD</div>
+<p>Админка нужна для быстрой проверки данных и отладки. Пользовательский интерфейс всё равно строится отдельно: со своими шаблонами, формами и навигацией.</p>
+</div>
+
+</section>
+
+<div class="errors"><div class="error-card"><div class="error-card__title">Email без unique</div>
+<div class="error-card__row"><b>Причина:</b> Поле описано как обычная строка, а уникальность проверяется только в форме. Через админку или команду создаётся второй клиент с тем же адресом.</div>
+<div class="error-card__row"><b>Лечение:</b> Поставь unique=True на поле email и сделай миграцию. Проверь ограничение на уровне базы, а не только интерфейса.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Статус как Boolean</div>
+<div class="error-card__row"><b>Причина:</b> Вместо трёх состояний заведено поле «активна / не активна». Непонятно, чем «Создана» отличается от «Завершена».</div>
+<div class="error-card__row"><b>Лечение:</b> Используй строковое поле с choices и тремя значениями из ТЗ. Опиши правило перехода между ними.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Даты хранятся строкой</div>
+<div class="error-card__row"><b>Причина:</b> Поля start и end описаны как CharField. Сравнить даты и отфильтровать активные рассылки не получается.</div>
+<div class="error-card__row"><b>Лечение:</b> Используй DateTimeField. Тогда сравнение с текущим временем и сортировка работают на уровне базы.</div>
+</div>
+</div>
+
+<div class="summary"><div class="summary__title">✓ Что ты теперь понимаешь</div>
+<ul><li>Четыре модели описывают клиента, сообщение, рассылку и попытку отправки.</li>
+<li>Email клиента уникален; у рассылки есть FK на сообщение и M2M на получателей.</li>
+<li>Статусы «Создана», «Запущена» и «Завершена» имеют явные условия перехода.</li>
+<li>Миграции созданы и применены, модели видны в админке и имеют читаемый <code class="inl">__str__</code>.</li>
+</ul>
+</div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.КП · «Сервис рассылок»</span>
+      <span><a href="01-plan.html">Назад: План</a> · <a href="03-crud.html">Дальше: CRUD</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

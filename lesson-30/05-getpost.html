@@ -1,0 +1,376 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5 · GET и POST — 6.1</title>
+<meta name="description" content="Чем GET отличается от POST: query string и тело запроса, JSON и form-urlencoded, Content-Type и коды ответов. Как выбрать метод и не потерять данные.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="getpost">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.1</span>
+      <span class="brand__title">Невидимая сеть<small>Этап 6 · урок 6.1 · как работает веб: сеть, DNS, HTTP и сервер без фреймворка</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 5 · GET и POST</div>
+
+      <h1>GET и POST: <span class="accent">две дороги</span> данных</h1>
+
+      <p class="hero__lead">Оба метода ходят по HTTP, но данные упаковывают по-разному. GET кладёт их в адрес, POST — в тело. От этого зависят безопасность, длина, кеш и то, как сервер читает запрос.</p>
+
+      <div class="meta"><span class="chip">⏱ ~30 минут</span><span class="chip">🔀 методы</span><span class="chip">📦 тело</span></div>
+
+    </div>
+
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-getpost.svg" alt="Иллюстрация: GET и POST" width="1200" height="800">
+      
+    </figure>
+
+  </header>
+
+  <div class="narrow">
+<div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+
+      <div><div class="analogy__label">Медянка объясняет</div>
+<p>Открытка с видом города: всё, что ты хочешь сказать, написано на лицевой стороне, и почтальон это видит. Посылка: снаружи только адрес, содержимое — внутри.</p>
+<p>GET — открытка, POST — посылка. Для секретов открытка плохо подходит.</p>
+</div>
+
+    </div>
+
+<p><b>Алиса</b> делает форму поиска и замечает: «Параметры появились в адресе». <b>Денис</b> кивает: «Это GET. А если отправить пароль так же, он останется в истории браузера и логах».</p>
+
+<p><b>Сергей</b> добавляет: «POST прячет данные в теле, но это не делает его автоматически безопасным. Шифрует соединение HTTPS, а не метод».</p>
+
+<section class="section" id="query"><h2 class="h2"><span class="badge">🔎</span>GET: данные в строке запроса</h2>
+
+<div class="term"><div class="term__word">Query string</div>
+<p>Параметры после знака <code class="inl">?</code> в URL. Состоят из пар «ключ=значение», разделённых знаком <code class="inl">&amp;</code>.</p>
+<p class="term__example"><code class="inl">/students?group=21&amp;sort=name</code>.</p>
+</div>
+
+<p>Строка запроса — часть URL. Сервер получает её вместе с путём и разбирает на пары. Значения нужно кодировать, если в них есть пробелы, кириллица или специальные символы.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">GET с параметрами</span><span class="codecard__badge">PowerShell</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">curl.exe -i "https://httpbin.org/get?group=21&amp;sort=name"</code></pre>
+    </div>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Часть</th>
+<th>Что означает</th>
+<th>Пример</th>
+</tr>
+</thead>
+<tbody><tr><td>Путь</td>
+<td>какой ресурс просим</td>
+<td><code class="inl">/students</code></td>
+</tr>
+<tr><td><code class="inl">?</code></td>
+<td>начало параметров</td>
+<td><code class="inl">/students?</code></td>
+</tr>
+<tr><td>Параметр</td>
+<td>ключ и значение</td>
+<td><code class="inl">group=21</code></td>
+</tr>
+<tr><td><code class="inl">&amp;</code></td>
+<td>разделитель параметров</td>
+<td><code class="inl">group=21&amp;sort=name</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>GET удобно кешировать и повторять: он не меняет данные на сервере. Поэтому списки, фильтры и поиск — типичные GET-запросы.</p>
+
+<div class="try">
+      <div class="try__label">Задача 1 · Разбери строку</div>
+
+      <h3>Сколько параметров?</h3>
+
+      <p>В адресе <code class="inl">/students?group=21&amp;sort=name&amp;page=2</code> найди путь и все параметры. Что произойдёт, если убрать <code class="inl">?</code>?</p>
+
+      <details class="answer"><summary>Показать ответ</summary><p>Путь — <code>/students</code>, параметры — <code>group=21</code>, <code>sort=name</code>, <code>page=2</code>. Без <code>?</code> сервер воспримет всю строку как часть пути и, скорее всего, вернёт 404.</p>
+</details>
+      
+    </div>
+
+</section>
+
+<section class="section" id="body"><h2 class="h2"><span class="badge">📦</span>POST: данные в теле</h2>
+
+<div class="term"><div class="term__word">Тело запроса</div>
+<p>Данные, которые передаются на сервер отдельно от заголовков. У GET его обычно нет, у POST — есть.</p>
+<p class="term__example">JSON, форма, файл.</p>
+</div>
+
+<p>В теле можно передать гораздо больше, чем в URL, и эти данные не попадут в адресную строку. Но их всё равно видно в инструментах разработчика и в логах сервера.</p>
+
+<div class="term"><div class="term__word">JSON</div>
+<p>Текстовый формат обмена данными: объекты, массивы, строки, числа, <code class="inl">true</code>, <code class="inl">false</code>, <code class="inl">null</code>. Для него ставят <code class="inl">Content-Type: application/json</code>.</p>
+<p class="term__example"><code class="inl">{"name": "Alice", "level": 1}</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">form-urlencoded</div>
+<p>Формат тела как у query string: <code class="inl">name=Alice&amp;level=1</code>. Для него ставят <code class="inl">Content-Type: application/x-www-form-urlencoded</code>.</p>
+<p class="term__example">Так отправляет обычная HTML-форма.</p>
+</div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">POST с JSON</span><span class="codecard__badge">PowerShell</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">curl.exe -i -X POST https://httpbin.org/post -H "Content-Type: application/json" --data-raw '{"name":"Alice","level":1}'</code></pre>
+    </div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">POST с формой</span><span class="codecard__badge">PowerShell</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">curl.exe -i -X POST https://httpbin.org/post -d "name=Alice&amp;level=1"</code></pre>
+    </div>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th></th>
+<th>JSON</th>
+<th>form-urlencoded</th>
+</tr>
+</thead>
+<tbody><tr><td>Content-Type</td>
+<td><code class="inl">application/json</code></td>
+<td><code class="inl">application/x-www-form-urlencoded</code></td>
+</tr>
+<tr><td>Вид тела</td>
+<td><code class="inl">{"name":"Alice"}</code></td>
+<td><code class="inl">name=Alice</code></td>
+</tr>
+<tr><td>Вложенные данные</td>
+<td>да, объекты и массивы</td>
+<td>плоские пары, вложенность условно</td>
+</tr>
+<tr><td>Типы</td>
+<td>числа, bool, null</td>
+<td>всё строкой</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div class="predict"><p class="predict__q">Ты отправил JSON без заголовка <code>Content-Type</code>. Сервер точно поймёт, что это JSON?</p>
+<details class="answer"><summary>Проверить себя</summary><p>Нет. Без заголовка сервер видит просто текст. Он может попытаться угадать, но полагаться на это нельзя: формат тела — часть контракта.</p>
+</details></div>
+
+</section>
+
+<section class="section" id="diff"><h2 class="h2"><span class="badge">⚖️</span>Что выбрать</h2>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Признак</th>
+<th>GET</th>
+<th>POST</th>
+</tr>
+</thead>
+<tbody><tr><td>Где данные</td>
+<td>в URL</td>
+<td>в теле</td>
+</tr>
+<tr><td>Длина</td>
+<td>ограничена адресом</td>
+<td>практически не ограничена</td>
+</tr>
+<tr><td>Видно в адресной строке</td>
+<td>да</td>
+<td>нет</td>
+</tr>
+<tr><td>Меняет данные на сервере</td>
+<td>нет</td>
+<td>да</td>
+</tr>
+<tr><td>Кеширование</td>
+<td>нормальное</td>
+<td>обычно нет</td>
+</tr>
+<tr><td>Секреты</td>
+<td>не место</td>
+<td>лучше, но нужен HTTPS</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>Правило простое: <b>получить</b> — GET, <b>отправить и изменить</b> — POST. Если операция повторяемая и ничего не ломает, GET уместен. Если создаёт запись, отправляет форму или файл — POST.</p>
+
+<div class="try">
+      <div class="try__label">Задача 2 · Выбери метод</div>
+
+      <h3>GET или POST?</h3>
+
+      <p>Что использовать для (а) фильтра студентов по группе, (б) регистрации, (в) удаления студента, (г) поиска по сайту?</p>
+
+      <details class="answer"><summary>Показать разбор</summary><p>Фильтр — GET, поиск — GET: данные только читаются. Регистрация — POST: создаём запись. Удаление — DELETE, а не GET: GET не должен менять данные. Если DELETE недоступен, иногда используют POST, но не GET.</p>
+</details>
+      
+    </div>
+
+<div class="note"><div class="callout__title">🔐 Секреты — не в URL</div>
+<p>GET с параметром <code class="inl">?password=...</code> — плохая идея: адрес попадает в историю, закладки, логи прокси и сервера. Секреты отправляют в теле POST по HTTPS.</p>
+</div>
+
+</section>
+
+<section class="section" id="codes"><h2 class="h2"><span class="badge">🔢</span>Какие коды ждать</h2>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Ситуация</th>
+<th>Код</th>
+<th>Почему</th>
+</tr>
+</thead>
+<tbody><tr><td>GET списка прошёл</td>
+<td>200</td>
+<td>данные есть</td>
+</tr>
+<tr><td>POST создал запись</td>
+<td>201</td>
+<td>ресурс создан</td>
+</tr>
+<tr><td>Ресурс переехал</td>
+<td>301</td>
+<td>постоянное перенаправление</td>
+</tr>
+<tr><td>Кривые параметры</td>
+<td>400</td>
+<td>Bad Request</td>
+</tr>
+<tr><td>Нет авторизации</td>
+<td>401</td>
+<td>нужен вход</td>
+</tr>
+<tr><td>Доступ запрещён</td>
+<td>403</td>
+<td>прав недостаточно</td>
+</tr>
+<tr><td>Нет такого пути</td>
+<td>404</td>
+<td>Not Found</td>
+</tr>
+<tr><td>Код упал</td>
+<td>500</td>
+<td>ошибка сервера</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>Код — часть контракта. Клиент по нему решает, что делать: показать данные, повторить запрос, отправить на вход или сообщить об ошибке.</p>
+
+<div class="try">
+      <div class="try__label">Задача 3 · Подбери код</div>
+
+      <h3>Что вернуть?</h3>
+
+      <p>Ты создал студента через POST, но забыл обязательное поле. Какой код уместнее: 200, 400 или 500?</p>
+
+      <details class="answer"><summary>Показать ответ</summary><p>400 Bad Request: запрос синтаксически корректен, но данных не хватает. 500 — ошибка сервера, 200 — успех. Клиентские ошибки не маскируют под 200.</p>
+</details>
+      
+    </div>
+
+</section>
+
+<div class="errors"><div class="error-card"><div class="error-card__title">Пароль ушёл в URL</div>
+<div class="error-card__row"><b>Причина:</b> GET кладёт параметры в адрес, а адрес виден в истории и логах.</div>
+<div class="error-card__row"><b>Лечение:</b> Отправляй секреты в теле POST по HTTPS.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Сервер не видит JSON</div>
+<div class="error-card__row"><b>Причина:</b> Нет заголовка <code class="inl">Content-Type: application/json</code> или тело ушло формой.</div>
+<div class="error-card__row"><b>Лечение:</b> Проверь заголовок и фактическое тело через <code class="inl">curl.exe -v</code>.</div>
+</div>
+<div class="error-card"><div class="error-card__title">GET обрезается на длинном тексте</div>
+<div class="error-card__row"><b>Причина:</b> URL имеет ограничение по длине.</div>
+<div class="error-card__row"><b>Лечение:</b> Переноси большие данные в тело POST.</div>
+</div>
+<div class="error-card"><div class="error-card__title">POST вернул 405</div>
+<div class="error-card__row"><b>Причина:</b> Сервер не разрешает этот метод для выбранного пути.</div>
+<div class="error-card__row"><b>Лечение:</b> Проверь, какой метод описан у эндпоинта.</div>
+</div>
+</div>
+
+<section class="section" id="check"><h2 class="h2"><span class="badge">✅</span>Проверь себя</h2>
+
+<div class="quiz" data-answer="b">
+        <p class="quiz__q">Где передаются данные в GET-запросе?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">В теле</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">В строке адреса</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">В заголовке Host</button>
+        </div>
+
+        <p class="quiz__why" hidden>GET передаёт параметры в URL после знака <code>?</code>. Тело у GET обычно пустое.</p>
+
+      </div>
+
+<div class="quiz" data-answer="c">
+        <p class="quiz__q">Какой Content-Type подходит для JSON?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">application/x-www-form-urlencoded</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">text/html</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">application/json</button>
+        </div>
+
+        <p class="quiz__why" hidden>Для JSON ставят <code>application/json</code>. Для обычной формы — <code>application/x-www-form-urlencoded</code>.</p>
+
+      </div>
+
+</section>
+
+<div class="summary"><div class="summary__title">✓ Что ты теперь понимаешь</div>
+<ul><li>GET передаёт данные в URL, POST — в теле запроса.</li>
+<li>Query string начинается со знака <code class="inl">?</code>, пары разделяются <code class="inl">&amp;</code>.</li>
+<li>JSON и form-urlencoded — два разных формата тела, и у каждого свой <code class="inl">Content-Type</code>.</li>
+<li>GET — для чтения, POST — для отправки и изменения.</li>
+<li>Коды 200/201/400/401/403/404/500 помогают понять результат.</li>
+</ul>
+</div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.1 · «Невидимая сеть»</span>
+      <span><a href="04-server.html">Назад: Свой сервер</a> · <a href="06-webapp.html">Дальше: Веб-приложение</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

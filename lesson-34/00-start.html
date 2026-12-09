@@ -1,0 +1,457 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>0 · Подготовка — 6.5</title>
+<meta name="description" content="Подготовка к уроку 6.5: проверяем PostgreSQL, psycopg2, проект school и переменные окружения, чтобы переезд на новую базу прошёл без сюрпризов.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="start">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.5</span>
+      <span class="brand__title">Хранилище<small>Этап 6 · урок 6.5 · ORM, модели, миграции, админка и Django shell</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Подготовка</div>
+
+      <h1>Подготовка: <span class="accent">школа на связи</span></h1>
+
+      <p class="hero__lead">Пятнадцать минут на проверку: база установлена, драйвер на месте, проект открывается, секреты лежат в .env. После этого можно смело менять настройки.</p>
+
+      <div class="meta"><span class="chip">⏱ ~15 минут</span><span class="chip">🐘 PostgreSQL</span><span class="chip">🧰 PyCharm</span></div>
+
+    </div>
+
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-start.svg" alt="Иллюстрация: Подготовка" width="1200" height="800">
+      
+    </figure>
+
+  </header>
+
+  <div class="narrow">
+<div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+
+      <div><div class="analogy__label">Медянка объясняет</div>
+<p>Перед переездом в новую квартиру не начинают таскать мебель. Сначала проверяют, есть ли лифт, работают ли ключи и куда повесить полку.</p>
+<p>Так и с базой: сначала убедись, что сервер запущен и драйвер установлен. Иначе первая же команда упадёт с непонятной ошибкой.</p>
+</div>
+
+    </div>
+
+<p><b>Сергей</b> открыл проект <code class="inl">school</code> и первым делом смотрит в терминал. <b>Алиса</b> напоминает: «Не трогай настройки, пока не проверил, что старое работает». <b>Денис</b> добавляет: «И пароль в коде не оставляй — я уже так попадался».</p>
+
+<p>Ниже — короткий чек-лист. Если пункт уже выполнен на прошлых уроках, просто отметь его и иди дальше.</p>
+
+<div class="term"><div class="term__word">PostgreSQL</div>
+<p>Система управления базами данных (СУБД), которую мы используем вместе с Django для хранения и управления данными веб-приложения.</p>
+<p class="term__example">Сервер работает отдельно от Django и принимает подключения по адресу и порту.</p>
+</div>
+
+<div class="term"><div class="term__word">Драйвер psycopg2</div>
+<p>Библиотека Python, через которую Django разговаривает с PostgreSQL. Без неё настройки базы не заработают.</p>
+<p class="term__example"><code class="inl">poetry add psycopg2-binary</code>.</p>
+</div>
+
+<section class="section" id="check"><h2 class="h2"><span class="badge">✅</span>Что проверить до старта</h2>
+
+<ol class="steps"><li class="step"><div class="step__title">PostgreSQL установлен</div>
+<p>Если ставил его в модуле «Работа с базами данных», сервер уже есть. Иначе скачай установщик с официального сайта PostgreSQL и пройди мастер установки.</p>
+</li>
+<li class="step"><div class="step__title">Сервер запущен</div>
+<p>Открой pgAdmin или службу PostgreSQL и убедись, что сервер принимает подключения. Порт по умолчанию — <code class="inl">5432</code>.</p>
+</li>
+<li class="step"><div class="step__title">Проект school открывается</div>
+<p>В PyCharm открой папку проекта, дождись индексации и проверь, что терминал стартует в корне, где лежит <code class="inl">manage.py</code>.</p>
+</li>
+<li class="step"><div class="step__title">Зависимости на месте</div>
+<p>В проекте есть файл зависимостей, а виртуальное окружение Poetry активно. Команды запускаются через <code class="inl">poetry run python manage.py ...</code> или из активированного окружения.</p>
+</li>
+</ol>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">PowerShell · проверка запуска</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">python --version
+poetry run python manage.py check</code></pre>
+    </div>
+
+<p>Команда <code class="inl">check</code> не создаёт таблиц и не меняет данные. Она просто проверяет настройки проекта. Если ошибок нет — база ещё на SQLite, но проект здоров.</p>
+
+<div class="note"><div class="callout__title">🧠 Важная мысль</div>
+<p>Не запускай <code class="inl">migrate</code> до того, как настроишь PostgreSQL. Иначе часть миграций применится к старому файлу SQLite, и историю придётся распутывать.</p>
+</div>
+
+</section>
+
+<section class="section" id="project"><h2 class="h2"><span class="badge">🧰</span>Проект и приложение</h2>
+
+<p>Мы продолжаем проект <code class="inl">school</code> из прошлого урока. Внутри уже есть приложение <code class="inl">students</code>, и оно добавлено в <code class="inl">INSTALLED_APPS</code>. Проверь это глазами, а не по памяти.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">school/settings.py</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">INSTALLED_APPS = [
+    'django.contrib.admin',
+    'django.contrib.auth',
+    'django.contrib.contenttypes',
+    'django.contrib.sessions',
+    'django.contrib.messages',
+    'django.contrib.staticfiles',
+    'students',
+]</code></pre>
+    </div>
+
+<p>Если приложения нет в списке, Django не увидит его модели и не создаст для них таблицы. Это одна из самых частых причин пустой админки.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">PowerShell · структура приложения</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">students/
+├── __init__.py
+├── admin.py
+├── apps.py
+├── migrations/
+│   └── __init__.py
+├── models.py
+└── views.py</code></pre>
+    </div>
+
+<p>Папка <code class="inl">migrations</code> с файлом <code class="inl">__init__.py</code> уже создана вместе с приложением. Если её нет, миграции не создадутся.</p>
+
+</section>
+
+<section class="section" id="env"><h2 class="h2"><span class="badge">🔐</span>Куда положить секреты</h2>
+
+<p>Пароль базы — не часть кода. Его место в переменных окружения. В корне проекта создай файл <code class="inl">.env</code> и добавь его в <code class="inl">.gitignore</code>.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">.env</span><span class="codecard__badge">env</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">DATABASE_NAME=school_db
+DATABASE_USER=school_user
+DATABASE_PASSWORD=change_me
+DATABASE_HOST=localhost
+DATABASE_PORT=5432</code></pre>
+    </div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">.env.example · шаблон для команды</span><span class="codecard__badge">env</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">DATABASE_NAME=school_db
+DATABASE_USER=school_user
+DATABASE_PASSWORD=
+DATABASE_HOST=localhost
+DATABASE_PORT=5432</code></pre>
+    </div>
+
+<p>В репозиторий попадает только шаблон без пароля. По нему новый разработчик создаёт свой <code class="inl">.env</code> и заполняет значения.</p>
+
+<div class="note"><div class="callout__title">⚠️ Секрет в истории</div>
+<p>Если <code class="inl">.env</code> уже попал в git, недостаточно удалить файл новым коммитом: он останется в истории. Смени пароль и попроси наставника помочь с очисткой истории — это отдельная операция.</p>
+</div>
+
+</section>
+
+<section class="section" id="ready"><h2 class="h2"><span class="badge">🎒</span>Что должно быть готово</h2>
+
+<ul><li>PostgreSQL установлен и запущен;</li>
+<li>библиотека <code class="inl">psycopg2-binary</code> установлена;</li>
+<li>проект <code class="inl">school</code> открывается и проходит <code class="inl">manage.py check</code>;</li>
+<li>приложение <code class="inl">students</code> есть в <code class="inl">INSTALLED_APPS</code>;</li>
+<li>файл <code class="inl">.env</code> создан и добавлен в <code class="inl">.gitignore</code>;</li>
+<li>в репозитории лежит <code class="inl">.env.example</code> без пароля.</li>
+</ul>
+
+<div class="try">
+      <div class="try__label">Разминка · порядок</div>
+
+      <h3>Что проверяем первым?</h3>
+
+      <p>Ты только что клонировал проект на новый ноутбук. В каком порядке проверить окружение, чтобы не ловить ошибку за ошибкой?</p>
+
+      <details class="answer"><summary>Показать порядок</summary><p>Сначала <code>python --version</code> и установка зависимостей. Потом <code>manage.py check</code> — он покажет проблемы настроек. Затем проверка сервера PostgreSQL и создание <code>.env</code>. И только после этого — <code>migrate</code>.</p>
+</details>
+      
+    </div>
+
+<div class="predict"><p class="predict__q">Почему <code>.env.example</code> хранят в git, а <code>.env</code> — нет?</p>
+<details class="answer"><summary>Проверить себя</summary><p>Шаблон показывает, какие переменные нужны проекту, но не содержит секретов. Настоящий <code>.env</code> у каждого свой и в репозиторий не попадает.</p>
+</details></div>
+
+</section>
+
+<div class="errors"><div class="error-card"><div class="error-card__title">`python` не найден</div>
+<div class="error-card__row"><b>Причина:</b> PowerShell не видит Python или активировано не то окружение.</div>
+<div class="error-card__row"><b>Лечение:</b> Проверь <code class="inl">python --version</code> и активируй окружение Poetry. В PyCharm выбери интерпретатор проекта.</div>
+</div>
+<div class="error-card"><div class="error-card__title">`No module named psycopg2`</div>
+<div class="error-card__row"><b>Причина:</b> Драйвер PostgreSQL не установлен в текущее окружение.</div>
+<div class="error-card__row"><b>Лечение:</b> Выполни <code class="inl">poetry add psycopg2-binary</code> и проверь, что установка шла в то же окружение, где запускается Django.</div>
+</div>
+<div class="error-card"><div class="error-card__title">`manage.py` не найден</div>
+<div class="error-card__row"><b>Причина:</b> Терминал открыт не в корне проекта.</div>
+<div class="error-card__row"><b>Лечение:</b> Перейди в папку, где лежит <code class="inl">manage.py</code>, и повтори команду.</div>
+</div>
+</div>
+
+<section class="section" id="powershell"><h2 class="h2"><span class="badge">🖥</span>PowerShell: где ты и что запускаешь</h2>
+
+<p>Все команды урока выполняются в PowerShell из корня проекта — папки, где лежит <code class="inl">manage.py</code>. Если открыть терминал в другом месте, Django не найдёт файл.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">PowerShell · перейти в проект</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">cd C:\Projects\school
+Get-Location</code></pre>
+    </div>
+
+<p><code class="inl">Get-Location</code> показывает текущую папку. Это быстрый способ убедиться, что ты не запускаешь команду из домашнего каталога.</p>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Команда</th>
+<th>Когда нужна</th>
+</tr>
+</thead>
+<tbody><tr><td><code>poetry run python manage.py ...</code></td>
+<td>из корня проекта</td>
+</tr>
+<tr><td><code>poetry add ...</code></td>
+<td>добавить зависимость в проект</td>
+</tr>
+<tr><td><code>python -c "..."</code></td>
+<td>быстрая проверка пакета</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div class="note"><div class="callout__title">🧠 Важная мысль</div>
+<p>Если PowerShell пишет, что не может найти <code class="inl">manage.py</code>, не ищи ошибку в коде. Сначала проверь <code class="inl">Get-Location</code>.</p>
+</div>
+
+</section>
+
+<section class="section" id="pycharm"><h2 class="h2"><span class="badge">🧰</span>PyCharm: интерпретатор и терминал</h2>
+
+<ol class="steps"><li class="step"><div class="step__title">Открой проект</div>
+<p>В PyCharm выбери папку <code class="inl">school</code>, а не всю папку Learning.</p>
+</li>
+<li class="step"><div class="step__title">Проверь интерпретатор</div>
+<p><b>Settings → Project → Python Interpreter</b>. Там должно быть окружение проекта, а не системный Python.</p>
+</li>
+<li class="step"><div class="step__title">Открой Terminal</div>
+<p>В нижней панели PyCharm открой терминал. Он стартует в корне проекта.</p>
+</li>
+<li class="step"><div class="step__title">Установи зависимости</div>
+<p>Выполни установку из файла зависимостей, если окружение новое.</p>
+</li>
+<li class="step"><div class="step__title">Запусти check</div>
+<p><code class="inl">poetry run python manage.py check</code> — убедись, что настройки читаются.</p>
+</li>
+</ol>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">PowerShell · зависимости</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">poetry install
+poetry run python manage.py check</code></pre>
+    </div>
+
+<p>Если <code class="inl">check</code> падает с ошибкой импорта, скорее всего выбран не тот интерпретатор. Это не ошибка моделей.</p>
+
+<div class="note"><div class="callout__title">🧠 Важная мысль</div>
+<p>Не ставь пакеты глобально «на всякий случай». Проект должен работать в своём окружении, иначе на другом компьютере зависимостей не хватит.</p>
+</div>
+
+</section>
+
+<section class="section" id="gitstart"><h2 class="h2"><span class="badge">🌿</span>Git: чистое рабочее дерево</h2>
+
+<p>До начала работы проверь, что в проекте нет чужих незакоммиченных правок. Иначе они попадут в домашний PR.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">PowerShell · состояние</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">git status -sb
+git switch -c feature/orm</code></pre>
+    </div>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Команда</th>
+<th>Что делает</th>
+</tr>
+</thead>
+<tbody><tr><td><code>git status</code></td>
+<td>показывает изменённые файлы</td>
+</tr>
+<tr><td><code>git switch -c имя</code></td>
+<td>создаёт ветку и переключается</td>
+</tr>
+<tr><td><code>git diff</code></td>
+<td>показывает изменения до коммита</td>
+</tr>
+<tr><td><code>git log --oneline</code></td>
+<td>короткая история коммитов</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>Для урока можно работать в отдельной ветке. Домашку всегда заводят от <code class="inl">develop</code> — об этом отдельно на последней остановке.</p>
+
+</section>
+
+<section class="section" id="envcheck"><h2 class="h2"><span class="badge">🔎</span>Проверка пакетов без запуска проекта</h2>
+
+<p>Иногда хочется проверить драйвер до того, как трогать настройки. Python умеет импортировать пакет и показать версию.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">PowerShell · psycopg2</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">python -c "import psycopg2; print(psycopg2.__version__)"</code></pre>
+    </div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">PowerShell · dotenv</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">python -c "import dotenv; print(dotenv.__file__)"</code></pre>
+    </div>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Что проверяем</th>
+<th>Признак успеха</th>
+</tr>
+</thead>
+<tbody><tr><td>Python</td>
+<td>печатает версию 3.12 или выше</td>
+</tr>
+<tr><td>psycopg2</td>
+<td>печатает версию без ошибки импорта</td>
+</tr>
+<tr><td>dotenv</td>
+<td>печатает путь к установленному пакету</td>
+</tr>
+<tr><td>Django</td>
+<td><code>manage.py check</code> завершается без ошибок</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>Эти команды ничего не меняют в базе. Они только проверяют, что нужные библиотеки видны выбранному интерпретатору.</p>
+
+<p>Примеры урока сняты на Python 3.12 и работают на 3.13: синтаксис моделей, миграций и команд не изменился.</p>
+
+</section>
+
+<section class="section" id="structure-start"><h2 class="h2"><span class="badge">🗂</span>Что где лежит в проекте</h2>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Файл или папка</th>
+<th>Зачем</th>
+</tr>
+</thead>
+<tbody><tr><td><code>manage.py</code></td>
+<td>точка входа для всех команд</td>
+</tr>
+<tr><td><code>school/settings.py</code></td>
+<td>настройки проекта, в том числе базы</td>
+</tr>
+<tr><td><code>students/models.py</code></td>
+<td>модели приложения</td>
+</tr>
+<tr><td><code>students/admin.py</code></td>
+<td>регистрация моделей в админке</td>
+</tr>
+<tr><td><code>students/migrations/</code></td>
+<td>история миграций</td>
+</tr>
+<tr><td><code>.env</code></td>
+<td>локальные секреты, не в git</td>
+</tr>
+<tr><td><code>.env.example</code></td>
+<td>шаблон переменных для команды</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>Держи эту карту в голове: на каждой остановке мы будем возвращаться в один из этих файлов.</p>
+
+<div class="note"><div class="callout__title">🧠 Важная мысль</div>
+<p>Настройки базы — в <code class="inl">settings.py</code>, а секреты — в <code class="inl">.env</code>. Не путай эти два места.</p>
+</div>
+
+</section>
+
+<div class="try">
+      <div class="try__label">Разминка · окружение</div>
+
+      <h3>Что проверить первым?</h3>
+
+      <p>Ты сел за новый компьютер. Проект клонирован, но <code class="inl">poetry run python manage.py check</code> падает с ошибкой импорта. С чего начнёшь?</p>
+
+      <details class="answer"><summary>Показать порядок</summary><p>Сначала проверь интерпретатор PyCharm и активацию окружения. Потом установи зависимости. И только затем запускай <code>check</code>: без пакетов он будет падать сколько угодно раз.</p>
+</details>
+      
+    </div>
+
+<div class="try">
+      <div class="try__label">Разминка · пути</div>
+
+      <h3>Где лежит manage.py?</h3>
+
+      <p>Ты открыл терминал в папке <code class="inl">students</code> и запустил <code class="inl">poetry run python manage.py check</code>. Что произойдёт?</p>
+
+      <details class="answer"><summary>Показать разбор</summary><p>Python не найдёт <code>manage.py</code>, потому что файл лежит на уровень выше. Нужно вернуться в корень проекта: <code>cd ..</code> или открыть терминал заново из PyCharm.</p>
+</details>
+      
+    </div>
+
+<div class="summary"><div class="summary__title">✓ Что ты теперь понимаешь</div>
+<ul><li>Перед переездом проверяем сервер, драйвер, проект и окружение.</li>
+<li><code class="inl">manage.py check</code> безопасен: он не меняет базу.</li>
+<li>Секреты живут в <code class="inl">.env</code>, в git едет только <code class="inl">.env.example</code>.</li>
+<li>Модели и миграции начнутся со следующей остановки.</li>
+</ul>
+</div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.5 · «Хранилище»</span>
+      <span><a href="index.html">Назад: Обложка</a> · <a href="01-postgres.html">Дальше: PostgreSQL</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

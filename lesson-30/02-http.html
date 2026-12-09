@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2 · Запрос и ответ — 6.1</title>
+<meta name="description" content="HTTP-запрос и HTTP-ответ, методы GET и POST, заголовки и статус-коды 200, 301, 404, 500. Что такое HTTPS и как читать ответ сервера.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="http">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.1</span>
+      <span class="brand__title">Невидимая сеть<small>Этап 6 · урок 6.1 · как работает веб: сеть, DNS, HTTP и сервер без фреймворка</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 2 · HTTP</div>
+
+      <h1>Запрос и ответ: <span class="accent">язык веба</span></h1>
+
+      <p class="hero__lead">Любой сайт — это разговор по правилам. Клиент отправляет запрос, сервер возвращает ответ с кодом и телом. Разберём анатомию этого разговора: строку запроса, заголовки, методы и статус-коды.</p>
+
+      <div class="meta"><span class="chip">⏱ ~35 минут</span><span class="chip">📨 HTTP</span><span class="chip">🔢 коды</span></div>
+
+    </div>
+
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-http.svg" alt="Иллюстрация: HTTP" width="1200" height="800">
+      
+    </figure>
+
+  </header>
+
+  <div class="narrow">
+<div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+
+      <div><div class="analogy__label">Медянка объясняет</div>
+<p>Ты приходишь в библиотеку и говоришь: «Мне книгу про драконов» (запрос). Библиотекарь отвечает: «Вот, держите» (200) или «Такой книги нет» (404). Формат разговора одинаковый, результат разный.</p>
+<p>Заголовки — это подписанный конверт: кто отправил, что внутри, как отвечать. Тело — само письмо.</p>
+</div>
+
+    </div>
+
+<p><b>Алиса</b> открывает страницу и говорит: «Красиво». <b>Денис</b> уточняет: «Браузер отправил десятки запросов, а ты видишь только результат».</p>
+
+<p><b>Сергей</b> предлагает посмотреть на один запрос и один ответ. «Если поймёшь их структуру, перестанешь бояться сетевых ошибок».</p>
+
+<p>HTTP — это <b>HyperText Transfer Protocol</b>, протокол передачи гипертекста. Он определяет способ передачи данных между клиентом и сервером и формат этих данных. Сейчас по HTTP передают не только HTML, но и JSON, XML, PDF, картинки.</p>
+
+<section class="section" id="request"><h2 class="h2"><span class="badge">📤</span>Из чего состоит запрос</h2>
+
+<div class="term"><div class="term__word">HTTP</div>
+<p>Протокол передачи данных между клиентом и сервером. Задаёт формат запроса, формат ответа и правила общения.</p>
+<p class="term__example">Сейчас поддерживает HTML, JSON, XML, PDF, JPEG и другое.</p>
+</div>
+
+<div class="term"><div class="term__word">Клиент и сервер</div>
+<p>Клиент отправляет запрос и получает ответ. Сервер принимает запрос и формирует ответ на основе полученных данных.</p>
+<p class="term__example">Браузер — клиент; программа на <code class="inl">127.0.0.1:8000</code> — сервер.</p>
+</div>
+
+<p>Запрос состоит из <b>заголовков</b> и <b>тела</b>. Первая строка задаёт метод, путь и версию протокола. Заголовки содержат метаинформацию: хост, браузер, какие форматы клиент понимает.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">Пример HTTP-запроса</span><span class="codecard__badge">HTTP</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">GET / HTTP/1.1
+Host: www.example.com
+User-Agent: Mozilla/5.0
+Accept: text/html</code></pre>
+    </div>
+
+<ul><li><code class="inl">GET / HTTP/1.1</code> — метод, путь и версия протокола.</li>
+<li><code class="inl">Host</code> — к какому хосту обращаемся.</li>
+<li><code class="inl">User-Agent</code> — информация о клиенте, который отправил запрос.</li>
+<li><code class="inl">Accept</code> — какие типы контента клиент умеет обрабатывать.</li>
+</ul>
+
+<div class="note"><div class="callout__title">🧠 Где живут данные</div>
+<p>Тело у GET обычно пустое: все параметры передаются в URL. У POST тело есть — именно там едут данные формы или JSON.</p>
+</div>
+
+</section>
+
+<section class="section" id="response"><h2 class="h2"><span class="badge">📥</span>Из чего состоит ответ</h2>
+
+<p>Ответ тоже состоит из заголовков и тела. Первая строка — версия протокола и <b>статус-код</b>. Заголовки описывают ответ, тело содержит сами данные.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">Пример HTTP-ответа</span><span class="codecard__badge">HTTP</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-html">HTTP/1.1 200 OK
+Content-Type: text/html; charset=UTF-8
+Content-Length: 110
+
+&lt;!DOCTYPE html&gt;
+&lt;html&gt;
+&lt;head&gt;&lt;title&gt;Example Domain&lt;/title&gt;&lt;/head&gt;
+&lt;body&gt;&lt;h1&gt;Example Domain&lt;/h1&gt;&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+
+<div class="term"><div class="term__word">Заголовки</div>
+<p>Пары «имя: значение» с метаинформацией о запросе или ответе. Скрывают от глаз токены, куки, тип браузера и формат тела.</p>
+<p class="term__example"><code class="inl">Content-Type: application/json</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">Статус-код</div>
+<p>Трёхзначное число в первой строке ответа, которое указывает на результат запроса.</p>
+<p class="term__example"><code class="inl">200</code>, <code class="inl">301</code>, <code class="inl">404</code>, <code class="inl">500</code>.</p>
+</div>
+
+<p>Заголовок <code class="inl">Content-Type</code> говорит клиенту, что за данные в теле: <code class="inl">text/html</code>, <code class="inl">application/json</code>, <code class="inl">text/plain</code>. Если он не совпадает с телом, клиент может показать текст вместо страницы или не разобрать JSON.</p>
+
+<div class="try">
+      <div class="try__label">Задача 1 · Прочитай ответ</div>
+
+      <h3>Что вернул сервер?</h3>
+
+      <p>Пришёл ответ: код 200, <code class="inl">Content-Type: text/html</code>, в теле — HTML-страница. Что это значит и что изменится, если код будет 404?</p>
+
+      <details class="answer"><summary>Показать ответ</summary><p>200 и <code>text/html</code> означают, что ресурс найден и в теле HTML. При 404 ресурса нет, а тело обычно содержит страницу ошибки — тоже HTML, но это уже ответ об ошибке.</p>
+</details>
+      
+    </div>
+
+</section>
+
+<section class="section" id="methods"><h2 class="h2"><span class="badge">🛠</span>Методы: что клиент просит сделать</h2>
+
+<p>Метод — индикатор действия. Он говорит серверу, что именно клиент хочет сделать с ресурсом.</p>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Метод</th>
+<th>Что означает</th>
+</tr>
+</thead>
+<tbody><tr><td>GET</td>
+<td>получить данные; параметры передаются в строке адреса</td>
+</tr>
+<tr><td>POST</td>
+<td>отправить данные в теле запроса, часто создать запись</td>
+</tr>
+<tr><td>PUT</td>
+<td>создать или обновить ресурс целиком</td>
+</tr>
+<tr><td>PATCH</td>
+<td>частично изменить существующий ресурс</td>
+</tr>
+<tr><td>DELETE</td>
+<td>удалить ресурс</td>
+</tr>
+<tr><td>HEAD</td>
+<td>получить метаданные ресурса без тела</td>
+</tr>
+<tr><td>OPTIONS</td>
+<td>узнать, какие возможности есть у ресурса</td>
+</tr>
+<tr><td>TRACE</td>
+<td>посмотреть, что добавили промежуточные серверы</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div class="try">
+      <div class="try__label">Задача 2 · Выбери метод</div>
+
+      <h3>Что использовать?</h3>
+
+      <p>Тебе нужно (а) показать список студентов, (б) отправить нового студента на сервер, (в) удалить запись. Какие методы подойдут?</p>
+
+      <details class="answer"><summary>Показать разбор</summary><p>Список — <code>GET</code>. Новый студент — <code>POST</code> (данные в теле). Удаление — <code>DELETE</code>. Для частичного изменения пригодился бы <code>PATCH</code>, для полной замены — <code>PUT</code>.</p>
+</details>
+      
+    </div>
+
+<div class="predict"><p class="predict__q">Браузер открывает страницу по адресу. Какой метод он использует чаще всего?</p>
+<details class="answer"><summary>Проверить себя</summary><p>GET. Именно поэтому параметры поиска видны в адресной строке: браузер передаёт их в URL.</p>
+</details></div>
+
+</section>
+
+<section class="section" id="codes"><h2 class="h2"><span class="badge">🔢</span>Коды ответов: пять семейств</h2>
+
+<p>Код ответа — трёхзначное число. Первая цифра задаёт класс:</p>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Класс</th>
+<th>Смысл</th>
+<th>Примеры</th>
+</tr>
+</thead>
+<tbody><tr><td>1xx</td>
+<td>информационные: запрос принят и обрабатывается</td>
+<td>100, 101</td>
+</tr>
+<tr><td>2xx</td>
+<td>успешные: запрос выполнен</td>
+<td>200, 201, 204</td>
+</tr>
+<tr><td>3xx</td>
+<td>перенаправления: иди по другому адресу</td>
+<td>301, 302, 304</td>
+</tr>
+<tr><td>4xx</td>
+<td>ошибка на стороне клиента</td>
+<td>400, 401, 403, 404</td>
+</tr>
+<tr><td>5xx</td>
+<td>ошибка на стороне сервера</td>
+<td>500, 502, 503</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>Запомни четыре кода, которые встречаются чаще всего:</p>
+
+<ul><li><b>200 OK</b> — запрос выполнен, в ответе есть запрошенная информация.</li>
+<li><b>301 Moved Permanently</b> — ресурс переехал на новый постоянный адрес, он указан в заголовке <code class="inl">Location</code>.</li>
+<li><b>404 Not Found</b> — на сервере нет ресурса по этому адресу.</li>
+<li><b>500 Internal Server Error</b> — на сервере произошла непредвиденная ошибка.</li>
+</ul>
+
+<div class="try">
+      <div class="try__label">Задача 3 · Поставь диагноз</div>
+
+      <h3>Кто виноват?</h3>
+
+      <p>Ты открыл <code class="inl">/students/999</code> и получил 404. Потом попробовал <code class="inl">/students</code> и получил 500. В чём разница?</p>
+
+      <details class="answer"><summary>Показать разбор</summary><p>404 — клиент просит ресурс, которого нет: скорее всего, студента с таким id не существует. 500 — ошибка на сервере: запрос мог быть нормальным, но код упал. 4xx чинят на стороне запроса, 5xx — на стороне сервера.</p>
+</details>
+      
+    </div>
+
+<div class="note"><div class="callout__title">🧠 301 — не поломка</div>
+<p>301 — это не ошибка. Сервер говорит: «Ресурс теперь по другому адресу», и браузер сам идёт туда. Если в ответе нет заголовка <code class="inl">Location</code>, клиент не поймёт, куда перенаправляться.</p>
+</div>
+
+</section>
+
+<section class="section" id="https"><h2 class="h2"><span class="badge">🔐</span>HTTPS одной фразой</h2>
+
+<p><b>HTTPS</b> — это тот же HTTP, но поверх защищённого соединения: данные между клиентом и сервером шифруются, поэтому пароль и куки не летят открытым текстом.</p>
+
+<p>На практике разница для тебя в адресе: <code class="inl">https://</code> вместо <code class="inl">http://</code> и порт 443 вместо 80. Всё остальное — методы, заголовки, коды — остаётся тем же.</p>
+
+</section>
+
+<div class="errors"><div class="error-card"><div class="error-card__title">Страница не открывается, код 404</div>
+<div class="error-card__row"><b>Причина:</b> Сервер работает, но по этому пути ресурса нет.</div>
+<div class="error-card__row"><b>Лечение:</b> Проверь путь и параметры. 404 — это ответ сервера, а не «интернет пропал».</div>
+</div>
+<div class="error-card"><div class="error-card__title">Код 500 и пустая страница</div>
+<div class="error-card__row"><b>Причина:</b> Ошибка внутри серверного кода.</div>
+<div class="error-card__row"><b>Лечение:</b> Смотри лог сервера и traceback. Клиент тут ни при чём.</div>
+</div>
+<div class="error-card"><div class="error-card__title">В ответе HTML, а ждал JSON</div>
+<div class="error-card__row"><b>Причина:</b> Сервер вернул не тот <code class="inl">Content-Type</code> или отдал страницу ошибки.</div>
+<div class="error-card__row"><b>Лечение:</b> Проверь заголовок <code class="inl">Content-Type</code> и тело ответа, а не только код.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Считаю 301 ошибкой</div>
+<div class="error-card__row"><b>Причина:</b> Это перенаправление, а не сбой.</div>
+<div class="error-card__row"><b>Лечение:</b> Посмотри заголовок <code class="inl">Location</code>: там новый адрес.</div>
+</div>
+</div>
+
+<section class="section" id="check"><h2 class="h2"><span class="badge">✅</span>Проверь себя</h2>
+
+<div class="quiz" data-answer="b">
+        <p class="quiz__q">Сервер не нашёл страницу по адресу. Какой код он вернёт?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">301</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">404</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">200</button>
+        </div>
+
+        <p class="quiz__why" hidden>404 Not Found означает, что запросу не соответствует ни один ресурс на сервере.</p>
+
+      </div>
+
+<div class="quiz" data-answer="c">
+        <p class="quiz__q">Что означает код 500?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">Ресурс переехал навсегда</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">Клиент отправил неверные данные</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">На сервере произошла ошибка</button>
+        </div>
+
+        <p class="quiz__why" hidden>5xx — ошибки на стороне сервера. 500 — непредвиденная ошибка, которая не позволила выполнить запрос.</p>
+
+      </div>
+
+</section>
+
+<div class="summary"><div class="summary__title">✓ Что ты теперь понимаешь</div>
+<ul><li>HTTP-запрос и ответ состоят из заголовков и тела.</li>
+<li>GET просит данные и передаёт параметры в URL, POST отправляет данные в теле.</li>
+<li>Коды делятся на пять классов: 1xx, 2xx, 3xx, 4xx, 5xx.</li>
+<li>200 — успех, 301 — постоянное перенаправление, 404 — ресурса нет, 500 — ошибка сервера.</li>
+<li>HTTPS — тот же HTTP, но с шифрованием соединения.</li>
+</ul>
+</div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.1 · «Невидимая сеть»</span>
+      <span><a href="01-network.html">Назад: Сеть и DNS</a> · <a href="03-curl.html">Дальше: curl и Postman</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

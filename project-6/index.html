@@ -1,0 +1,228 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6.КП. Сервис рассылок — Курсовой проект: рассылки, клиенты и статистика</title>
+<meta name="description" content="Курсовой проект этапа 6: сервис рассылок на Django. Модели клиентов, сообщений, рассылок и попыток, CRUD, отправка в консоль, статистика и 20 критериев.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="home" data-nopager="1">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.КП</span>
+      <span class="brand__title">Сервис рассылок<small>Этап 6 · курсовой 6.КП · рассылки, клиенты и статистика</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки проекта"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="06-submit.html">✅ Чек-лист</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="cover-hero">
+    <div class="cover-hero__grid">
+      <div>
+        <div class="hero__eyebrow">Этап 6 · курсовой 6.КП · 6 остановок</div>
+
+        <h1>Сервис<span class="line2">рассылок</span></h1>
+
+        <p class="cover-hero__lead">Семь уроков позади: сеть и HTTP, HTML/CSS, Django, модели и ORM, шаблоны, FBV и CBV, формы. Теперь соберём из этого рабочий сервис для небольшой студии: клиенты, сообщения, рассылки и история попыток. Готового кода на страницах не будет — только техническое задание, структура, команды проверки и критерии, по которым ты сам оценишь свою работу.</p>
+
+        <div class="meta meta--top"><span class="chip">⏱ ~6–8 часов</span><span class="chip">🪟 Windows</span><span class="chip">🧰 PyCharm</span><span class="chip">🐍 Python 3.12+</span><span class="chip">🐘 PostgreSQL</span></div>
+
+        <p class="cover-start"><a href="01-plan.html">Начать проект <span aria-hidden="true">→</span></a></p>
+
+        <a class="continue-card" id="continue" hidden href="01-plan.html"></a>
+      </div>
+
+      <div class="cover-hero__art">
+        <img src="assets/img/mascot-medyanka.webp" alt="Медянка — медная змейка, маскот серии «Python с нуля»" width="900" height="900" loading="eager">
+        <div class="cover-hero__badge">С тобой будет Медянка<span>медная змейка и главный объяснятор</span></div>
+
+      </div>
+
+    </div>
+
+  </header>
+
+  <div class="narrow">
+<section class="section" id="why"><h2 class="h2"><span class="badge">📨</span>Письма, которые работают</h2>
+
+<p>Алиса открывает цветочную студию. Клиенты уже есть, но напоминать о сезонных букетах приходится вручную: она открывает таблицу, копирует адреса и пишет каждому отдельно. На двадцатом письме она путает имена, а на сороковом теряет, кому уже отправила.</p>
+
+<p>Сергей предлагает сделать сервис рассылок на Django. Идея простая: один раз завести клиентов и сообщение, выбрать получателей — и запускать отправку по требованию. А ещё хранить историю: когда отправляли, кому, что ответил почтовый сервер.</p>
+
+<p>Денис уже хочет верстать красивую главную. Но сначала придётся разобраться с данными: без моделей и связей кнопка «Отправить» будет отправлять письма в никуда. Этот проект как раз про такой порядок — от схемы данных к интерфейсу и статистике.</p>
+
+<div class="principles principles--2x2"><div class="principle"><div class="principle__icon">👤</div>
+<h3>Клиенты</h3>
+<p>Email, Ф. И. О. и комментарий. Email уникальный: один адрес — одна карточка получателя.</p>
+</div>
+<div class="principle"><div class="principle__icon">✉️</div>
+<h3>Сообщения</h3>
+<p>Тема и тело письма. Сообщение можно переиспользовать в нескольких рассылках.</p>
+</div>
+<div class="principle"><div class="principle__icon">🚀</div>
+<h3>Рассылки</h3>
+<p>Даты старта и окончания, статус, сообщение и список получателей. Это ядро сервиса.</p>
+</div>
+<div class="principle"><div class="principle__icon">🧾</div>
+<h3>Попытки</h3>
+<p>Отдельная запись на каждое письмо: время, статус и ответ почтового сервера.</p>
+</div>
+</div>
+
+</section>
+
+<section class="section" id="what"><h2 class="h2"><span class="badge">📦</span>Что входит в первую часть</h2>
+
+<p>Техническое задание разбито на шесть частей. Первая — подготовительная: структура проекта, интерфейс и модели. Отправка и статистика тоже входят в неё.</p>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Часть ТЗ</th>
+<th>Что делаем</th>
+<th>Где живёт</th>
+</tr>
+</thead>
+<tbody><tr><td>1. Клиенты</td>
+<td>CRUD получателей: email, Ф. И. О., комментарий</td>
+<td>модель <code class="inl">Client</code>, раздел «Клиенты»</td>
+</tr>
+<tr><td>2. Сообщения</td>
+<td>CRUD писем: тема и тело</td>
+<td>модель <code class="inl">Message</code>, раздел «Сообщения»</td>
+</tr>
+<tr><td>3. Рассылки</td>
+<td>CRUD рассылок, даты, статус, получатели</td>
+<td>модель <code class="inl">Mailing</code>, раздел «Рассылки»</td>
+</tr>
+<tr><td>4. Отправка</td>
+<td>Ручной запуск из интерфейса и из командной строки</td>
+<td>представление и management-команда</td>
+</tr>
+<tr><td>5. Попытки</td>
+<td>История каждой отправки: успех, ошибка, ответ сервера</td>
+<td>модель <code class="inl">Attempt</code></td>
+</tr>
+<tr><td>6. Главная</td>
+<td>Всего рассылок, активные рассылки, уникальные получатели</td>
+<td>главная страница и запросы к базе</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div class="note"><div class="callout__title">🧠 Граница первой части</div>
+<p>Аутентификация, роли, кеширование и отправка по расписанию будут в следующем этапе.</p>
+</div>
+
+<p>Часть 1 — фундамент: её проверяют по 20 критериям, а финальная сдача будет после части 2. Если модели и CRUD сделаны небрежно, наращивать функциональность придётся через переделку.</p>
+
+</section>
+
+<section class="section" id="stack"><h2 class="h2"><span class="badge">🧱</span>Из чего собираем</h2>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Компонент</th>
+<th>Роль</th>
+<th>Что важно</th>
+</tr>
+</thead>
+<tbody><tr><td>Django</td>
+<td>Маршруты, модели, шаблоны, формы, админка</td>
+<td>проект <code class="inl">mailing</code>, приложение <code class="inl">newsletter</code></td>
+</tr>
+<tr><td>PostgreSQL</td>
+<td>Хранение клиентов, сообщений, рассылок и попыток</td>
+<td>подключение через настройки, миграции с первого дня</td>
+</tr>
+<tr><td>Консольный email backend</td>
+<td>Письма печатаются в терминале, а не уходят в интернет</td>
+<td>реальный SMTP для сдачи не нужен</td>
+</tr>
+<tr><td>Git</td>
+<td>История работы и отдельная ветка под проект</td>
+<td>осмысленные коммиты по остановкам</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>Стек намеренно скромный: никаких очередей, брокеров и внешних API. Всё, что нужно, уже есть в Django. Твоя задача — не удивить технологиями, а показать аккуратную архитектуру и работающие сценарии.</p>
+
+</section>
+
+    <section class="section" id="map">
+      <div class="kicker">Маршрут</div>
+
+      <h2 class="h2"><span class="badge">🗺️</span>6 остановок</h2>
+
+      <p>Каждая остановка — один понятный шаг. Идти лучше по порядку: следующая остановка опирается на предыдущую.</p>
+
+      <figure class="art"><img src="assets/maps/map-lesson.svg" alt="Маршрут проекта: 6 остановок" width="1040" height="300" loading="lazy"><figcaption>Маршрут проекта: план → модели → crud → отправка → статистика → самопроверка.</figcaption></figure>
+
+      <div class="stops-grid" id="stops"></div>
+
+      <div class="note"><div class="callout__title">🧭 Как читать</div>
+<p>Иди по остановкам по порядку: план → модели → CRUD → отправка → главная → сдача. После каждой остановки проект должен запускаться, даже если часть функций ещё не готова.</p>
+</div>
+
+    </section>
+
+    <section class="section" id="how">
+      <div class="kicker">Правила игры</div>
+
+      <h2 class="h2"><span class="badge">🎮</span>Три правила, чтобы не утонуть</h2>
+
+      <div class="principles"><div class="principle"><div class="principle__icon">🧭</div>
+<h3>Сначала данные</h3>
+<p>Модель, миграция, админка — и только потом шаблоны. Интерфейс без схемы данных превращается в набор заглушек.</p>
+</div>
+<div class="principle"><div class="principle__icon">🧪</div>
+<h3>Проверяй на каждом шаге</h3>
+<p>После каждой остановки запускай сервер и проходи свой же сценарий. Ошибка, найденная сразу, дешевле ошибки в конце.</p>
+</div>
+<div class="principle"><div class="principle__icon">📝</div>
+<h3>Документируй по ходу</h3>
+<p>README, <code class="inl">.env.template</code> и команды запуска пиши не перед сдачей, а вместе с первым коммитом.</p>
+</div>
+</div>
+
+      <div class="meta meta--top"><span class="chip">🗂 7 страниц</span><span class="chip">🏁 20 критериев</span><span class="chip">🗃 4 модели</span><span class="chip">🧾 история отправок</span></div>
+
+      <p>Начнём с плана: разложим ТЗ по приложениям, заведём ветку и подготовим рабочее место.</p>
+
+      <p><a class="btn" href="01-plan.html">Начать проект →</a></p>
+
+    </section>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.КП · «Сервис рассылок»</span>
+      <span><a href="../index.html">Серия</a> · <a href="06-submit.html">Чек-лист</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://cdn.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

@@ -1,0 +1,316 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8 · Домашка по шагам — 6.7</title>
+<meta name="description" content="Домашка урока 6.7: перевод контроллеров school на CBV, полный CRUD студентов, маршруты, шаблоны, счётчик просмотров и фильтр. 12 критериев и тест-кейсы.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="homework">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.7</span>
+      <span class="brand__title">Два способа<small>Этап 6 · урок 6.7 · FBV и CBV: функции и классы, CRUD на дженериках</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 8 · Домашка</div>
+
+      <h1>Домашка: <span class="accent">школа на классах</span></h1>
+
+      <p class="hero__lead">Нужно перевести приложение students на классовые представления: все страницы, полный CRUD студента, маршруты, шаблоны и две доработки через переопределение методов. Готовых контроллеров нет — только критерии и подсказки.</p>
+
+      <div class="meta"><span class="chip">⏱ ~3 часа</span><span class="chip">🏁 12 критериев</span><span class="chip">🌿 PR</span></div>
+
+    </div>
+
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-homework.svg" alt="Иллюстрация: Домашка" width="1200" height="800">
+      
+    </figure>
+
+  </header>
+
+  <div class="narrow">
+<div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+
+      <div><div class="analogy__label">Медянка объясняет</div>
+<p>Мебельщик не отдаёт заказ, пока не проверил, что все ящики выдвигаются, дверцы закрываются, а полки держат вес. «Вроде собрал» — не результат.</p>
+<p>Домашка — твой заказ самому себе. Пройди сценарий и критерии до того, как открыть pull request, а не после замечаний.</p>
+</div>
+
+    </div>
+
+<p><b>Сергей</b> перевёл список студентов и остановился. <b>Алиса</b> сделала CRUD, но забыла про страницу контактов. <b>Денис</b> добавил счётчик просмотров, а фильтр оставил в шаблоне. У каждого — свой незакрытый пункт. Твоя задача — пройти все сразу.</p>
+
+<p>Готовых view в этом задании нет. Ниже — что должно получиться, как проверить себя и где искать подсказку. Код пиши сам: на следующем уроке он станет основой проекта.</p>
+
+<div class="term"><div class="term__word">Pull request</div>
+<p>Запрос на слияние ветки с домашкой в основную ветку проекта. В нём видно, какие файлы изменились.</p>
+<p class="term__example">Ветка <code class="inl">feature/homework-36</code> → <code class="inl">develop</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">Счётчик просмотров</div>
+<p>Числовое поле модели, которое увеличивается при каждом открытии страницы объекта. Меняется в get_object.</p>
+<p class="term__example"><code class="inl">obj.views += 1</code>, затем <code class="inl">obj.save()</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">Тест-кейс</div>
+<p>Конкретный сценарий проверки: что открыть, на что нажать, что ожидать увидеть.</p>
+<p class="term__example">Открыть карточку студента — счётчик вырос на единицу.</p>
+</div>
+
+<section class="section" id="scope"><h2 class="h2"><span class="badge">🎯</span>Что должно получиться</h2>
+
+<ul><li>все контроллеры приложения <code class="inl">students</code> переведены с FBV на CBV;</li>
+<li>страница контактов сделана через <code class="inl">View</code> или <code class="inl">TemplateView</code>;</li>
+<li>полный CRUD студента на дженериках: список, карточка, создание, правка, удаление;</li>
+<li>модель <code class="inl">Student</code> оформлена: <code class="inl">Meta</code> и <code class="inl">__str__</code>;</li>
+<li>шаблоны используют базовый шаблон и подшаблон с меню;</li>
+<li>маршруты приложения подключены через <code class="inl">include</code>, все заканчиваются на <code class="inl">/</code>;</li>
+<li>при открытии карточки студента увеличивается счётчик просмотров;</li>
+<li>список показывает только нужных студентов через <code class="inl">get_queryset</code>;</li>
+<li>после редактирования пользователь возвращается на карточку студента;</li>
+<li>работа сдана pull request из отдельной ветки в <code class="inl">develop</code>.</li>
+</ul>
+
+<div class="note"><div class="callout__title">🧠 Сначала маршруты, потом шаблоны</div>
+<p>Класс без маршрута не открывается, шаблон без класса не получает данных. Собирай по слоям: модель → класс → маршрут → шаблон → ссылки.</p>
+</div>
+
+</section>
+
+<section class="section" id="steps"><h2 class="h2"><span class="badge">🪜</span>Шаги</h2>
+
+<ol class="steps"><li class="step"><div class="step__title">Создай ветку</div>
+<p>От <code class="inl">develop</code> создай <code class="inl">feature/homework-36</code>. Проверь, что <code class="inl">.gitignore</code> скрывает виртуальное окружение, <code class="inl">.env</code> и кэш Python.</p>
+</li>
+<li class="step"><div class="step__title">Оформи модель</div>
+<p>У <code class="inl">Student</code> опиши <code class="inl">Meta</code> с <code class="inl">verbose_name</code> и <code class="inl">verbose_name_plural</code> и метод <code class="inl">__str__</code>, который возвращает имя и фамилию. Добавь поле счётчика просмотров со значением по умолчанию и сделай миграции.</p>
+</li>
+<li class="step"><div class="step__title">Переведи простые страницы</div>
+<p>Начни с того, что не работает с базой: контакты, «о школе». Здесь подойдут <code class="inl">View</code> и <code class="inl">TemplateView</code>.</p>
+</li>
+<li class="step"><div class="step__title">Сделай чтение</div>
+<p>Список — <code class="inl">ListView</code>, карточка — <code class="inl">DetailView</code>. Задай <code class="inl">model</code>, <code class="inl">template_name</code> и <code class="inl">context_object_name</code>.</p>
+</li>
+<li class="step"><div class="step__title">Сделай запись</div>
+<p>Создание — <code class="inl">CreateView</code>, правка — <code class="inl">UpdateView</code>, удаление — <code class="inl">DeleteView</code>. Везде нужны <code class="inl">fields</code>, шаблон формы и <code class="inl">success_url</code>.</p>
+</li>
+<li class="step"><div class="step__title">Подключи маршруты</div>
+<p>Собери <code class="inl">students/urls.py</code> с <code class="inl">app_name</code>, подключи его в корневом <code class="inl">urls.py</code> через <code class="inl">include</code>. Проверь слэши.</p>
+</li>
+<li class="step"><div class="step__title">Собери шаблоны</div>
+<p>Базовый шаблон, меню через <code class="inl">include</code>, список, карточка, форма, подтверждение удаления. Все страницы начинаются с <code class="inl">{% extends %}</code>.</p>
+</li>
+<li class="step"><div class="step__title">Добавь две доработки</div>
+<p>В <code class="inl">get_object</code> увеличивай счётчик просмотров. В <code class="inl">get_queryset</code> оставь в списке только нужных студентов.</p>
+</li>
+<li class="step"><div class="step__title">Пройди тест-кейсы</div>
+<p>Открой каждую страницу, создай, измени и удали тестового студента. Только после этого открывай PR.</p>
+</li>
+</ol>
+
+</section>
+
+<section class="section" id="cases"><h2 class="h2"><span class="badge">🧪</span>Тест-кейсы</h2>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Что проверить</th>
+<th>Действие</th>
+<th>Ожидание</th>
+</tr>
+</thead>
+<tbody><tr><td>Список</td>
+<td>открыть <code>/students/</code></td>
+<td>видны только студенты по условию фильтра</td>
+</tr>
+<tr><td>Карточка</td>
+<td>нажать на студента</td>
+<td>имя, курс, группа, счётчик просмотров</td>
+</tr>
+<tr><td>Счётчик</td>
+<td>обновить карточку</td>
+<td>число просмотров выросло на 1</td>
+</tr>
+<tr><td>Создание</td>
+<td>нажать «Добавить»</td>
+<td>пустая форма, после сохранения — список</td>
+</tr>
+<tr><td>Правка</td>
+<td>нажать «Редактировать»</td>
+<td>форма с текущими данными</td>
+</tr>
+<tr><td>Возврат</td>
+<td>сохранить правку</td>
+<td>открылась карточка этого студента</td>
+</tr>
+<tr><td>Удаление</td>
+<td>подтвердить удаление</td>
+<td>запись исчезла из списка</td>
+</tr>
+<tr><td>Контакты</td>
+<td>открыть <code>/contacts/</code></td>
+<td>страница отдаётся классом, без ошибок</td>
+</tr>
+<tr><td>Пустой список</td>
+<td>убрать всех студентов</td>
+<td>понятная подпись, а не белый экран</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>Для проверки счётчика открой карточку дважды и сравни число. Для проверки фильтра временно заведи студента, который не подходит под условие, и убедись, что его нет в списке.</p>
+
+</section>
+
+<section class="section" id="hints"><h2 class="h2"><span class="badge">💡</span>Подсказки</h2>
+
+<div class="try">
+      <div class="try__label">Подсказка 1</div>
+
+      <h3>Счётчик просмотров</h3>
+
+      <p>Переопредели <code class="inl">get_object</code> у <code class="inl">DetailView</code>. Получи объект через <code class="inl">super().get_object(queryset)</code>, увеличь поле на единицу, сохрани и верни объект.</p>
+
+      <details class="answer"><summary>Что проверить</summary><p>Поле должно быть числовым и иметь значение по умолчанию, иначе первый инкремент упадёт на <code>None</code>. После сохранения объекта карточка покажет новое значение — если шаблон выводит это поле.</p>
+</details>
+      
+    </div>
+
+<div class="try">
+      <div class="try__label">Подсказка 2</div>
+
+      <h3>Фильтр списка</h3>
+
+      <p>В <code class="inl">ListView</code> переопредели <code class="inl">get_queryset</code>. Возьми базовый набор через <code class="inl">super().get_queryset()</code> и сузь его методом <code class="inl">filter()</code>. Условие выбери по данным, которые есть в модели.</p>
+
+      <details class="answer"><summary>Если список пуст</summary><p>Проверь, что под условие действительно попадает хотя бы один студент. И добавь <code>{% empty %}</code>, чтобы отличить пустой результат от ошибки.</p>
+</details>
+      
+    </div>
+
+<div class="try">
+      <div class="try__label">Подсказка 3</div>
+
+      <h3>Возврат на карточку после правки</h3>
+
+      <p>В <code class="inl">UpdateView</code> адрес возврата задаётся через <code class="inl">success_url</code>. Если цель — карточка конкретного студента, адрес нужно построить с его pk. Проще всего начать с возврата на список и убедиться, что редирект работает.</p>
+
+      <details class="answer"><summary>Если адрес не строится</summary><p>Сверь имя маршрута и наличие <code>pk</code> в нём. Ошибка <code>NoReverseMatch</code> почти всегда означает несовпадение имени или отсутствующий аргумент.</p>
+</details>
+      
+    </div>
+
+</section>
+
+<section class="section" id="checks"><h2 class="h2"><span class="badge">✅</span>Критерии приёмки</h2>
+
+<div class="checks"><label class="check"><input type="checkbox" data-check="hw-01"><span><b>Ветка и PR</b> Работа лежит в отдельной ветке, PR направлен в <code class="inl">develop</code>, лишние файлы не попали в коммит.</span></label>
+<label class="check"><input type="checkbox" data-check="hw-02"><span><b>Зависимости</b> В проекте есть <code class="inl">pyproject.toml</code> или <code class="inl">requirements.txt</code>, установка проходит без ошибок.</span></label>
+<label class="check"><input type="checkbox" data-check="hw-03"><span><b>Все контроллеры на CBV</b> В приложении <code class="inl">students</code> не осталось FBV, включая страницу контактов через <code class="inl">View</code> или <code class="inl">TemplateView</code>.</span></label>
+<label class="check"><input type="checkbox" data-check="hw-04"><span><b>Модель оформлена</b> У <code class="inl">Student</code> есть <code class="inl">Meta</code> с <code class="inl">verbose_name</code> и <code class="inl">verbose_name_plural</code>, а также метод <code class="inl">__str__</code>.</span></label>
+<label class="check"><input type="checkbox" data-check="hw-05"><span><b>Полный CRUD</b> Пять классов: список, карточка, создание, правка, удаление. Каждый наследуется от своего дженерика.</span></label>
+<label class="check"><input type="checkbox" data-check="hw-06"><span><b>Базовый шаблон</b> Все страницы начинаются с <code class="inl">{% extends %}</code> и не дублируют полный HTML-скелет.</span></label>
+<label class="check"><input type="checkbox" data-check="hw-07"><span><b>Подшаблон меню</b> Главное меню вынесено в отдельный файл и подключено через <code class="inl">{% include %}</code>.</span></label>
+<label class="check"><input type="checkbox" data-check="hw-08"><span><b>Маршруты</b> Есть <code class="inl">students/urls.py</code> с <code class="inl">app_name</code>, он подключён через <code class="inl">include</code>, все адреса заканчиваются на <code class="inl">/</code>.</span></label>
+<label class="check"><input type="checkbox" data-check="hw-09"><span><b>Счётчик просмотров</b> При открытии карточки студента число просмотров увеличивается; логика живёт в <code class="inl">get_object</code>.</span></label>
+<label class="check"><input type="checkbox" data-check="hw-10"><span><b>Фильтр списка</b> Список показывает не всех студентов, а только подходящих под условие; фильтрация сделана в <code class="inl">get_queryset</code>, а не в шаблоне.</span></label>
+<label class="check"><input type="checkbox" data-check="hw-11"><span><b>Возврат после правки</b> После сохранения формы пользователь попадает на карточку студента, а не на пустую страницу.</span></label>
+<label class="check"><input type="checkbox" data-check="hw-12"><span><b>Сценарий целиком</b> Создание, чтение, правка и удаление проходят в браузере; пустые состояния показывают понятный текст.</span></label></div>
+
+<div class="note"><div class="callout__title">🧠 Проверь себя сам</div>
+<p>Отмечай критерий только после реальной проверки в браузере. PR с невыполненным пунктом вернётся на доработку — лучше поймать это до отправки.</p>
+</div>
+
+</section>
+
+<div class="quiz" data-answer="c">
+        <p class="quiz__q">В каком методе увеличивают счётчик просмотров при открытии карточки?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A"><code>get_queryset</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B"><code>form_invalid</code></button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C"><code>get_object</code></button>
+        </div>
+
+        <p class="quiz__why" hidden><code>get_object</code> получает объект для страницы — здесь его можно изменить и сохранить. <code>get_queryset</code> работает со списком, а <code>form_invalid</code> — с ошибками формы.</p>
+
+      </div>
+
+<div class="quiz" data-answer="a">
+        <p class="quiz__q">Что должно попасть в pull request с домашкой?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">Только изменения по заданию, без окружения и секретов</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">Вся папка проекта вместе с виртуальным окружением</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">Только файл views.py</button>
+        </div>
+
+        <p class="quiz__why" hidden>В PR попадают изменения по заданию: модели, контроллеры, маршруты, шаблоны. Виртуальное окружение, <code>.env</code> и кэш должны быть в <code>.gitignore</code>.</p>
+
+      </div>
+
+<div class="errors"><div class="error-card"><div class="error-card__title">PR содержит лишние файлы</div>
+<div class="error-card__row"><b>Причина:</b> В коммит попали <code class="inl">.env</code>, виртуальное окружение или кэш Python.</div>
+<div class="error-card__row"><b>Лечение:</b> Добавь их в <code class="inl">.gitignore</code> и убери из индекса git.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Счётчик не растёт</div>
+<div class="error-card__row"><b>Причина:</b> Объект изменили, но не сохранили, либо поле не имеет значения по умолчанию.</div>
+<div class="error-card__row"><b>Лечение:</b> Вызови <code class="inl">obj.save()</code> после увеличения и задай полю значение по умолчанию в модели.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Страница контактов всё ещё FBV</div>
+<div class="error-card__row"><b>Причина:</b> Перевели только страницы с моделями, а статические забыли.</div>
+<div class="error-card__row"><b>Лечение:</b> Замени функцию на класс, унаследованный от <code class="inl">TemplateView</code>, и обнови маршрут через <code class="inl">as_view()</code>.</div>
+</div>
+</div>
+
+<div class="summary"><div class="summary__title">✓ Что ты теперь понимаешь</div>
+<ul><li>Домашка переводит приложение students на классовые представления.</li>
+<li>CRUD собирается из пяти дженериков и пяти маршрутов.</li>
+<li>Счётчик просмотров и фильтр делаются переопределением методов.</li>
+<li>Шаблоны используют базовый шаблон и меню через include.</li>
+<li>Перед PR пройди 12 критериев и тест-кейсы.</li>
+</ul>
+</div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.7 · «Два способа»</span>
+      <span><a href="07-choose.html">Назад: Выбор</a> · <a href="09-cheatsheet.html">Дальше: Шпаргалка</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

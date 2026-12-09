@@ -1,0 +1,307 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2 · Установка — 6.4</title>
+<meta name="description" content="Проверка установки Django 5.2 через Poetry: окружение проекта, pyproject.toml, версия и типичные ошибки.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="install">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.4</span>
+      <span class="brand__title">Знакомство с Django<small>Этап 6 · урок 6.4 · Проект, приложение, маршруты и первый ответ</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 2 · Установка</div>
+
+      <h1>Установка: <span class="accent">своё окружение</span></h1>
+
+      <p class="hero__lead">Django уже стоит в окружении проекта. Разберёмся, зачем нужно отдельное окружение, как Poetry хранит зависимости и как убедиться, что фреймворк виден терминалу.</p>
+
+      <div class="meta"><span class="chip">⏱ ~25 минут</span><span class="chip">📦 Poetry</span><span class="chip">🪟 PowerShell</span><span class="chip">🧪 проверка версии</span></div>
+
+    </div>
+
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-install.svg" alt="Иллюстрация: Установка" width="1200" height="800">
+      
+    </figure>
+
+  </header>
+
+  <div class="narrow">
+<div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+
+      <div><div class="analogy__label">Медянка объясняет</div>
+<p>У каждого домашнего мастера есть ящик с инструментами. Если все соседи складывают отвёртки в один общий шкаф, через месяц никто не найдёт свою крестовую биту нужного размера.</p>
+<p>Виртуальное окружение — это личный ящик проекта: в нём лежит Django нужной версии и только те пакеты, которые нужны <b>school</b>. Соседний проект с другой версией не сломает ничего.</p>
+</div>
+
+    </div>
+
+<p><b>Алиса</b> рассказывает: «У меня Django уже стоит. Я его когда-то ставила глобально, кажется, для другого курса». <b>Денис</b> качает головой: «Вот поэтому у тебя и не сходится версия. Проекту нужен свой ящик».</p>
+
+<p>Глобальная установка — это когда пакет лежит в системном Python и доступен всем проектам сразу. Удобно ровно до первого конфликта: один проект хочет Django 4.2, другой — 5.0, а система одна.</p>
+
+<section class="section" id="venv"><h2 class="h2"><span class="badge">🧰</span>Зачем виртуальное окружение</h2>
+
+<p>Виртуальное окружение — отдельная папка с копией интерпретатора и своим набором пакетов. Когда оно активировано, команда <code class="inl">python</code> и <code class="inl">pip</code> смотрят именно в эту папку.</p>
+
+<div class="term"><div class="term__word">Виртуальное окружение</div>
+<p>Изолированный набор пакетов для одного проекта. Позволяет держать разные версии Django в разных проектах и не трогать системный Python.</p>
+<p class="term__example">Poetry создаёт его автоматически; вручную — <code class="inl">python -m venv venv</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">Зависимость</div>
+<p>Пакет, без которого проект не запустится. Django — главная зависимость проекта <b>school</b>, но не единственная: у него есть свои зависимости.</p>
+<p class="term__example">Список зависимостей фиксируется в <code class="inl">pyproject.toml</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">Poetry</div>
+<p>Менеджер зависимостей и окружений. Создаёт <code class="inl">pyproject.toml</code>, ставит пакеты, запускает команды внутри окружения и хранит точные версии в <code class="inl">poetry.lock</code>.</p>
+<p class="term__example"><code class="inl">poetry add "django>=5.2,<5.3"</code>.</p>
+</div>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Инструмент</th>
+<th>Что хранит</th>
+<th>Команда установки</th>
+</tr>
+</thead>
+<tbody><tr><td><code>venv</code> + <code>pip</code></td>
+<td>папку окружения и <code>requirements.txt</code></td>
+<td><code>pip install "Django>=5.2,<5.3"</code></td>
+</tr>
+<tr><td>Poetry</td>
+<td><code>pyproject.toml</code> и <code>poetry.lock</code></td>
+<td><code>poetry add "django>=5.2,<5.3"</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div class="note"><div class="callout__title">🧠 Источник и серия</div>
+<p>В конспекте Skypro показан путь <code class="inl">venv</code> + <code class="inl">pip</code>. В серии мы используем Poetry, потому что он делает то же самое, но аккуратнее хранит зависимости. Оба пути рабочие — выбери один.</p>
+</div>
+
+</section>
+
+<section class="section" id="add"><h2 class="h2"><span class="badge">📂</span>Открываем проект и проверяем окружение</h2>
+
+<p>На подготовке ты уже создал папку <b>school</b>, выполнил <code class="inl">poetry init -n</code> и <code class="inl">poetry add</code>. Повторять эти команды не нужно: <code class="inl">poetry init</code> в существующем проекте перезапишет <code class="inl">pyproject.toml</code>, а вторая папка <b>school</b> создаст путаницу. Здесь только проверяем, что окружение на месте.</p>
+
+<ol class="steps"><li class="step"><div class="step__title">Открой папку проекта</div>
+<p>Перейди в <code class="inl">D:\projects\school</code> — туда, где лежит <code class="inl">pyproject.toml</code>.</p>
+</li>
+<li class="step"><div class="step__title">Проверь окружение</div>
+<p><code class="inl">poetry env info --path</code> должен показать путь к окружению проекта.</p>
+</li>
+<li class="step"><div class="step__title">Проверь Django</div>
+<p><code class="inl">poetry run python -m django --version</code> должен ответить <b>5.2.x</b>.</p>
+</li>
+<li class="step"><div class="step__title">Если пакета нет</div>
+<p>Вернись на страницу подготовки и выполни <code class="inl">poetry add "django>=5.2,<5.3"</code> в этой же папке. Новую папку <b>school</b> не создавай.</p>
+</li>
+</ol>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">PowerShell · проверка окружения</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">cd D:\projects\school
+poetry env info --path
+poetry run python -m django --version
+poetry show django</code></pre>
+    </div>
+
+<p><code class="inl">poetry show django</code> покажет установленную версию и зависимости. Если Poetry отвечает, что пакет не найден, значит, ты не в той папке или окружение не создано — вернись на подготовку, а не создавай второй проект.</p>
+
+<div class="note"><div class="callout__title">💡 Один проект</div>
+<p>Все страницы урока и домашка идут в одной папке <b>D:\projects\school</b>. Если терминал потерял путь, открой её заново через <code class="inl">cd</code>, но не выполняй <code class="inl">mkdir school</code> и <code class="inl">poetry init</code> повторно.</p>
+</div>
+
+</section>
+
+<section class="section" id="check"><h2 class="h2"><span class="badge">🔍</span>Проверяем, что Django на месте</h2>
+
+<p>Проверка — это не формальность. Убедись, что Django виден и как модуль Python, и как утилита <code class="inl">django-admin</code>.</p>
+
+<div class="term"><div class="term__word">poetry run django-admin</div>
+<p>Утилита командной строки, которую устанавливает Django. Через неё создают проект и выполняют служебные команды.</p>
+<p class="term__example"><code class="inl">poetry run django-admin startproject config .</code>.</p>
+</div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">PowerShell · проверка</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">poetry run python -m django --version
+poetry run django-admin --version</code></pre>
+    </div>
+
+<p>Обе команды должны ответить номером версии. Мы не показываем конкретное число: у тебя будет своя версия, и это нормально. Важно, что команда не падает с <code class="inl">No module named django</code>.</p>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Проверка</th>
+<th>Хороший результат</th>
+</tr>
+</thead>
+<tbody><tr><td><code>poetry --version</code></td>
+<td>номер версии Poetry</td>
+</tr>
+<tr><td><code>poetry env info --path</code></td>
+<td>путь к папке окружения</td>
+</tr>
+<tr><td><code>poetry run python -m django --version</code></td>
+<td>номер версии Django</td>
+</tr>
+<tr><td><code>poetry run django-admin --version</code></td>
+<td>тот же номер версии</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div class="try">
+      <div class="try__label">Практика · установка</div>
+
+      <h3>Докажи, что Django виден</h3>
+
+      <p>Сделай так, чтобы в терминале последовательно ответили три команды: версия Poetry, путь к окружению и версия Django. Запиши вывод в блокнот — он пригодится, если позже что-то сломается.</p>
+
+      <details class="answer"><summary>Показать порядок</summary><p><code class="inl">poetry --version</code> → <code class="inl">poetry env info --path</code> → <code class="inl">poetry run python -m django --version</code>. Если третья команда отвечает ошибкой, проверь, что ты в папке с <code class="inl">pyproject.toml</code> и что <code class="inl">poetry add "django>=5.2,<5.3"</code> завершился без красного текста.</p>
+</details>
+      
+    </div>
+
+<div class="predict"><p class="predict__q">Ты поставил Django, потом закрыл терминал и открыл новый. Команда <code class="inl">poetry run django-admin --version</code> пишет, что утилита не найдена. Что проверить?</p>
+<details class="answer"><summary>Проверить себя</summary><p>Убедись, что терминал открыт в папке проекта с <code class="inl">pyproject.toml</code>, и повтори команду. <code class="inl">poetry run</code> сам находит окружение; ручная активация venv для него не нужна.</p>
+</details></div>
+
+</section>
+
+<section class="section" id="practice"><h2 class="h2"><span class="badge">🎯</span>Практика: версия и окружение</h2>
+
+<div class="try">
+      <div class="try__label">Задача 2 · версия</div>
+
+      <h3>Проверь ограничение 5.2</h3>
+
+      <p>Выполни <code class="inl">poetry run python -m django --version</code> и <code class="inl">poetry show django</code>. Убедись, что установлена ветка 5.2.x, а не 4.x или 6.x. Если версия другая — исправь зависимость.</p>
+
+      <details class="answer"><summary>Показать разбор</summary><p>В <code class="inl">pyproject.toml</code> должно быть ограничение <code class="inl">django = ">=5.2,<5.3"</code>. Если стоит другая версия, выполни <code class="inl">poetry add "django>=5.2,<5.3"</code> — Poetry обновит lock-файл. Версию проверяй через <code class="inl">poetry run</code>, а не системным Python.</p>
+</details>
+      
+    </div>
+
+<div class="try">
+      <div class="try__label">Задача 3 · без активации</div>
+
+      <h3>Запусти команду без venv</h3>
+
+      <p>Закрой терминал, открой новый в папке проекта и выполни <code class="inl">poetry run django-admin --version</code>, не активируя venv. Объясни, почему команда всё равно работает.</p>
+
+      <details class="answer"><summary>Показать разбор</summary><p><code class="inl">poetry run</code> запускает команду внутри окружения проекта, поэтому активировать venv вручную не нужно. Если команда не найдена — проверь, что ты в папке с <code class="inl">pyproject.toml</code>, и выполни <code class="inl">poetry install</code>.</p>
+</details>
+      
+    </div>
+
+<div class="quiz" data-answer="c">
+        <p class="quiz__q">Какой пакет устанавливают для работы с Django?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A"><code>py-django</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B"><code>django-framework</code></button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C"><code>django</code></button>
+        </div>
+
+        <p class="quiz__why" hidden>Пакет называется просто django. Команда установки — poetry add "django>=5.2,<5.3".</p>
+
+      </div>
+
+<div class="quiz" data-answer="a">
+        <p class="quiz__q">Зачем нужен <code>poetry.lock</code>?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">Чтобы зафиксировать точные версии зависимостей</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">Чтобы хранить пароли от базы</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">Чтобы заблокировать проект от изменений</button>
+        </div>
+
+        <p class="quiz__why" hidden>poetry.lock фиксирует точные версии всех зависимостей. Благодаря ему у тебя и у коллеги встанет одинаковый набор пакетов.</p>
+
+      </div>
+
+<p><code class="inl">requirements.txt</code> — файл для <code class="inl">pip</code>, а <code class="inl">pyproject.toml</code> и <code class="inl">poetry.lock</code> — для Poetry. В одном проекте выбирай один инструмент.</p>
+
+</section>
+
+<section class="section" id="trouble"><h2 class="h2"><span class="badge">⚠️</span>Что ломается при установке</h2>
+
+<div class="errors"><div class="error-card"><div class="error-card__title">Django поставился глобально</div>
+<div class="error-card__row"><b>Причина:</b> Пакет установлен в системный Python или в другое окружение, а не в проект с <code>pyproject.toml</code>.</div>
+<div class="error-card__row"><b>Лечение:</b> Зайди в папку проекта и ставь через <code>poetry add</code>. Проверь окружение командой <code>poetry env info --path</code>.</div>
+</div>
+<div class="error-card"><div class="error-card__title">django-admin не найден</div>
+<div class="error-card__row"><b>Причина:</b> Команда запускается не в окружении проекта или зависимости ещё не установлены.</div>
+<div class="error-card__row"><b>Лечение:</b> Запускай <code>poetry run django-admin --version</code> из корня проекта. Если не помогло — выполни <code>poetry install</code>.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Установка падает с ошибкой сети</div>
+<div class="error-card__row"><b>Причина:</b> Нет доступа к PyPI, мешает прокси/VPN или устарел индекс пакетов.</div>
+<div class="error-card__row"><b>Лечение:</b> Проверь сеть и настройки прокси, затем повтори <code>poetry add</code>. Не отключай проверку SSL и не ставь Django из случайного архива.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Python слишком старый</div>
+<div class="error-card__row"><b>Причина:</b> Django 5.2 требует Python 3.10+, а Poetry выбрал старый интерпретатор.</div>
+<div class="error-card__row"><b>Лечение:</b> Поставь Python 3.12+ и пересоздай окружение Poetry. Проверь версию командой <code>poetry run python --version</code>.</div>
+</div>
+</div>
+
+</section>
+
+<div class="summary"><div class="summary__title">✓ Что ты теперь понимаешь</div>
+<ul><li>Зависимости проекта живут в виртуальном окружении, а не в системном Python.</li>
+<li>Poetry создаёт окружение и фиксирует версии в <code class="inl">pyproject.toml</code> и <code class="inl">poetry.lock</code>.</li>
+<li>Django 5.2 ставится командой <code class="inl">poetry add "django>=5.2,<5.3"</code>.</li>
+<li>Версия проверяется через <code class="inl">poetry run python -m django --version</code> и <code class="inl">poetry run django-admin --version</code>.</li>
+<li>Новый терминал не активирует окружение автоматически — запускай команды через <code>poetry run</code>.</li>
+</ul>
+</div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.4 · «Знакомство с Django»</span>
+      <span><a href="01-framework.html">Назад: Фреймворк</a> · <a href="03-project.html">Дальше: Проект</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

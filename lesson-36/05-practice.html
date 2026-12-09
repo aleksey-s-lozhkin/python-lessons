@@ -1,0 +1,421 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5 · CRUD практика — 6.7</title>
+<meta name="description" content="Практика CRUD на CBV: пять классов, маршруты, базовый шаблон с меню, шаблоны списка, карточки и формы, проверка сценария по шагам.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="practice">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.7</span>
+      <span class="brand__title">Два способа<small>Этап 6 · урок 6.7 · FBV и CBV: функции и классы, CRUD на дженериках</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 5 · Практика</div>
+
+      <h1>Практика: <span class="accent">CRUD целиком</span></h1>
+
+      <p class="hero__lead">Классы по отдельности понятны. Теперь соберём их в рабочее приложение: пять маршрутов, базовый шаблон, меню и четыре шаблона. В конце пройдём сценарий от создания до удаления.</p>
+
+      <div class="meta"><span class="chip">⏱ ~40 минут</span><span class="chip">🧪 Сценарий</span><span class="chip">🗂 5 маршрутов</span></div>
+
+    </div>
+
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-practice.svg" alt="Иллюстрация: Практика" width="1200" height="800">
+      
+    </figure>
+
+  </header>
+
+  <div class="narrow">
+<div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+
+      <div><div class="analogy__label">Медянка объясняет</div>
+<p>Собрать шкаф по инструкции — половина дела. Настоящая проверка начинается потом: открыть каждую дверцу, задвинуть ящик, убедиться, что ничего не скрипит и не отваливается.</p>
+<p>CRUD тоже собирается по шагам, а проверяется сценарием: создать запись, найти её в списке, открыть, изменить, удалить. Пока не прошёл весь путь, работа не готова.</p>
+</div>
+
+    </div>
+
+<p><b>Сергей</b> уже написал пять классов и считает задачу закрытой. <b>Алиса</b> открывает список — пусто. <b>Денис</b> открывает форму — ошибка. Оказалось, классы есть, а маршруты и шаблоны — нет. Собираем всё вместе.</p>
+
+<p>Практика этого урока повторяет сценарий из конспекта, только вместо книг библиотеки — студенты школы. Порядок один: классы, маршруты, шаблоны, проверка.</p>
+
+<div class="term"><div class="term__word">csrf_token</div>
+<p>Тег шаблона, который вставляет скрытое поле с токеном защиты. Нужен в каждой форме, которая отправляется методом POST.</p>
+<p class="term__example"><code class="inl">{% csrf_token %}</code></p>
+</div>
+
+<div class="term"><div class="term__word">form.as_p</div>
+<p>Метод формы, который рендерит все поля и оборачивает каждое в тег абзаца.</p>
+<p class="term__example"><code class="inl">{{ form.as_p }}</code></p>
+</div>
+
+<div class="term"><div class="term__word">include</div>
+<p>Тег шаблона, который вставляет содержимое другого файла. Так меню или шапка живут в одном месте.</p>
+<p class="term__example"><code class="inl">{% include 'students/header.html' %}</code></p>
+</div>
+
+<div class="term"><div class="term__word">Шаблон формы</div>
+<p>Один файл, который используют CreateView и UpdateView. Форма сама понимает, создаёт она объект или редактирует.</p>
+<p class="term__example"><code class="inl">students/student_form.html</code></p>
+</div>
+
+<section class="section" id="classes"><h2 class="h2"><span class="badge">🧱</span>Пять классов</h2>
+
+<p>Соберём контроллеры в одном файле. Пять классов, у каждого — модель, шаблон и при необходимости дополнительные атрибуты.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/views.py</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from django.urls import reverse_lazy
+from django.views.generic import DetailView, ListView
+from django.views.generic.edit import CreateView, DeleteView, UpdateView
+
+from .models import Student
+
+class StudentListView(ListView):
+    model = Student
+    template_name = 'students/student_list.html'
+    context_object_name = 'students'
+
+class StudentDetailView(DetailView):
+    model = Student
+    template_name = 'students/student_detail.html'
+    context_object_name = 'student'
+
+class StudentCreateView(CreateView):
+    model = Student
+    fields = ['first_name', 'last_name', 'email', 'year', 'group']
+    template_name = 'students/student_form.html'
+    success_url = reverse_lazy('students:student_list')
+
+class StudentUpdateView(UpdateView):
+    model = Student
+    fields = ['first_name', 'last_name', 'email', 'year', 'group']
+    template_name = 'students/student_form.html'
+    success_url = reverse_lazy('students:student_list')
+
+class StudentDeleteView(DeleteView):
+    model = Student
+    template_name = 'students/student_confirm_delete.html'
+    success_url = reverse_lazy('students:student_list')</code></pre>
+    </div>
+
+<p>Обрати внимание: у создания и обновления совпадают <code class="inl">fields</code>, шаблон и адрес возврата. Это нормально — сценарии отличаются только тем, есть ли уже объект.</p>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Класс</th>
+<th>Шаблон</th>
+<th>Что делает</th>
+</tr>
+</thead>
+<tbody><tr><td><code>StudentListView</code></td>
+<td><code>student_list.html</code></td>
+<td>все студенты</td>
+</tr>
+<tr><td><code>StudentDetailView</code></td>
+<td><code>student_detail.html</code></td>
+<td>один студент</td>
+</tr>
+<tr><td><code>StudentCreateView</code></td>
+<td><code>student_form.html</code></td>
+<td>новая запись</td>
+</tr>
+<tr><td><code>StudentUpdateView</code></td>
+<td><code>student_form.html</code></td>
+<td>правка записи</td>
+</tr>
+<tr><td><code>StudentDeleteView</code></td>
+<td><code>student_confirm_delete.html</code></td>
+<td>удаление</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+</section>
+
+<section class="section" id="urls"><h2 class="h2"><span class="badge">🔗</span>Маршруты приложения</h2>
+
+<p>Маршруты приложения живут в <code class="inl">students/urls.py</code>, а корневой файл проекта подключает их через <code class="inl">include</code>. Так адреса приложения не смешиваются с адресами проекта.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/urls.py</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from django.urls import path
+
+from .views import (
+    StudentCreateView,
+    StudentDeleteView,
+    StudentDetailView,
+    StudentListView,
+    StudentUpdateView,
+)
+
+app_name = 'students'
+
+urlpatterns = [
+    path('', StudentListView.as_view(), name='student_list'),
+    path('new/', StudentCreateView.as_view(), name='student_create'),
+    path('&lt;int:pk&gt;/', StudentDetailView.as_view(), name='student_detail'),
+    path('&lt;int:pk&gt;/edit/', StudentUpdateView.as_view(), name='student_edit'),
+    path('&lt;int:pk&gt;/delete/', StudentDeleteView.as_view(), name='student_delete'),
+]</code></pre>
+    </div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">school/urls.py</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from django.contrib import admin
+from django.urls import include, path
+
+urlpatterns = [
+    path('admin/', admin.site.urls),
+    path('students/', include('students.urls')),
+]</code></pre>
+    </div>
+
+<p>С <code class="inl">app_name = 'students'</code> имена маршрутов получают пространство имён. В шаблонах их вызывают так: <code class="inl">{% url 'students:student_detail' student.pk %}</code>. Это защищает от совпадения имён в разных приложениях.</p>
+
+<div class="note"><div class="callout__title">🧠 Слэш на конце</div>
+<p>Все адреса в проекте заканчиваются на <code class="inl">/</code>. Django по умолчанию перенаправляет адрес без слэша, но лучше держать правило единым и не полагаться на редирект.</p>
+</div>
+
+</section>
+
+<section class="section" id="templates"><h2 class="h2"><span class="badge">🧱</span>Базовый шаблон и меню</h2>
+
+<p>Чтобы пять страниц не повторяли одну и ту же обвязку, сделаем базовый шаблон с блоками и подшаблон с меню. Это наследие урока 6.6, но теперь страницы отдают классы.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/templates/students/base.html</span><span class="codecard__badge">html</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-html">&lt;!DOCTYPE html&gt;
+&lt;html lang="ru"&gt;
+&lt;head&gt;
+    &lt;meta charset="UTF-8"&gt;
+    &lt;title&gt;{% block title %}Школа Skypro{% endblock %}&lt;/title&gt;
+&lt;/head&gt;
+&lt;body&gt;
+    {% include 'students/header.html' %}
+    &lt;main&gt;
+        {% block content %}{% endblock %}
+    &lt;/main&gt;
+&lt;/body&gt;
+&lt;/html&gt;</code></pre>
+    </div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/templates/students/header.html</span><span class="codecard__badge">html</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-html">&lt;header&gt;
+    &lt;a href="{% url 'students:student_list' %}"&gt;Студенты&lt;/a&gt;
+    &lt;a href="{% url 'students:student_create' %}"&gt;Добавить студента&lt;/a&gt;
+&lt;/header&gt;</code></pre>
+    </div>
+
+<p>Дочерние шаблоны начинаются с <code class="inl">{% extends %}</code> и заполняют блок <code class="inl">content</code>. Ни шапка, ни меню в них не повторяются.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/templates/students/student_list.html</span><span class="codecard__badge">html</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-html">{% extends 'students/base.html' %}
+
+{% block title %}Студенты{% endblock %}
+
+{% block content %}
+&lt;h1&gt;Студенты школы&lt;/h1&gt;
+&lt;ul&gt;
+    {% for student in students %}
+        &lt;li&gt;
+            &lt;a href="{% url 'students:student_detail' student.pk %}"&gt;
+                {{ student.first_name }} {{ student.last_name }}
+            &lt;/a&gt;
+            — {{ student.get_year_display }}
+        &lt;/li&gt;
+    {% empty %}
+        &lt;li&gt;Студентов пока нет. Добавь первого.&lt;/li&gt;
+    {% endfor %}
+&lt;/ul&gt;
+{% endblock %}</code></pre>
+    </div>
+
+<p>В карточке добавь ссылки на редактирование и удаление — так сценарий замыкается и всё приложение становится проходимым без админки.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/templates/students/student_detail.html</span><span class="codecard__badge">html</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-html">{% extends 'students/base.html' %}
+
+{% block title %}{{ student.first_name }}{% endblock %}
+
+{% block content %}
+&lt;h1&gt;{{ student.first_name }} {{ student.last_name }}&lt;/h1&gt;
+&lt;p&gt;Курс: {{ student.get_year_display }}&lt;/p&gt;
+&lt;p&gt;Группа: {{ student.group.name }}&lt;/p&gt;
+&lt;a href="{% url 'students:student_edit' student.pk %}"&gt;Редактировать&lt;/a&gt;
+&lt;a href="{% url 'students:student_delete' student.pk %}"&gt;Удалить&lt;/a&gt;
+&lt;a href="{% url 'students:student_list' %}"&gt;← К списку&lt;/a&gt;
+{% endblock %}</code></pre>
+    </div>
+
+</section>
+
+<section class="section" id="check"><h2 class="h2"><span class="badge">✅</span>Проверка сценария</h2>
+
+<p>Классы написаны, маршруты подключены, шаблоны на месте. Осталось пройти путь пользователя целиком — по шагам, а не по файлам.</p>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Шаг</th>
+<th>Действие</th>
+<th>Ожидание</th>
+</tr>
+</thead>
+<tbody><tr><td>Список</td>
+<td>открыть <code>/students/</code></td>
+<td>видны все студенты</td>
+</tr>
+<tr><td>Создание</td>
+<td>нажать «Добавить студента»</td>
+<td>открылась пустая форма</td>
+</tr>
+<tr><td>Сохранение</td>
+<td>заполнить и сохранить</td>
+<td>редирект на список, запись появилась</td>
+</tr>
+<tr><td>Карточка</td>
+<td>нажать на студента</td>
+<td>имя, курс, группа</td>
+</tr>
+<tr><td>Правка</td>
+<td>нажать «Редактировать»</td>
+<td>форма с текущими значениями</td>
+</tr>
+<tr><td>Удаление</td>
+<td>нажать «Удалить», подтвердить</td>
+<td>запись исчезла из списка</td>
+</tr>
+<tr><td>Пустой список</td>
+<td>удалить всех студентов</td>
+<td>подпись «Студентов пока нет»</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>Если на каком-то шаге ошибка — не переписывай всё сразу. Сначала пойми, какой класс отвечает за шаг, и проверь его атрибуты: модель, шаблон, адрес возврата.</p>
+
+<div class="note"><div class="callout__title">🧠 Сценарий важнее файлов</div>
+<p>Можно иметь пять идеальных классов и нерабочее приложение: забыт маршрут, шаблон или ссылка. Проверка сценария ловит именно такие разрывы между частями.</p>
+</div>
+
+</section>
+
+<div class="predict"><p class="predict__q">Ты отправил форму создания, но обязательное поле пустое. Что произойдёт?</p>
+<details class="answer"><summary>Проверить себя</summary><p>Данные не сохранятся: форма не пройдёт валидацию, и Django вернёт ту же страницу с сообщением об ошибке у поля. <code class="inl">CreateView</code> вызовет <code class="inl">form_invalid</code>, а не <code class="inl">form_valid</code>, поэтому редиректа не будет.</p>
+</details></div>
+
+<div class="try">
+      <div class="try__label">Практика · собери сам</div>
+
+      <h3>CRUD для групп</h3>
+
+      <p>Повтори сценарий для модели <code class="inl">Group</code>: список групп, карточка группы с её студентами, создание, редактирование и удаление. Какие классы возьмёшь и как назовёшь маршруты?</p>
+
+      <details class="answer"><summary>Показать план</summary><p>Пять классов: <code>GroupListView</code>, <code>GroupDetailView</code>, <code>GroupCreateView</code>, <code>GroupUpdateView</code>, <code>GroupDeleteView</code>. Атрибуты те же, модель — <code>Group</code>, шаблоны — <code>group_*.html</code>. Маршруты: <code>groups/</code>, <code>groups/new/</code>, <code>groups/&lt;int:pk&gt;/</code>, <code>groups/&lt;int:pk&gt;/edit/</code>, <code>groups/&lt;int:pk&gt;/delete/</code>.</p>
+</details>
+      
+    </div>
+
+<div class="quiz" data-answer="c">
+        <p class="quiz__q">Какой шаблон по умолчанию ищет <code>UpdateView</code>, если не указан <code>template_name</code>?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A"><code>&lt;app&gt;/&lt;model&gt;_update.html</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B"><code>&lt;app&gt;/&lt;model&gt;_detail.html</code></button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C"><code>&lt;app&gt;/&lt;model&gt;_form.html</code></button>
+        </div>
+
+        <p class="quiz__why" hidden>И <code>CreateView</code>, и <code>UpdateView</code> ищут форму по пути <code>&lt;app_name&gt;/&lt;model_name&gt;_form.html</code>. Поэтому один шаблон формы обслуживает оба класса.</p>
+
+      </div>
+
+<div class="quiz" data-answer="a">
+        <p class="quiz__q">Почему меню вынесено в отдельный файл и подключено через <code>{% include %}</code>?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">Чтобы меню менялось во всех страницах сразу</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">Чтобы Django быстрее отдавал страницы</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">Чтобы меню не видели поисковые роботы</button>
+        </div>
+
+        <p class="quiz__why" hidden>Include убирает копирование: меню живёт в одном файле, и правка применяется ко всем страницам. Скорость и индексация здесь ни при чём.</p>
+
+      </div>
+
+<div class="errors"><div class="error-card"><div class="error-card__title">`NoReverseMatch: 'student_list'`</div>
+<div class="error-card__row"><b>Причина:</b> В шаблоне указано имя без пространства имён, а приложение подключено с <code class="inl">app_name</code>.</div>
+<div class="error-card__row"><b>Лечение:</b> Пиши <code class="inl">{% url 'students:student_list' %}</code> — с префиксом приложения.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Страница списка открывается, а карточка — 404</div>
+<div class="error-card__row"><b>Причина:</b> В <code class="inl">include</code> не попал маршрут с pk или он стоит после общего правила.</div>
+<div class="error-card__row"><b>Лечение:</b> Проверь <code class="inl">students/urls.py</code> и порядок строк: специальные адреса ставь раньше общих.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Форма отправляется, но данные не меняются</div>
+<div class="error-card__row"><b>Причина:</b> В шаблоне формы нет <code class="inl">method="post"</code> или отсутствует <code class="inl">{% csrf_token %}</code>.</div>
+<div class="error-card__row"><b>Лечение:</b> Добавь метод и токен. Без них Django получит GET или отклонит запрос.</div>
+</div>
+</div>
+
+<div class="summary"><div class="summary__title">✓ Что ты теперь понимаешь</div>
+<ul><li>CRUD собирается из пяти классов и пяти маршрутов.</li>
+<li>Маршруты приложения подключаются через <code class="inl">include</code> и получают <code class="inl">app_name</code>.</li>
+<li>Базовый шаблон и меню убирают копирование разметки.</li>
+<li>Один шаблон формы используют и создание, и редактирование.</li>
+<li>Работоспособность проверяется сценарием в браузере, а не наличием файлов.</li>
+</ul>
+</div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.7 · «Два способа»</span>
+      <span><a href="04-crud.html">Назад: CRUD</a> · <a href="06-override.html">Дальше: Методы</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

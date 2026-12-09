@@ -1,0 +1,486 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>📌 · Шпаргалка — 6.1</title>
+<meta name="description" content="Шпаргалка урока 6.1: IP и DNS, URL, методы HTTP, коды ответов, заголовки, команды curl.exe и PowerShell, мини-сервер на Python.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="cheatsheet">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.1</span>
+      <span class="brand__title">Невидимая сеть<small>Этап 6 · урок 6.1 · как работает веб: сеть, DNS, HTTP и сервер без фреймворка</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Шпаргалка</div>
+
+      <h1>Шпаргалка: <span class="accent">веб на одном листе</span></h1>
+
+      <p class="hero__lead">Сеть, HTTP, curl и сервер — в таблицах. Пробеги глазами сейчас, а перед домашкой вернись к нужной строке.</p>
+
+      <div class="meta"><span class="chip">📌 10 таблиц</span><span class="chip">🖨 можно печатать</span><span class="chip">🧠 всё по делу</span></div>
+
+    </div>
+
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-cheatsheet.svg" alt="Иллюстрация: Шпаргалка" width="1200" height="800">
+      
+    </figure>
+
+  </header>
+
+  <div class="narrow">
+<div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+
+      <div><div class="analogy__label">Медянка объясняет</div>
+<p>Шпаргалка — это карточка смены: адреса, коды, команды. Когда поджимает время, ты не перечитываешь учебник, а смотришь в нужную строку.</p>
+<p>Три-четыре возвращения — и таблицы запомнятся сами.</p>
+</div>
+
+    </div>
+
+<section class="section" id="net"><h2 class="h2"><span class="badge">🌐</span>Сеть, IP и DNS</h2>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Что</th>
+<th>Как</th>
+<th>Зачем</th>
+</tr>
+</thead>
+<tbody><tr><td>IP-адрес компьютера</td>
+<td><code class="inl">ipconfig</code> (Windows)</td>
+<td>узнать адрес в сети</td>
+</tr>
+<tr><td>Петля</td>
+<td><code class="inl">127.0.0.1</code></td>
+<td>локальный сервер на своём компьютере</td>
+</tr>
+<tr><td>Трассировка</td>
+<td><code class="inl">tracert google.com</code></td>
+<td>путь запроса по узлам</td>
+</tr>
+<tr><td>Трассировка (Linux/macOS)</td>
+<td><code class="inl">traceroute google.com</code></td>
+<td>то же в других ОС</td>
+</tr>
+<tr><td>Домен</td>
+<td><code class="inl">sky.pro</code></td>
+<td>имя сервиса для людей</td>
+</tr>
+<tr><td>DNS</td>
+<td>система доменных имён</td>
+<td>имя → IP-адрес</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Часть URL</th>
+<th>Пример</th>
+<th>Смысл</th>
+</tr>
+</thead>
+<tbody><tr><td>Протокол</td>
+<td><code class="inl">https</code></td>
+<td>правила общения</td>
+</tr>
+<tr><td>Хост</td>
+<td><code class="inl">petstore.com</code></td>
+<td>сервер</td>
+</tr>
+<tr><td>Порт</td>
+<td><code class="inl">8080</code></td>
+<td>процесс на сервере</td>
+</tr>
+<tr><td>Путь</td>
+<td><code class="inl">/store/orders</code></td>
+<td>ресурс</td>
+</tr>
+<tr><td>Параметры</td>
+<td><code class="inl">sort=desc&amp;group=client</code></td>
+<td>уточнение запроса</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div class="note"><div class="callout__title">🚪 Порты по умолчанию</div>
+<p>HTTP по умолчанию — порт 80, HTTPS — 443. Если порт не указан, браузер подставляет его сам.</p>
+</div>
+
+</section>
+
+<section class="section" id="methods"><h2 class="h2"><span class="badge">🛠</span>HTTP-методы</h2>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Метод</th>
+<th>Что делает</th>
+<th>Где данные</th>
+</tr>
+</thead>
+<tbody><tr><td>GET</td>
+<td>получает данные</td>
+<td>в URL</td>
+</tr>
+<tr><td>POST</td>
+<td>отправляет данные, создаёт</td>
+<td>в теле</td>
+</tr>
+<tr><td>PUT</td>
+<td>создаёт или заменяет ресурс</td>
+<td>в теле</td>
+</tr>
+<tr><td>PATCH</td>
+<td>частично меняет ресурс</td>
+<td>в теле</td>
+</tr>
+<tr><td>DELETE</td>
+<td>удаляет ресурс</td>
+<td>в URL или теле</td>
+</tr>
+<tr><td>HEAD</td>
+<td>метаданные без тела</td>
+<td>—</td>
+</tr>
+<tr><td>OPTIONS</td>
+<td>возможности ресурса</td>
+<td>—</td>
+</tr>
+<tr><td>TRACE</td>
+<td>диагностика промежуточных серверов</td>
+<td>—</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+</section>
+
+<section class="section" id="codes"><h2 class="h2"><span class="badge">🔢</span>Коды ответов</h2>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Код</th>
+<th>Название</th>
+<th>Когда</th>
+</tr>
+</thead>
+<tbody><tr><td>200</td>
+<td>OK</td>
+<td>запрос выполнен</td>
+</tr>
+<tr><td>201</td>
+<td>Created</td>
+<td>ресурс создан</td>
+</tr>
+<tr><td>301</td>
+<td>Moved Permanently</td>
+<td>постоянное перенаправление</td>
+</tr>
+<tr><td>400</td>
+<td>Bad Request</td>
+<td>синтаксическая ошибка запроса</td>
+</tr>
+<tr><td>401</td>
+<td>Unauthorized</td>
+<td>нужна аутентификация</td>
+</tr>
+<tr><td>403</td>
+<td>Forbidden</td>
+<td>доступ запрещён</td>
+</tr>
+<tr><td>404</td>
+<td>Not Found</td>
+<td>ресурса нет</td>
+</tr>
+<tr><td>500</td>
+<td>Internal Server Error</td>
+<td>ошибка на сервере</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>Классы: 1xx — информация, 2xx — успех, 3xx — перенаправление, 4xx — ошибка клиента, 5xx — ошибка сервера.</p>
+
+</section>
+
+<section class="section" id="headers"><h2 class="h2"><span class="badge">📋</span>Заголовки</h2>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Заголовок</th>
+<th>Что означает</th>
+<th>Пример</th>
+</tr>
+</thead>
+<tbody><tr><td>Host</td>
+<td>к какому хосту запрос</td>
+<td><code class="inl">www.example.com</code></td>
+</tr>
+<tr><td>User-Agent</td>
+<td>кто отправил запрос</td>
+<td><code class="inl">Mozilla/5.0</code></td>
+</tr>
+<tr><td>Accept</td>
+<td>какие форматы понимает клиент</td>
+<td><code class="inl">text/html</code></td>
+</tr>
+<tr><td>Content-Type</td>
+<td>формат тела</td>
+<td><code class="inl">application/json</code></td>
+</tr>
+<tr><td>Content-Length</td>
+<td>длина тела в байтах</td>
+<td><code class="inl">110</code></td>
+</tr>
+<tr><td>Location</td>
+<td>куда перенаправлять</td>
+<td><code class="inl">https://…</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+
+</section>
+
+<section class="section" id="curl"><h2 class="h2"><span class="badge">🧪</span>curl.exe в PowerShell</h2>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Команда</th>
+<th>Что делает</th>
+</tr>
+</thead>
+<tbody><tr><td><code class="inl">curl.exe -i URL</code></td>
+<td>GET + заголовки ответа</td>
+</tr>
+<tr><td><code class="inl">curl.exe -v URL</code></td>
+<td>подробный лог запроса и ответа</td>
+</tr>
+<tr><td><code class="inl">curl.exe -X POST URL</code></td>
+<td>POST-запрос</td>
+</tr>
+<tr><td><code class="inl">-H "Content-Type: application/json"</code></td>
+<td>заголовок запроса</td>
+</tr>
+<tr><td><code class="inl">--data-raw '{"a":1}'</code></td>
+<td>тело запроса</td>
+</tr>
+<tr><td><code class="inl">--data-binary "@body.json"</code></td>
+<td>тело из файла</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div class="note"><div class="callout__title">⚠️ Не путай</div>
+<p>В PowerShell <code class="inl">curl</code> — псевдоним <code class="inl">Invoke-WebRequest</code>. Для настоящего curl пиши <code class="inl">curl.exe</code>.</p>
+</div>
+
+</section>
+
+<section class="section" id="python"><h2 class="h2"><span class="badge">🐍</span>Мини-сервер на Python</h2>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Что</th>
+<th>Строка</th>
+</tr>
+</thead>
+<tbody><tr><td>Импорт</td>
+<td><code class="inl">from http.server import BaseHTTPRequestHandler, HTTPServer</code></td>
+</tr>
+<tr><td>Настройки</td>
+<td><code class="inl">hostName = "127.0.0.1"</code>, <code class="inl">serverPort = 8000</code></td>
+</tr>
+<tr><td>GET</td>
+<td><code class="inl">def do_GET(self):</code></td>
+</tr>
+<tr><td>POST</td>
+<td><code class="inl">def do_POST(self):</code></td>
+</tr>
+<tr><td>Код</td>
+<td><code class="inl">self.send_response(200)</code></td>
+</tr>
+<tr><td>Заголовок</td>
+<td><code class="inl">self.send_header("Content-Type", "application/json")</code></td>
+</tr>
+<tr><td>Конец заголовков</td>
+<td><code class="inl">self.end_headers()</code></td>
+</tr>
+<tr><td>Тело</td>
+<td><code class="inl">self.wfile.write(body.encode("utf-8"))</code></td>
+</tr>
+<tr><td>Длина POST</td>
+<td><code class="inl">int(self.headers.get("Content-Length", 0))</code></td>
+</tr>
+<tr><td>Чтение POST</td>
+<td><code class="inl">self.rfile.read(length).decode("utf-8")</code></td>
+</tr>
+<tr><td>Запуск</td>
+<td><code class="inl">HTTPServer((hostName, serverPort), Handler).serve_forever()</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+
+</section>
+
+<section class="section" id="getpost"><h2 class="h2"><span class="badge">⚖️</span>GET и POST</h2>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th></th>
+<th>GET</th>
+<th>POST</th>
+</tr>
+</thead>
+<tbody><tr><td>Данные</td>
+<td>в URL</td>
+<td>в теле</td>
+</tr>
+<tr><td>Длина</td>
+<td>ограничена</td>
+<td>большая</td>
+</tr>
+<tr><td>Секреты</td>
+<td>нельзя</td>
+<td>можно по HTTPS</td>
+</tr>
+<tr><td>Меняет данные</td>
+<td>нет</td>
+<td>да</td>
+</tr>
+<tr><td>Кеш</td>
+<td>да</td>
+<td>обычно нет</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Формат тела</th>
+<th>Content-Type</th>
+</tr>
+</thead>
+<tbody><tr><td>JSON</td>
+<td><code class="inl">application/json</code></td>
+</tr>
+<tr><td>Форма</td>
+<td><code class="inl">application/x-www-form-urlencoded</code></td>
+</tr>
+<tr><td>Текст</td>
+<td><code class="inl">text/plain</code></td>
+</tr>
+<tr><td>HTML</td>
+<td><code class="inl">text/html</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+
+</section>
+
+<section class="section" id="errors"><h2 class="h2"><span class="badge">🚫</span>Симптом → причина</h2>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Симптом</th>
+<th>Причина</th>
+</tr>
+</thead>
+<tbody><tr><td>curl не понимает флаги</td>
+<td>вызван псевдоним, нужен <code class="inl">curl.exe</code></td>
+</tr>
+<tr><td>404</td>
+<td>неверный путь</td>
+</tr>
+<tr><td>500</td>
+<td>падение в коде сервера</td>
+</tr>
+<tr><td>501</td>
+<td>нет обработчика метода</td>
+</tr>
+<tr><td>Address already in use</td>
+<td>порт занят</td>
+</tr>
+<tr><td>JSON не разобрался</td>
+<td>нет <code class="inl">Content-Type</code> или кривое тело</td>
+</tr>
+<tr><td>Кириллица сломалась</td>
+<td>нет <code class="inl">charset=utf-8</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+
+</section>
+
+<section class="section" id="check"><h2 class="h2"><span class="badge">✅</span>Проверь себя</h2>
+
+<div class="quiz" data-answer="a">
+        <p class="quiz__q">Какой порт по умолчанию у HTTPS?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">443</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">8080</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">80</button>
+        </div>
+
+        <p class="quiz__why" hidden>HTTP — 80, HTTPS — 443. Локальные серверы часто используют 8000 или 8080.</p>
+
+      </div>
+
+<div class="quiz" data-answer="b">
+        <p class="quiz__q">Что вернёт сервер на неизвестный путь?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">200</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">404</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">301</button>
+        </div>
+
+        <p class="quiz__why" hidden>404 Not Found: запросу не соответствует ни один ресурс.</p>
+
+      </div>
+
+</section>
+
+<div class="summary"><div class="summary__title">✓ Что ты теперь понимаешь</div>
+<ul><li>IP находит машину, порт — процесс, DNS переводит имя в адрес.</li>
+<li>GET передаёт данные в URL, POST — в теле.</li>
+<li>200 — успех, 301 — переезд, 404 — нет ресурса, 500 — ошибка сервера.</li>
+<li>curl.exe в PowerShell — настоящий curl; <code class="inl">-i</code> и <code class="inl">-v</code> показывают больше.</li>
+<li>Мини-сервер — это <code class="inl">HTTPServer</code> плюс обработчик с <code class="inl">do_GET</code> и <code class="inl">do_POST</code>.</li>
+</ul>
+</div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.1 · «Невидимая сеть»</span>
+      <span><a href="08-homework.html">Назад: Домашка</a> · <a href="index.html">Обложка</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

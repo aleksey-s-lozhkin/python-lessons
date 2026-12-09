@@ -1,0 +1,483 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2 · Модели — 6.5</title>
+<meta name="description" content="Модели Django: models.Model, поля, choices, Meta, __str__ и ForeignKey. Описываем Group, Student и Grade для проекта school и связываем их между собой.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="models">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.5</span>
+      <span class="brand__title">Хранилище<small>Этап 6 · урок 6.5 · ORM, модели, миграции, админка и Django shell</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 2 · Модели</div>
+
+      <h1>Модели: <span class="accent">чертёж школы</span></h1>
+
+      <p class="hero__lead">Модель — это класс, который описывает таблицу. Поля становятся колонками, объект — строкой. Соберём три модели: группу, ученика и оценку, а связи объясним на бытовых примерах.</p>
+
+      <div class="meta"><span class="chip">⏱ ~35 минут</span><span class="chip">🧱 models.Model</span><span class="chip">🔗 ForeignKey</span></div>
+
+    </div>
+
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-models.svg" alt="Иллюстрация: Модели" width="1200" height="800">
+      
+    </figure>
+
+  </header>
+
+  <div class="narrow">
+<div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+
+      <div><div class="analogy__label">Медянка объясняет</div>
+<p>Представь школьный журнал. На обложке написано, что это за журнал, внутри — колонки «фамилия», «класс», «предмет», «оценка». Одна страница — один ученик.</p>
+<p>Модель — это обложка и шапка журнала. Django по ней создаёт таблицу. Ты заполняешь строки объектами, а не рисуешь клеточки вручную.</p>
+</div>
+
+    </div>
+
+<p><b>Денис</b> нарисовал на доске три прямоугольника: «Группа», «Ученик», «Оценка». <b>Сергей</b> спрашивает: «Почему оценка отдельно? Можно же хранить их списком в ученике».</p>
+
+<p><b>Алиса</b> объясняет: «Список в одной ячейке — это как записка, приклеенная к журналу. Её неудобно фильтровать и легко потерять. Отдельная таблица оценок позволяет спросить: покажи все пятёрки за контрольную».</p>
+
+<p>Сейчас опишем модели в <code class="inl">students/models.py</code>. Каждый класс наследуется от <code class="inl">models.Model</code> — это и есть связь с ORM.</p>
+
+<div class="term"><div class="term__word">Модель</div>
+<p>Класс, который наследуется от <code class="inl">models.Model</code> и описывает структуру и поведение данных. Каждая модель соответствует таблице в базе.</p>
+<p class="term__example"><code class="inl">class Group(models.Model):</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">Поле модели</div>
+<p>Атрибут класса, который становится колонкой таблицы. Тип поля определяет, какие данные можно хранить.</p>
+<p class="term__example"><code class="inl">name = models.CharField(max_length=100)</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">Meta</div>
+<p>Внутренний класс модели для метаданных: человекочитаемые имена, сортировка, имя таблицы.</p>
+<p class="term__example"><code class="inl">verbose_name</code>, <code class="inl">verbose_name_plural</code>, <code class="inl">ordering</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">ForeignKey</div>
+<p>Поле связи «многие к одному»: много учеников могут относиться к одной группе.</p>
+<p class="term__example"><code class="inl">group = models.ForeignKey(Group, on_delete=models.CASCADE)</code>.</p>
+</div>
+
+<section class="section" id="group"><h2 class="h2"><span class="badge">👥</span>Модель Group: одна группа — много учеников</h2>
+
+<p>Начнём с простого. У группы есть название. Больше ничего не нужно, чтобы связать с ней учеников.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/models.py · Group</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from django.db import models
+
+class Group(models.Model):
+    name = models.CharField(
+        max_length=100,
+        verbose_name='Название',
+    )
+
+    def __str__(self):
+        return self.name
+
+    class Meta:
+        verbose_name = 'группа'
+        verbose_name_plural = 'группы'
+        ordering = ['name']</code></pre>
+    </div>
+
+<p><code class="inl">CharField</code> хранит строку. <code class="inl">max_length</code> обязателен: база должна знать предел длины. <code class="inl">verbose_name</code> — читаемое имя поля для админки и форм.</p>
+
+<div class="note"><div class="callout__title">🧠 Важная мысль</div>
+<p>Имя таблицы Django строит сам: приложение плюс имя модели в нижнем регистре. Для <code class="inl">students.Group</code> получится <code class="inl">students_group</code>.</p>
+</div>
+
+<div class="predict"><p class="predict__q">Почему у <code>__str__</code> возвращается <code>self.name</code>, а не весь объект?</p>
+<details class="answer"><summary>Проверить себя</summary><p>Django показывает объект в админке и консоли через <code>__str__</code>. Если вернуть имя, ты увидишь «Группа 1», а не <code>&lt;Group: Group object (1)&gt;</code>.</p>
+</details></div>
+
+</section>
+
+<section class="section" id="student"><h2 class="h2"><span class="badge">🎓</span>Модель Student: поля и choices</h2>
+
+<p>У ученика есть имя, фамилия и курс. Курс ограничен четырьмя значениями, поэтому используем <code class="inl">choices</code> — выпадающий список в админке и формах.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/models.py · Student</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">class Student(models.Model):
+    FIRST_YEAR = 'first'
+    SECOND_YEAR = 'second'
+    THIRD_YEAR = 'third'
+    FOURTH_YEAR = 'fourth'
+
+    YEAR_IN_SCHOOL_CHOICES = [
+        (FIRST_YEAR, 'Первый курс'),
+        (SECOND_YEAR, 'Второй курс'),
+        (THIRD_YEAR, 'Третий курс'),
+        (FOURTH_YEAR, 'Четвёртый курс'),
+    ]
+
+    first_name = models.CharField(max_length=150, verbose_name='Имя')
+    last_name = models.CharField(max_length=150, verbose_name='Фамилия')
+    year = models.CharField(
+        max_length=6,
+        choices=YEAR_IN_SCHOOL_CHOICES,
+        default=FIRST_YEAR,
+        verbose_name='Курс',
+    )
+
+    def __str__(self):
+        return f'{self.first_name} {self.last_name}'
+
+    class Meta:
+        verbose_name = 'студент'
+        verbose_name_plural = 'студенты'
+        ordering = ['last_name']</code></pre>
+    </div>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Тип поля</th>
+<th>Для чего</th>
+<th>Пример</th>
+</tr>
+</thead>
+<tbody><tr><td><code>CharField</code></td>
+<td>короткие строки; нужен <code>max_length</code></td>
+<td>имя, фамилия</td>
+</tr>
+<tr><td><code>IntegerField</code></td>
+<td>целые числа</td>
+<td>возраст, номер</td>
+</tr>
+<tr><td><code>DateField</code></td>
+<td>дата</td>
+<td>дата рождения</td>
+</tr>
+<tr><td><code>DateTimeField</code></td>
+<td>дата и время</td>
+<td><code>created_at</code></td>
+</tr>
+<tr><td><code>BooleanField</code></td>
+<td>истина или ложь</td>
+<td><code>is_active</code></td>
+</tr>
+<tr><td><code>TextField</code></td>
+<td>большие тексты</td>
+<td>описание</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>Параметр <code class="inl">default</code> подставляет значение, если поле не заполнили. Параметр <code class="inl">null</code> разрешает хранить <code class="inl">NULL</code>, а <code class="inl">blank</code> — оставлять поле пустым в формах. Это разные вещи.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">Ещё поля Student</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">birth_date = models.DateField(
+    null=True,
+    blank=True,
+    verbose_name='Дата рождения',
+)
+email = models.EmailField(
+    unique=True,
+    verbose_name='Почта',
+)</code></pre>
+    </div>
+
+<ul><li><code class="inl">null=True</code> — в базе может быть <code class="inl">NULL</code>;</li>
+<li><code class="inl">blank=True</code> — поле можно не заполнять в форме;</li>
+<li><code class="inl">unique=True</code> — значение не повторяется во всей таблице;</li>
+<li><code class="inl">help_text</code> — подсказка под полем в админке.</li>
+</ul>
+
+</section>
+
+<section class="section" id="meta"><h2 class="h2"><span class="badge">🏷</span>Meta и __str__: чтобы база была понятной</h2>
+
+<p>Класс <code class="inl">Meta</code> не создаёт колонок. Он меняет поведение модели: как она называется в админке, как сортируется по умолчанию и как называется таблица.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">Meta · основные атрибуты</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">class Meta:
+    verbose_name = 'студент'
+    verbose_name_plural = 'студенты'
+    ordering = ['last_name']
+    db_table = 'school_students'</code></pre>
+    </div>
+
+<ul><li><code class="inl">verbose_name</code> и <code class="inl">verbose_name_plural</code> — названия в единственном и множественном числе;</li>
+<li><code class="inl">ordering</code> — сортировка по умолчанию при выборке;</li>
+<li><code class="inl">db_table</code> — своё имя таблицы, если стандартное не подходит.</li>
+</ul>
+
+<p>Метод <code class="inl">__str__</code> определяет строковое представление объекта. Он должен возвращать строку. Без него админка покажет безликие <code class="inl">Student object (1)</code>.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">__str__ · как читать объект</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">def __str__(self):
+    return f'{self.first_name} {self.last_name}'
+
+# print(student) выведет: Иван Иванов</code></pre>
+    </div>
+
+<div class="note"><div class="callout__title">🧠 Важная мысль</div>
+<p><code class="inl">ordering = ['last_name']</code> не заменяет явный <code class="inl">order_by()</code>. Это значение по умолчанию: если сортировка не задана в запросе, Django возьмёт её из Meta.</p>
+</div>
+
+</section>
+
+<section class="section" id="fk"><h2 class="h2"><span class="badge">🔗</span>ForeignKey: связь ученика с группой</h2>
+
+<p>У одного ученика одна группа, но в группе много учеников. Это связь «многие к одному». В модели ученика она описывается полем <code class="inl">ForeignKey</code>.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/models.py · Student с группой</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">class Student(models.Model):
+    FIRST_YEAR = 'first'
+    SECOND_YEAR = 'second'
+    THIRD_YEAR = 'third'
+    FOURTH_YEAR = 'fourth'
+
+    YEAR_IN_SCHOOL_CHOICES = [
+        (FIRST_YEAR, 'Первый курс'),
+        (SECOND_YEAR, 'Второй курс'),
+        (THIRD_YEAR, 'Третий курс'),
+        (FOURTH_YEAR, 'Четвёртый курс'),
+    ]
+
+    first_name = models.CharField(max_length=150, verbose_name='Имя')
+    last_name = models.CharField(max_length=150, verbose_name='Фамилия')
+    year = models.CharField(
+        max_length=6,
+        choices=YEAR_IN_SCHOOL_CHOICES,
+        default=FIRST_YEAR,
+        verbose_name='Курс',
+    )
+    birth_date = models.DateField(
+        null=True,
+        blank=True,
+        verbose_name='Дата рождения',
+    )
+    email = models.EmailField(unique=True, verbose_name='Почта')
+    group = models.ForeignKey(
+        Group,
+        on_delete=models.CASCADE,
+        related_name='students',
+        verbose_name='Группа',
+    )
+
+    def __str__(self):
+        return f'{self.first_name} {self.last_name}'
+
+    class Meta:
+        verbose_name = 'студент'
+        verbose_name_plural = 'студенты'
+        ordering = ['last_name']</code></pre>
+    </div>
+
+<p>Аргумент <code class="inl">on_delete</code> обязателен: он говорит, что делать со студентами, если группу удалят. <code class="inl">related_name='students'</code> даёт удобное обратное имя: <code class="inl">group.students.all()</code>.</p>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>on_delete</th>
+<th>Что делает</th>
+</tr>
+</thead>
+<tbody><tr><td><code>CASCADE</code></td>
+<td>удаляет связанные записи</td>
+</tr>
+<tr><td><code>PROTECT</code></td>
+<td>запрещает удаление, пока есть связи</td>
+</tr>
+<tr><td><code>SET_NULL</code></td>
+<td>ставит <code>NULL</code>, если поле разрешает</td>
+</tr>
+<tr><td><code>SET_DEFAULT</code></td>
+<td>ставит значение по умолчанию</td>
+</tr>
+<tr><td><code>DO_NOTHING</code></td>
+<td>ничего не делает</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>Для школы <code class="inl">CASCADE</code> означает: удалили группу — удалились и её ученики. Иногда это слишком опасно, тогда выбирают <code class="inl">PROTECT</code> или <code class="inl">SET_NULL</code>.</p>
+
+<div class="note"><div class="callout__title">🧠 Важная мысль</div>
+<p>Без <code class="inl">related_name</code> обратное имя было бы <code class="inl">student_set</code>. Явное имя читается лучше и не ломается, если модель переименуют.</p>
+</div>
+
+</section>
+
+<section class="section" id="grade"><h2 class="h2"><span class="badge">📝</span>Модель Grade: оценка как отдельная строка</h2>
+
+<p>Оценка связывает ученика, предмет и значение. Если хранить оценки списком в ученике, их неудобно фильтровать. Отдельная модель решает это.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/models.py · Grade</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">class Grade(models.Model):
+    student = models.ForeignKey(
+        Student,
+        on_delete=models.CASCADE,
+        related_name='grades',
+        verbose_name='Ученик',
+    )
+    subject = models.CharField(max_length=100, verbose_name='Предмет')
+    value = models.IntegerField(verbose_name='Оценка')
+    created_at = models.DateTimeField(
+        auto_now_add=True,
+        verbose_name='Когда выставлена',
+    )
+
+    def __str__(self):
+        return f'{self.student}: {self.subject} — {self.value}'
+
+    class Meta:
+        verbose_name = 'оценка'
+        verbose_name_plural = 'оценки'
+        ordering = ['-created_at']</code></pre>
+    </div>
+
+<p><code class="inl">auto_now_add=True</code> ставит дату и время только при создании объекта. Для даты последнего изменения используют <code class="inl">auto_now=True</code>.</p>
+
+<div class="try">
+      <div class="try__label">Задача 1 · спроектируй поле</div>
+
+      <h3>Кому принадлежит оценка?</h3>
+
+      <p>Тебе нужно добавить в <code class="inl">Grade</code> связь с учеником так, чтобы из ученика можно было получить все его оценки через <code class="inl">student.grades.all()</code>. Какие аргументы у <code class="inl">ForeignKey</code>?</p>
+
+      <details class="answer"><summary>Показать ответ</summary><p><code class="inl">ForeignKey(Student, on_delete=models.CASCADE, related_name='grades')</code>. <code>Student</code> — модель связи, <code>CASCADE</code> — удалить оценки вместе с учеником, <code>related_name</code> — имя обратного доступа.</p>
+</details>
+      
+    </div>
+
+<div class="try">
+      <div class="try__label">Задача 2 · найди ошибку</div>
+
+      <h3>Почему модель не создастся?</h3>
+
+      <p>В коде написано <code class="inl">name = models.CharField()</code>. Django выдаст ошибку при запуске. Чего не хватает и почему?</p>
+
+      <details class="answer"><summary>Показать разбор</summary><p>Для <code>CharField</code> обязателен <code>max_length</code>. База должна знать максимальную длину строки, иначе не сможет создать колонку.</p>
+</details>
+      
+    </div>
+
+<div class="try">
+      <div class="try__label">Задача 3 · связи</div>
+
+      <h3>Три модели, три связи</h3>
+
+      <p>У тебя есть <code class="inl">Group</code>, <code class="inl">Student</code> и <code class="inl">Grade</code>. Опиши словами, где какая связь и почему это «многие к одному», а не «многие ко многим».</p>
+
+      <details class="answer"><summary>Показать разбор</summary><p>У ученика одна группа — <code>Student.group</code>. У оценки один ученик — <code>Grade.student</code>. В обоих случаях много записей могут ссылаться на одну родительскую, поэтому это «многие к одному».</p>
+</details>
+      
+    </div>
+
+</section>
+
+<div class="quiz" data-answer="a">
+        <p class="quiz__q">Что представляет собой модель в Django?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">Python-класс с полями и метаинформацией, описывающий таблицу</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">SQL-файл, который выполняется вручную</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">настройку маршрутов для хранения картинок</button>
+          <button class="quiz__opt" type="button" data-opt="d" data-letter="D">графическую схему базы в отдельном редакторе</button>
+        </div>
+
+        <p class="quiz__why" hidden>Модель — это класс, унаследованный от <code>models.Model</code>. Поля класса становятся колонками таблицы, а объекты — строками.</p>
+
+      </div>
+
+<div class="quiz" data-answer="d">
+        <p class="quiz__q">Для чего нужно <code>on_delete</code> у <code>ForeignKey</code>?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">оно задаёт максимальную длину строки</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">оно включает сортировку по умолчанию</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">оно создаёт обратное имя связи</button>
+          <button class="quiz__opt" type="button" data-opt="d" data-letter="D">оно задаёт поведение связанных записей при удалении родителя</button>
+        </div>
+
+        <p class="quiz__why" hidden><code>on_delete</code> решает, что делать с зависимыми строками: удалить каскадом, запретить удаление, поставить NULL и так далее.</p>
+
+      </div>
+
+<div class="errors"><div class="error-card"><div class="error-card__title">Модель не видна Django</div>
+<div class="error-card__row"><b>Причина:</b> Класс не наследуется от <code class="inl">models.Model</code> или приложение не добавлено в <code class="inl">INSTALLED_APPS</code>.</div>
+<div class="error-card__row"><b>Лечение:</b> Проверь наследование и список приложений. Затем выполни <code class="inl">manage.py check</code>.</div>
+</div>
+<div class="error-card"><div class="error-card__title">`FieldError: Cannot resolve keyword`</div>
+<div class="error-card__row"><b>Причина:</b> Опечатка в имени поля или обратного имени связи.</div>
+<div class="error-card__row"><b>Лечение:</b> Сверь имена в моделях и <code class="inl">related_name</code>. После правки создай миграцию.</div>
+</div>
+<div class="error-card"><div class="error-card__title">`CharField` без `max_length`</div>
+<div class="error-card__row"><b>Причина:</b> У строкового поля не указана максимальная длина.</div>
+<div class="error-card__row"><b>Лечение:</b> Добавь <code class="inl">max_length</code>. Для длинных текстов используй <code class="inl">TextField</code>.</div>
+</div>
+<div class="error-card"><div class="error-card__title">`NameError: name 'Group' is not defined`</div>
+<div class="error-card__row"><b>Причина:</b> Модель <code class="inl">Group</code> объявлена ниже или не импортирована.</div>
+<div class="error-card__row"><b>Лечение:</b> Объяви <code class="inl">Group</code> до <code class="inl">Student</code> в том же файле или импортируй её.</div>
+</div>
+</div>
+
+<div class="summary"><div class="summary__title">✓ Что ты теперь понимаешь</div>
+<ul><li>Модель — класс от <code class="inl">models.Model</code>, каждая модель становится таблицей.</li>
+<li>Поля задают колонки; <code class="inl">max_length</code>, <code class="inl">default</code>, <code class="inl">null</code> и <code class="inl">blank</code> меняют их поведение.</li>
+<li>Meta задаёт имена, сортировку и имя таблицы, а <code class="inl">__str__</code> делает объект читаемым.</li>
+<li><code class="inl">ForeignKey</code> связывает ученика с группой, а оценку — с учеником.</li>
+</ul>
+</div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.5 · «Хранилище»</span>
+      <span><a href="01-postgres.html">Назад: PostgreSQL</a> · <a href="03-migrations.html">Дальше: Миграции</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

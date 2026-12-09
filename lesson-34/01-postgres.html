@@ -1,0 +1,418 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1 · PostgreSQL — 6.5</title>
+<meta name="description" content="Подключение PostgreSQL к Django: установка psycopg2, настройки DATABASES, база school_db, пользователь и секреты в .env. Проверка соединения и разбор ошибок.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="postgres">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.5</span>
+      <span class="brand__title">Хранилище<small>Этап 6 · урок 6.5 · ORM, модели, миграции, админка и Django shell</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 1 · PostgreSQL</div>
+
+      <h1>PostgreSQL: <span class="accent">настоящий склад</span></h1>
+
+      <p class="hero__lead">SQLite удобен, пока проект живёт на одном ноутбуке. Для школы с учителями, учениками и оценками нужен сервер, который держит нагрузку и не теряет данные. Переводим проект на PostgreSQL и прячем доступы в .env.</p>
+
+      <div class="meta"><span class="chip">⏱ ~30 минут</span><span class="chip">🐘 PostgreSQL</span><span class="chip">🔐 .env</span></div>
+
+    </div>
+
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-postgres.svg" alt="Иллюстрация: PostgreSQL" width="1200" height="800">
+      
+    </figure>
+
+  </header>
+
+  <div class="narrow">
+<div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+
+      <div><div class="analogy__label">Медянка объясняет</div>
+<p>Домашняя коробка с документами удобна, пока бумаги только твои. Но в школе документы нужны завучу, учителям и родителям одновременно. Коробку меняют на картотеку с правилами доступа.</p>
+<p>PostgreSQL — это картотека. Django ORM — библиотекарь, который по твоей просьбе достаёт и кладёт карточки. Тебе не нужно объяснять, на какой полке лежит папка.</p>
+</div>
+
+    </div>
+
+<p><b>Сергей</b> показывает <b>Алисе</b> проект: «Вот файл <code class="inl">db.sqlite3</code>, я его просто ношу с собой». Алиса пожимает плечами: «А если Денис запустит сервер у себя? У него будет пустая школа».</p>
+
+<p><b>Денис</b> уже ставил PostgreSQL в модуле про базы данных. Он напоминает: сервер — отдельная программа. Django подключается к ней по адресу, порту и паролю.</p>
+
+<p>Сначала разберёмся, зачем вообще менять SQLite. Потом установим драйвер, создадим базу и пользователя, перенесём настройки в <code class="inl">settings.py</code> и <code class="inl">.env</code>. В конце проверим соединение командой <code class="inl">check --database default</code>.</p>
+
+<div class="term"><div class="term__word">PostgreSQL</div>
+<p>СУБД, которую используют вместе с Django для хранения и управления данными веб-приложения. Работает как отдельный сервер.</p>
+<p class="term__example">Подключается по <code class="inl">HOST</code> и <code class="inl">PORT</code>, а не файлом в папке проекта.</p>
+</div>
+
+<div class="term"><div class="term__word">DATABASES</div>
+<p>Словарь в <code class="inl">settings.py</code>, где описаны подключения Django к базам. Ключ <code class="inl">default</code> — основное подключение.</p>
+<p class="term__example">Содержит <code class="inl">ENGINE</code>, <code class="inl">NAME</code>, <code class="inl">USER</code>, <code class="inl">PASSWORD</code>, <code class="inl">HOST</code>, <code class="inl">PORT</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">psycopg2</div>
+<p>Драйвер Python для PostgreSQL. Django использует его через бэкенд <code class="inl">django.db.backends.postgresql</code>.</p>
+<p class="term__example">Ставится пакетом <code class="inl">psycopg2-binary</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">Переменные окружения</div>
+<p>Пары «имя — значение», которые программа читает во время запуска. Позволяют не хранить пароли в коде.</p>
+<p class="term__example">В проекте лежат в файле <code class="inl">.env</code> и загружаются через <code class="inl">load_dotenv()</code>.</p>
+</div>
+
+<section class="section" id="why"><h2 class="h2"><span class="badge">🐘</span>Почему не остаться на SQLite?</h2>
+
+<p>SQLite удобен для небольших проектов и быстрого прототипирования. PostgreSQL лучше подходит для серьёзных, масштабируемых приложений. Это не значит, что SQLite плохой — это значит, что у него другая роль.</p>
+
+<div class="principles principles--2x2"><div class="principle"><div class="principle__icon">🛡</div>
+<h3>Надёжность</h3>
+<p>Высокая степень защиты данных, важная для критичной информации.</p>
+</div>
+<div class="principle"><div class="principle__icon">⚡</div>
+<h3>Производительность</h3>
+<p>Оптимизирован под большие объёмы и множество одновременных запросов.</p>
+</div>
+<div class="principle"><div class="principle__icon">🔁</div>
+<h3>Транзакции</h3>
+<p>Операции выполняются целиком или не выполняются вовсе — без частичных обновлений.</p>
+</div>
+<div class="principle"><div class="principle__icon">🧩</div>
+<h3>Типы данных</h3>
+<p>Поддерживает JSON, XML и пользовательские типы, а не только базовый набор.</p>
+</div>
+</div>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Критерий</th>
+<th>SQLite</th>
+<th>PostgreSQL</th>
+</tr>
+</thead>
+<tbody><tr><td>Где живут данные</td>
+<td>в файле рядом с проектом</td>
+<td>на отдельном сервере</td>
+</tr>
+<tr><td>Когда хорош</td>
+<td>прототип, один разработчик</td>
+<td>команда, нагрузка, продакшен</td>
+</tr>
+<tr><td>Подключение</td>
+<td>путь к файлу</td>
+<td>хост, порт, пользователь, пароль</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div class="note"><div class="callout__title">🧠 Важная мысль</div>
+<p>Переезд не делает код «сложнее». Меняется только слой подключения: модели, запросы и админка остаются теми же.</p>
+</div>
+
+</section>
+
+<section class="section" id="install"><h2 class="h2"><span class="badge">📦</span>Установка драйвера и базы</h2>
+
+<p>PostgreSQL ты уже устанавливал в модуле «Работа с базами данных». Если нет — скачай установочный файл с официального сайта и следуй мастеру установки для своей системы.</p>
+
+<ol class="steps"><li class="step"><div class="step__title">Установи PostgreSQL</div>
+<p>Выбери версию под свою систему и запомни пароль пользователя <code class="inl">postgres</code>, который спросит мастер.</p>
+</li>
+<li class="step"><div class="step__title">Установи драйвер</div>
+<p>В окружении проекта выполни <code class="inl">poetry add psycopg2-binary</code>. Это библиотека для работы с PostgreSQL из Python.</p>
+</li>
+<li class="step"><div class="step__title">Создай базу и пользователя</div>
+<p>Сделай это в pgAdmin или командной строке. База <code class="inl">school_db</code>, пользователь <code class="inl">school_user</code> с правами на эту базу.</p>
+</li>
+<li class="step"><div class="step__title">Запиши доступы</div>
+<p>Имя базы, пользователь, пароль, хост и порт понадобятся в настройках Django.</p>
+</li>
+</ol>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">PowerShell · драйвер</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">poetry add psycopg2-binary</code></pre>
+    </div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">PowerShell · проверка установки</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">pip show psycopg2-binary</code></pre>
+    </div>
+
+<p>Пакет <code class="inl">psycopg2-binary</code> — готовое колесо без сборки. Для учебного проекта этого достаточно.</p>
+
+<div class="note"><div class="callout__title">🧠 Важная мысль</div>
+<p>Не путай установку сервера PostgreSQL и установку Python-драйвера. Сервер принимает подключения, драйвер умеет к нему подключаться. Нужны оба.</p>
+</div>
+
+</section>
+
+<section class="section" id="settings"><h2 class="h2"><span class="badge">⚙️</span>Настройки подключения</h2>
+
+<p>Открой <code class="inl">settings.py</code> и найди секцию <code class="inl">DATABASES</code>. Сейчас там SQLite. Замени её на подключение к PostgreSQL.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">settings.py · было</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">DATABASES = {
+    'default': {
+        'ENGINE': 'django.db.backends.sqlite3',
+        'NAME': BASE_DIR / 'db.sqlite3',
+    }
+}</code></pre>
+    </div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">settings.py · стало (значения прямо в коде)</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">DATABASES = {
+    'default': {
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': 'school_db',
+        'USER': 'school_user',
+        'PASSWORD': 'change_me',
+        'HOST': 'localhost',
+        'PORT': '5432',
+    }
+}</code></pre>
+    </div>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Параметр</th>
+<th>Что означает</th>
+<th>Пример</th>
+</tr>
+</thead>
+<tbody><tr><td><code>ENGINE</code></td>
+<td>тип СУБД и драйвер</td>
+<td><code>django.db.backends.postgresql</code></td>
+</tr>
+<tr><td><code>NAME</code></td>
+<td>имя базы данных</td>
+<td><code>school_db</code></td>
+</tr>
+<tr><td><code>USER</code></td>
+<td>пользователь PostgreSQL</td>
+<td><code>school_user</code></td>
+</tr>
+<tr><td><code>PASSWORD</code></td>
+<td>пароль пользователя</td>
+<td><code>change_me</code></td>
+</tr>
+<tr><td><code>HOST</code></td>
+<td>адрес сервера</td>
+<td><code>localhost</code></td>
+</tr>
+<tr><td><code>PORT</code></td>
+<td>порт сервера</td>
+<td><code>5432</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>Параметр <code class="inl">ENGINE</code> сообщает Django, какой именно драйвер использовать. Для PostgreSQL это бэкенд <code class="inl">postgresql</code>.</p>
+
+<div class="predict"><p class="predict__q">Что будет, если оставить <code>ENGINE</code> от SQLite, а <code>NAME</code> заменить на <code>school_db</code>?</p>
+<details class="answer"><summary>Проверить себя</summary><p>Django продолжит искать файл <code>school_db</code> как базу SQLite. Сервер PostgreSQL при этом даже не будет задействован.</p>
+</details></div>
+
+</section>
+
+<section class="section" id="env"><h2 class="h2"><span class="badge">🔐</span>Пароль — в .env, а не в коде</h2>
+
+<p>Держать пароль прямо в <code class="inl">settings.py</code> опасно: файл уезжает в git, и секрет видят все, у кого есть доступ к репозиторию. Вынесем параметры в переменные окружения через <code class="inl">python-dotenv</code>.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">PowerShell · библиотека</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">poetry add python-dotenv</code></pre>
+    </div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">.env · в корне проекта</span><span class="codecard__badge">env</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">DATABASE_NAME=school_db
+DATABASE_USER=school_user
+DATABASE_PASSWORD=change_me
+DATABASE_HOST=localhost
+DATABASE_PORT=5432</code></pre>
+    </div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">settings.py · чтение переменных</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
+DATABASES = {
+    'default': {
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': os.getenv('DATABASE_NAME'),
+        'USER': os.getenv('DATABASE_USER'),
+        'PASSWORD': os.getenv('DATABASE_PASSWORD'),
+        'HOST': os.getenv('DATABASE_HOST'),
+        'PORT': os.getenv('DATABASE_PORT', default='5432'),
+    }
+}</code></pre>
+    </div>
+
+<p><code class="inl">load_dotenv()</code> читает файл <code class="inl">.env</code> и добавляет значения в окружение. <code class="inl">os.getenv()</code> достаёт их по имени. Для порта указано значение по умолчанию — <code class="inl">5432</code>.</p>
+
+<div class="note"><div class="callout__title">🧠 Важная мысль</div>
+<p>Добавь <code class="inl">.env</code> в <code class="inl">.gitignore</code> сразу, до первого коммита. В репозиторий кладут <code class="inl">.env.example</code> — тот же список имён без значений.</p>
+</div>
+
+</section>
+
+<section class="section" id="check"><h2 class="h2"><span class="badge">🔌</span>Проверка соединения</h2>
+
+<p>Проверь настройки и соединение командой <code class="inl">check --database default</code>. Она обращается к базе и показывает ошибку, если параметры неверны.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">PowerShell · проверка базы</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">poetry run python manage.py check --database default</code></pre>
+    </div>
+
+<p>Если команда прошла без ошибок, запусти <code class="inl">poetry run python manage.py runserver</code> и открой <code class="inl">http://127.0.0.1:8000/</code>. Ошибку про базу читай снизу вверх: последняя строка обычно называет причину.</p>
+
+<ol class="steps"><li class="step"><div class="step__title">Прочитай сообщение</div>
+<p>Ошибка часто указывает на конкретный параметр или строку в <code class="inl">settings.py</code>.</p>
+</li>
+<li class="step"><div class="step__title">Проверь сервер</div>
+<p>Убедись, что PostgreSQL запущен и принимает подключения на указанном порту.</p>
+</li>
+<li class="step"><div class="step__title">Проверь доступы</div>
+<p>Пользователь, пароль и имя базы должны совпадать с тем, что создано в PostgreSQL.</p>
+</li>
+</ol>
+
+<div class="try">
+      <div class="try__label">Задача 1 · проверка</div>
+
+      <h3>Соединение без запуска сервера</h3>
+
+      <p>Ты поменял настройки базы и хочешь убедиться, что они верны, не открывая браузер. Какую команду выполнишь и что она проверит?</p>
+
+      <details class="answer"><summary>Показать разбор</summary><p><code>poetry run python manage.py check --database default</code>. Команда читает настройки, подключается к базе и сообщает об ошибке параметров. Сервер разработки для этого не нужен.</p>
+</details>
+      
+    </div>
+
+<div class="try">
+      <div class="try__label">Задача 2 · диагностика</div>
+
+      <h3>Пароль не подходит</h3>
+
+      <p>Команда проверки падает с <code>password authentication failed</code>. Где искать причину и что проверить в первую очередь?</p>
+
+      <details class="answer"><summary>Показать порядок</summary><p>Сначала сверь <code>USER</code> и <code>PASSWORD</code> в <code>.env</code> с учётной записью PostgreSQL. Проверь, что пароль без кавычек и что <code>load_dotenv()</code> действительно вызывается до чтения переменных.</p>
+</details>
+      
+    </div>
+
+</section>
+
+<div class="quiz" data-answer="c">
+        <p class="quiz__q">Какой пакет ставят, чтобы Django мог работать с PostgreSQL?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A"><code>postgresql-connector</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B"><code>Pillow</code></button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C"><code>psycopg2-binary</code></button>
+          <button class="quiz__opt" type="button" data-opt="d" data-letter="D"><code>psql</code></button>
+        </div>
+
+        <p class="quiz__why" hidden>Это распространённый Python-драйвер для PostgreSQL. <code>postgresql-connector</code> не существует, <code>Pillow</code> работает с картинками, а <code>psql</code> — консольная утилита, а не Python-пакет.</p>
+
+      </div>
+
+<div class="quiz" data-answer="a">
+        <p class="quiz__q">Какие параметры описывают подключение к базе в <code>DATABASES</code>?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A"><code>ENGINE</code>, <code>NAME</code>, <code>USER</code>, <code>PASSWORD</code>, <code>HOST</code>, <code>PORT</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B"><code>STATIC_URL</code>, <code>MEDIA_ROOT</code>, <code>AUTH_PASSWORD_VALIDATORS</code></button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C"><code>BASE_DIR</code>, <code>SECRET_KEY</code>, <code>DEBUG</code>, <code>ALLOWED_HOSTS</code></button>
+          <button class="quiz__opt" type="button" data-opt="d" data-letter="D"><code>TEMPLATES</code>, <code>MIDDLEWARE</code>, <code>INSTALLED_APPS</code></button>
+        </div>
+
+        <p class="quiz__why" hidden>Это основной набор для подключения к БД. Остальные варианты отвечают за общие настройки проекта, шаблоны, приложения или статику.</p>
+
+      </div>
+
+<div class="errors"><div class="error-card"><div class="error-card__title">`connection refused` при запуске</div>
+<div class="error-card__row"><b>Причина:</b> Сервер PostgreSQL не запущен или указан неверный порт.</div>
+<div class="error-card__row"><b>Лечение:</b> Запусти службу PostgreSQL и проверь, что <code class="inl">HOST</code> и <code class="inl">PORT</code> совпадают с настройками сервера.</div>
+</div>
+<div class="error-card"><div class="error-card__title">`password authentication failed`</div>
+<div class="error-card__row"><b>Причина:</b> Неверный пароль или пользователь.</div>
+<div class="error-card__row"><b>Лечение:</b> Сверь <code class="inl">USER</code> и <code class="inl">PASSWORD</code> с учётной записью в pgAdmin. Пароль в <code class="inl">.env</code> должен быть без кавычек.</div>
+</div>
+<div class="error-card"><div class="error-card__title">`database "school_db" does not exist`</div>
+<div class="error-card__row"><b>Причина:</b> База не создана или в <code class="inl">NAME</code> опечатка.</div>
+<div class="error-card__row"><b>Лечение:</b> Создай базу в pgAdmin и проверь имя посимвольно.</div>
+</div>
+<div class="error-card"><div class="error-card__title">`No module named 'psycopg2'`</div>
+<div class="error-card__row"><b>Причина:</b> Драйвер не установлен в окружение проекта.</div>
+<div class="error-card__row"><b>Лечение:</b> Выполни <code class="inl">poetry add psycopg2-binary</code> и проверь интерпретатор PyCharm.</div>
+</div>
+</div>
+
+<div class="summary"><div class="summary__title">✓ Что ты теперь понимаешь</div>
+<ul><li>PostgreSQL — отдельный сервер, а не файл рядом с проектом.</li>
+<li>Для подключения нужны шесть параметров: ENGINE, NAME, USER, PASSWORD, HOST, PORT.</li>
+<li>Драйвер ставится пакетом <code class="inl">psycopg2-binary</code>, а настройки читаются из <code class="inl">.env</code>.</li>
+<li>Проверка соединения — <code class="inl">poetry run python manage.py check --database default</code> без ошибок.</li>
+</ul>
+</div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.5 · «Хранилище»</span>
+      <span><a href="00-start.html">Назад: Подготовка</a> · <a href="02-models.html">Дальше: Модели</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

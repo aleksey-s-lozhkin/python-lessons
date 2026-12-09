@@ -1,0 +1,329 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2 · Теги if и for — 6.6</title>
+<meta name="description" content="Шаблонные теги Django if, elif, else, for и empty: условия, циклы и вложенность на примере списка студентов школы.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="tags">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.6</span>
+      <span class="brand__title">Шаблон и слепок<small>Этап 6 · урок 6.6 · шаблоны Django: контекст, теги, фильтры и наследование</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 2 · Теги</div>
+
+      <h1>Теги <span class="accent">if и for</span></h1>
+
+      <p class="hero__lead">Переменная показывает одно значение. Тег решает, показывать ли его вообще, и повторяет блок для каждого студента. Это два главных инструмента шаблона.</p>
+
+      <div class="meta"><span class="chip">⏱ ~30 минут</span><span class="chip">🔀 {% if %}</span><span class="chip">🔁 {% for %}</span></div>
+
+    </div>
+
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-tags.svg" alt="Иллюстрация: Теги" width="1200" height="800">
+      
+    </figure>
+
+  </header>
+
+  <div class="narrow">
+<div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+
+      <div><div class="analogy__label">Медянка объясняет</div>
+<p>На складе стоит сортировочная лента: коробки едут одна за другой, а на развилке стоит работник. Он смотрит на ярлык и решает, в какой лоток отправить коробку.</p>
+<p><code>{% for %}</code> — это лента, которая проводит каждую коробку. <code>{% if %}</code> — работник на развилке. Вместе они превращают список данных в аккуратную страницу.</p>
+</div>
+
+    </div>
+
+<p><b>Денис</b> принёс список студентов и хочет показать его на странице. <b>Сергей</b> предлагает вручную написать сорок <code class="inl">&lt;li&gt;</code>. <b>Алиса</b> останавливает: «Завтра студентов будет сорок один — снова переписывать?» Цикл решает проблему, а условие помогает выделить курс.</p>
+
+<p>Шаблонные теги записываются в фигурных скобках с процентами: <code class="inl">{% ... %}</code>. Они выполняются при рендеринге и не выводятся в HTML.</p>
+
+<div class="term"><div class="term__word">Шаблонный тег</div>
+<p>Конструкция Django для условий, циклов, включения шаблонов и других операций. Обрабатывается при рендеринге.</p>
+<p class="term__example"><code class="inl">{% if %}</code>, <code class="inl">{% for %}</code>, <code class="inl">{% url %}</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">Тег if</div>
+<p>Условное отображение содержимого. Поддерживает elif и else, а закрывается обязательным endif.</p>
+<p class="term__example"><code class="inl">{% if student.year == 'first' %}...{% endif %}</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">Тег for</div>
+<p>Перебирает элементы списка или другого итерируемого объекта. Каждый элемент доступен под своим именем внутри цикла.</p>
+<p class="term__example"><code class="inl">{% for student in students %}...{% endfor %}</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">Тег empty</div>
+<p>Необязательный блок внутри for. Срабатывает, если перебирать нечего — список пуст.</p>
+<p class="term__example"><code class="inl">{% empty %}Пока пусто{% endfor %}</code>.</p>
+</div>
+
+<section class="section" id="if"><h2 class="h2"><span class="badge">🔀</span>Условие if</h2>
+
+<p>Синтаксис простой: открывающий тег с условием, ветки <code class="inl">elif</code> и <code class="inl">else</code>, закрывающий <code class="inl">endif</code>. Закрывающий тег обязателен — без него Django выдаст ошибку синтаксиса.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">Синтаксис {% if %}</span><span class="codecard__badge">html</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-html">{% if условие %}
+    &lt;!-- контент, если условие истинно --&gt;
+{% elif другое_условие %}
+    &lt;!-- контент, если истинно другое условие --&gt;
+{% else %}
+    &lt;!-- контент, если все условия ложны --&gt;
+{% endif %}</code></pre>
+    </div>
+
+<p>Сравнение в шаблоне выглядит почти как в Python: <code class="inl">==</code>, <code class="inl">!=</code>, <code class="inl">&gt;</code>, <code class="inl">&lt;</code>. Строки пишут в кавычках.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/templates/students/course_badge.html</span><span class="codecard__badge">html</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-html">{% if student.year == 'first' %}
+    &lt;p&gt;Студент первого курса&lt;/p&gt;
+{% elif student.year == 'second' %}
+    &lt;p&gt;Студент второго курса&lt;/p&gt;
+{% else %}
+    &lt;p&gt;Студент не первого и не второго курса&lt;/p&gt;
+{% endif %}</code></pre>
+    </div>
+
+<p>Если у студента <code class="inl">year == 'second'</code>, сработает вторая ветка. Django проверит первое условие, увидит ложь, перейдёт к <code class="inl">elif</code> и остановится на истинном.</p>
+
+<div class="note"><div class="callout__title">🧠 Логика — не Python</div>
+<p>В шаблоне нельзя вызвать произвольную функцию или написать сложное выражение. Если условие требует расчёта — посчитай его в контроллере и передай готовый флаг.</p>
+</div>
+
+</section>
+
+<section class="section" id="for"><h2 class="h2"><span class="badge">🔁</span>Цикл for</h2>
+
+<p>Цикл повторяет блок для каждого элемента. Имя переменной цикла придумываешь ты: внутри <code class="inl">{% for student in students %}</code> доступно <code class="inl">{{ student }}</code>.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">Синтаксис {% for %}</span><span class="codecard__badge">html</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-html">{% for элемент in список %}
+    &lt;!-- контент для каждого элемента --&gt;
+{% endfor %}</code></pre>
+    </div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/templates/students/student_list.html</span><span class="codecard__badge">html</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-html">&lt;ul&gt;
+    {% for student in students %}
+        &lt;li&gt;{{ student.first_name }} {{ student.last_name }}&lt;/li&gt;
+    {% endfor %}
+&lt;/ul&gt;</code></pre>
+    </div>
+
+<p>Здесь <code class="inl">students</code> — ключ контекста. Контроллер получает его через <code class="inl">Student.objects.all()</code> и передаёт в шаблон. Цикл сам пройдёт по всем записям.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/views.py</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from django.shortcuts import render
+
+from .models import Student
+
+def student_list(request):
+    students = Student.objects.all()
+    context = {'students': students}
+    return render(request, 'students/student_list.html', context)</code></pre>
+    </div>
+
+<p>Если список пуст, цикл просто ничего не выведет. Страница останется с заголовком и пустым <code class="inl">&lt;ul&gt;</code>. Для такого случая есть <code class="inl">{% empty %}</code>.</p>
+
+</section>
+
+<section class="section" id="nested"><h2 class="h2"><span class="badge">🧩</span>Вложенность</h2>
+
+<p>Внутри цикла можно поставить условие. Так на одной странице появляется и список, и разная подпись для каждого курса.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/templates/students/student_list.html · с условием</span><span class="codecard__badge">html</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-html">&lt;ul&gt;
+    {% for student in students %}
+        &lt;li&gt;
+            {{ student.first_name }} {{ student.last_name }}
+            {% if student.year == 'first' %}
+                — первый курс
+            {% elif student.year == 'second' %}
+                — второй курс
+            {% else %}
+                — старший курс
+            {% endif %}
+        &lt;/li&gt;
+    {% endfor %}
+&lt;/ul&gt;</code></pre>
+    </div>
+
+<p>Следи за парностью: каждому <code class="inl">{% if %}</code> нужен <code class="inl">{% endif %}</code>, каждому <code class="inl">{% for %}</code> — <code class="inl">{% endfor %}</code>. Вложенные теги закрываются в обратном порядке.</p>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Открыли</th>
+<th>Закрыли</th>
+<th>Что внутри</th>
+</tr>
+</thead>
+<tbody><tr><td><code>{% for %}</code></td>
+<td><code>{% endfor %}</code></td>
+<td>элементы списка</td>
+</tr>
+<tr><td><code>{% if %}</code></td>
+<td><code>{% endif %}</code></td>
+<td>одна ветка условия</td>
+</tr>
+<tr><td><code>{% for %}</code> + <code>{% if %}</code></td>
+<td><code>{% endif %}</code> + <code>{% endfor %}</code></td>
+<td>условие внутри цикла</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>В конспекте условие стоит прямо в атрибуте <code class="inl">class</code>: Django подставляет нужный CSS-класс в зависимости от курса. Это рабочий приём, но читать такую строку тяжело. Для учебного проекта лучше вынести условие в отдельный блок и оставить разметку понятной.</p>
+
+</section>
+
+<section class="section" id="empty"><h2 class="h2"><span class="badge">🫙</span>Пустой список</h2>
+
+<p>Пустая страница выглядит как ошибка, даже если всё работает. <code class="inl">{% empty %}</code> показывает дружелюбный текст, когда данных нет.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/templates/students/group_list.html · фрагмент</span><span class="codecard__badge">html</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-html">&lt;ul&gt;
+    {% for group in groups %}
+        &lt;li&gt;{{ group.name }}&lt;/li&gt;
+    {% empty %}
+        &lt;li&gt;Групп пока нет. Добавь первую в админке.&lt;/li&gt;
+    {% endfor %}
+&lt;/ul&gt;</code></pre>
+    </div>
+
+<p><code class="inl">{% empty %}</code> не заменяет <code class="inl">{% endfor %}</code>: он идёт внутри цикла и закрывается тем же <code class="inl">endfor</code>. Если элементов нет, выведется только содержимое <code class="inl">empty</code>.</p>
+
+<div class="note"><div class="callout__title">🧠 Пустота — тоже состояние</div>
+<p>Продумывай пустой список заранее: «Групп пока нет», «Оценок ещё не выставили». Это дешевле, чем объяснять пользователю, почему страница белая.</p>
+</div>
+
+</section>
+
+<div class="try">
+      <div class="try__label">Практика · цикл и условие</div>
+
+      <h3>Список с бейджем курса</h3>
+
+      <p>Выведи всех студентов списком. Для первого курса добавь подпись «Новичок», для остальных — «Продолжает учёбу». Где поставишь условие?</p>
+
+      <details class="answer"><summary>Показать ход мысли</summary><p>Цикл по <code>students</code> остаётся снаружи. Внутри <code>&lt;li&gt;</code> ставишь <code>{% if student.year == 'first' %}</code> и <code>{% else %}</code>. Не забудь <code>{% endif %}</code> до <code>{% endfor %}</code>.</p>
+</details>
+      
+    </div>
+
+<div class="predict"><p class="predict__q">Что выведет цикл <code class="inl">{% for student in students %}</code>, если <code class="inl">students</code> — пустой QuerySet и блока <code class="inl">{% empty %}</code> нет?</p>
+<details class="answer"><summary>Проверить себя</summary><p>Ничего. Цикл выполнится ноль раз, и на месте списка останется только окружающая разметка.</p>
+</details></div>
+
+<div class="predict"><p class="predict__q">Сколько раз сработает <code class="inl">{% if %}</code> внутри цикла по десяти студентам?</p>
+<details class="answer"><summary>Проверить себя</summary><p>Десять раз — по одному на каждого студента. Условие проверяется заново на каждой итерации со своим значением переменной.</p>
+</details></div>
+
+<div class="quiz" data-answer="c">
+        <p class="quiz__q">Какой тег обязательно закрывает конструкцию <code class="inl">{% if %}</code>?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A"><code>{% endfor %}</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B"><code>{% else %}</code></button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C"><code>{% endif %}</code></button>
+        </div>
+
+        <p class="quiz__why" hidden>У каждого тега свой закрывающий: <code>if</code> закрывается <code>endif</code>, <code>for</code> — <code>endfor</code>. <code>else</code> — это ветка, а не закрытие.</p>
+
+      </div>
+
+<div class="quiz" data-answer="a">
+        <p class="quiz__q">У студента <code class="inl">year == 'second'</code>. Что покажет конструкция с ветками first / elif second / else?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">«Студент второго курса»</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">«Студент не первого и не второго курса»</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">«Студент первого курса»</button>
+        </div>
+
+        <p class="quiz__why" hidden>Первое условие ложно, второе истинно. Django выполняет подходящую ветку и пропускает остальные.</p>
+
+      </div>
+
+<div class="errors"><div class="error-card"><div class="error-card__title"><code class="inl">TemplateSyntaxError: Invalid block tag</code></div>
+<div class="error-card__row"><b>Причина:</b> Забыт закрывающий тег <code class="inl">{% endif %}</code> или <code class="inl">{% endfor %}</code>.</div>
+<div class="error-card__row"><b>Лечение:</b> Посчитай открывающие и закрывающие теги. Вложенные блоки закрывай в обратном порядке.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Цикл ничего не выводит</div>
+<div class="error-card__row"><b>Причина:</b> Пустой QuerySet или имя переменной в <code class="inl">for</code> не совпадает с ключом контекста.</div>
+<div class="error-card__row"><b>Лечение:</b> Проверь ключ <code class="inl">'students'</code> и наличие записей в базе. Добавь <code class="inl">{% empty %}</code>, чтобы отличать пустоту от ошибки.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Условие всегда ложно</div>
+<div class="error-card__row"><b>Причина:</b> Сравнение со строкой без кавычек или неверное значение поля.</div>
+<div class="error-card__row"><b>Лечение:</b> Пиши <code class="inl">student.year == 'first'</code> с кавычками. Проверь, какие значения хранит поле <code class="inl">year</code>.</div>
+</div>
+</div>
+
+<div class="summary"><div class="summary__title">✓ Что ты теперь понимаешь</div>
+<ul><li><code class="inl">{% if %}</code> показывает контент по условию и закрывается <code class="inl">{% endif %}</code>.</li>
+<li><code class="inl">{% for %}</code> перебирает список и закрывается <code class="inl">{% endfor %}</code>.</li>
+<li>Условие можно вкладывать в цикл, а цикл — в условие.</li>
+<li><code class="inl">{% empty %}</code> показывает текст для пустого списка.</li>
+<li>Логику расчётов держи в контроллере, а в шаблоне — только показ.</li>
+</ul>
+</div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.6 · «Шаблон и слепок»</span>
+      <span><a href="01-context.html">Назад: Контекст</a> · <a href="03-filters.html">Дальше: Фильтры</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

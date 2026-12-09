@@ -1,0 +1,428 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>8 · Домашка по шагам — 6.5</title>
+<meta name="description" content="Домашка урока 6.5: PostgreSQL и .env, модели Group, Student и Grade, миграции, админка, shell-запросы, фикстуры и кастомная команда. 12 критериев и тест-кейсы без готового решения.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="homework">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.5</span>
+      <span class="brand__title">Хранилище<small>Этап 6 · урок 6.5 · ORM, модели, миграции, админка и Django shell</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 8 · Домашка</div>
+
+      <h1>Домашка: <span class="accent">собрать школу</span></h1>
+
+      <p class="hero__lead">Нужно довести проект school до рабочего хранилища: подключить PostgreSQL, описать три модели, провести миграции, настроить админку, выполнить запросы в shell, собрать фикстуры и написать команду наполнения. Готового кода нет — есть шаги, тесты и 12 критериев.</p>
+
+      <div class="meta"><span class="chip">⏱ ~90 минут</span><span class="chip">🎯 12 критериев</span><span class="chip">🌿 PR в develop</span></div>
+
+    </div>
+
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-homework.svg" alt="Иллюстрация: Домашка" width="1200" height="800">
+      
+    </figure>
+
+  </header>
+
+  <div class="narrow">
+<div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+
+      <div><div class="analogy__label">Медянка объясняет</div>
+<p>Собрать школу — не значит купить парты. Нужно провести свет, повесить доску, завести журнал и договориться, кто открывает класс утром. По отдельности всё просто, вместе — проект.</p>
+<p>Домашка так и устроена: база, модели, миграции, админка, shell, фикстуры и команда. Иди по шагам и отмечай критерии, а не пытайся написать всё одним коммитом.</p>
+</div>
+
+    </div>
+
+<p><b>Денис</b> пишет за час до сдачи: «Модели сделал, миграции применил, но админка пустая. И фикстуру загрузил — а ученики без групп». <b>Алиса</b> отвечает: «Открывай критерии по одному. Сначала база, потом модели, потом данные».</p>
+
+<p><b>Сергей</b> добавляет: «И PR открой в <code class="inl">develop</code>, а не в свою ветку урока».</p>
+
+<p>Ниже — маршрут на семь шагов, тест-кейсы и подсказки. Код пишешь ты. Перед сдачей пройди чек-лист из 12 пунктов: он же — критерии приёмки.</p>
+
+<div class="term"><div class="term__word">Pull request</div>
+<p>Предложение влить изменения из ветки домашней работы в <code class="inl">develop</code>. В PR видно diff и историю коммитов.</p>
+<p class="term__example">Создаётся на GitHub после <code class="inl">git push</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">.env.example</div>
+<p>Шаблон переменных окружения без секретов. Показывает, какие значения нужны проекту.</p>
+<p class="term__example">В git попадает только он, а настоящий <code class="inl">.env</code> — нет.</p>
+</div>
+
+<div class="term"><div class="term__word">Тест-кейс</div>
+<p>Конкретная проверка с ожидаемым результатом. Помогает убедиться, что критерий выполнен, а не «кажется, работает».</p>
+<p class="term__example">Например: после <code class="inl">loaddata</code> в админке видно 3 группы.</p>
+</div>
+
+<div class="term"><div class="term__word">Критерий приёмки</div>
+<p>Короткое требование, по которому работу можно принять или вернуть. В домашке их 12.</p>
+<p class="term__example">«Модель Student связана с Group через ForeignKey».</p>
+</div>
+
+<section class="section" id="start"><h2 class="h2"><span class="badge">🌿</span>С чего начать</h2>
+
+<p>Работа продолжается в том же проекте <code class="inl">school</code>. Новый проект создавать не нужно. Ветку домашней работы заведи от свежего <code class="inl">develop</code>.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">PowerShell · ветка</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">git switch develop
+git pull
+git switch -c homework</code></pre>
+    </div>
+
+<p>Если в рабочей папке остались незакоммиченные правки урока, сначала закоммить или отложи их. Иначе они попадут в PR домашки.</p>
+
+<div class="note"><div class="callout__title">🧠 Важная мысль</div>
+<p>PR открывается из <code class="inl">homework</code> в <code class="inl">develop</code>. Не в <code class="inl">main</code> и не в ветку урока.</p>
+</div>
+
+</section>
+
+<section class="section" id="db"><h2 class="h2"><span class="badge">🐘</span>Шаг 1. База и секреты</h2>
+
+<ol class="steps"><li class="step"><div class="step__title">Создай базу</div>
+<p>В pgAdmin создай базу <code class="inl">school_db</code> и пользователя с правами на неё.</p>
+</li>
+<li class="step"><div class="step__title">Установи драйвер</div>
+<p>Добавь <code class="inl">psycopg2-binary</code> в зависимости проекта и зафиксируй версию.</p>
+</li>
+<li class="step"><div class="step__title">Настрой DATABASES</div>
+<p>Замени SQLite на PostgreSQL. Укажи <code class="inl">ENGINE</code>, <code class="inl">NAME</code>, <code class="inl">USER</code>, <code class="inl">PASSWORD</code>, <code class="inl">HOST</code>, <code class="inl">PORT</code>.</p>
+</li>
+<li class="step"><div class="step__title">Вынеси в .env</div>
+<p>Пароль и имя базы читай через <code class="inl">os.getenv()</code> после <code class="inl">load_dotenv()</code>.</p>
+</li>
+<li class="step"><div class="step__title">Убери SQLite</div>
+<p>Удали файл <code class="inl">db.sqlite3</code> из репозитория и из рабочей папки, если он больше не нужен.</p>
+</li>
+</ol>
+
+<p>В репозитории должны остаться <code class="inl">.env.example</code> и инструкция, какие переменные заполнить. Настоящий <code class="inl">.env</code> — только локально.</p>
+
+<div class="note"><div class="callout__title">🧠 Важная мысль</div>
+<p>Проверь, что <code class="inl">.env</code> действительно игнорируется: <code class="inl">git status</code> не должен показывать его в списке изменений.</p>
+</div>
+
+</section>
+
+<section class="section" id="models"><h2 class="h2"><span class="badge">🧱</span>Шаг 2. Модели</h2>
+
+<p>В приложении <code class="inl">students</code> опиши три модели. Поля выбери сам, опираясь на урок: имя, фамилия, курс, дата рождения, уникальная почта, группа, предмет, оценка.</p>
+
+<ul><li><code class="inl">Group</code>: название группы;</li>
+<li><code class="inl">Student</code>: имя, фамилия, курс, дата рождения, уникальная почта (<code class="inl">email</code>), внешний ключ на группу;</li>
+<li><code class="inl">Grade</code>: внешний ключ на ученика, предмет, значение, дата выставления.</li>
+</ul>
+
+<p>В каждой модели нужны <code class="inl">__str__</code> и <code class="inl">Meta</code> с <code class="inl">verbose_name</code> и <code class="inl">verbose_name_plural</code>. Для <code class="inl">Student</code> и <code class="inl">Grade</code> используй осмысленные <code class="inl">related_name</code>.</p>
+
+<div class="try">
+      <div class="try__label">Проверка модели</div>
+
+      <h3>Три вопроса к своей модели</h3>
+
+      <p>Ответь до миграций: какая связь у оценки с учеником? Что произойдёт с оценками, если удалить ученика? Как из группы получить всех её учеников?</p>
+
+      <details class="answer"><summary>Показать разбор</summary><p>Оценка связана с учеником через <code>ForeignKey</code>. При <code>CASCADE</code> оценки удалятся вместе с учеником. Из группы ученики доступны через <code>group.students.all()</code>, если задан <code>related_name='students'</code>.</p>
+</details>
+      
+    </div>
+
+<div class="note"><div class="callout__title">🧠 Важная мысль</div>
+<p>Не добавляй поля «на будущее». Чем больше полей, тем больше миграций и проверок. Достаточно того, что нужно для домашки.</p>
+</div>
+
+</section>
+
+<section class="section" id="migrate-admin"><h2 class="h2"><span class="badge">📜</span>Шаг 3. Миграции и админка</h2>
+
+<ol class="steps"><li class="step"><div class="step__title">Создай миграции</div>
+<p><code class="inl">poetry run python manage.py makemigrations students</code>.</p>
+</li>
+<li class="step"><div class="step__title">Проверь файл</div>
+<p>Открой <code class="inl">0001_initial.py</code> и убедись, что все поля и связи на месте.</p>
+</li>
+<li class="step"><div class="step__title">Примени</div>
+<p><code class="inl">poetry run python manage.py migrate</code>.</p>
+</li>
+<li class="step"><div class="step__title">Создай суперпользователя</div>
+<p><code class="inl">poetry run python manage.py createsuperuser</code>.</p>
+</li>
+<li class="step"><div class="step__title">Зарегистрируй модели</div>
+<p>В <code class="inl">admin.py</code> настрой <code class="inl">list_display</code>, <code class="inl">list_filter</code> и <code class="inl">search_fields</code>.</p>
+</li>
+</ol>
+
+<p>Для <code class="inl">Group</code> выведи <code class="inl">id</code> и <code class="inl">name</code>. Для <code class="inl">Student</code> — имя, фамилию, курс и группу. Для <code class="inl">Grade</code> — ученика, предмет и значение.</p>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Модель</th>
+<th><code>list_display</code></th>
+<th>Фильтры и поиск</th>
+</tr>
+</thead>
+<tbody><tr><td><code>Group</code></td>
+<td><code>id</code>, <code>name</code></td>
+<td>поиск по <code>name</code></td>
+</tr>
+<tr><td><code>Student</code></td>
+<td><code>first_name</code>, <code>last_name</code>, <code>year</code>, <code>group</code></td>
+<td>фильтр по <code>year</code> и <code>group</code></td>
+</tr>
+<tr><td><code>Grade</code></td>
+<td><code>student</code>, <code>subject</code>, <code>value</code></td>
+<td>фильтр по <code>subject</code>, поиск по фамилии</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>Миграции закоммить вместе с моделями. Без них проект на другом компьютере не создаст таблицы.</p>
+
+</section>
+
+<section class="section" id="shell"><h2 class="h2"><span class="badge">💬</span>Шаг 4. Запросы в shell</h2>
+
+<p>Войди в <code class="inl">poetry run python manage.py shell -i ipython</code> или обычный shell. Создай минимум две группы, несколько учеников и оценок. У каждого ученика должна быть уникальная почта: поле <code class="inl">email</code> обязательное. Затем выполни запросы из списка.</p>
+
+<ol><li>Получи все группы и всех учеников.</li>
+<li>Найди всех учеников конкретной группы.</li>
+<li>Найди все оценки конкретного ученика.</li>
+<li>Обнови курс одного ученика.</li>
+<li>Удали одну оценку или одного ученика.</li>
+</ol>
+
+<p>Сделай скриншоты терминала: в задании нужны подтверждения выполнения запросов. Сохрани их в папку <code class="inl">screenshots</code> в репозитории.</p>
+
+<div class="try">
+      <div class="try__label">Запрос-проверка</div>
+
+      <h3>Найди должников</h3>
+
+      <p>Напиши запрос, который вернёт все оценки со значением ниже 4, и запрос, который вернёт учеников группы «9А».</p>
+
+      <details class="answer"><summary>Показать ответ</summary><p><code>Grade.objects.filter(value__lt=4)</code> и <code>Student.objects.filter(group__name='9А')</code>. Для второго нужна связь <code>group</code> и поле <code>name</code>.</p>
+</details>
+      
+    </div>
+
+<div class="note"><div class="callout__title">🧠 Важная мысль</div>
+<p>Скриншоты — часть задания. Без них критерий про shell не подтверждён, даже если запросы выполнялись.</p>
+</div>
+
+</section>
+
+<section class="section" id="fixtures"><h2 class="h2"><span class="badge">🥫</span>Шаг 5. Фикстуры и команда</h2>
+
+<p>Сначала собери фикстуру со связанными моделями. Потом напиши команду, которая очищает данные и загружает фикстуру через <code class="inl">call_command</code>.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">PowerShell · фикстура</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">poetry run python -Xutf8 manage.py dumpdata students.Group students.Student students.Grade --output students_fixture.json --indent 4</code></pre>
+    </div>
+
+<p>Проверь загрузку на чистой базе: <code class="inl">loaddata students_fixture.json --format json</code>. Если данные появились и кириллица читается — фикстура готова.</p>
+
+<ol class="steps"><li class="step"><div class="step__title">Создай структуру</div>
+<p><code class="inl">students/management/commands/load_students.py</code>, оба пакета с <code class="inl">__init__.py</code>.</p>
+</li>
+<li class="step"><div class="step__title">Очисти данные</div>
+<p>В <code class="inl">handle</code> удали оценки, учеников и группы в правильном порядке.</p>
+</li>
+<li class="step"><div class="step__title">Загрузи фикстуру</div>
+<p>Вызови <code class="inl">call_command('loaddata', 'students_fixture.json')</code>.</p>
+</li>
+<li class="step"><div class="step__title">Проверь</div>
+<p>Запусти команду и открой админку: данные на месте, дублей нет.</p>
+</li>
+</ol>
+
+<div class="predict"><p class="predict__q">Зачем удалять данные перед загрузкой фикстуры?</p>
+<details class="answer"><summary>Проверить себя</summary><p>Чтобы не получить дубли и конфликты. Если в фикстуре те же объекты, повторная загрузка может создать копии или упасть на уникальных полях.</p>
+</details></div>
+
+</section>
+
+<section class="section" id="tests"><h2 class="h2"><span class="badge">🧪</span>Тест-кейсы перед сдачей</h2>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Что проверить</th>
+<th>Ожидаемый результат</th>
+</tr>
+</thead>
+<tbody><tr><td><code>manage.py check</code></td>
+<td>ошибок нет</td>
+</tr>
+<tr><td><code>runserver</code></td>
+<td>сервер стартует, база подключена</td>
+</tr>
+<tr><td><code>/admin/</code></td>
+<td>видны Group, Student, Grade</td>
+</tr>
+<tr><td>Список учеников</td>
+<td>есть колонки и фильтры</td>
+</tr>
+<tr><td><code>makemigrations --check</code></td>
+<td>новых миграций нет</td>
+</tr>
+<tr><td><code>loaddata</code></td>
+<td>данные загружаются без ошибок кодировки</td>
+</tr>
+<tr><td><code>manage.py load_students</code></td>
+<td>данные заменяются, дублей нет</td>
+</tr>
+<tr><td>Shell-запросы</td>
+<td>возвращают ожидаемые объекты</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>Проверяй на чистой базе хотя бы один раз: удали данные, примени миграции, загрузи фикстуру и наполни команду. Так ты поймаешь проблему, которую не видно на «грязной» базе.</p>
+
+<div class="try">
+      <div class="try__label">Финальная проверка</div>
+
+      <h3>Пройди чек-лист</h3>
+
+      <p>Открой 12 критериев ниже и отметь каждый. Если пункт не подтверждается — вернись к шагу и исправь. Сдавать лучше с 12 из 12, а не с «почти всё».</p>
+
+      <details class="answer"><summary>Показать порядок</summary><p>Сначала пройди тест-кейсы на чистой базе. Потом отметь 12 критериев. В конце проверь diff PR: в нём не должно быть <code>.env</code>, <code>db.sqlite3</code> и файлов из других задач.</p>
+</details>
+      
+    </div>
+
+</section>
+
+<section class="section" id="hints"><h2 class="h2"><span class="badge">💡</span>Подсказки</h2>
+
+<ul><li>Если <code class="inl">migrate</code> не видит изменений, проверь, что приложение в <code class="inl">INSTALLED_APPS</code>, а миграции созданы.</li>
+<li>Если админка пустая, проверь <code class="inl">admin.py</code> и перезапусти сервер.</li>
+<li>Если фикстура не грузится, начни с пустой базы и проверь кодировку.</li>
+<li>Если команда не находится, проверь <code class="inl">__init__.py</code> в <code class="inl">management</code> и <code class="inl">commands</code>.</li>
+<li>Если PR содержит лишние файлы, проверь <code class="inl">.gitignore</code> и ветку, от которой он создан.</li>
+</ul>
+
+<div class="note"><div class="callout__title">🧠 Важная мысль</div>
+<p>Не копируй решение из интернета целиком. Тебе нужно понять, зачем каждая строка. На защите работы спросят, что делает <code class="inl">on_delete</code> и зачем нужна миграция.</p>
+</div>
+
+</section>
+
+<section class="section" id="checks"><h2 class="h2"><span class="badge">✅</span>12 критериев приёмки</h2>
+
+<div class="checks"><label class="check"><input type="checkbox" data-check="hw-01"><span><b>PR из ветки домашней работы в develop.</b> Ссылка на pull request открыта, лишних коммитов и игнорируемых файлов нет.</span></label>
+<label class="check"><input type="checkbox" data-check="hw-02"><span><b>PostgreSQL подключён вместо SQLite.</b> В <code class="inl">DATABASES</code> указан <code class="inl">ENGINE</code> PostgreSQL и шесть параметров подключения.</span></label>
+<label class="check"><input type="checkbox" data-check="hw-03"><span><b>Драйвер и зависимости зафиксированы.</b> <code class="inl">psycopg2-binary</code> есть в файле зависимостей проекта.</span></label>
+<label class="check"><input type="checkbox" data-check="hw-04"><span><b>Секреты вынесены в .env.</b> В репозитории лежит <code class="inl">.env.example</code>, настоящий <code class="inl">.env</code> игнорируется, пароля в коде нет.</span></label>
+<label class="check"><input type="checkbox" data-check="hw-05"><span><b>Модель Group описана.</b> Есть название, <code class="inl">__str__</code>, <code class="inl">Meta</code> с <code class="inl">verbose_name</code> и <code class="inl">verbose_name_plural</code>.</span></label>
+<label class="check"><input type="checkbox" data-check="hw-06"><span><b>Модель Student связана с Group.</b> Внешний ключ с <code class="inl">on_delete</code> и <code class="inl">related_name</code>, поля имени, фамилии, курса и уникальной почты <code class="inl">email</code> на месте.</span></label>
+<label class="check"><input type="checkbox" data-check="hw-07"><span><b>Модель Grade связана с Student.</b> Есть предмет, значение и дата; обратное имя позволяет получить оценки ученика.</span></label>
+<label class="check"><input type="checkbox" data-check="hw-08"><span><b>Миграции созданы и применены.</b> Файлы миграций закоммичены, <code class="inl">migrate</code> выполнен, <code class="inl">makemigrations --check</code> не находит нового.</span></label>
+<label class="check"><input type="checkbox" data-check="hw-09"><span><b>Админка настроена.</b> Все три модели зарегистрированы, у списков есть <code class="inl">list_display</code>, фильтры и поиск.</span></label>
+<label class="check"><input type="checkbox" data-check="hw-10"><span><b>Shell-запросы выполнены.</b> Созданы группы, ученики и оценки; есть скриншоты всех запросов из шага 4.</span></label>
+<label class="check"><input type="checkbox" data-check="hw-11"><span><b>Фикстуры работают.</b> Файл фикстуры создан для трёх моделей, <code class="inl">loaddata</code> загружает данные без ошибок кодировки.</span></label>
+<label class="check"><input type="checkbox" data-check="hw-12"><span><b>Кастомная команда наполняет базу.</b> Команда удаляет старые данные и загружает фикстуру через <code class="inl">call_command</code>, повторный запуск не создаёт дублей.</span></label></div>
+
+<p>Эти 12 пунктов — тот же список, по которому работу принимают. Проверяй себя сам, без чужой оценки: открой критерии и пройди сверху вниз.</p>
+
+</section>
+
+<div class="quiz" data-answer="b">
+        <p class="quiz__q">Куда открывается pull request с домашкой?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">в <code>main</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">в ветку <code>develop</code></button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">в новый пустой репозиторий</button>
+          <button class="quiz__opt" type="button" data-opt="d" data-letter="D">в ветку урока</button>
+        </div>
+
+        <p class="quiz__why" hidden>Домашка вливается в <code>develop</code>. Ветка урока и <code>main</code> для этого не подходят.</p>
+
+      </div>
+
+<div class="quiz" data-answer="a">
+        <p class="quiz__q">Что должно лежать в репозитории вместо настоящего <code>.env</code>?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A"><code>.env.example</code> без секретов</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B"><code>.env</code> с паролем</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C"><code>settings.py</code> с паролем</button>
+          <button class="quiz__opt" type="button" data-opt="d" data-letter="D"><code>db.sqlite3</code></button>
+        </div>
+
+        <p class="quiz__why" hidden>В git попадает шаблон <code>.env.example</code>. Настоящий <code>.env</code> с паролем игнорируется.</p>
+
+      </div>
+
+<div class="errors"><div class="error-card"><div class="error-card__title">`makemigrations` не видит изменений</div>
+<div class="error-card__row"><b>Причина:</b> Приложение не добавлено в <code class="inl">INSTALLED_APPS</code> или модели лежат не в <code class="inl">models.py</code>.</div>
+<div class="error-card__row"><b>Лечение:</b> Проверь список приложений и импорты. Затем повтори <code class="inl">makemigrations students</code>.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Фикстура грузится с ошибкой кодировки</div>
+<div class="error-card__row"><b>Причина:</b> Файл сохранён не в UTF-8.</div>
+<div class="error-card__row"><b>Лечение:</b> Экспортируй заново с <code class="inl">-Xutf8</code>, загружай с <code class="inl">--format json</code>.</div>
+</div>
+<div class="error-card"><div class="error-card__title">В PR попали лишние файлы</div>
+<div class="error-card__row"><b>Причина:</b> Ветка создана от грязного рабочего дерева или <code class="inl">.env</code> не в <code class="inl">.gitignore</code>.</div>
+<div class="error-card__row"><b>Лечение:</b> Пересоздай ветку от чистого <code class="inl">develop</code>, добавь <code class="inl">.env</code> в игнор и убери секрет из истории.</div>
+</div>
+</div>
+
+<div class="summary"><div class="summary__title">✓ Что ты теперь понимаешь</div>
+<ul><li>Работай в ветке <code class="inl">homework</code>, PR — в <code class="inl">develop</code>.</li>
+<li>Порядок: база и <code class="inl">.env</code> → модели → миграции → админка → shell → фикстуры → команда.</li>
+<li>Каждый критерий подтверждай тест-кейсом, а не «кажется, работает».</li>
+<li>Перед сдачей пройди 12 пунктов и проверь чистую базу.</li>
+</ul>
+</div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.5 · «Хранилище»</span>
+      <span><a href="07-commands.html">Назад: Команды</a> · <a href="09-cheatsheet.html">Дальше: Шпаргалка</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

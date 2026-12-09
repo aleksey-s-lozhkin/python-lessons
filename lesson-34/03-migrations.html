@@ -1,0 +1,352 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>3 · Миграции — 6.5</title>
+<meta name="description" content="Миграции Django: makemigrations и migrate, файлы в приложении, откат до версии и zero. Как перенести модели Group, Student и Grade в PostgreSQL и не потерять историю.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="migrations">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.5</span>
+      <span class="brand__title">Хранилище<small>Этап 6 · урок 6.5 · ORM, модели, миграции, админка и Django shell</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 3 · Миграции</div>
+
+      <h1>Миграции: <span class="accent">история переездов</span></h1>
+
+      <p class="hero__lead">Модель — это чертёж. Миграция — распоряжение перевезти мебель по чертежу. Django сравнивает модели с историей и сам пишет инструкции для базы. Тебе остаётся создать и применить.</p>
+
+      <div class="meta"><span class="chip">⏱ ~30 минут</span><span class="chip">📜 makemigrations</span><span class="chip">🚚 migrate</span></div>
+
+    </div>
+
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-migrations.svg" alt="Иллюстрация: Миграции" width="1200" height="800">
+      
+    </figure>
+
+  </header>
+
+  <div class="narrow">
+<div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+
+      <div><div class="analogy__label">Медянка объясняет</div>
+<p>Ты переставил шкаф в комнате. Если просто сказать «так красивее», грузчики не поймут. Нужна записка: что, куда и в каком порядке нести.</p>
+<p>Миграция — такая записка для базы. Django хранит все записки по порядку, поэтому может повторить переезд на другом компьютере и отменить его.</p>
+</div>
+
+    </div>
+
+<p><b>Сергей</b> дописал модели и запустил сервер. Админка пустая, таблиц нет. <b>Денис</b> усмехается: «Модель — это ещё не таблица. Ты нарисовал чертёж, но не отправил его на стройку».</p>
+
+<p><b>Алиса</b> добавляет: «И запиши, что именно менял. Через месяц ты не вспомнишь, зачем добавил поле».</p>
+
+<p>Разберём две команды, формат файлов миграций, хранение в git и безопасный откат. Без миграций модель останется текстом в <code class="inl">models.py</code>.</p>
+
+<div class="term"><div class="term__word">Миграция</div>
+<p>Механизм, который автоматически создаёт и обновляет структуру базы данных на основе изменений в моделях.</p>
+<p class="term__example">Файл в папке <code class="inl">migrations</code> приложения.</p>
+</div>
+
+<div class="term"><div class="term__word">makemigrations</div>
+<p>Команда, которая анализирует модели и создаёт файлы миграций. Она не меняет базу, а только готовит инструкции.</p>
+<p class="term__example"><code class="inl">poetry run python manage.py makemigrations</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">migrate</div>
+<p>Команда, которая применяет миграции к базе: выполняет SQL и обновляет структуру таблиц.</p>
+<p class="term__example"><code class="inl">poetry run python manage.py migrate</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">Откат миграций</div>
+<p>Возврат базы к предыдущей версии схемы. Можно откатиться до конкретной миграции или до состояния без миграций.</p>
+<p class="term__example"><code class="inl">migrate students 0001</code> или <code class="inl">migrate students zero</code>.</p>
+</div>
+
+<section class="section" id="create"><h2 class="h2"><span class="badge">📝</span>Создание миграций</h2>
+
+<p>После того как модели описаны, выполни <code class="inl">makemigrations</code>. Django посмотрит на изменения и создаст файлы с инструкциями.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">PowerShell · миграции приложения</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">poetry run python manage.py makemigrations students</code></pre>
+    </div>
+
+<p>Можно вызвать команду без имени приложения — Django проверит все приложения. Но явное имя помогает не задеть чужое.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/migrations/ · структура</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">students/
+├── __init__.py
+├── admin.py
+├── apps.py
+├── migrations/
+│   ├── __init__.py
+│   └── 0001_initial.py
+├── models.py
+└── views.py</code></pre>
+    </div>
+
+<p>Папка <code class="inl">migrations</code> и файл <code class="inl">__init__.py</code> создаются вместе с приложением. Без <code class="inl">__init__.py</code> Django не сможет создать или применить миграции.</p>
+
+<div class="note"><div class="callout__title">🧠 Важная мысль</div>
+<p>Если в приложении нет папки <code class="inl">migrations</code> или в ней нет <code class="inl">__init__.py</code>, миграции не создадутся. Django очень требователен к структуре файлов.</p>
+</div>
+
+</section>
+
+<section class="section" id="file"><h2 class="h2"><span class="badge">📄</span>Что внутри файла миграции</h2>
+
+<p>Имя файла состоит из номера и краткого описания: <code class="inl">0001_initial.py</code>, <code class="inl">0002_add_field_email.py</code>. Номер задаёт порядок применения.</p>
+
+<p>Внутри — обычный Python-код. Класс <code class="inl">Migration</code> содержит зависимости и список операций. Для первой миграции это <code class="inl">CreateModel</code> с полями модели.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">0001_initial.py · фрагмент</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from django.db import migrations, models
+
+class Migration(migrations.Migration):
+    initial = True
+
+    dependencies = []
+
+    operations = [
+        migrations.CreateModel(
+            name='Group',
+            fields=[
+                ('id', models.AutoField(
+                    auto_created=True,
+                    primary_key=True,
+                    serialize=False,
+                    verbose_name='ID',
+                )),
+                ('name', models.CharField(
+                    max_length=100,
+                    verbose_name='Название',
+                )),
+            ],
+        ),
+    ]</code></pre>
+    </div>
+
+<p>Файлы миграций содержат Python-код, а не готовые SQL-запросы. Django переводит операции в SQL уже при применении.</p>
+
+<div class="predict"><p class="predict__q">Можно ли отредактировать файл миграции руками?</p>
+<details class="answer"><summary>Проверить себя</summary><p>Технически можно, но опасно: файл — часть истории. Если он уже применён у коллеги, правка разойдётся с базой. Меняй модель и создавай новую миграцию.</p>
+</details></div>
+
+</section>
+
+<section class="section" id="apply"><h2 class="h2"><span class="badge">🚚</span>Применение миграций</h2>
+
+<p>Команда <code class="inl">migrate</code> выполняет инструкции и обновляет структуру базы. После неё таблицы <code class="inl">students_group</code>, <code class="inl">students_student</code> и <code class="inl">students_grade</code> появятся в PostgreSQL.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">PowerShell · применить всё</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">poetry run python manage.py migrate</code></pre>
+    </div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">PowerShell · проверить состояние</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">poetry run python manage.py showmigrations students</code></pre>
+    </div>
+
+<p>Команда <code class="inl">showmigrations</code> показывает список миграций и отметки: применена или нет. Это быстрый способ понять, где ты находишься.</p>
+
+<ol class="steps"><li class="step"><div class="step__title">Создай миграции</div>
+<p><code class="inl">makemigrations students</code> — Django пишет файлы.</p>
+</li>
+<li class="step"><div class="step__title">Проверь файлы</div>
+<p>Открой <code class="inl">0001_initial.py</code> и убедись, что все поля на месте.</p>
+</li>
+<li class="step"><div class="step__title">Примени</div>
+<p><code class="inl">migrate</code> — база получает таблицы.</p>
+</li>
+<li class="step"><div class="step__title">Проверь</div>
+<p><code class="inl">showmigrations</code> — у применённых миграций стоит отметка.</p>
+</li>
+</ol>
+
+<div class="note"><div class="callout__title">🧠 Важная мысль</div>
+<p>После изменения модели цикл повторяется: <code class="inl">makemigrations</code>, потом <code class="inl">migrate</code>. Одна команда без другой не обновит базу.</p>
+</div>
+
+</section>
+
+<section class="section" id="rollback"><h2 class="h2"><span class="badge">↩️</span>Откат: вернуться назад</h2>
+
+<p>Иногда миграция сделана с ошибкой, и нужно вернуться к предыдущему состоянию. Откат указывает приложение и миграцию, до которой возвращаемся.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">PowerShell · до конкретной миграции</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">poetry run python manage.py migrate students 0001</code></pre>
+    </div>
+
+<p>Эта команда отменит все миграции, выполненные после <code class="inl">0001</code>. Сама <code class="inl">0001</code> останется применённой.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">PowerShell · откатить всё</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">poetry run python manage.py migrate students zero</code></pre>
+    </div>
+
+<p><code class="inl">zero</code> возвращает приложение к состоянию, когда ни одна миграция не применена. Таблицы приложения будут удалены.</p>
+
+<ul><li>не удаляй файлы миграций, пока их изменения не отменены;</li>
+<li>откат меняет базу, поэтому сначала сделай резервную копию важных данных;</li>
+<li>после отката снова примени миграции командой <code class="inl">migrate</code>.</li>
+</ul>
+
+<div class="note"><div class="callout__title">🧠 Важная мысль</div>
+<p>Откат — это не «удалить файл и забыть». Если файл миграции удалить, а база останется изменённой, при следующем <code class="inl">migrate</code> возникнет конфликт.</p>
+</div>
+
+</section>
+
+<section class="section" id="git"><h2 class="h2"><span class="badge">🌿</span>Миграции живут в git</h2>
+
+<p>Миграции — часть кода проекта. Их коммитят вместе с моделями и отправляют в удалённый репозиторий. Так у коллеги и на сервере будет та же схема.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">PowerShell · коммит миграций</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">git add students/models.py students/migrations/
+git commit -m "Add school models and migrations"</code></pre>
+    </div>
+
+<p>Если миграции не добавить в коммит, проект на другом компьютере не сможет создать таблицы. А если добавить только часть файлов, история станет неполной.</p>
+
+<div class="try">
+      <div class="try__label">Задача 1 · порядок</div>
+
+      <h3>Расставь команды</h3>
+
+      <p>Ты изменил модель <code class="inl">Student</code> и хочешь обновить базу. В каком порядке идут <code class="inl">makemigrations</code>, <code class="inl">migrate</code> и <code class="inl">showmigrations</code>?</p>
+
+      <details class="answer"><summary>Показать порядок</summary><p>Сначала <code>makemigrations students</code> — создаются файлы. Потом <code>migrate</code> — изменения применяются. Затем <code>showmigrations students</code> — проверка отметок.</p>
+</details>
+      
+    </div>
+
+<div class="try">
+      <div class="try__label">Задача 2 · диагноз</div>
+
+      <h3>Поле есть, колонки нет</h3>
+
+      <p>В модели <code class="inl">Student</code> появилось поле <code class="inl">email</code>, сервер перезапущен, но в админке поля нет. Что забыли сделать?</p>
+
+      <details class="answer"><summary>Показать разбор</summary><p>Не создана и не применена миграция. Нужно выполнить <code>makemigrations students</code>, затем <code>migrate</code>. Перезапуск сервера сам схему не меняет.</p>
+</details>
+      
+    </div>
+
+<div class="predict"><p class="predict__q">Почему нельзя просто удалить папку <code>migrations</code> и создать заново?</p>
+<details class="answer"><summary>Проверить себя</summary><p>Django потеряет историю: база уже изменена, а проект будет считать, что миграций не было. Начнутся конфликты и повторное создание существующих таблиц.</p>
+</details></div>
+
+</section>
+
+<div class="quiz" data-answer="b">
+        <p class="quiz__q">Какая команда создаёт новые файлы миграций?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A"><code>poetry run python manage.py migrate</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B"><code>poetry run python manage.py makemigrations</code></button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C"><code>poetry run python manage.py runserver</code></button>
+          <button class="quiz__opt" type="button" data-opt="d" data-letter="D"><code>poetry run python manage.py collectstatic</code></button>
+        </div>
+
+        <p class="quiz__why" hidden><code>makemigrations</code> анализирует модели и создаёт файлы. <code>migrate</code> применяет их к базе, а <code>runserver</code> запускает сервер.</p>
+
+      </div>
+
+<div class="quiz" data-answer="c">
+        <p class="quiz__q">Как откатить все миграции приложения <code>students</code>?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">удалить папку <code>migrations</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B"><code>poetry run python manage.py makemigrations students zero</code></button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C"><code>poetry run python manage.py migrate students zero</code></button>
+          <button class="quiz__opt" type="button" data-opt="d" data-letter="D"><code>poetry run python manage.py migrate students 0001</code></button>
+        </div>
+
+        <p class="quiz__why" hidden><code>zero</code> откатывает приложение до состояния без миграций. Вариант с <code>0001</code> откатывает только более поздние миграции, а удаление папки ломает историю.</p>
+
+      </div>
+
+<div class="errors"><div class="error-card"><div class="error-card__title">`No migrations to apply`</div>
+<div class="error-card__row"><b>Причина:</b> Модели не менялись или миграции уже применены.</div>
+<div class="error-card__row"><b>Лечение:</b> Проверь <code class="inl">showmigrations</code>. Если менял модель — сначала создай миграцию.</div>
+</div>
+<div class="error-card"><div class="error-card__title">`no such table: students_student`</div>
+<div class="error-card__row"><b>Причина:</b> Миграции не применены к этой базе.</div>
+<div class="error-card__row"><b>Лечение:</b> Выполни <code class="inl">migrate</code> и убедись, что подключена правильная база.</div>
+</div>
+<div class="error-card"><div class="error-card__title">`Migration ... is applied before its dependency`</div>
+<div class="error-card__row"><b>Причина:</b> Нарушен порядок или зависимости миграций.</div>
+<div class="error-card__row"><b>Лечение:</b> Не редактируй номера вручную. Верни файлы из git и пересоздай миграцию.</div>
+</div>
+<div class="error-card"><div class="error-card__title">`Table already exists`</div>
+<div class="error-card__row"><b>Причина:</b> База уже содержит таблицу, а миграция пытается создать её снова.</div>
+<div class="error-card__row"><b>Лечение:</b> Проверь, не удалял ли ты миграции. В учебном проекте можно откатиться и применить заново, но данные при этом потеряются.</div>
+</div>
+</div>
+
+<div class="summary"><div class="summary__title">✓ Что ты теперь понимаешь</div>
+<ul><li><code class="inl">makemigrations</code> создаёт файлы, <code class="inl">migrate</code> применяет их к базе.</li>
+<li>Файлы миграций лежат в <code class="inl">migrations</code> приложения и содержат Python-код.</li>
+<li>Откат делается командой <code class="inl">migrate app_name номер</code> или <code class="inl">zero</code>.</li>
+<li>Миграции коммитят в git вместе с моделями.</li>
+</ul>
+</div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.5 · «Хранилище»</span>
+      <span><a href="02-models.html">Назад: Модели</a> · <a href="04-admin.html">Дальше: Админка</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

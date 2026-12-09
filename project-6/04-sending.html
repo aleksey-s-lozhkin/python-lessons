@@ -1,0 +1,291 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4 · Отправка и попытки — 6.КП</title>
+<meta name="description" content="Остановка 4: отправка рассылки через send_mail, консольный email backend, кнопка в интерфейсе, команда send_mailing и запись каждой попытки.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="sending">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.КП</span>
+      <span class="brand__title">Сервис рассылок<small>Этап 6 · курсовой 6.КП · рассылки, клиенты и статистика</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки проекта"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="06-submit.html">✅ Чек-лист</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 4 · Отправка</div>
+
+      <h1>Одна кнопка, <span class="accent">много попыток</span></h1>
+
+      <p class="hero__lead">Теперь сервис должен отправлять письма. На этой остановке разберём, как работает <code class="inl">send_mail</code>, зачем нужен консольный backend, как запускать рассылку из интерфейса и из командной строки и что записывать в попытку, если почтовый сервер ответил ошибкой.</p>
+
+      <div class="meta"><span class="chip">⏱ ~70 минут</span><span class="chip">✉️ send_mail</span><span class="chip">⌨️ management-команда</span><span class="chip">🧾 Attempt</span></div>
+
+    </div>
+
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-sending.svg" alt="Иллюстрация: Отправка" width="1200" height="800">
+      
+    </figure>
+
+  </header>
+
+  <div class="narrow">
+<div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+
+      <div><div class="analogy__label">Медянка объясняет</div>
+<p>Сергей рассылает студентам напоминание о вебинаре. Он не отправляет одно письмо на всех: каждый получает отдельный конверт, и на каждый конверт почта ставит свою отметку. Если один адрес оказался неверным, остальные письма всё равно доходят.</p>
+<p>В сервисе рассылок так же. Одна рассылка — это много отдельных отправок. Каждая отправка оставляет запись: когда, кому, с каким результатом. Медянка называет это «чек из почтового отделения»: даже если письмо не ушло, чек остаётся.</p>
+</div>
+
+    </div>
+
+<div class="term"><div class="term__word">send_mail</div>
+<p>Функция Django, которая отправляет одно письмо. Принимает тему, тело, адрес отправителя и список получателей, а возвращает число отправленных сообщений.</p>
+<p class="term__example">В цикле по клиентам send_mail вызывается отдельно для каждого адреса — так проще записать результат конкретной попытки.</p>
+</div>
+
+<div class="term"><div class="term__word">Email backend</div>
+<p>Настройка, которая решает, куда уходит письмо: в реальный SMTP-сервер, в файл или в консоль. Для курсового достаточно консольного backend.</p>
+<p class="term__example">С консольным backend письма печатаются в терминале, где запущен runserver. Настоящая доставка не выполняется.</p>
+</div>
+
+<div class="term"><div class="term__word">Management-команда</div>
+<p>Своя команда Django, которую можно запустить через manage.py. Она живёт в приложении и может использовать те же функции, что и представления.</p>
+<p class="term__example">Команда send_mailing получает идентификатор рассылки и запускает отправку без открытия браузера.</p>
+</div>
+
+<div class="term"><div class="term__word">Ответ почтового сервера</div>
+<p>Строка, в которой сохраняется результат отправки: короткое подтверждение или текст ошибки. Она помогает понять, что именно пошло не так.</p>
+<p class="term__example">Успешная попытка и неуспешная отличаются статусом, а не только текстом ответа. Текст нужен для разбора.</p>
+</div>
+
+<section class="section" id="flow"><h2 class="h2"><span class="badge">🔁</span>Как проходит отправка</h2>
+
+<p>Отправка — это последовательность шагов, а не один вызов. Проговори её до кода: где берутся получатели, что происходит с каждым письмом и когда создаётся запись.</p>
+
+<ol class="steps"><li class="step"><div class="step__title">Инициация</div>
+<p>Пользователь нажимает кнопку или запускает команду с идентификатором рассылки. Сервис проверяет, что рассылка существует и её время ещё не закончилось.</p>
+</li>
+<li class="step"><div class="step__title">Получатели</div>
+<p>Список клиентов берётся из связи многие ко многим у рассылки. Не из формы и не из адресной строки — только из сохранённых данных.</p>
+</li>
+<li class="step"><div class="step__title">Отправка</div>
+<p>Для каждого клиента вызывается <code class="inl">send_mail</code> с темой и телом сообщения. Письма отправляются по одному, а не одним общим вызовом.</p>
+</li>
+<li class="step"><div class="step__title">Успех</div>
+<p>Если backend принял письмо, создаётся попытка со статусом «Успешно», ответом сервера и клиентом текущей итерации.</p>
+</li>
+<li class="step"><div class="step__title">Ошибка</div>
+<p>Если отправка упала, создаётся попытка со статусом «Не успешно», текстом ошибки и клиентом текущей итерации. Остальные получатели продолжают обрабатываться.</p>
+</li>
+<li class="step"><div class="step__title">Статус и статистика</div>
+<p>После первой отправки рассылка становится «Запущена». Попытки складываются в историю, по которой считается статистика.</p>
+</li>
+</ol>
+
+<div class="note"><div class="callout__title">🧠 Один сбой не отменяет рассылку</div>
+<p>Ошибку отправки лови на уровне одного получателя. Если исключение вылетит из цикла, остальные клиенты не получат письмо, а история останется неполной.</p>
+</div>
+
+</section>
+
+<section class="section" id="backend"><h2 class="h2"><span class="badge">🖥</span>Консольный backend</h2>
+
+<p>Настраивать реальный SMTP для сдачи не нужно. Консольный backend показывает, что письмо сформировано и передано в отправку, но не выходит в интернет. Это безопасно и удобно для проверки.</p>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Настройка</th>
+<th>Значение для проекта</th>
+<th>Зачем</th>
+</tr>
+</thead>
+<tbody><tr><td><code class="inl">EMAIL_BACKEND</code></td>
+<td><code class="inl">django.core.mail.backends.console.EmailBackend</code></td>
+<td>письма выводятся в терминал</td>
+</tr>
+<tr><td><code class="inl">DEFAULT_FROM_EMAIL</code></td>
+<td>адрес отправителя проекта</td>
+<td>подставляется, если не указан явно</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>Письмо в консоли — это не доказательство доставки. Оно показывает тему, тело и адресата. В README честно напиши, что проект использует консольный backend и реальные письма не отправляет.</p>
+
+<div class="predict"><p class="predict__q">Куда попадёт письмо при консольном backend?</p>
+<details class="answer"><summary>Проверить себя</summary><p>В терминал, где запущен сервер или команда. В почтовый ящик получателя оно не уйдёт: backend не соединяется с внешним SMTP-сервером.</p>
+</details></div>
+
+</section>
+
+<section class="section" id="command"><h2 class="h2"><span class="badge">⌨️</span>Кнопка и команда</h2>
+
+<p>Отправку нужно уметь запускать двумя способами: из интерфейса и из командной строки. Логика при этом должна быть одна, иначе интерфейс и команда начнут расходиться в поведении.</p>
+
+<p>Вынеси отправку в отдельную функцию или метод, который принимает рассылку. Представление вызывает его после нажатия кнопки, команда — после разбора аргумента. Так правила проверки и записи попыток живут в одном месте.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">Запуск рассылки из терминала</span><span class="codecard__badge">PowerShell</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">poetry run python manage.py send_mailing 1</code></pre>
+    </div>
+
+<p>Команда должна найти рассылку по идентификатору, проверить её состояние и список получателей, а затем выполнить те же шаги, что и кнопка. Если рассылка не найдена или уже завершена, команда завершается понятным сообщением, а не падением с длинным traceback.</p>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Что записываем в Attempt</th>
+<th>Откуда берём</th>
+</tr>
+</thead>
+<tbody><tr><td>дата и время попытки</td>
+<td>момент вызова отправки</td>
+</tr>
+<tr><td>статус</td>
+<td>«Успешно» или «Не успешно»</td>
+</tr>
+<tr><td>клиент</td>
+<td>получатель текущей итерации из связи recipients</td>
+</tr>
+<tr><td>ответ сервера</td>
+<td>результат backend или текст исключения</td>
+</tr>
+<tr><td>рассылка</td>
+<td>объект, для которого запускали отправку</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div class="try">
+      <div class="try__label">Практика</div>
+
+      <h3>Отправь тестовую рассылку</h3>
+
+      <p>Создай клиента, сообщение и рассылку с одним получателем. Запусти отправку сначала кнопкой, затем командой. Сравни количество попыток и статус рассылки после каждого способа.</p>
+
+      <details class="answer"><summary>Подсказка: на что смотреть</summary><p>После первой отправки статус должен смениться на «Запущена». В списке попыток появится запись с датой, статусом и ответом. Если записей нет — проверь, вызывается ли создание Attempt внутри цикла.</p>
+</details>
+      
+    </div>
+
+</section>
+
+<section class="section" id="history"><h2 class="h2"><span class="badge">🧾</span>История и статусы</h2>
+
+<p>Попытка — это не лог в консоли, а строка в базе. Она переживает перезапуск сервера и позволяет ответить на вопрос «что произошло с рассылкой вчера».</p>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Статус попытки</th>
+<th>Когда ставится</th>
+<th>Что писать в ответ</th>
+</tr>
+</thead>
+<tbody><tr><td><b>Успешно</b></td>
+<td>backend принял письмо для этого адреса</td>
+<td>короткое подтверждение отправки</td>
+</tr>
+<tr><td><b>Не успешно</b></td>
+<td>отправка вызвала исключение</td>
+<td>текст ошибки без лишних персональных данных</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>Не смешивай статус рассылки и статус попытки. У рассылки — «Создана», «Запущена», «Завершена». У попытки — «Успешно» или «Не успешно». Это разные уровни: одна рассылка может иметь много попыток с разными результатами.</p>
+
+<div class="quiz" data-answer="a">
+        <p class="quiz__q">Сколько записей Attempt появится при отправке рассылки двум получателям?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">Две — по одной на каждое письмо</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">Ни одной, попытки не нужны</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">Одна на всю рассылку</button>
+        </div>
+
+        <p class="quiz__why" hidden>Попытка фиксирует результат конкретной отправки. Два получателя — две независимые отправки и две записи, даже если статус у них одинаковый.</p>
+
+      </div>
+
+<div class="quiz" data-answer="b">
+        <p class="quiz__q">Что делать, если отправка одному клиенту завершилась ошибкой?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">Остановить всю рассылку и удалить остальных получателей</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">Записать неуспешную попытку и продолжить со следующим клиентом</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">Не создавать попытку, чтобы не портить статистику</button>
+        </div>
+
+        <p class="quiz__why" hidden>Ошибка одного адреса не должна отменять письма остальным. Неуспешная попытка сохраняется, цикл продолжается, а в ответе сервера остаётся причина.</p>
+
+      </div>
+
+</section>
+
+<div class="errors"><div class="error-card"><div class="error-card__title">Одно письмо на всех</div>
+<div class="error-card__row"><b>Причина:</b> В send_mail передаётся сразу весь список адресов. В итоге невозможно понять, кому письмо ушло, а кому нет.</div>
+<div class="error-card__row"><b>Лечение:</b> Отправляй по одному адресу в цикле и создавай Attempt после каждого вызова. Список получателей бери из связи рассылки.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Попытка только при успехе</div>
+<div class="error-card__row"><b>Причина:</b> Запись создаётся после send_mail, а при исключении код до неё не доходит. История теряет неудачи.</div>
+<div class="error-card__row"><b>Лечение:</b> Обработай исключение и создай попытку со статусом «Не успешно» и текстом ошибки. Успех и ошибка должны оставлять запись.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Дублирование логики</div>
+<div class="error-card__row"><b>Причина:</b> Кнопка и команда написаны по-разному: одна меняет статус, другая нет. Поведение зависит от способа запуска.</div>
+<div class="error-card__row"><b>Лечение:</b> Вынеси отправку в общую функцию и вызывай её из представления и из команды. Различаться должны только ввод и вывод.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Статус не меняется</div>
+<div class="error-card__row"><b>Причина:</b> Попытки создаются, а рассылка остаётся «Создана». Главная показывает ноль активных, хотя отправка уже была.</div>
+<div class="error-card__row"><b>Лечение:</b> После первой отправки переведи рассылку в «Запущена». Проверь, что изменение сохраняется в базе.</div>
+</div>
+</div>
+
+<div class="summary"><div class="summary__title">✓ Что ты теперь понимаешь</div>
+<ul><li>Отправка идёт по получателям из рассылки, а не по списку из формы.</li>
+<li>Для каждого письма вызывается send_mail и создаётся отдельная попытка.</li>
+<li>Успех и ошибка одинаково важны: обе записи попадают в историю.</li>
+<li>Кнопка в интерфейсе и команда send_mailing используют общую логику.</li>
+<li>Консольный backend показывает письма в терминале и не отправляет их наружу.</li>
+</ul>
+</div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.КП · «Сервис рассылок»</span>
+      <span><a href="03-crud.html">Назад: CRUD</a> · <a href="05-main.html">Дальше: Статистика</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

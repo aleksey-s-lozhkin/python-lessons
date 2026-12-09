@@ -1,0 +1,346 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4 · Админка — 6.5</title>
+<meta name="description" content="Админка Django: createsuperuser, регистрация моделей, list_display, list_filter и search_fields. Настраиваем удобный список групп, учеников и оценок в проекте school.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="admin">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.5</span>
+      <span class="brand__title">Хранилище<small>Этап 6 · урок 6.5 · ORM, модели, миграции, админка и Django shell</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 4 · Админка</div>
+
+      <h1>Админка: <span class="accent">пульт вахтёра</span></h1>
+
+      <p class="hero__lead">Админка — встроенный интерфейс CRUD. Суперпользователь входит по адресу /admin/ и управляет моделями без единой строчки HTML. Настроим списки, фильтры и поиск.</p>
+
+      <div class="meta"><span class="chip">⏱ ~25 минут</span><span class="chip">🔑 superuser</span><span class="chip">🎛 ModelAdmin</span></div>
+
+    </div>
+
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-admin.svg" alt="Иллюстрация: Админка" width="1200" height="800">
+      
+    </figure>
+
+  </header>
+
+  <div class="narrow">
+<div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+
+      <div><div class="analogy__label">Медянка объясняет</div>
+<p>В школе есть вахта. Вахтёр не строит школу и не ведёт уроки, но у него на столе журнал: кто вошёл, кто вышел, кого пустить.</p>
+<p>Админка — такой пульт. Она не заменяет сайт для учеников, зато позволяет быстро добавить группу, поправить оценку и найти ученика по фамилии.</p>
+</div>
+
+    </div>
+
+<p><b>Алиса</b> заходит в <code class="inl">/admin/</code> и видит только «Группы» и «Пользователи». Моделей <code class="inl">Student</code> и <code class="inl">Grade</code> нет. <b>Денис</b> объясняет: «Их надо зарегистрировать. Сами они в админку не приходят».</p>
+
+<p><b>Сергей</b> добавляет: «И хочу видеть имя и фамилию в списке, а не «Student object (1)»».</p>
+
+<p>Сначала создадим суперпользователя, потом зарегистрируем модели и настроим отображение. В конце проверим поиск и фильтр.</p>
+
+<div class="term"><div class="term__word">Админка</div>
+<p>Встроенный инструмент администрирования сущностей. Реализует базовые CRUD-операции и расширяется настройками.</p>
+<p class="term__example">Доступна по адресу <code class="inl">/admin/</code> после запуска сервера.</p>
+</div>
+
+<div class="term"><div class="term__word">Суперпользователь</div>
+<p>Пользователь с правами входа в админку и управления зарегистрированными сущностями.</p>
+<p class="term__example">Создаётся командой <code class="inl">createsuperuser</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">ModelAdmin</div>
+<p>Класс, который настраивает отображение модели в админке: колонки, фильтры, поиск.</p>
+<p class="term__example">Регистрируется декоратором <code class="inl">@admin.register(Student)</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">list_display</div>
+<p>Атрибут <code class="inl">ModelAdmin</code> со списком полей, которые видны в таблице списка.</p>
+<p class="term__example"><code class="inl">list_display = ('first_name', 'last_name')</code>.</p>
+</div>
+
+<section class="section" id="superuser"><h2 class="h2"><span class="badge">🔑</span>Суперпользователь: ключ от пульта</h2>
+
+<p>Без суперпользователя админка не пустит внутрь. Команда попросит имя, почту и пароль. Почта необязательна.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">PowerShell · создать суперпользователя</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">poetry run python manage.py createsuperuser</code></pre>
+    </div>
+
+<p>Django может пожаловаться, что пароль слишком короткий или слишком распространённый. Для учебного проекта можно подтвердить создание, но лучше выбрать нормальный пароль.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">Пример диалога</span><span class="codecard__badge">console</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-text">Username: admin
+Email address:
+Password:
+Password (again):
+Superuser created successfully.</code></pre>
+    </div>
+
+<p>После создания запусти сервер и открой <code class="inl">http://127.0.0.1:8000/admin/</code>. Войди под созданным пользователем.</p>
+
+<div class="note"><div class="callout__title">🧠 Важная мысль</div>
+<p>Суперпользователь — это не супергерой. Его права нужны для управления данными. В продакшене доступ к админке ограничивают и не публикуют учётные данные.</p>
+</div>
+
+</section>
+
+<section class="section" id="register"><h2 class="h2"><span class="badge">📋</span>Регистрация модели</h2>
+
+<p>Сначала админка не показывает модели приложения. Их нужно зарегистрировать в <code class="inl">admin.py</code>. Самый простой способ — <code class="inl">admin.site.register()</code>.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/admin.py · простой вариант</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from django.contrib import admin
+from .models import Group, Student, Grade
+
+admin.site.register(Group)
+admin.site.register(Student)
+admin.site.register(Grade)</code></pre>
+    </div>
+
+<p>Этот способ добавляет модели в админку без настройки. Список будет минимальным, но добавлять и редактировать записи уже можно.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/admin.py · через декоратор</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from django.contrib import admin
+from .models import Student
+
+@admin.register(Student)
+class StudentAdmin(admin.ModelAdmin):
+    list_display = ('first_name', 'last_name', 'year')
+    list_filter = ('year',)
+    search_fields = ('first_name', 'last_name')</code></pre>
+    </div>
+
+<p>Класс <code class="inl">StudentAdmin</code> наследуется от <code class="inl">admin.ModelAdmin</code>. Декоратор <code class="inl">@admin.register(Student)</code> связывает его с моделью.</p>
+
+<p>Два примера выше — <b>взаимоисключающие варианты</b>, а не два шага подряд. Если модель уже зарегистрирована через <code class="inl">register()</code>, декоратор для неё не добавляй: Django выдаст <code class="inl">AlreadyRegistered</code>. В расширенной настройке декоратор заменяет простую регистрацию.</p>
+
+<div class="note"><div class="callout__title">🧠 Важная мысль</div>
+<p>Не регистрируй одну модель дважды: и через <code class="inl">register()</code>, и через декоратор. Django выдаст <code class="inl">AlreadyRegistered</code>.</p>
+</div>
+
+</section>
+
+<section class="section" id="display"><h2 class="h2"><span class="badge">📊</span>Что показывать в списке</h2>
+
+<p>По умолчанию список показывает <code class="inl">__str__</code> объекта. Этого мало: хочется видеть группу, курс и дату одним взглядом.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/admin.py · StudentAdmin</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">@admin.register(Student)
+class StudentAdmin(admin.ModelAdmin):
+    list_display = (
+        'first_name',
+        'last_name',
+        'year',
+        'group',
+    )
+    list_filter = ('year', 'group')
+    search_fields = ('first_name', 'last_name')</code></pre>
+    </div>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Атрибут</th>
+<th>Что настраивает</th>
+</tr>
+</thead>
+<tbody><tr><td><code>list_display</code></td>
+<td>колонки в списке объектов</td>
+</tr>
+<tr><td><code>list_filter</code></td>
+<td>панель фильтров справа</td>
+</tr>
+<tr><td><code>search_fields</code></td>
+<td>поля, по которым идёт поиск</td>
+</tr>
+<tr><td><code>ordering</code></td>
+<td>сортировка списка в админке</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p><code class="inl">list_filter</code> по группе особенно удобен: выбрал группу — увидел только её учеников. <code class="inl">search_fields</code> добавляет строку поиска.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/admin.py · GroupAdmin и GradeAdmin</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">@admin.register(Group)
+class GroupAdmin(admin.ModelAdmin):
+    list_display = ('id', 'name')
+    search_fields = ('name',)
+
+@admin.register(Grade)
+class GradeAdmin(admin.ModelAdmin):
+    list_display = ('student', 'subject', 'value', 'created_at')
+    list_filter = ('subject', 'value')
+    search_fields = ('student__last_name', 'subject')</code></pre>
+    </div>
+
+<p>В <code class="inl">search_fields</code> можно искать по связанной модели через двойное подчёркивание: <code class="inl">student__last_name</code>.</p>
+
+<div class="note"><div class="callout__title">🧠 Важная мысль</div>
+<p>Поля в <code class="inl">list_display</code>, <code class="inl">list_filter</code> и <code class="inl">search_fields</code> должны существовать в модели. Опечатка даст ошибку при открытии страницы.</p>
+</div>
+
+</section>
+
+<section class="section" id="check"><h2 class="h2"><span class="badge">✅</span>Проверка админки</h2>
+
+<ol class="steps"><li class="step"><div class="step__title">Запусти сервер</div>
+<p><code class="inl">poetry run python manage.py runserver</code>.</p>
+</li>
+<li class="step"><div class="step__title">Открой админку</div>
+<p>Перейди на <code class="inl">/admin/</code> и войди.</p>
+</li>
+<li class="step"><div class="step__title">Проверь модели</div>
+<p>Убедись, что видны «Группы», «Студенты» и «Оценки».</p>
+</li>
+<li class="step"><div class="step__title">Добавь запись</div>
+<p>Создай группу и ученика через интерфейс.</p>
+</li>
+<li class="step"><div class="step__title">Проверь поиск</div>
+<p>Введи фамилию в строку поиска и посмотри, что найдётся.</p>
+</li>
+</ol>
+
+<div class="try">
+      <div class="try__label">Задача 1 · настройка</div>
+
+      <h3>Сделай список удобным</h3>
+
+      <p>Нужно, чтобы в списке учеников были имя, фамилия, курс и группа, а фильтры — по курсу и группе. Какие атрибуты пропишешь?</p>
+
+      <details class="answer"><summary>Показать ответ</summary><p><code>list_display = ('first_name', 'last_name', 'year', 'group')</code> и <code>list_filter = ('year', 'group')</code>. Поиск можно добавить через <code>search_fields = ('first_name', 'last_name')</code>.</p>
+</details>
+      
+    </div>
+
+<div class="try">
+      <div class="try__label">Задача 2 · ошибка</div>
+
+      <h3>Почему админка падает?</h3>
+
+      <p>В <code class="inl">search_fields</code> указано <code class="inl">'group__title'</code>, но у модели <code class="inl">Group</code> поле называется <code class="inl">name</code>. Что произойдёт и как исправить?</p>
+
+      <details class="answer"><summary>Показать разбор</summary><p>Django не найдёт поле и покажет ошибку. Нужно указать существующее поле: <code>group__name</code>. После правки перезапусти сервер.</p>
+</details>
+      
+    </div>
+
+<div class="predict"><p class="predict__q">Зачем нужен <code>__str__</code>, если в админке есть <code>list_display</code>?</p>
+<details class="answer"><summary>Проверить себя</summary><p><code>list_display</code> настраивает колонки списка, а <code>__str__</code> используется в выпадающих списках связей, в заголовках и в консоли. Без него связи выглядят как <code>Group object (1)</code>.</p>
+</details></div>
+
+</section>
+
+<div class="quiz" data-answer="b">
+        <p class="quiz__q">Какая команда создаёт суперпользователя?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A"><code>poetry run python manage.py superuser</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B"><code>poetry run python manage.py createsuperuser</code></button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C"><code>python createsuperuser</code></button>
+          <button class="quiz__opt" type="button" data-opt="d" data-letter="D"><code>poetry run python manage.py createuser</code></button>
+        </div>
+
+        <p class="quiz__why" hidden>Команда вызывается через <code>manage.py</code> и называется <code>createsuperuser</code>. Остальные варианты — неверные имена.</p>
+
+      </div>
+
+<div class="quiz" data-answer="c">
+        <p class="quiz__q">Какой атрибут добавляет фильтрацию в админке?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A"><code>search_fields</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B"><code>list_display</code></button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C"><code>list_filter</code></button>
+          <button class="quiz__opt" type="button" data-opt="d" data-letter="D"><code>filter</code></button>
+        </div>
+
+        <p class="quiz__why" hidden><code>list_filter</code> включает панель фильтров. <code>search_fields</code> отвечает за поиск, <code>list_display</code> — за колонки, а атрибута <code>filter</code> у ModelAdmin нет.</p>
+
+      </div>
+
+<div class="errors"><div class="error-card"><div class="error-card__title">`AlreadyRegistered`</div>
+<div class="error-card__row"><b>Причина:</b> Модель зарегистрирована дважды.</div>
+<div class="error-card__row"><b>Лечение:</b> Оставь один способ: либо <code class="inl">register()</code>, либо декоратор <code class="inl">@admin.register()</code>.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Админка пустая</div>
+<div class="error-card__row"><b>Причина:</b> Модели не зарегистрированы или сервер не перезапущен.</div>
+<div class="error-card__row"><b>Лечение:</b> Добавь регистрацию в <code class="inl">admin.py</code> и перезапусти <code class="inl">runserver</code>.</div>
+</div>
+<div class="error-card"><div class="error-card__title">`No such user` при входе</div>
+<div class="error-card__row"><b>Причина:</b> Суперпользователь не создан или введён неверный пароль.</div>
+<div class="error-card__row"><b>Лечение:</b> Создай пользователя заново командой <code class="inl">createsuperuser</code>.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Ошибка в списке полей</div>
+<div class="error-card__row"><b>Причина:</b> В настройках указано несуществующее поле.</div>
+<div class="error-card__row"><b>Лечение:</b> Сверь имена с <code class="inl">models.py</code> и исправь опечатку.</div>
+</div>
+</div>
+
+<div class="summary"><div class="summary__title">✓ Что ты теперь понимаешь</div>
+<ul><li>Админка открывается по <code class="inl">/admin/</code> после создания суперпользователя.</li>
+<li>Модели нужно зарегистрировать в <code class="inl">admin.py</code>.</li>
+<li><code class="inl">list_display</code>, <code class="inl">list_filter</code> и <code class="inl">search_fields</code> делают список удобным.</li>
+<li>Поиск по связи использует двойное подчёркивание: <code class="inl">student__last_name</code>.</li>
+</ul>
+</div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.5 · «Хранилище»</span>
+      <span><a href="03-migrations.html">Назад: Миграции</a> · <a href="05-shell.html">Дальше: Shell</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

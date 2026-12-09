@@ -1,0 +1,302 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>4 · Приложение — 6.4</title>
+<meta name="description" content="Django-приложение: startapp, регистрация в INSTALLED_APPS и зачем делить проект на приложения.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="app">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.4</span>
+      <span class="brand__title">Знакомство с Django<small>Этап 6 · урок 6.4 · Проект, приложение, маршруты и первый ответ</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 4 · Приложение</div>
+
+      <h1>Приложение: <span class="accent">отдельная комната</span></h1>
+
+      <p class="hero__lead">Проект <b>school</b> — это дом, а приложение <b>students</b> — комната с учениками. Создадим её командой <code class="inl">startapp</code>, зарегистрируем в настройках и разберём, какие файлы Django выдал сразу, а какой придётся создать руками.</p>
+
+      <div class="meta"><span class="chip">⏱ ~25 минут</span><span class="chip">🧩 startapp</span><span class="chip">⚙️ INSTALLED_APPS</span></div>
+
+    </div>
+
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-app.svg" alt="Иллюстрация: Приложение" width="1200" height="800">
+      
+    </figure>
+
+  </header>
+
+  <div class="narrow">
+<div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+
+      <div><div class="analogy__label">Медянка объясняет</div>
+<p>Дом построен, но жить в нём пока негде: есть фундамент, крыша и проводка, а комнат нет. Каждая комната — своё назначение: спальня, кухня, кабинет.</p>
+<p>Приложение — это комната. В <b>school</b> мы заводим комнату <b>students</b>: там будут страницы учеников, их данные и правила. Если завтра понадобятся курсы, появится отдельная комната <b>courses</b>, а не пристройка к ученикам.</p>
+</div>
+
+    </div>
+
+<p><b>Алиса</b> создала приложение, стоя в папке <b>config</b>. Получилось <code class="inl">config/students/</code> — и Django перестал видеть приложение. <b>Денис</b> объясняет: «Команды Django выполняются из корня, где <code class="inl">manage.py</code>. Приложение — сосед папки config, а не её ребёнок».</p>
+
+<p>Приложение в Django — отдельная часть функциональности, выделенная в самостоятельный модуль. Его можно перенести в другой проект и подключить к другой конфигурации, если оно не завязано на чужие настройки.</p>
+
+<section class="section" id="startapp"><h2 class="h2"><span class="badge">🧩</span>Создаём students</h2>
+
+<p>Убедись, что терминал стоит в корне проекта — там, где <code class="inl">manage.py</code>. Команду запускай через <code class="inl">poetry run</code>:</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">PowerShell · создание приложения</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">poetry run python manage.py startapp students</code></pre>
+    </div>
+
+<p>Django создаст папку <b>students</b> рядом с <b>config</b> и наполнит её заготовками. Никаких моделей и страниц там пока нет — только места, куда их писать.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">Структура приложения</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">students/
+├── __init__.py
+├── admin.py
+├── apps.py
+├── migrations/
+│   └── __init__.py
+├── models.py
+├── tests.py
+└── views.py</code></pre>
+    </div>
+
+<div class="term"><div class="term__word">Приложение</div>
+<p>Самостоятельный модуль с логикой: контроллерами, моделями, шаблонами. Один проект может содержать много приложений.</p>
+<p class="term__example">В проекте <b>school</b> приложение называется <b>students</b>.</p>
+</div>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Файл</th>
+<th>Что внутри</th>
+</tr>
+</thead>
+<tbody><tr><td><code>admin.py</code></td>
+<td>регистрация моделей в административной панели</td>
+</tr>
+<tr><td><code>apps.py</code></td>
+<td>конфигурация приложения и его имя</td>
+</tr>
+<tr><td><code>models.py</code></td>
+<td>описание структуры данных</td>
+</tr>
+<tr><td><code>tests.py</code></td>
+<td>тесты приложения</td>
+</tr>
+<tr><td><code>views.py</code></td>
+<td>контроллеры: обработка запросов и ответы</td>
+</tr>
+<tr><td><code>migrations/</code></td>
+<td>история изменений структуры базы</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p><code class="inl">urls.py</code> в этом списке нет. Маршруты приложения Django не создаёт автоматически: файл нужно добавить самому, когда дойдём до маршрутизации.</p>
+
+<div class="note"><div class="callout__title">🧠 Миграции</div>
+<p>Миграции — механизм управления изменениями структуры базы данных. Каждый раз, когда меняешь модели, нужно создать и применить миграции. Подробно разберём в следующем уроке, пока просто знай, что папка не пустая по случайности.</p>
+</div>
+
+</section>
+
+<section class="section" id="register"><h2 class="h2"><span class="badge">⚙️</span>Регистрируем приложение в проекте</h2>
+
+<p>Создать папку мало. Проект должен узнать, что приложение существует. Для этого имя приложения добавляют в список <code class="inl">INSTALLED_APPS</code> в <code class="inl">config/settings.py</code>.</p>
+
+<div class="term"><div class="term__word">INSTALLED_APPS</div>
+<p>Список приложений, подключённых к проекту. Django ищет их модели, шаблоны, команды и статику.</p>
+<p class="term__example">Без записи <code class="inl">'students'</code> проект не увидит приложение.</p>
+</div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">config/settings.py</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">INSTALLED_APPS = [
+    # Другие установленные приложения
+    'students',  # Ваше новое приложение
+]</code></pre>
+    </div>
+
+<p>В реальном файле список длиннее: там уже лежат <code class="inl">django.contrib.admin</code>, <code class="inl">auth</code>, <code class="inl">staticfiles</code> и другие встроенные приложения. Не удаляй их — просто добавь <b>students</b> в конец.</p>
+
+<div class="term"><div class="term__word">apps.py</div>
+<p>Файл с конфигурацией приложения. Django создаёт класс <code class="inl">StudentsConfig</code> и указывает в нём имя приложения.</p>
+<p class="term__example"><code class="inl">name = 'students'</code>.</p>
+</div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/apps.py</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from django.apps import AppConfig
+
+class StudentsConfig(AppConfig):
+    default_auto_field = 'django.db.models.BigAutoField'
+    name = 'students'</code></pre>
+    </div>
+
+<p>Имя в <code class="inl">apps.py</code> должно совпадать с названием папки и записью в <code class="inl">INSTALLED_APPS</code>. Если переименовать папку руками и забыть про эти два места, Django начнёт искать несуществующий модуль.</p>
+
+</section>
+
+<section class="section" id="practice"><h2 class="h2"><span class="badge">🎯</span>Практика: комната готова</h2>
+
+<ol class="steps"><li class="step"><div class="step__title">Создай приложение</div>
+<p>Из корня проекта: <code class="inl">poetry run python manage.py startapp students</code>.</p>
+</li>
+<li class="step"><div class="step__title">Открой settings.py</div>
+<p>Найди <code class="inl">INSTALLED_APPS</code> и добавь строку <code class="inl">'students'</code>.</p>
+</li>
+<li class="step"><div class="step__title">Проверь apps.py</div>
+<p>Убедись, что <code class="inl">name = 'students'</code>, а класс называется <code class="inl">StudentsConfig</code>.</p>
+</li>
+<li class="step"><div class="step__title">Перезапусти сервер</div>
+<p>Изменения в настройках подхватываются после перезапуска <code class="inl">runserver</code>.</p>
+</li>
+</ol>
+
+<div class="try">
+      <div class="try__label">Задача 1 · регистрация</div>
+
+      <h3>Подключи приложение к проекту</h3>
+
+      <p>Создай приложение <b>students</b> и зарегистрируй его. Затем открой <code class="inl">config/settings.py</code> и покажи, в каком месте списка появилась строка. Как понять, что проект увидел приложение?</p>
+
+      <details class="answer"><summary>Показать разбор</summary><p>Строка <code class="inl">'students'</code> должна быть внутри списка <code class="inl">INSTALLED_APPS</code>, а не рядом с ним. После перезапуска сервера ошибок быть не должно. Полноценно проверить подключение можно позже — когда появятся модели и шаблоны: Django начнёт их находить.</p>
+</details>
+      
+    </div>
+
+<div class="try">
+      <div class="try__label">Задача 2 · проверка проекта</div>
+
+      <h3>Запусти manage.py check</h3>
+
+      <p>Выполни <code class="inl">poetry run python manage.py check</code>. Что команда проверяет и что означает «System check identified no issues»?</p>
+
+      <details class="answer"><summary>Показать разбор</summary><p><code class="inl">check</code> проверяет настройки, подключённые приложения и конфигурацию маршрутов, не запуская сервер. Сообщение <code class="inl">no issues</code> значит, что явных ошибок конфигурации нет. Это быстрая проверка после правки <code class="inl">settings.py</code>.</p>
+</details>
+      
+    </div>
+
+<div class="try">
+      <div class="try__label">Задача 3 · чего не хватает</div>
+
+      <h3>Сравни структуру приложения</h3>
+
+      <p>Открой папку <code class="inl">students</code> и выпиши файлы, которые создал <code class="inl">startapp</code>. Какого файла для маршрутов не хватает и почему Django его не создал?</p>
+
+      <details class="answer"><summary>Показать разбор</summary><p>Django создаёт <code class="inl">admin.py</code>, <code class="inl">apps.py</code>, <code class="inl">models.py</code>, <code class="inl">tests.py</code>, <code class="inl">views.py</code> и <code class="inl">migrations/</code>. Файла <code class="inl">urls.py</code> нет: маршруты приложения описывают вручную, когда приложение готово принимать запросы.</p>
+</details>
+      
+    </div>
+
+<div class="predict"><p class="predict__q">Что произойдёт, если запустить <code class="inl">poetry run python manage.py startapp students</code> из папки <b>config</b>?</p>
+<details class="answer"><summary>Проверить себя</summary><p>Django создаст папку <b>students</b> внутри <b>config</b>. Проект будет искать приложение по имени <code class="inl">students</code> в корне и не найдёт его. Приложение нужно создавать из корня проекта, рядом с <code class="inl">manage.py</code>.</p>
+</details></div>
+
+<div class="quiz" data-answer="a">
+        <p class="quiz__q">Какая команда создаёт новое приложение?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A"><code>poetry run python manage.py startapp students</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B"><code>poetry run django-admin startapp students</code> из любой папки</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C"><code>poetry run python manage.py startproject students</code></button>
+        </div>
+
+        <p class="quiz__why" hidden>Приложение создаёт manage.py startapp. startproject создаёт проект, а запускать команды нужно из корня, где лежит manage.py.</p>
+
+      </div>
+
+<div class="quiz" data-answer="b">
+        <p class="quiz__q">Где регистрируется новое приложение?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">В <code>apps.py</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">В <code>INSTALLED_APPS</code> файла <code>settings.py</code></button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">В <code>urls.py</code> проекта</button>
+        </div>
+
+        <p class="quiz__why" hidden>Приложение добавляют в INSTALLED_APPS в settings.py. В apps.py лежит его конфигурация, но сам факт подключения задаёт список приложений.</p>
+
+      </div>
+
+</section>
+
+<section class="section" id="trouble"><h2 class="h2"><span class="badge">⚠️</span>Ошибки с приложением</h2>
+
+<div class="errors"><div class="error-card"><div class="error-card__title">Приложение создано не там</div>
+<div class="error-card__row"><b>Причина:</b> <code>startapp</code> выполнен из папки <code>config</code>, поэтому приложение оказалось внутри пакета настроек.</div>
+<div class="error-card__row"><b>Лечение:</b> Удали <code>config/students</code> и выполни <code>poetry run python manage.py startapp students</code> из корня, где лежит <code>manage.py</code>.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Забыл INSTALLED_APPS</div>
+<div class="error-card__row"><b>Причина:</b> Django не считает папку приложением проекта, пока её имени нет в списке установленных приложений.</div>
+<div class="error-card__row"><b>Лечение:</b> Добавь <code>'students'</code> в <code>INSTALLED_APPS</code> файла <code>config/settings.py</code> и перезапусти сервер.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Нет файла urls.py</div>
+<div class="error-card__row"><b>Причина:</b> <code>startapp</code> не создаёт <code>urls.py</code>; маршруты приложения некуда подключить.</div>
+<div class="error-card__row"><b>Лечение:</b> Создай <code>students/urls.py</code> с <code>urlpatterns</code> и подключи его в <code>config/urls.py</code> через <code>include</code>.</div>
+</div>
+</div>
+
+</section>
+
+<div class="summary"><div class="summary__title">✓ Что ты теперь понимаешь</div>
+<ul><li>Приложение — отдельный модуль с логикой внутри проекта.</li>
+<li><code>poetry run python manage.py startapp students</code> создаёт папку приложения.</li>
+<li>Django сразу создаёт <code>views.py</code>, <code>models.py</code>, <code>admin.py</code>, <code>apps.py</code>, <code>tests.py</code> и <code>migrations/</code>.</li>
+<li><code>urls.py</code> приложения создаётся вручную.</li>
+<li>Приложение регистрируется строкой в <code>INSTALLED_APPS</code> файла <code>settings.py</code>.</li>
+</ul>
+</div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.4 · «Знакомство с Django»</span>
+      <span><a href="03-project.html">Назад: Проект</a> · <a href="05-views.html">Дальше: View</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

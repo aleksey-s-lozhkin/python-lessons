@@ -1,0 +1,359 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>7 · Кастомные команды — 6.5</title>
+<meta name="description" content="Кастомные команды Django: management/commands, BaseCommand, handle, get_or_create, call_command и loaddata. Автоматизируем наполнение school тестовыми учениками.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="commands">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.5</span>
+      <span class="brand__title">Хранилище<small>Этап 6 · урок 6.5 · ORM, модели, миграции, админка и Django shell</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 7 · Кастомные команды</div>
+
+      <h1>Команды: <span class="accent">кнопки на пульте</span></h1>
+
+      <p class="hero__lead">Повторять одни и те же действия в shell надоедает. Своя команда запускается одной строкой, умеет удалять старое и загружать новое. Соберём add_students для школы.</p>
+
+      <div class="meta"><span class="chip">⏱ ~30 минут</span><span class="chip">🕹 BaseCommand</span><span class="chip">🔁 call_command</span></div>
+
+    </div>
+
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-commands.svg" alt="Иллюстрация: Команды" width="1200" height="800">
+      
+    </figure>
+
+  </header>
+
+  <div class="narrow">
+<div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+
+      <div><div class="analogy__label">Медянка объясняет</div>
+<p>На пульте от телевизора десятки кнопок, но ты каждый вечер жмёшь три: включить, громче, любимый канал. Можно каждый раз тыкать вручную, а можно сделать одну кнопку «вечер».</p>
+<p>Кастомная команда — такая кнопка. Один раз написал — и рутина запускается командой <code class="inl">poetry run python manage.py ...</code>.</p>
+</div>
+
+    </div>
+
+<p><b>Денис</b> устал каждый раз создавать тестовые группы и учеников. <b>Сергей</b> предлагает: «Сделай команду, которая сама всё наполняет». <b>Алиса</b> уточняет: «И пусть она сначала чистит старое, чтобы не было дублей».</p>
+
+<p>Разберём, зачем нужны кастомные команды, как устроена папка <code class="inl">management/commands</code>, как написать <code class="inl">BaseCommand</code> и как вызвать одну команду из другой.</p>
+
+<div class="term"><div class="term__word">Кастомная команда</div>
+<p>Команда Django, которая автоматизирует рутинную задачу: наполнение базы, очистку, импорт, бэкап.</p>
+<p class="term__example">Запускается через <code class="inl">poetry run python manage.py имя_команды</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">BaseCommand</div>
+<p>Базовый класс, от которого наследуется команда. Содержит метод <code class="inl">handle</code> и атрибут <code class="inl">help</code>.</p>
+<p class="term__example"><code class="inl">class Command(BaseCommand):</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">handle</div>
+<p>Метод, который выполняет основную работу команды. Получает <code class="inl">*args</code> и <code class="inl">**kwargs</code>.</p>
+<p class="term__example"><code class="inl">def handle(self, *args, **kwargs):</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">call_command</div>
+<p>Функция, которая вызывает другую команду Django изнутри твоей команды.</p>
+<p class="term__example"><code class="inl">call_command('loaddata', 'students_fixture.json')</code>.</p>
+</div>
+
+<section class="section" id="why"><h2 class="h2"><span class="badge">🕹</span>Зачем своя команда?</h2>
+
+<p>Команды полезны, когда задача повторяется: наполнить базу тестовыми данными, очистить старые записи, обновить справочник, сделать бэкап.</p>
+
+<ul><li>автоматическое наполнение базы тестовыми данными;</li>
+<li>очистка или обновление данных;</li>
+<li>сложные операции, которых нет среди стандартных команд;</li>
+<li>создание бэкапов;</li>
+<li>интеграция с внешними сервисами.</li>
+</ul>
+
+<p>Вместо инструкции «зайди в shell и выполни пять строк» появляется одна команда, которую можно передать коллеге и запустить в нужный момент.</p>
+
+<div class="note"><div class="callout__title">🧠 Важная мысль</div>
+<p>Команда — это не замена миграциям. Миграции меняют схему, команда работает с данными внутри уже созданных таблиц.</p>
+</div>
+
+</section>
+
+<section class="section" id="structure"><h2 class="h2"><span class="badge">📁</span>Структура папок</h2>
+
+<p>Django ищет команды в пакете <code class="inl">management/commands</code> внутри приложения. Оба пакета должны содержать <code class="inl">__init__.py</code>.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/management/ · структура</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">students/
+└── management/
+    ├── __init__.py
+    └── commands/
+        ├── __init__.py
+        └── add_students.py</code></pre>
+    </div>
+
+<ol class="steps"><li class="step"><div class="step__title">Создай management</div>
+<p>Внутри приложения <code class="inl">students</code> создай папку <code class="inl">management</code> с <code class="inl">__init__.py</code>.</p>
+</li>
+<li class="step"><div class="step__title">Создай commands</div>
+<p>Внутри — папку <code class="inl">commands</code> с <code class="inl">__init__.py</code>.</p>
+</li>
+<li class="step"><div class="step__title">Создай файл команды</div>
+<p>Имя файла станет именем команды: <code class="inl">add_students.py</code> → <code class="inl">add_students</code>.</p>
+</li>
+<li class="step"><div class="step__title">Напиши класс</div>
+<p>Унаследуй <code class="inl">Command</code> от <code class="inl">BaseCommand</code> и реализуй <code class="inl">handle</code>.</p>
+</li>
+</ol>
+
+<div class="note"><div class="callout__title">🧠 Важная мысль</div>
+<p>Если имена пакетов или <code class="inl">__init__.py</code> не совпадают, Django не увидит команду. Это частая причина ошибки <code class="inl">Unknown command</code>.</p>
+</div>
+
+</section>
+
+<section class="section" id="code"><h2 class="h2"><span class="badge">⌨️</span>Код команды</h2>
+
+<p>Команда создаёт группу и нескольких учеников. <code class="inl">get_or_create()</code> возвращает объект и флаг: создан он сейчас или уже существовал.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/management/commands/add_students.py</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from django.core.management.base import BaseCommand
+from students.models import Group, Student
+
+class Command(BaseCommand):
+    help = 'Add test students to the database'
+
+    def handle(self, *args, **kwargs):
+        group, _ = Group.objects.get_or_create(name='9А')
+
+        students = [
+            {'first_name': 'Иван', 'last_name': 'Иванов',
+             'year': Student.FIRST_YEAR, 'email': 'ivan@example.com'},
+            {'first_name': 'Пётр', 'last_name': 'Петров',
+             'year': Student.SECOND_YEAR, 'email': 'petr@example.com'},
+            {'first_name': 'Сергей', 'last_name': 'Сергеев',
+             'year': Student.THIRD_YEAR, 'email': 'sergey@example.com'},
+        ]
+
+        for data in students:
+            student, created = Student.objects.get_or_create(
+                group=group,
+                **data,
+            )
+            if created:
+                self.stdout.write(self.style.SUCCESS(
+                    f'Added: {student.first_name} {student.last_name}'
+                ))
+            else:
+                self.stdout.write(self.style.WARNING(
+                    f'Exists: {student.first_name} {student.last_name}'
+                ))</code></pre>
+    </div>
+
+<p><code class="inl">BaseCommand</code> даёт доступ к <code class="inl">self.stdout</code> и стилям <code class="inl">SUCCESS</code>, <code class="inl">WARNING</code>. Атрибут <code class="inl">help</code> описывает назначение команды.</p>
+
+<p>Аргументы приходят в <code class="inl">handle</code> через <code class="inl">*args</code> и <code class="inl">**kwargs</code>. Если аргументы не нужны, их можно не трогать, но сигнатуру метода оставляют именно такой.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">PowerShell · запуск</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">poetry run python manage.py add_students</code></pre>
+    </div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">PowerShell · справка</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">poetry run python manage.py help add_students</code></pre>
+    </div>
+
+<p>Команда ищется по имени файла. Файл <code class="inl">add_students.py</code> — команда <code class="inl">add_students</code>.</p>
+
+</section>
+
+<section class="section" id="clean"><h2 class="h2"><span class="badge">🧹</span>Удалить старое и загрузить фикстуру</h2>
+
+<p>Если запускать наполнение несколько раз, <code class="inl">get_or_create()</code> защитит от дублей. Но иногда нужно сначала очистить таблицы, а потом загрузить свежие данные из фикстуры.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">Очистка перед загрузкой</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from django.core.management.base import BaseCommand
+from students.models import Group, Student
+
+class Command(BaseCommand):
+    help = 'Load test data from fixture'
+
+    def handle(self, *args, **kwargs):
+        Student.objects.all().delete()
+        Group.objects.all().delete()</code></pre>
+    </div>
+
+<p><code class="inl">Student.objects.all()</code> возвращает все записи, <code class="inl">delete()</code> удаляет их. Порядок важен: сначала ученики, потом группы, иначе <code class="inl">CASCADE</code> может удалить больше, чем ожидаешь.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">Загрузка через call_command</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from django.core.management import call_command
+from django.core.management.base import BaseCommand
+
+class Command(BaseCommand):
+    help = 'Load test data from fixture'
+
+    def handle(self, *args, **kwargs):
+        call_command('loaddata', 'students_fixture.json')
+        self.stdout.write(self.style.SUCCESS(
+            'Data loaded from fixture'
+        ))</code></pre>
+    </div>
+
+<p><code class="inl">call_command</code> вызывает другую команду Django. Так команда может переиспользовать <code class="inl">loaddata</code>, не дублируя логику загрузки.</p>
+
+<div class="note"><div class="callout__title">🧠 Важная мысль</div>
+<p>Перед удалением всех данных проверь, что команда запускается на учебной базе. На реальных данных такое лучше делать с подтверждением или резервной копией.</p>
+</div>
+
+<div class="try">
+      <div class="try__label">Задача 1 · структура</div>
+
+      <h3>Куда положить файл?</h3>
+
+      <p>Ты создал команду <code class="inl">add_grades</code>. В какой папке должен лежать файл и как он должен называться?</p>
+
+      <details class="answer"><summary>Показать ответ</summary><p><code class="inl">students/management/commands/add_grades.py</code>. Оба пакета — <code>management</code> и <code>commands</code> — должны содержать <code>__init__.py</code>.</p>
+</details>
+      
+    </div>
+
+<div class="try">
+      <div class="try__label">Задача 2 · повторный запуск</div>
+
+      <h3>Почему не появляются дубли?</h3>
+
+      <p>Команда использует <code class="inl">get_or_create()</code>. Что произойдёт при втором запуске с теми же данными?</p>
+
+      <details class="answer"><summary>Показать разбор</summary><p><code>get_or_create()</code> найдёт существующую запись и вернёт её с флагом <code>created=False</code>. Дубль не создастся, а ветка <code>else</code> выведет предупреждение.</p>
+</details>
+      
+    </div>
+
+<div class="try">
+      <div class="try__label">Задача 3 · переиспользование</div>
+
+      <h3>Вызови loaddata</h3>
+
+      <p>Как из своей команды загрузить данные из <code class="inl">students_fixture.json</code>, не копируя код загрузки?</p>
+
+      <details class="answer"><summary>Показать ответ</summary><p>Импортировать <code class="inl">call_command</code> из <code class="inl">django.core.management</code> и вызвать <code class="inl">call_command('loaddata', 'students_fixture.json')</code> внутри <code class="inl">handle</code>.</p>
+</details>
+      
+    </div>
+
+<div class="predict"><p class="predict__q">Зачем команде атрибут <code>help</code>?</p>
+<details class="answer"><summary>Проверить себя</summary><p>Он выводится в справке <code>manage.py help</code> и объясняет, что делает команда. Это мелочь, которая экономит время коллеге.</p>
+</details></div>
+
+</section>
+
+<div class="quiz" data-answer="c">
+        <p class="quiz__q">От какого класса наследуется кастомная команда?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A"><code>Command</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B"><code>BaseManagement</code></button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C"><code>BaseCommand</code></button>
+          <button class="quiz__opt" type="button" data-opt="d" data-letter="D"><code>ManagementCommand</code></button>
+        </div>
+
+        <p class="quiz__why" hidden>Команда наследуется от <code>django.core.management.base.BaseCommand</code>. Класс <code>Command</code> — это имя твоего класса, а не базовый класс Django.</p>
+
+      </div>
+
+<div class="quiz" data-answer="d">
+        <p class="quiz__q">Как вызвать кастомную команду <code>add_students</code>?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A"><code>python add_students.py</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B"><code>python run add_students</code></button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C"><code>run add_students</code></button>
+          <button class="quiz__opt" type="button" data-opt="d" data-letter="D"><code>poetry run python manage.py add_students</code></button>
+        </div>
+
+        <p class="quiz__why" hidden>Команды Django запускаются через <code>manage.py</code>: <code>poetry run python manage.py имя_команды</code>. Прямой запуск файла не поднимет настройки Django.</p>
+
+      </div>
+
+<div class="errors"><div class="error-card"><div class="error-card__title">`Unknown command`</div>
+<div class="error-card__row"><b>Причина:</b> Django не нашёл файл команды или нарушена структура пакетов.</div>
+<div class="error-card__row"><b>Лечение:</b> Проверь путь <code class="inl">management/commands/имя.py</code> и наличие <code class="inl">__init__.py</code> в обоих пакетах.</div>
+</div>
+<div class="error-card"><div class="error-card__title">`ModuleNotFoundError`</div>
+<div class="error-card__row"><b>Причина:</b> Команда импортирует модель по неверному пути.</div>
+<div class="error-card__row"><b>Лечение:</b> Используй <code class="inl">from students.models import Student</code>, а не относительный импорт из команды.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Команда ничего не делает</div>
+<div class="error-card__row"><b>Причина:</b> Метод <code class="inl">handle</code> пустой или назван иначе.</div>
+<div class="error-card__row"><b>Лечение:</b> Реализуй <code class="inl">handle(self, *args, **kwargs)</code> и добавь вывод через <code class="inl">self.stdout.write</code>.</div>
+</div>
+<div class="error-card"><div class="error-card__title">`CommandError` при вызове `call_command`</div>
+<div class="error-card__row"><b>Причина:</b> Внутренняя команда завершилась ошибкой.</div>
+<div class="error-card__row"><b>Лечение:</b> Запусти её отдельно, чтобы увидеть полный traceback, и исправь причину.</div>
+</div>
+</div>
+
+<div class="summary"><div class="summary__title">✓ Что ты теперь понимаешь</div>
+<ul><li>Кастомная команда автоматизирует повторяющуюся задачу.</li>
+<li>Файл лежит в <code class="inl">management/commands</code>, класс наследуется от <code class="inl">BaseCommand</code>.</li>
+<li>Работа выполняется в <code class="inl">handle</code>, вывод идёт через <code class="inl">self.stdout</code>.</li>
+<li><code class="inl">call_command</code> позволяет вызвать <code class="inl">loaddata</code> изнутри своей команды.</li>
+</ul>
+</div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.5 · «Хранилище»</span>
+      <span><a href="06-fixtures.html">Назад: Фикстуры</a> · <a href="08-homework.html">Дальше: Домашка</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

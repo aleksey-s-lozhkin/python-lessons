@@ -1,0 +1,266 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>7 · Когда что выбирать — 6.7</title>
+<meta name="description" content="Когда выбирать FBV, а когда CBV: критерии, типичные ошибки перевода контроллеров и вопросы для самопроверки по классам представлений Django.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="choose">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.7</span>
+      <span class="brand__title">Два способа<small>Этап 6 · урок 6.7 · FBV и CBV: функции и классы, CRUD на дженериках</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 7 · Выбор</div>
+
+      <h1>Когда что <span class="accent">выбирать</span></h1>
+
+      <p class="hero__lead">Оба подхода рабочие. Вопрос не в том, какой лучше, а в том, какой дешевле в твоей задаче. Соберём критерии выбора и разберём ошибки, на которых спотыкаются при переводе.</p>
+
+      <div class="meta"><span class="chip">⏱ ~25 минут</span><span class="chip">🧭 Критерии</span><span class="chip">🩺 Самопроверка</span></div>
+
+    </div>
+
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-choose.svg" alt="Иллюстрация: Выбор" width="1200" height="800">
+      
+    </figure>
+
+  </header>
+
+  <div class="narrow">
+<div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+
+      <div><div class="analogy__label">Медянка объясняет</div>
+<p>В ящике лежат молоток и шуруповёрт. Молоток проще, им можно забить гвоздь за секунду. Но рамку на десяти саморезах он не закрутит — придётся доставать инструмент посерьёзнее.</p>
+<p>FBV — молоток: быстро, понятно, под рукой. CBV — шуруповёрт: чуть тяжелее, зато типовые крепления делает сам. Выбор зависит от задачи, а не от моды.</p>
+</div>
+
+    </div>
+
+<p><b>Сергей</b> спрашивает: «Мы теперь всё переводим на классы?» <b>Алиса</b> отвечает: «Нет, только типовое». <b>Денис</b> уточняет: «А как понять, что типовое?» Этот вопрос и разберём — по критериям, а не по вкусу.</p>
+
+<div class="term"><div class="term__word">Наследование</div>
+<p>Способ получить поведение базового класса и дополнить его своим. Именно на нём держатся все CBV.</p>
+<p class="term__example"><code class="inl">class StudentListView(ListView)</code></p>
+</div>
+
+<div class="term"><div class="term__word">Переопределение</div>
+<p>Замена или дополнение метода базового класса в дочернем. Позволяет менять поведение без копирования всего класса.</p>
+<p class="term__example"><code class="inl">def get_queryset(self)</code></p>
+</div>
+
+<div class="term"><div class="term__word">Маршрут приложения</div>
+<p>Файл urls.py внутри приложения с именем пространства app_name. Подключается в корневом urls.py через include.</p>
+<p class="term__example"><code class="inl">path('students/', include('students.urls'))</code></p>
+</div>
+
+<section class="section" id="criteria"><h2 class="h2"><span class="badge">🧭</span>Критерии выбора</h2>
+
+<p>Начни с вопроса: это типовая операция с моделью или нестандартная логика? Если типовая — дженерик почти наверняка уже написан. Если нет — функция или базовый <code class="inl">View</code> будут честнее.</p>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Ситуация</th>
+<th>Что выбрать</th>
+<th>Почему</th>
+</tr>
+</thead>
+<tbody><tr><td>Список, карточка, CRUD</td>
+<td>Дженерик CBV</td>
+<td>логика уже написана</td>
+</tr>
+<tr><td>Статическая страница</td>
+<td><code>TemplateView</code></td>
+<td>нужен только шаблон</td>
+</tr>
+<tr><td>Сложный расчёт и несколько источников</td>
+<td>FBV или <code>View</code></td>
+<td>вся логика видна целиком</td>
+</tr>
+<tr><td>Много HTTP-методов у одного адреса</td>
+<td>CBV</td>
+<td>методы класса разделены</td>
+</tr>
+<tr><td>Одна нестандартная страница</td>
+<td>FBV или <code>View</code></td>
+<td>готового сценария нет</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>Преимущества CBV из конспекта стоит помнить дословно: повторное использование кода, структурированность и ясность, расширяемость и готовые встроенные классы. Если задача не попадает ни в один из этих пунктов, выгода сомнительна.</p>
+
+<p>На практике удобно переводить приложение по одному контроллеру и после каждого шага проходить сценарий. Так ошибка сразу привязана к конкретному классу, а не растворяется в большой переписке файла. И не забывай про страницы без моделей: их тоже нужно перевести, иначе в проекте останутся два подхода вперемешку.</p>
+
+<div class="predict"><p class="predict__q">В приложении пять контроллеров. Ты перевёл три, и список перестал открываться. Где искать причину в первую очередь?</p>
+<details class="answer"><summary>Проверить себя</summary><p>В маршруте списка и шаблоне списка: скорее всего, у класса не указан <code class="inl">template_name</code>, изменилось имя переменной контекста или в <code class="inl">urls.py</code> осталась старая функция. Сравни три вещи: маршрут, атрибуты класса, имя переменной в шаблоне.</p>
+</details></div>
+
+<div class="note"><div class="callout__title">🧠 CBV не всегда короче</div>
+<p>Пять строк класса могут тянуть за собой знание методов, атрибутов и порядка вызовов. Для одной нестандартной страницы функция на двадцать строк будет понятнее и дешевле в поддержке.</p>
+</div>
+
+</section>
+
+<section class="section" id="mistakes"><h2 class="h2"><span class="badge">🩺</span>Типичные ошибки перевода</h2>
+
+<p>При переводе с FBV на CBV почти все спотыкаются об одно и то же. Проверь эти места до того, как открывать браузер.</p>
+
+<div class="errors"><div class="error-card"><div class="error-card__title">Класс без as_view()</div>
+<div class="error-card__row"><b>Причина:</b> В <code class="inl">urls.py</code> осталось имя класса: <code class="inl">StudentListView</code>.</div>
+<div class="error-card__row"><b>Лечение:</b> Добавь вызов: <code class="inl">StudentListView.as_view()</code>.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Шаблон ищется не там</div>
+<div class="error-card__row"><b>Причина:</b> Убрали <code class="inl">render()</code>, но не указали <code class="inl">template_name</code>, а файл назван иначе, чем ждёт Django.</div>
+<div class="error-card__row"><b>Лечение:</b> Либо назови файл по правилу <code class="inl">&lt;app&gt;/&lt;model&gt;_list.html</code>, либо задай <code class="inl">template_name</code> явно.</div>
+</div>
+<div class="error-card"><div class="error-card__title">В шаблоне другое имя переменной</div>
+<div class="error-card__row"><b>Причина:</b> В FBV в контекст клали <code class="inl">'students'</code>, а дженерик по умолчанию даёт <code class="inl">student_list</code>.</div>
+<div class="error-card__row"><b>Лечение:</b> Добавь <code class="inl">context_object_name = 'students'</code> или поправь шаблон.</div>
+</div>
+<div class="error-card"><div class="error-card__title">После сохранения — ошибка</div>
+<div class="error-card__row"><b>Причина:</b> Нет <code class="inl">success_url</code> или он построен через <code class="inl">reverse</code> в атрибуте класса.</div>
+<div class="error-card__row"><b>Лечение:</b> Задай <code class="inl">success_url = reverse_lazy('students:student_list')</code>.</div>
+</div>
+</div>
+
+<p>И ещё одна ошибка, не связанная с кодом: перевести контроллер и не проверить адрес. Маршрут мог остаться со старым именем, а шаблон — со старой ссылкой. Пройди сценарий заново после каждого перевода.</p>
+
+</section>
+
+<section class="section" id="selfcheck"><h2 class="h2"><span class="badge">🎤</span>Вопросы для самопроверки</h2>
+
+<p>Эти вопросы пригодятся на практическом занятии и на техническом собеседовании. Прочитай вопрос, проговори ответ вслух, потом открой подсказку.</p>
+
+<div class="try">
+      <div class="try__label">Вопрос 1</div>
+
+      <h3>Чем CBV отличается от FBV?</h3>
+
+      <p>Сформулируй разницу в двух предложениях, не подглядывая.</p>
+
+      <details class="answer"><summary>Показать ответ</summary><p>В CBV используется объектно-ориентированный подход: запросы обрабатываются методами класса, например <code>get</code> и <code>post</code>. В FBV каждый запрос обрабатывается отдельной функцией, поэтому логика менее структурирована и хуже переиспользуется.</p>
+</details>
+      
+    </div>
+
+<div class="try">
+      <div class="try__label">Вопрос 2</div>
+
+      <h3>Что такое жизненный цикл CBV?</h3>
+
+      <p>Назови этапы по порядку.</p>
+
+      <details class="answer"><summary>Показать ответ</summary><p>Инициализация класса, маршрутизация к методу, обработка запроса, формирование контекста через <code>get_context_data</code>, возврат ответа клиенту.</p>
+</details>
+      
+    </div>
+
+<div class="try">
+      <div class="try__label">Вопрос 3</div>
+
+      <h3>Как расширить контекст класса?</h3>
+
+      <p>Какие есть способы добавить данные в шаблон?</p>
+
+      <details class="answer"><summary>Показать ответ</summary><p>Переопределить <code>get_context_data</code>, вызвать <code>super()</code> и добавить свои ключи. Атрибут <code>extra_context</code> в конспекте не упоминается — надёжнее метод.</p>
+</details>
+      
+    </div>
+
+<div class="try">
+      <div class="try__label">Вопрос 4</div>
+
+      <h3>Зачем нужны reverse и reverse_lazy?</h3>
+
+      <p>В чём разница и где какую использовать?</p>
+
+      <details class="answer"><summary>Показать ответ</summary><p><code>reverse</code> строит адрес по имени маршрута немедленно, <code>reverse_lazy</code> откладывает построение. В атрибутах класса используют вторую, потому что маршруты могут быть ещё не загружены при импорте.</p>
+</details>
+      
+    </div>
+
+<div class="predict"><p class="predict__q">Тебе нужно показать отчёт, который собирается из трёх моделей и считает статистику в Python. Дженерик или функция?</p>
+<details class="answer"><summary>Проверить себя</summary><p>Скорее функция или базовый <code>View</code>: сценарий не типовой, готового дженерика под него нет. Дженерик пришлось бы переопределять почти целиком — и это было бы сложнее, чем честная функция.</p>
+</details></div>
+
+</section>
+
+<div class="quiz" data-answer="a">
+        <p class="quiz__q">Какой аргумент в пользу CBV назван в конспекте?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">Повторное использование кода</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">Встроенная поддержка AJAX</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">Простота настройки URL</button>
+        </div>
+
+        <p class="quiz__why" hidden>Конспект называет повторное использование, структурированность и ясность, расширяемость и готовые классы. Простота URL и AJAX к преимуществам CBV не относятся.</p>
+
+      </div>
+
+<div class="quiz" data-answer="b">
+        <p class="quiz__q">Странице контактов не нужны данные из базы. Что взять?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A"><code>DeleteView</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B"><code>TemplateView</code></button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C"><code>ListView</code></button>
+        </div>
+
+        <p class="quiz__why" hidden><code>TemplateView</code> отдаёт шаблон без модели. <code>ListView</code> требует набор данных, <code>DeleteView</code> — объект для удаления.</p>
+
+      </div>
+
+<div class="summary"><div class="summary__title">✓ Что ты теперь понимаешь</div>
+<ul><li>Дженерики берут на себя типовые операции с моделью.</li>
+<li>FBV или <code>View</code> лучше для нестандартной логики.</li>
+<li>Перевод требует проверки маршрута, шаблона и имени переменной.</li>
+<li>Преимущества CBV: переиспользование, структура, расширяемость, готовые классы.</li>
+<li>Выбор делается по задаче, а не по принципу «классы современнее».</li>
+</ul>
+</div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.7 · «Два способа»</span>
+      <span><a href="06-override.html">Назад: Методы</a> · <a href="08-homework.html">Дальше: Домашка</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

@@ -2,8 +2,9 @@
 
 Статический сайт серии практических уроков по Python. Курс идёт по этапам:
 этап 1 готов целиком — уроки 1–8, этап 3 открыт уроком 18, этап 4 — уроками 19–20,
-этап 8 собран целиком — уроки 21–26 про Django REST Framework, а этап 9 — уроки 28–29
-про Docker и деплой с бонусным проектом «Трекер в контейнере».
+этап 6 собран целиком — уроки 6.1–6.7 про Django и курсовой проект «Сервис рассылок»,
+этап 8 — уроки 21–26 про Django REST Framework, а этап 9 — уроки 28–29 про Docker
+и деплой с бонусным проектом «Трекер в контейнере».
 
 - **Сайт:** https://aleksey-s-lozhkin.github.io/python-lessons/
 - **Этап 1 · урок 1** — «Первая программа»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-01/
@@ -17,6 +18,14 @@
 - **Этап 3 · урок 18** — «Данные, которые путешествуют»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-18/
 - **Этап 4 · урок 19** — «Объекты и их чертежи»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-19/
 - **Этап 4 · урок 20** — «Обёртки и замки»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-20/
+- **Этап 6 · урок 6.1** — «Невидимая сеть»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-30/
+- **Этап 6 · урок 6.2** — «Страница из бумаги»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-31/
+- **Этап 6 · урок 6.3** — «Цвет и форма»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-32/
+- **Этап 6 · урок 6.4** — «Первый проект»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-33/
+- **Этап 6 · урок 6.5** — «Хранилище»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-34/
+- **Этап 6 · урок 6.6** — «Шаблон и слепок»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-35/
+- **Этап 6 · урок 6.7** — «Два способа»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-36/
+- **Курсовой проект этапа 6** — «Сервис рассылок»: https://aleksey-s-lozhkin.github.io/python-lessons/project-6/
 - **Этап 8 · урок 21** — «Официанты и меню»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-21/
 - **Этап 8 · урок 22** — «Блюда с начинкой»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-22/
 - **Этап 8 · урок 23** — «Пропуска и охрана»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-23/

@@ -1,0 +1,328 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>7 · Ошибки шаблонов — 6.6</title>
+<meta name="description" content="Типичные ошибки шаблонов Django: TemplateDoesNotExist, TemplateSyntaxError, пустой контекст, NoReverseMatch и забытый load. Как читать и лечить.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="errors">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.6</span>
+      <span class="brand__title">Шаблон и слепок<small>Этап 6 · урок 6.6 · шаблоны Django: контекст, теги, фильтры и наследование</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 7 · Ошибки</div>
+
+      <h1>Ошибки <span class="accent">шаблонов</span></h1>
+
+      <p class="hero__lead">Шаблон ломается тише, чем Python: иногда вместо ошибки ты видишь пустую страницу. Разберём четыре частых сценария и порядок диагностики.</p>
+
+      <div class="meta"><span class="chip">⏱ ~25 минут</span><span class="chip">🩺 диагностика</span><span class="chip">🧯 лечение</span></div>
+
+    </div>
+
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-errors.svg" alt="Иллюстрация: Ошибки" width="1200" height="800">
+      
+    </figure>
+
+  </header>
+
+  <div class="narrow">
+<div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+
+      <div><div class="analogy__label">Медянка объясняет</div>
+<p>Врач не начинает с лекарств. Сначала он спрашивает, где болит, потом смотрит, потом назначает анализ. Ошибка в шаблоне — тот же пациент.</p>
+<p>Сначала определи класс проблемы: файл не найден, синтаксис сломан, данных нет или адрес не строится. От этого зависит, куда смотреть.</p>
+</div>
+
+    </div>
+
+<p><b>Сергей</b> открыл страницу и увидел пустое место вместо списка. <b>Денис</b> сразу побежал править цикл. <b>Алиса</b> остановила: «Сначала проверь, что в контексте». Через минуту выяснилось: контроллер передавал <code class="inl">'student'</code>, а шаблон ждал <code class="inl">'students'</code>.</p>
+
+<p>У шаблонных ошибок есть характер. <code class="inl">TemplateDoesNotExist</code> — это про путь. <code class="inl">TemplateSyntaxError</code> — про структуру тегов. Пустая страница — про имена в контексте. <code class="inl">NoReverseMatch</code> — про маршруты.</p>
+
+<div class="term"><div class="term__word">TemplateDoesNotExist</div>
+<p>Исключение, которое означает: Django не нашёл файл шаблона по указанному пути.</p>
+<p class="term__example">Опечатка в <code class="inl">'students/group_list.html'</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">TemplateSyntaxError</div>
+<p>Ошибка структуры шаблона: незакрытый тег, неверный блок или extends не на своём месте.</p>
+<p class="term__example">Забыт <code class="inl">{% endif %}</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">NoReverseMatch</div>
+<p>Django не смог построить адрес по имени маршрута: имя не найдено или не хватает аргумента.</p>
+<p class="term__example"><code class="inl">{% url 'student_detail' %}</code> без pk.</p>
+</div>
+
+<div class="term"><div class="term__word">Пустая переменная</div>
+<p>Имя в шаблоне не совпало с ключом контекста. Django по умолчанию подставляет пустую строку и не выбрасывает ошибку.</p>
+<p class="term__example"><code class="inl">{{ student_name }}</code> при ключе <code class="inl">'student'</code>.</p>
+</div>
+
+<section class="section" id="order"><h2 class="h2"><span class="badge">🧭</span>Порядок диагностики</h2>
+
+<ol class="steps"><li class="step"><div class="step__title">Прочитай класс ошибки</div>
+<p>Не смотри на весь traceback сразу. Найди последнюю строку: <code class="inl">TemplateDoesNotExist</code>, <code class="inl">TemplateSyntaxError</code> или <code class="inl">NoReverseMatch</code>.</p>
+</li>
+<li class="step"><div class="step__title">Проверь путь к шаблону</div>
+<p>Путь в <code class="inl">render()</code> идёт от папки <code class="inl">templates</code>. Сверь каждую папку и имя файла, включая регистр.</p>
+</li>
+<li class="step"><div class="step__title">Проверь контекст</div>
+<p>Сравни ключи словаря и имена переменных. Если переменная пустая, а ошибки нет — почти всегда расхождение здесь.</p>
+</li>
+<li class="step"><div class="step__title">Проверь теги</div>
+<p>Посчитай открывающие и закрывающие теги. Убедись, что <code class="inl">{% extends %}</code> стоит первым.</p>
+</li>
+<li class="step"><div class="step__title">Проверь маршруты</div>
+<p>Если ошибка при построении ссылки — сверь <code class="inl">name</code> и аргументы. <code class="inl">NoReverseMatch</code> почти всегда про это.</p>
+</li>
+</ol>
+
+<div class="note"><div class="callout__title">🧠 Ошибка не всегда там, где видно</div>
+<p>Пустая страница не значит, что сломан цикл. Возможно, контроллер вообще не передал данные. Иди от источника данных к разметке, а не наоборот.</p>
+</div>
+
+</section>
+
+<section class="section" id="missing"><h2 class="h2"><span class="badge">🗂</span>Шаблон не найден</h2>
+
+<p>Самая частая причина — путь. Django ищет файл от папки <code class="inl">templates</code>, поэтому запись <code class="inl">'group_list.html'</code> не найдёт файл, который лежит в <code class="inl">templates/students/</code>.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">Правильный путь</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">return render(request, 'students/group_list.html', context)</code></pre>
+    </div>
+
+<ul><li>файл лежит в <code class="inl">students/templates/students/</code>;</li>
+<li>приложение <code class="inl">students</code> есть в <code class="inl">INSTALLED_APPS</code>;</li>
+<li>в настройках <code class="inl">APP_DIRS: True</code>;</li>
+<li>имя файла совпадает с точностью до регистра.</li>
+</ul>
+
+<p>Если всё на месте, но ошибка осталась, проверь, не открыт ли проект не из той папки и не создан ли шаблон вне приложения. Django не ищет файлы по всему диску.</p>
+
+</section>
+
+<section class="section" id="syntax"><h2 class="h2"><span class="badge">🧱</span>Синтаксис сломан</h2>
+
+<p>Шаблонные теги должны быть парными. Django читает шаблон сверху вниз и падает, когда встречает закрывающий тег без пары или конец файла с открытым блоком.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">Частая ошибка</span><span class="codecard__badge">html</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-html">{% if student.year == 'first' %}
+    &lt;p&gt;Первый курс&lt;/p&gt;
+{% for grade in grades %}
+    &lt;li&gt;{{ grade.subject }}&lt;/li&gt;
+{% endfor %}</code></pre>
+    </div>
+
+<p>Здесь открыт <code class="inl">{% if %}</code>, но нет <code class="inl">{% endif %}</code>. Django сообщит о неожиданном конце шаблона. Лечение простое: закрыть условие до конца блока.</p>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Симптом</th>
+<th>Причина</th>
+<th>Лечение</th>
+</tr>
+</thead>
+<tbody><tr><td>Invalid block tag</td>
+<td>забыт <code>endif</code> или <code>endfor</code></td>
+<td>закрыть все блоки</td>
+</tr>
+<tr><td>extends must be first</td>
+<td>перед <code>extends</code> стоит тег</td>
+<td>перенести <code>extends</code> в начало</td>
+</tr>
+<tr><td>block tag without block</td>
+<td>блок закрыт не там</td>
+<td>сверить пары <code>block</code> / <code>endblock</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div class="note"><div class="callout__title">🧠 Отступы не спасают</div>
+<p>В шаблоне Django отступы не задают вложенность. Вложенность задают только парные теги. Красивые отступы помогают читать, но не заменяют <code class="inl">{% endif %}</code>.</p>
+</div>
+
+</section>
+
+<section class="section" id="empty"><h2 class="h2"><span class="badge">🫙</span>Пусто вместо данных</h2>
+
+<p>Django по умолчанию не падает, если переменная не найдена. Он подставляет пустую строку. Поэтому опечатка в имени выглядит как «всё работает, но ничего не видно».</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">Опечатка в контексте</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">context = {'students': students}</code></pre>
+    </div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">Опечатка в шаблоне</span><span class="codecard__badge">html</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-html">&lt;ul&gt;
+    {% for student in student %}
+        &lt;li&gt;{{ student.first_name }}&lt;/li&gt;
+    {% endfor %}
+&lt;/ul&gt;</code></pre>
+    </div>
+
+<p>Ключ <code class="inl">'students'</code>, а в цикле <code class="inl">student</code>. Django попробует найти переменную <code class="inl">student</code>, не найдёт и промолчит. Цикл не выполнится ни разу.</p>
+
+<ul><li>сравни ключи контекста и имена в шаблоне посимвольно;</li>
+<li>проверь, что контекст вообще передан в <code class="inl">render()</code>;</li>
+<li>добавь <code class="inl">{% empty %}</code>, чтобы отличить пустой список от опечатки;</li>
+<li>для отладки временно выведи сам объект: <code class="inl">{{ students }}</code>.</li>
+</ul>
+
+<p>Для строгой проверки в Django есть настройка <code class="inl">string_if_invalid</code>, но в учебном проекте достаточно внимательности и блока <code class="inl">empty</code>.</p>
+
+</section>
+
+<section class="section" id="reverse"><h2 class="h2"><span class="badge">🔗</span>Адрес не строится</h2>
+
+<p><code class="inl">NoReverseMatch</code> появляется, когда тег <code class="inl">{% url %}</code> не может собрать путь. Причин две: имя маршрута не зарегистрировано или не хватает аргумента.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">Ошибка в аргументах</span><span class="codecard__badge">html</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-html">{% url 'student_detail' %}</code></pre>
+    </div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">Правильно</span><span class="codecard__badge">html</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-html">{% url 'student_detail' student.pk %}</code></pre>
+    </div>
+
+<p>Если маршрут принимает <code class="inl">&lt;int:pk&gt;</code>, аргумент обязателен. Если имя написано с ошибкой, Django не найдёт маршрут даже при правильном числе.</p>
+
+<p>Отдельная история — свои теги и фильтры. Если ты подключил библиотеку кастомных фильтров, но забыл <code class="inl">{% load %}</code>, шаблон не узнает имя фильтра. Ошибка будет похожа на синтаксическую, но лечится строкой загрузки в начале шаблона.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">Загрузка своих тегов</span><span class="codecard__badge">html</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-html">{% load my_filters %}</code></pre>
+    </div>
+
+<div class="note"><div class="callout__title">🧠 load — только для своих</div>
+<p>Встроенные фильтры вроде <code class="inl">upper</code> и <code class="inl">date</code> работают без загрузки. <code class="inl">{% load %}</code> нужен для пользовательских библиотек тегов и фильтров.</p>
+</div>
+
+</section>
+
+<div class="try">
+      <div class="try__label">Практика · определи класс</div>
+
+      <h3>Что сломалось?</h3>
+
+      <p>Страница открывается, но список студентов пуст. Ошибок в консоли нет. С чего начнёшь и почему?</p>
+
+      <details class="answer"><summary>Показать разбор</summary><p>С проверки контекста: ключ и имя переменной в цикле. Если бы шаблон не нашёлся, была бы <code>TemplateDoesNotExist</code>. Если бы сломался тег — <code>TemplateSyntaxError</code>. Тишина указывает на пустую переменную.</p>
+</details>
+      
+    </div>
+
+<div class="predict"><p class="predict__q">Что покажет страница, если в шаблоне написано <code class="inl">{{ student.first_name }}</code>, а в контексте ключ <code class="inl">'students'</code>?</p>
+<details class="answer"><summary>Проверить себя</summary><p>Пустое место. Django не найдёт переменную <code>student</code> и подставит пустую строку без ошибки.</p>
+</details></div>
+
+<div class="quiz" data-answer="a">
+        <p class="quiz__q">Какая ошибка означает, что Django не нашёл файл шаблона?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A"><code>TemplateDoesNotExist</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B"><code>NoReverseMatch</code></button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C"><code>TemplateSyntaxError</code></button>
+        </div>
+
+        <p class="quiz__why" hidden>Имя говорит само за себя: шаблон не найден. <code>NoReverseMatch</code> — про адреса, <code>TemplateSyntaxError</code> — про структуру тегов.</p>
+
+      </div>
+
+<div class="quiz" data-answer="b">
+        <p class="quiz__q">Почему опечатка в имени переменной не всегда даёт ошибку?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">Шаблон вообще не проверяет переменные</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">Django подставляет пустую строку для неизвестной переменной</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">Ошибка появляется только в Python-коде</button>
+        </div>
+
+        <p class="quiz__why" hidden>По умолчанию неизвестная переменная превращается в пустую строку. Поэтому такие ошибки ищут глазами, а не по traceback.</p>
+
+      </div>
+
+<div class="errors"><div class="error-card"><div class="error-card__title"><code class="inl">TemplateDoesNotExist</code></div>
+<div class="error-card__row"><b>Причина:</b> Неверный путь или шаблон лежит вне папки templates приложения.</div>
+<div class="error-card__row"><b>Лечение:</b> Проверь путь от <code class="inl">templates</code>, имя файла и <code class="inl">APP_DIRS</code>.</div>
+</div>
+<div class="error-card"><div class="error-card__title"><code class="inl">TemplateSyntaxError</code></div>
+<div class="error-card__row"><b>Причина:</b> Незакрытый тег или <code class="inl">{% extends %}</code> не первым.</div>
+<div class="error-card__row"><b>Лечение:</b> Закрой все блоки парами и поставь <code class="inl">extends</code> в начало файла.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Пустая страница без ошибки</div>
+<div class="error-card__row"><b>Причина:</b> Ключ контекста не совпал с именем переменной.</div>
+<div class="error-card__row"><b>Лечение:</b> Сверь словарь и шаблон. Добавь <code class="inl">{% empty %}</code> и временный вывод объекта.</div>
+</div>
+<div class="error-card"><div class="error-card__title"><code class="inl">NoReverseMatch</code></div>
+<div class="error-card__row"><b>Причина:</b> Неизвестное имя маршрута или пропущенный аргумент.</div>
+<div class="error-card__row"><b>Лечение:</b> Сверь <code class="inl">name</code> в <code class="inl">urls.py</code> и передай <code class="inl">pk</code> в тег <code class="inl">{% url %}</code>.</div>
+</div>
+</div>
+
+<div class="summary"><div class="summary__title">✓ Что ты теперь понимаешь</div>
+<ul><li>Сначала определи класс ошибки, потом ищи причину.</li>
+<li><code class="inl">TemplateDoesNotExist</code> — путь и настройки.</li>
+<li><code class="inl">TemplateSyntaxError</code> — парность тегов и extends.</li>
+<li>Пустая страница — расхождение контекста и шаблона.</li>
+<li><code class="inl">NoReverseMatch</code> — имя маршрута и аргументы.</li>
+</ul>
+</div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.6 · «Шаблон и слепок»</span>
+      <span><a href="06-pages.html">Назад: Страницы</a> · <a href="08-homework.html">Дальше: Домашка</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

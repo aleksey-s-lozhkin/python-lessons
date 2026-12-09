@@ -1,0 +1,414 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>5 · Django shell — 6.5</title>
+<meta name="description" content="Django shell: create, get, filter, update и delete, QuerySet и обратные связи. Учимся проверять ORM-запросы в консоли на моделях Group, Student и Grade.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="shell">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.5</span>
+      <span class="brand__title">Хранилище<small>Этап 6 · урок 6.5 · ORM, модели, миграции, админка и Django shell</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 5 · Django shell</div>
+
+      <h1>Django shell: <span class="accent">разговор с кладовщиком</span></h1>
+
+      <p class="hero__lead">Shell — консоль, где Django уже подключён к базе. Можно создать ученика, найти всех второкурсников и удалить оценку, не открывая браузер. Это самый быстрый способ проверить запрос.</p>
+
+      <div class="meta"><span class="chip">⏱ ~35 минут</span><span class="chip">💬 objects</span><span class="chip">🔎 QuerySet</span></div>
+
+    </div>
+
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-shell.svg" alt="Иллюстрация: Shell" width="1200" height="800">
+      
+    </figure>
+
+  </header>
+
+  <div class="narrow">
+<div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+
+      <div><div class="analogy__label">Медянка объясняет</div>
+<p>Ты звонишь на склад и говоришь: «Нужны все коробки с надписью “9 класс”». Кладовщик не показывает тебе каждую полку — он приносит набор коробок.</p>
+<p>QuerySet — это набор коробок, который кладовщик собрал по твоему запросу. Пока ты не начал перебирать, он может даже не ходить на склад.</p>
+</div>
+
+    </div>
+
+<p><b>Денис</b> открывает shell и за минуту создаёт группу, ученика и оценку. <b>Сергей</b> удивляется: «А почему не через админку?» — «Потому что здесь я проверяю сам запрос, а не кликаю мышкой».</p>
+
+<p><b>Алиса</b> добавляет: «И это те же методы, которые потом пойдут в контроллер. Написал в shell, убедился — перенёс в <code class="inl">views.py</code>».</p>
+
+<p>Разберём вход в shell, создание, чтение, обновление и удаление. Отдельно — связи: как получить всех учеников группы и все оценки ученика.</p>
+
+<div class="term"><div class="term__word">Django shell</div>
+<p>Консольный инструмент работы с данными через запросы к моделям и объектам моделей.</p>
+<p class="term__example">Запускается командой <code class="inl">poetry run python manage.py shell</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">QuerySet</div>
+<p>Упорядоченный набор данных, представляющий собой запрос к базе. Его можно фильтровать, сортировать и комбинировать.</p>
+<p class="term__example"><code class="inl">Student.objects.filter(year='first')</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">objects</div>
+<p>Менеджер объектов модели. Через него выполняются запросы: <code class="inl">all()</code>, <code class="inl">get()</code>, <code class="inl">filter()</code>, <code class="inl">create()</code>.</p>
+<p class="term__example"><code class="inl">Student.objects</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">DoesNotExist</div>
+<p>Исключение, которое возникает, если <code class="inl">get()</code> не нашёл ни одного объекта. Его обрабатывают через <code class="inl">try-except</code>.</p>
+<p class="term__example"><code class="inl">Student.DoesNotExist</code>.</p>
+</div>
+
+<section class="section" id="enter"><h2 class="h2"><span class="badge">🚪</span>Вход и выход</h2>
+
+<p>Shell запускается из корня проекта. Django поднимает настройки и подключает базу, поэтому модели доступны сразу.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">PowerShell · вход</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">poetry run python manage.py shell</code></pre>
+    </div>
+
+<p>С IPython работать удобнее: появляется автодополнение и подсветка. Установи пакет и запусти shell с ним.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">PowerShell · IPython</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">poetry add ipython
+poetry run python manage.py shell -i ipython</code></pre>
+    </div>
+
+<p>Выход — <code class="inl">exit()</code>, <code class="inl">quit()</code> или <code class="inl">Ctrl + D</code>. В Windows иногда работает <code class="inl">Ctrl + Z</code>, затем <code class="inl">Enter</code>.</p>
+
+<div class="note"><div class="callout__title">🧠 Важная мысль</div>
+<p>Shell — не для постоянной работы с данными. Он нужен для проверки и разовых операций. Регулярные задачи автоматизируют командами и фикстурами.</p>
+</div>
+
+</section>
+
+<section class="section" id="create"><h2 class="h2"><span class="badge">➕</span>Создание объектов</h2>
+
+<p>Создать объект можно двумя способами: через конструктор и <code class="inl">save()</code> или одной строкой через <code class="inl">create()</code>.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">shell · Group и Student</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from students.models import Group, Student
+
+group = Group(name='9А')
+group.save()
+
+student = Student.objects.create(
+    first_name='Иван',
+    last_name='Иванов',
+    email='ivan@example.com',
+    year=Student.FIRST_YEAR,
+    group=group,
+)</code></pre>
+    </div>
+
+<p><code class="inl">save()</code> нужен, если объект уже создан в памяти. <code class="inl">create()</code> сразу создаёт и сохраняет. Оба варианта выполняют <code class="inl">INSERT</code>.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">shell · Grade</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from students.models import Grade
+
+grade = Grade.objects.create(
+    student=student,
+    subject='Математика',
+    value=5,
+)</code></pre>
+    </div>
+
+<p>Для внешнего ключа передаём объект, а не его id. Django сам подставит нужное значение в колонку <code class="inl">student_id</code>.</p>
+
+<div class="note"><div class="callout__title">🧠 Важная мысль</div>
+<p>Если объект уже существует, <code class="inl">create()</code> создаст дубль. Для «создать или найти» есть <code class="inl">get_or_create()</code>.</p>
+</div>
+
+</section>
+
+<section class="section" id="read"><h2 class="h2"><span class="badge">🔎</span>Чтение: all, get, filter</h2>
+
+<p><code class="inl">all()</code> возвращает все объекты. <code class="inl">filter()</code> — только подходящие. <code class="inl">get()</code> — ровно один объект.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">shell · выборки</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">students = Student.objects.all()
+
+first_year = Student.objects.filter(year=Student.FIRST_YEAR)
+
+student = Student.objects.get(
+    first_name='Иван',
+    last_name='Иванов',
+)</code></pre>
+    </div>
+
+<p><code class="inl">get()</code> возвращает объект, а не QuerySet. Если объектов нет — возникает <code class="inl">DoesNotExist</code>. Если их несколько — тоже ошибка, поэтому <code class="inl">get()</code> используют с уникальными условиями.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">shell · try-except</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">try:
+    student = Student.objects.get(last_name='Иванов')
+except (Student.DoesNotExist, Student.MultipleObjectsReturned):
+    print('Нужен ровно один ученик: уточни условие')</code></pre>
+    </div>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Метод</th>
+<th>Что возвращает</th>
+</tr>
+</thead>
+<tbody><tr><td><code>all()</code></td>
+<td>QuerySet со всеми объектами</td>
+</tr>
+<tr><td><code>filter()</code></td>
+<td>QuerySet с подходящими объектами</td>
+</tr>
+<tr><td><code>get()</code></td>
+<td>один объект или исключение</td>
+</tr>
+<tr><td><code>exclude()</code></td>
+<td>QuerySet без подходящих объектов</td>
+</tr>
+<tr><td><code>order_by()</code></td>
+<td>QuerySet, отсортированный по полю</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">shell · исключить и отсортировать</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">non_first = Student.objects.exclude(year=Student.FIRST_YEAR)
+
+sorted_students = Student.objects.order_by('last_name')</code></pre>
+    </div>
+
+<p>Двойное подчёркивание в фильтре — это lookup. Например, <code class="inl">birth_date__lt='1850-01-01'</code> означает «дата рождения меньше указанной».</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">shell · условия</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">old_students = Student.objects.filter(birth_date__lt='2010-01-01')
+
+recent_grades = Grade.objects.filter(created_at__gt='2026-01-01')</code></pre>
+    </div>
+
+<div class="predict"><p class="predict__q">Чем <code>filter()</code> отличается от <code>get()</code>?</p>
+<details class="answer"><summary>Проверить себя</summary><p><code>filter()</code> всегда возвращает QuerySet, даже если внутри один объект или ни одного. <code>get()</code> возвращает сам объект и падает с исключением, если совпадений ноль или больше одного.</p>
+</details></div>
+
+<p>Если под условие подходят двое, <code class="inl">get()</code> выбросит <code class="inl">MultipleObjectsReturned</code>. Для поиска одного объекта добавляй в условие уникальное поле — например, <code class="inl">pk</code>.</p>
+
+</section>
+
+<section class="section" id="update"><h2 class="h2"><span class="badge">✏️</span>Обновление и удаление</h2>
+
+<p>Чтобы обновить объект, получи его, измени атрибут и вызови <code class="inl">save()</code>. Для массового обновления есть <code class="inl">update()</code>.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">shell · обновить</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">student = Student.objects.get(last_name='Иванов')
+student.year = Student.SECOND_YEAR
+student.save()</code></pre>
+    </div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">shell · массовое обновление</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">Student.objects.filter(year=Student.FIRST_YEAR).update(
+    year=Student.SECOND_YEAR,
+)</code></pre>
+    </div>
+
+<p><code class="inl">update()</code> не вызывает <code class="inl">save()</code> у каждого объекта и не отправляет сигналы. Зато работает одним запросом.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">shell · удалить</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">student = Student.objects.get(last_name='Иванов')
+student.delete()
+
+Grade.objects.filter(value=2).delete()</code></pre>
+    </div>
+
+<p><code class="inl">delete()</code> удаляет объект и связанные записи, если в <code class="inl">ForeignKey</code> стоит <code class="inl">CASCADE</code>. Будь осторожен с массовыми удалениями.</p>
+
+<div class="note"><div class="callout__title">🧠 Важная мысль</div>
+<p>Перед массовым <code class="inl">update()</code> или <code class="inl">delete()</code> сначала выполни тот же <code class="inl">filter()</code> и посмотри, сколько объектов попало в QuerySet.</p>
+</div>
+
+</section>
+
+<section class="section" id="relations"><h2 class="h2"><span class="badge">🔗</span>Связи: из группы в ученики, из ученика в оценки</h2>
+
+<p>Благодаря <code class="inl">related_name</code> обратный доступ читается как обычный атрибут. У группы есть <code class="inl">students</code>, у ученика — <code class="inl">grades</code>.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">shell · обратные связи</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">group = Group.objects.get(name='9А')
+
+for student in group.students.all():
+    print(student.first_name, student.last_name)
+
+student = Student.objects.get(last_name='Иванов')
+for grade in student.grades.all():
+    print(grade.subject, grade.value)</code></pre>
+    </div>
+
+<p>Прямая связь — это поле <code class="inl">student.group</code> или <code class="inl">grade.student</code>. Обратная — менеджер с именем из <code class="inl">related_name</code>.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">shell · фильтр по связи</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">grades = Grade.objects.filter(student__last_name='Иванов')
+
+students = Student.objects.filter(group__name='9А')</code></pre>
+    </div>
+
+<div class="try">
+      <div class="try__label">Задача 1 · запрос</div>
+
+      <h3>Найди всех второкурсников</h3>
+
+      <p>Напиши в shell запрос, который вернёт всех учеников второго курса, отсортированных по фамилии.</p>
+
+      <details class="answer"><summary>Показать ответ</summary><p><code class="inl">Student.objects.filter(year=Student.SECOND_YEAR).order_by('last_name')</code>. <code>filter()</code> оставляет второкурсников, <code>order_by()</code> сортирует по фамилии.</p>
+</details>
+      
+    </div>
+
+<div class="try">
+      <div class="try__label">Задача 2 · оценки</div>
+
+      <h3>Оценки ученика</h3>
+
+      <p>Как получить все оценки ученика с фамилией <code class="inl">Иванов</code>? Напиши запрос через <code class="inl">Grade</code>.</p>
+
+      <details class="answer"><summary>Показать ответ</summary><p><code class="inl">Grade.objects.filter(student__last_name='Иванов')</code>. Двойное подчёркивание позволяет фильтровать по полю связанной модели.</p>
+</details>
+      
+    </div>
+
+<div class="try">
+      <div class="try__label">Задача 3 · осторожно</div>
+
+      <h3>Массовое удаление</h3>
+
+      <p>Ты хочешь удалить все двойки. Как убедиться, что не удалишь лишнее?</p>
+
+      <details class="answer"><summary>Показать разбор</summary><p>Сначала выполни <code>Grade.objects.filter(value=2)</code> и посмотри количество и сами объекты. Потом добавь <code>.delete()</code>. Если сомневаешься — сделай резервную копию базы.</p>
+</details>
+      
+    </div>
+
+</section>
+
+<div class="quiz" data-answer="d">
+        <p class="quiz__q">Какой метод возвращает ровно один объект и падает, если его нет?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A"><code>filter()</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B"><code>all()</code></button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C"><code>exclude()</code></button>
+          <button class="quiz__opt" type="button" data-opt="d" data-letter="D"><code>get()</code></button>
+        </div>
+
+        <p class="quiz__why" hidden><code>get()</code> возвращает объект и вызывает <code>DoesNotExist</code>, если совпадений нет. Остальные методы возвращают QuerySet.</p>
+
+      </div>
+
+<div class="quiz" data-answer="b">
+        <p class="quiz__q">Что делает <code class="inl">Student.objects.filter(year='first')</code>?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">сортирует учеников по курсу</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">возвращает QuerySet учеников первого курса</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">удаляет всех учеников первого курса</button>
+          <button class="quiz__opt" type="button" data-opt="d" data-letter="D">создаёт ученика первого курса</button>
+        </div>
+
+        <p class="quiz__why" hidden><code>filter()</code> только выбирает подходящие объекты. Для удаления нужен <code>delete()</code>, для создания — <code>create()</code>, для сортировки — <code>order_by()</code>.</p>
+
+      </div>
+
+<div class="errors"><div class="error-card"><div class="error-card__title">`DoesNotExist`</div>
+<div class="error-card__row"><b>Причина:</b> <code>get()</code> не нашёл объект по условию.</div>
+<div class="error-card__row"><b>Лечение:</b> Проверь условие. Если объекта может не быть, обработай исключение через <code class="inl">try-except</code>.</div>
+</div>
+<div class="error-card"><div class="error-card__title">`MultipleObjectsReturned`</div>
+<div class="error-card__row"><b>Причина:</b> <code>get()</code> нашёл несколько объектов.</div>
+<div class="error-card__row"><b>Лечение:</b> Уточни условие или используй <code class="inl">filter()</code>, если ожидается несколько записей.</div>
+</div>
+<div class="error-card"><div class="error-card__title">`NameError: name 'Student' is not defined`</div>
+<div class="error-card__row"><b>Причина:</b> Модель не импортирована в shell.</div>
+<div class="error-card__row"><b>Лечение:</b> Выполни <code class="inl">from students.models import Student</code>.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Объект не сохранился</div>
+<div class="error-card__row"><b>Причина:</b> Забыли вызвать <code class="inl">save()</code> после изменения полей.</div>
+<div class="error-card__row"><b>Лечение:</b> После присваивания атрибутов вызови <code class="inl">student.save()</code> или используй <code class="inl">update()</code>.</div>
+</div>
+</div>
+
+<div class="summary"><div class="summary__title">✓ Что ты теперь понимаешь</div>
+<ul><li>Shell запускается командой <code class="inl">poetry run python manage.py shell</code>, удобнее с <code class="inl">-i ipython</code>.</li>
+<li><code class="inl">create()</code> и <code class="inl">save()</code> создают, <code class="inl">all()</code>, <code class="inl">get()</code> и <code class="inl">filter()</code> читают.</li>
+<li><code class="inl">update()</code> меняет массово, <code class="inl">delete()</code> удаляет.</li>
+<li>Обратные связи работают через <code class="inl">related_name</code>: <code class="inl">group.students.all()</code>.</li>
+</ul>
+</div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.5 · «Хранилище»</span>
+      <span><a href="04-admin.html">Назад: Админка</a> · <a href="06-fixtures.html">Дальше: Фикстуры</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

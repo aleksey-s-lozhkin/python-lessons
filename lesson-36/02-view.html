@@ -1,0 +1,339 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>2 · View и TemplateView — 6.7</title>
+<meta name="description" content="Базовый View и TemplateView в Django: методы get и post, template_name, as_view, жизненный цикл CBV, функции reverse и reverse_lazy.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="view">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.7</span>
+      <span class="brand__title">Два способа<small>Этап 6 · урок 6.7 · FBV и CBV: функции и классы, CRUD на дженериках</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 2 · View</div>
+
+      <h1>Базовый <span class="accent">View</span></h1>
+
+      <p class="hero__lead">Самый простой класс представления — View. В нём нет готового сценария, только метод под каждый HTTP-метод. На нём удобно понять, как вообще устроен класс, а TemplateView сразу избавляет от render().</p>
+
+      <div class="meta"><span class="chip">⏱ ~25 минут</span><span class="chip">🎛 View</span><span class="chip">🧱 TemplateView</span></div>
+
+    </div>
+
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-view.svg" alt="Иллюстрация: View" width="1200" height="800">
+      
+    </figure>
+
+  </header>
+
+  <div class="narrow">
+<div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+
+      <div><div class="analogy__label">Медянка объясняет</div>
+<p>В коридоре два выключателя. Один — обычная клавиша: нажал, свет горит. Второй — пульт с готовыми сценами: «вечер», «проветривание», «выключить всё».</p>
+<p>View — это клавиша: ты сам решаешь, что произойдёт при нажатии. TemplateView — готовый сценарий: он уже знает, что нужно отдать шаблон.</p>
+</div>
+
+    </div>
+
+<p><b>Алиса</b> делает страницу контактов. <b>Сергей</b> предлагает функцию с <code class="inl">render()</code> — привычно и быстро. <b>Денис</b> просит: «Покажи, как это же выглядит классом, но без магии». Начинаем с самого голого класса.</p>
+
+<p>Страница контактов ничего не читает из базы: у неё нет модели и нет списка. Значит, дженерики для CRUD не нужны. Нужен класс, который умеет обработать GET и вернуть шаблон.</p>
+
+<div class="term"><div class="term__word">View</div>
+<p>Базовый класс для всех представлений на основе классов. Определяет общие методы и атрибуты, которые используют специализированные классы.</p>
+<p class="term__example"><code class="inl">class ContactView(View)</code></p>
+</div>
+
+<div class="term"><div class="term__word">TemplateView</div>
+<p>Класс для отображения статических страниц с помощью шаблонов. Основной метод — get.</p>
+<p class="term__example"><code class="inl">class AboutView(TemplateView)</code></p>
+</div>
+
+<div class="term"><div class="term__word">reverse</div>
+<p>Функция, которая возвращает URL-адрес по имени маршрута немедленно. Принимает имя и аргументы, если они нужны.</p>
+<p class="term__example"><code class="inl">reverse('students:student_detail', kwargs={'pk': 1})</code></p>
+</div>
+
+<div class="term"><div class="term__word">reverse_lazy</div>
+<p>Работает как reverse, но откладывает построение адреса до момента, когда он действительно понадобится. Нужна в атрибутах класса.</p>
+<p class="term__example"><code class="inl">success_url = reverse_lazy('students:student_list')</code></p>
+</div>
+
+<section class="section" id="view"><h2 class="h2"><span class="badge">🎛</span>View: метод на каждый запрос</h2>
+
+<p>В базовом <code class="inl">View</code> нет ни модели, ни шаблона. Ты сам пишешь метод <code class="inl">get</code>, который вызывается при GET-запросе, и возвращаешь ответ.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/views.py</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from django.shortcuts import render
+from django.views import View
+
+class ContactView(View):
+    def get(self, request):
+        return render(request, 'students/contacts.html')</code></pre>
+    </div>
+
+<p>Снаружи это почти неотличимо от функции: тот же <code class="inl">request</code>, тот же <code class="inl">render</code>. Разница в том, что методов может быть несколько. Если понадобится обработать отправку формы, рядом появится <code class="inl">post</code>.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/views.py · два метода</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">class ContactView(View):
+    def get(self, request):
+        return render(request, 'students/contacts.html')
+
+    def post(self, request):
+        # обработка отправленной формы
+        return render(request, 'students/contacts.html')</code></pre>
+    </div>
+
+<p>Когда приходит запрос, Django создаёт экземпляр класса и вызывает метод, имя которого совпадает с HTTP-методом: <code class="inl">get</code> для GET, <code class="inl">post</code> для POST. Если метода нет, Django вернёт ошибку «метод не разрешён».</p>
+
+<div class="note"><div class="callout__title">🧠 Класс живёт один запрос</div>
+<p>Экземпляр представления создаётся на каждый запрос заново. Поэтому хранить данные между запросами в атрибутах экземпляра нельзя — для этого есть база, сессии и кэш.</p>
+</div>
+
+</section>
+
+<section class="section" id="template"><h2 class="h2"><span class="badge">🧱</span>TemplateView: шаблон без лишнего</h2>
+
+<p>Если страница статическая, писать <code class="inl">get</code> с <code class="inl">render()</code> не обязательно. <code class="inl">TemplateView</code> уже умеет отдавать шаблон — достаточно указать его имя.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/views.py</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from django.views.generic import TemplateView
+
+class AboutView(TemplateView):
+    template_name = 'students/about.html'</code></pre>
+    </div>
+
+<p>Сравни с предыдущим примером: исчезли импорт <code class="inl">render</code> и метод <code class="inl">get</code>. Осталось главное — путь к шаблону. Это и есть смысл дженериков: типовой сценарий уже написан, тебе нужно только назвать данные.</p>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Класс</th>
+<th>Что нужно указать</th>
+<th>Когда брать</th>
+</tr>
+</thead>
+<tbody><tr><td><code>View</code></td>
+<td>методы <code>get</code>/<code>post</code></td>
+<td>своя логика ответа</td>
+</tr>
+<tr><td><code>TemplateView</code></td>
+<td><code>template_name</code></td>
+<td>статическая страница</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>Маршрут для обоих классов выглядит одинаково: класс превращается в контроллер методом <code class="inl">as_view()</code>.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/urls.py</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from django.urls import path
+
+from .views import AboutView, ContactView
+
+urlpatterns = [
+    path('about/', AboutView.as_view(), name='about'),
+    path('contacts/', ContactView.as_view(), name='contacts'),
+]</code></pre>
+    </div>
+
+<div class="predict"><p class="predict__q">Что вернёт <code class="inl">TemplateView</code>, если в классе не указан <code class="inl">template_name</code>?</p>
+<details class="answer"><summary>Проверить себя</summary><p>Ошибку при попытке отрендерить страницу: классу нечего показывать. В отличие от <code class="inl">DetailView</code>, у <code class="inl">TemplateView</code> нет модели, из которой можно вывести имя шаблона автоматически.</p>
+</details></div>
+
+</section>
+
+<section class="section" id="lifecycle"><h2 class="h2"><span class="badge">🔄</span>Жизненный цикл CBV</h2>
+
+<p>Полезно представлять, что происходит между запросом браузера и готовой страницей. Жизненный цикл CBV — это последовательность шагов при обработке HTTP-запроса классовым представлением.</p>
+
+<ol class="steps"><li class="step"><div class="step__title">Инициализация класса</div>
+<p>Django создаёт экземпляр представления и настраивает его атрибуты под текущий запрос.</p>
+</li>
+<li class="step"><div class="step__title">Маршрутизация</div>
+<p>URL, сопоставленный с представлением, вызывает соответствующий метод класса: <code class="inl">get</code>, <code class="inl">post</code> и так далее.</p>
+</li>
+<li class="step"><div class="step__title">Обработка запроса</div>
+<p>Метод выполняет логику: читает данные из базы, проверяет форму, готовит значения.</p>
+</li>
+<li class="step"><div class="step__title">Получение контекста</div>
+<p><code class="inl">get_context_data</code> собирает данные для передачи в шаблон.</p>
+</li>
+<li class="step"><div class="step__title">Возврат ответа</div>
+<p>Сформированный HTML уходит клиенту — цикл завершён.</p>
+</li>
+</ol>
+
+<p>Эта схема объясняет, почему методы называются именно так. <code class="inl">get_context_data</code> вызывается на четвёртом шаге — поэтому в нём уже есть объект, но ещё нет ответа. А <code class="inl">get</code> на втором-третьем — поэтому он отвечает за сам запрос.</p>
+
+</section>
+
+<section class="section" id="reverse"><h2 class="h2"><span class="badge">🔗</span>reverse и reverse_lazy</h2>
+
+<p>В коде часто нужно получить адрес по имени маршрута, а не писать строку руками. Для этого есть две функции, и разница между ними — в моменте построения адреса.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">reverse · адрес нужен сразу</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from django.urls import reverse
+
+def my_view(request):
+    url = reverse('students:student_detail', kwargs={'pk': 1})
+    return HttpResponseRedirect(url)</code></pre>
+    </div>
+
+<p><code class="inl">reverse</code> строит адрес немедленно. Это удобно внутри функции, когда все маршруты уже загружены.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">reverse_lazy · адрес нужен позже</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from django.urls import reverse_lazy
+from django.views.generic import CreateView
+
+from .models import Student
+
+class StudentCreateView(CreateView):
+    model = Student
+    fields = ['first_name', 'last_name', 'email']
+    template_name = 'students/student_form.html'
+    success_url = reverse_lazy('students:student_list')</code></pre>
+    </div>
+
+<p>В атрибуте класса <code class="inl">success_url</code> вычисляется в момент импорта модуля — когда маршруты ещё могут быть не загружены. Поэтому здесь используют <code class="inl">reverse_lazy</code>: она откладывает построение адреса до сохранения объекта.</p>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Функция</th>
+<th>Когда строит адрес</th>
+<th>Где использовать</th>
+</tr>
+</thead>
+<tbody><tr><td><code>reverse</code></td>
+<td>сразу</td>
+<td>внутри функции или метода</td>
+</tr>
+<tr><td><code>reverse_lazy</code></td>
+<td>при первом обращении</td>
+<td>в атрибутах класса</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div class="note"><div class="callout__title">🧠 Правило простое</div>
+<p>Внутри функции — <code class="inl">reverse</code>. В атрибуте класса — <code class="inl">reverse_lazy</code>. Если сомневаешься, бери вторую: она не сломается от порядка загрузки.</p>
+</div>
+
+</section>
+
+<div class="try">
+      <div class="try__label">Практика · страница контактов</div>
+
+      <h3>Переведи FBV на TemplateView</h3>
+
+      <p>Есть функция <code class="inl">contacts</code>, которая делает <code class="inl">return render(request, 'students/contacts.html')</code>. Перепиши её классом. Что изменится в <code class="inl">urls.py</code>?</p>
+
+      <details class="answer"><summary>Показать ответ</summary><p>Класс <code>ContactsView(TemplateView)</code> с <code>template_name = 'students/contacts.html'</code>. В маршруте имя функции заменится на <code>ContactsView.as_view()</code>. Больше ничего не нужно: ни модели, ни контекста.</p>
+</details>
+      
+    </div>
+
+<div class="quiz" data-answer="c">
+        <p class="quiz__q">Какой класс выбрать для страницы «О школе», которая не читает данные из базы?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A"><code>DeleteView</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B"><code>ListView</code></button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C"><code>TemplateView</code></button>
+        </div>
+
+        <p class="quiz__why" hidden><code>TemplateView</code> создан именно для статических страниц: ему достаточно <code>template_name</code>. <code>ListView</code> требует модель и набор данных, <code>DeleteView</code> — объект для удаления.</p>
+
+      </div>
+
+<div class="quiz" data-answer="a">
+        <p class="quiz__q">Где нужен <code>reverse_lazy</code>, а не <code>reverse</code>?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">В атрибуте класса, например <code>success_url</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">Внутри функции контроллера</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">В шаблоне вместо <code>{% url %}</code></button>
+        </div>
+
+        <p class="quiz__why" hidden>Атрибут класса вычисляется при импорте модуля, когда маршруты могут быть ещё не загружены. <code>reverse_lazy</code> откладывает построение адреса. В шаблоне используют тег <code>{% url %}</code>.</p>
+
+      </div>
+
+<div class="errors"><div class="error-card"><div class="error-card__title">`TemplateDoesNotExist` у TemplateView</div>
+<div class="error-card__row"><b>Причина:</b> В <code class="inl">template_name</code> указан путь, которого нет.</div>
+<div class="error-card__row"><b>Лечение:</b> Сверь строку с реальным файлом: <code class="inl">'students/about.html'</code> и папка <code class="inl">templates/students/</code>.</div>
+</div>
+<div class="error-card"><div class="error-card__title">`NoReverseMatch`</div>
+<div class="error-card__row"><b>Причина:</b> Имя маршрута в <code class="inl">reverse</code> не совпадает с <code class="inl">name=</code> в <code class="inl">urls.py</code> или не передан нужный аргумент.</div>
+<div class="error-card__row"><b>Лечение:</b> Сверь имя и добавь <code class="inl">kwargs</code> с pk, если маршрут его требует.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Запрос POST возвращает «метод не разрешён»</div>
+<div class="error-card__row"><b>Причина:</b> В классе <code class="inl">View</code> описан только <code class="inl">get</code>, а форма отправляется методом POST.</div>
+<div class="error-card__row"><b>Лечение:</b> Добавь метод <code class="inl">post</code> или используй дженерик, который обрабатывает форму сам.</div>
+</div>
+</div>
+
+<div class="summary"><div class="summary__title">✓ Что ты теперь понимаешь</div>
+<ul><li><code class="inl">View</code> — базовый класс, методы <code class="inl">get</code> и <code class="inl">post</code> пишешь сам.</li>
+<li><code class="inl">TemplateView</code> отдаёт шаблон по одному атрибуту.</li>
+<li>Жизненный цикл: инициализация, маршрутизация, обработка, контекст, ответ.</li>
+<li><code class="inl">reverse</code> строит адрес сразу, <code class="inl">reverse_lazy</code> — отложенно.</li>
+<li>Класс регистрируется в маршруте через <code class="inl">as_view()</code>.</li>
+</ul>
+</div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.7 · «Два способа»</span>
+      <span><a href="01-fbv-cbv.html">Назад: FBV и CBV</a> · <a href="03-list-detail.html">Дальше: Списки</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

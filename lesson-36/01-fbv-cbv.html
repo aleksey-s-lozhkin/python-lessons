@@ -1,0 +1,319 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1 · Функция или класс — 6.7</title>
+<meta name="description" content="FBV и CBV в Django: чем функция отличается от класса, что такое CRUD и HTTP-методы, какие преимущества даёт CBV и как читать класс представления.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="fbv-cbv">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.7</span>
+      <span class="brand__title">Два способа<small>Этап 6 · урок 6.7 · FBV и CBV: функции и классы, CRUD на дженериках</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 1 · FBV и CBV</div>
+
+      <h1>Функция или <span class="accent">класс</span></h1>
+
+      <p class="hero__lead">Контроллер можно написать функцией, а можно классом. Первый способ ты знаешь, второй — разберём сейчас. Начнём с CRUD: именно эти четыре операции классы умеют делать за тебя.</p>
+
+      <div class="meta"><span class="chip">⏱ ~25 минут</span><span class="chip">🧩 FBV</span><span class="chip">🏗 CBV</span></div>
+
+    </div>
+
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-fbv-cbv.svg" alt="Иллюстрация: FBV и CBV" width="1200" height="800">
+      
+    </figure>
+
+  </header>
+
+  <div class="narrow">
+<div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+
+      <div><div class="analogy__label">Медянка объясняет</div>
+<p>Сергей и Алиса пекут блины. Сергей каждый раз смешивает муку, яйца и молоко по памяти: просто, всё под контролем, но пока он один. Алиса берёт готовую смесь — добавить воды и нажать кнопку.</p>
+<p>FBV — это Сергей: каждый контроллер написан с нуля. CBV — Алиса: взять готовый класс, настроить под себя и не повторять работу. Для одного блина разницы нет. Для сотни — есть.</p>
+</div>
+
+    </div>
+
+<p><b>Сергей</b> показывает <b>Денису</b> контроллер карточки студента. <b>Алиса</b> приносит такой же по смыслу код, но в виде класса и говорит: «Тут я не пишу ни запрос, ни шаблон — только модель и имя переменной». Денис смотрит на оба файла и спрашивает: «А что именно класс делает за нас?»</p>
+
+<p>Чтобы ответить, нужно сначала вспомнить, какие операции вообще бывают со страницами данных. Их ровно четыре, и они повторяются в любом приложении.</p>
+
+<div class="term"><div class="term__word">FBV</div>
+<p>Function-Based Views — представления на основе функций. Каждый маршрут обслуживает отдельная функция, которая получает request и возвращает ответ.</p>
+<p class="term__example"><code class="inl">def index(request)</code></p>
+</div>
+
+<div class="term"><div class="term__word">CBV</div>
+<p>Class-Based Views — способ определения и обработки представлений с помощью классов. Поведение задаётся методами класса, а готовую логику можно наследовать.</p>
+<p class="term__example"><code class="inl">class StudentDetailView(DetailView)</code></p>
+</div>
+
+<div class="term"><div class="term__word">CRUD</div>
+<p>Аббревиатура четырёх основных операций с данными: Create, Read, Update, Delete — создание, чтение, обновление, удаление.</p>
+<p class="term__example">Create — POST, Read — GET, Update — PUT/PATCH, Delete — DELETE.</p>
+</div>
+
+<div class="term"><div class="term__word">Дженерик</div>
+<p>Предопределённый класс представления, который содержит всю необходимую логику для выполнения CRUD-операций.</p>
+<p class="term__example"><code class="inl">ListView</code>, <code class="inl">DetailView</code>, <code class="inl">CreateView</code>.</p>
+</div>
+
+<section class="section" id="fbv"><h2 class="h2"><span class="badge">🧩</span>Как выглядит функция</h2>
+
+<p>Вот типичный FBV-контроллер из конспекта: он достаёт студента из базы, собирает контекст и отдаёт шаблон. Всё, что происходит, написано по порядку.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/views.py · FBV-контроллер</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">def index(request):
+    student = Student.objects.get(id=1)
+    context = {
+        'student_name': f'{student.first_name} {student.last_name}',
+        'student_year': student.get_year_display(),
+    }
+    return render(request, 'students/index.html', context)</code></pre>
+    </div>
+
+<p>Плюсы очевидны: читается сверху вниз, легко добавить любое условие, не нужно помнить про методы базового класса. Минус тоже очевиден: для карточки другого студента придётся писать почти такую же функцию ещё раз.</p>
+
+<ul><li>вся логика в одной функции — видно сразу;</li>
+<li>легко добавить нестандартную проверку или расчёт;</li>
+<li>но каждая новая страница — новый почти такой же код;</li>
+<li>и каждая правка — правка в каждом похожем контроллере.</li>
+</ul>
+
+</section>
+
+<section class="section" id="crud"><h2 class="h2"><span class="badge">🔁</span>CRUD и HTTP-методы</h2>
+
+<p>CRUD — это четыре основные операции, которые выполняются с данными в приложении. Каждая из них соответствует определённому HTTP-методу.</p>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Операция</th>
+<th>Что делает</th>
+<th>HTTP-метод</th>
+</tr>
+</thead>
+<tbody><tr><td><b>Create</b></td>
+<td>добавляет новые данные</td>
+<td>POST</td>
+</tr>
+<tr><td><b>Read</b></td>
+<td>получает данные</td>
+<td>GET</td>
+</tr>
+<tr><td><b>Update</b></td>
+<td>изменяет существующие данные</td>
+<td>PUT/PATCH</td>
+</tr>
+<tr><td><b>Delete</b></td>
+<td>удаляет данные</td>
+<td>DELETE</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>В браузере ты чаще всего видишь только GET и POST: форма отправляется методом POST, страница запрашивается методом GET. Но CRUD шире: у каждой операции есть свой смысл, и Django-дженерики построены вокруг этих четырёх сценариев.</p>
+
+<div class="note"><div class="callout__title">🧠 CRUD — это про данные, а не про кнопки</div>
+<p>Кнопка «Сохранить» может и создавать, и обновлять запись. Важно, что происходит с данными: появилась новая строка в таблице или изменилась существующая. От этого зависит, какой класс выбрать.</p>
+</div>
+
+</section>
+
+<section class="section" id="cbv"><h2 class="h2"><span class="badge">🏗</span>Как выглядит класс</h2>
+
+<p>Теперь тот же смысл, но классом. Здесь нет ни запроса, ни рендера: только модель, шаблон и имя переменной для шаблона. Всё остальное делает <code class="inl">DetailView</code>.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/views.py · CBV-контроллер</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from django.views.generic import DetailView
+
+from .models import Student
+
+class StudentDetailView(DetailView):
+    model = Student
+    template_name = 'students/student_detail.html'
+    context_object_name = 'student'</code></pre>
+    </div>
+
+<p>Дженерик сам получает объект по первичному ключу из адреса, сам собирает контекст и сам рендерит шаблон. Тебе остаётся назвать модель и объяснить, где лежит разметка.</p>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Что</th>
+<th>FBV</th>
+<th>CBV</th>
+</tr>
+</thead>
+<tbody><tr><td>Получить объект</td>
+<td><code>Student.objects.get(...)</code></td>
+<td>делает <code>DetailView</code></td>
+</tr>
+<tr><td>Собрать контекст</td>
+<td>словарь руками</td>
+<td><code>get_context_data</code></td>
+</tr>
+<tr><td>Вызвать шаблон</td>
+<td><code>render(...)</code></td>
+<td><code>template_name</code></td>
+</tr>
+<tr><td>Обработать форму</td>
+<td>разбор <code>request.POST</code></td>
+<td><code>form_valid</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div class="note"><div class="callout__title">🧠 Атрибуты — это настройки</div>
+<p>Атрибуты класса вроде <code class="inl">model</code> и <code class="inl">template_name</code> — не код, а настройки готового механизма. Думай о них как о переключателях на панели, а не как о программе.</p>
+</div>
+
+</section>
+
+<section class="section" id="read"><h2 class="h2"><span class="badge">📖</span>Как читать класс</h2>
+
+<p>Класс читают сверху вниз: сначала имя и родитель, потом атрибуты, потом методы. Имя отвечает на вопрос «что это за страница», родитель — «какой готовый сценарий используется».</p>
+
+<ol class="steps"><li class="step"><div class="step__title">Имя и родитель</div>
+<p><code class="inl">class StudentDetailView(DetailView)</code> — страница деталей, сценарий взят у <code class="inl">DetailView</code>.</p>
+</li>
+<li class="step"><div class="step__title">Модель</div>
+<p><code class="inl">model = Student</code> — с какой таблицей работает класс. Отсюда Django берёт и имя шаблона по умолчанию.</p>
+</li>
+<li class="step"><div class="step__title">Шаблон и имя переменной</div>
+<p><code class="inl">template_name</code> и <code class="inl">context_object_name</code> — что показать и под каким именем объект попадёт в шаблон.</p>
+</li>
+<li class="step"><div class="step__title">Свои методы</div>
+<p>Если поведение отличается от типового, появляются <code class="inl">get_context_data</code>, <code class="inl">get_queryset</code> и другие. О них — на шестой остановке.</p>
+</li>
+</ol>
+
+<p>И ещё одна важная деталь: класс в маршруте регистрируется через <code class="inl">.as_view()</code>. Этот метод превращает класс в вызываемый объект, который Django использует для обработки запроса. Именно поэтому в <code class="inl">urls.py</code> нельзя написать просто имя класса.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/urls.py</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from django.urls import path
+
+from .views import StudentDetailView
+
+urlpatterns = [
+    path('&lt;int:pk&gt;/', StudentDetailView.as_view(), name='student_detail'),
+]</code></pre>
+    </div>
+
+<div class="predict"><p class="predict__q">Что произойдёт, если в <code class="inl">urls.py</code> указать <code class="inl">StudentDetailView</code> без <code class="inl">as_view()</code>?</p>
+<details class="answer"><summary>Проверить себя</summary><p>Django получит класс вместо функции-контроллера и не сможет его вызвать: при запуске появится ошибка о том, что view не является вызываемым объектом. Класс нужно превратить в контроллер методом <code class="inl">as_view()</code>.</p>
+</details></div>
+
+</section>
+
+<div class="try">
+      <div class="try__label">Практика · перевод контроллера</div>
+
+      <h3>Переведи карточку группы на класс</h3>
+
+      <p>Есть FBV, который достаёт группу по pk и рендерит <code class="inl">students/group_detail.html</code> с переменной <code class="inl">group</code>. Какой класс возьмёшь, какие три атрибута укажешь и что изменится в маршруте?</p>
+
+      <details class="answer"><summary>Показать ход мысли</summary><p>Нужна одна запись по pk — значит <code>DetailView</code>. Атрибуты: <code>model = Group</code>, <code>template_name = 'students/group_detail.html'</code>, <code>context_object_name = 'group'</code>. В маршруте появится <code>GroupDetailView.as_view()</code> вместо имени функции.</p>
+</details>
+      
+    </div>
+
+<div class="quiz" data-answer="a">
+        <p class="quiz__q">Какой HTTP-метод соответствует операции <b>Update</b> в CRUD?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">PUT/PATCH</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">GET</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">POST</button>
+        </div>
+
+        <p class="quiz__why" hidden>Создание — POST, чтение — GET, обновление — PUT/PATCH, удаление — DELETE. В формах Django чаще используется POST, но по смыслу CRUD обновление — это PUT/PATCH.</p>
+
+      </div>
+
+<div class="quiz" data-answer="b">
+        <p class="quiz__q">Что нужно добавить в маршрут, чтобы класс представления обрабатывал запрос?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">ничего, класс работает сам</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B"><code>.as_view()</code></button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">скобки после имени класса</button>
+        </div>
+
+        <p class="quiz__why" hidden>Метод <code>as_view()</code> превращает класс в вызываемый объект, который Django использует как контроллер. Простые скобки создадут экземпляр, но не настроят обработку запроса.</p>
+
+      </div>
+
+<div class="errors"><div class="error-card"><div class="error-card__title">`TypeError: view must be a callable`</div>
+<div class="error-card__row"><b>Причина:</b> В <code class="inl">urls.py</code> передан класс без <code class="inl">as_view()</code>.</div>
+<div class="error-card__row"><b>Лечение:</b> Добавь <code class="inl">.as_view()</code>: <code class="inl">StudentDetailView.as_view()</code>.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Класс есть, а страница не изменилась</div>
+<div class="error-card__row"><b>Причина:</b> Маршрут всё ещё указывает на старую функцию, а класс нигде не зарегистрирован.</div>
+<div class="error-card__row"><b>Лечение:</b> Найди маршрут по адресу страницы и замени функцию на класс с <code class="inl">as_view()</code>.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Непонятно, откуда взялся объект</div>
+<div class="error-card__row"><b>Причина:</b> Кажется, что объект должен передаваться вручную, как в FBV.</div>
+<div class="error-card__row"><b>Лечение:</b> Дженерик получает объект сам по <code class="inl">pk</code> из адреса. Имя переменной задаёт <code class="inl">context_object_name</code>.</div>
+</div>
+</div>
+
+<div class="summary"><div class="summary__title">✓ Что ты теперь понимаешь</div>
+<ul><li>FBV — контроллер-функция, CBV — контроллер-класс.</li>
+<li>CRUD: Create, Read, Update, Delete; каждому действию соответствует HTTP-метод.</li>
+<li>Дженерики Django содержат готовую логику типовых операций.</li>
+<li>Класс настраивается атрибутами: модель, шаблон, имя переменной.</li>
+<li>В маршруте класс регистрируется только через <code class="inl">.as_view()</code>.</li>
+</ul>
+</div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.7 · «Два способа»</span>
+      <span><a href="00-start.html">Назад: Подготовка</a> · <a href="02-view.html">Дальше: View</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

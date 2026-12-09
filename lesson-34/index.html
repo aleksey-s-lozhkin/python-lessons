@@ -1,0 +1,173 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>6.5. Хранилище — ORM, модели, миграции, админка и Django shell</title>
+<meta name="description" content="6.5: PostgreSQL и Django ORM. Модели Group, Student и Grade, миграции, админка, Django shell, фикстуры и кастомные команды в проекте school.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="home" data-nopager="1">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.5</span>
+      <span class="brand__title">Хранилище<small>Этап 6 · урок 6.5 · ORM, модели, миграции, админка и Django shell</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="cover-hero">
+    <div class="cover-hero__grid">
+      <div>
+        <div class="hero__eyebrow">Этап 6 · урок 6.5 · 8 остановок</div>
+
+        <h1>Храни<span class="line2">лище</span></h1>
+
+        <p class="cover-hero__lead">Данные школы больше не могут жить в одном файле на ноутбуке. Подключим PostgreSQL, опишем модели Group, Student и Grade, проведём миграции, заглянем в админку и научимся разговаривать с базой через Django shell, фикстуры и кастомные команды.</p>
+
+        <div class="meta meta--top"><span class="chip">⏱ ~4 часа</span><span class="chip">🪟 Windows 11</span><span class="chip">🐘 PostgreSQL</span><span class="chip">🐍 Python 3.12+</span></div>
+
+        
+        <a class="continue-card" id="continue" hidden href="00-start.html"></a>
+      </div>
+
+      <div class="cover-hero__art">
+        <img src="assets/img/hero-cover.svg" alt="Иллюстрация: полки хранилища со школьными карточками и подключением к базе данных" width="1200" height="800">
+        <img class="cover-hero__mascot" src="assets/img/mascot-medyanka.webp" alt="Медянка — медная змейка" width="900" height="900" loading="lazy">
+        <div class="cover-hero__badge">С тобой будет Медянка<span>медная змейка и главный объяснятор</span></div>
+
+      </div>
+
+    </div>
+
+  </header>
+
+  <div class="narrow">
+<p><b>Сергей</b> открывает проект <code class="inl">school</code> и видит знакомую картину: данные лежат в файле <code class="inl">db.sqlite3</code> рядом с кодом. Файл удобный, пока ты один. Но <b>Алиса</b> уже работает на другом ноутбуке, а <b>Денис</b> хочет залить оценки за полгода — и каждый тащит свою копию базы.</p>
+
+<p>Пора переезжать в настоящее хранилище. В этом уроке мы не пишем SQL-запросы руками: Django ORM сделает это за нас. Ты опишешь данные классами, а фреймворк сам создаст таблицы, положит строки и вернёт объекты.</p>
+
+<p>Сначала подключим PostgreSQL и спрячем пароли в <code class="inl">.env</code>. Потом опишем модели, проведём миграции, настроим админку. Дальше — shell, фикстуры и свои команды, чтобы наполнять школу одной строкой в терминале.</p>
+
+<section class="section" id="why"><h2 class="h2"><span class="badge">🧠</span>Зачем вообще ORM?</h2>
+
+<p>Без ORM пришлось бы писать <code class="inl">INSERT INTO students_student ...</code> и следить за каждым полем. С ORM ты работаешь с объектами: создал <code class="inl">Student(...)</code>, вызвал <code class="inl">save()</code> — Django сам собрал запрос.</p>
+
+<div class="principles principles--2x2"><div class="principle"><div class="principle__icon">🧩</div>
+<h3>Модель</h3>
+<p>Класс описывает таблицу: поля становятся колонками, объект — строкой.</p>
+</div>
+<div class="principle"><div class="principle__icon">📜</div>
+<h3>Миграция</h3>
+<p>История изменений схемы. Её хранят в git вместе с кодом.</p>
+</div>
+<div class="principle"><div class="principle__icon">🎛</div>
+<h3>Админка</h3>
+<p>Готовый интерфейс CRUD для моделей: смотреть, добавлять, править.</p>
+</div>
+<div class="principle"><div class="principle__icon">💬</div>
+<h3>Shell</h3>
+<p>Консоль, где можно проверить запрос до того, как он попадёт в контроллер.</p>
+</div>
+</div>
+
+<div class="note"><div class="callout__title">🧠 Важная мысль</div>
+<p>ORM не отменяет базу данных и не делает её быстрее. Он убирает ручной SQL из кода приложения и снижает риск SQL-инъекций за счёт параметризованных запросов.</p>
+</div>
+
+<p>Дальше — восемь остановок. На каждой будет сцена из школы, инструмент и практика. Код копируется в PyCharm, команды выполняются в PowerShell из папки проекта.</p>
+
+</section>
+
+<section class="section" id="overview"><h2 class="h2"><span class="badge">🗺</span>Что соберём к концу урока</h2>
+
+<ul><li>база <code class="inl">school_db</code> и пользователь PostgreSQL;</li>
+<li>модели <code class="inl">Group</code>, <code class="inl">Student</code>, <code class="inl">Grade</code> и связи между ними;</li>
+<li>миграции, применённые к базе;</li>
+<li>админка с поиском и фильтрами;</li>
+<li>запросы в shell, фикстуры и команда наполнения.</li>
+</ul>
+
+<p>Проект <code class="inl">school</code> и приложение <code class="inl">students</code> уже созданы в прошлом уроке. Мы продолжаем их, а не начинаем с нуля.</p>
+
+</section>
+
+    <section class="section" id="map">
+      <div class="kicker">Маршрут</div>
+
+      <h2 class="h2"><span class="badge">🗺️</span>8 остановок</h2>
+
+      <p>Каждая остановка — один понятный шаг. Идти лучше по порядку: следующий урок опирается на предыдущий.</p>
+
+      <figure class="art"><img src="assets/maps/map-lesson.svg" alt="Маршрут урока: 8 остановок" width="1040" height="300" loading="lazy"><figcaption>Маршрут урока: postgresql → модели → миграции → админка → shell → фикстуры → команды → домашка.</figcaption></figure>
+
+      <div class="stops-grid" id="stops"></div>
+
+      <div class="note"><div class="callout__title">🧭 Как читать</div>
+<p>Иди по остановкам по порядку: каждая следующая опирается на предыдущую. Команды выполняй в PowerShell из корня проекта school. Если что-то пошло не так — сначала читай текст ошибки, потом смотри карточки ошибок на странице.</p>
+</div>
+
+    </section>
+
+    <section class="section" id="how">
+      <div class="kicker">Правила игры</div>
+
+      <h2 class="h2"><span class="badge">🎮</span>Три правила, чтобы не запутаться</h2>
+
+      <div class="principles"><div class="principle"><div class="principle__icon">🧱</div>
+<h3>Модель — источник правды</h3>
+<p>Схема таблицы рождается из класса модели. Меняешь поля — меняешь модель, а не базу вручную.</p>
+</div>
+<div class="principle"><div class="principle__icon">📜</div>
+<h3>Миграции — в git</h3>
+<p>Файлы миграций коммитят вместе с моделями. Удалил миграцию — сломал историю у всей команды.</p>
+</div>
+<div class="principle"><div class="principle__icon">🔐</div>
+<h3>Секреты — в .env</h3>
+<p>Пароль базы не хранится в settings.py и не попадает в репозиторий. В git едет только шаблон .env.example.</p>
+</div>
+</div>
+
+      <div class="meta meta--top"><span class="chip">🗂 11 страниц</span><span class="chip">🏁 8 остановок</span><span class="chip">✅ 12 критериев домашки</span></div>
+
+      <p>Начнём с подготовки: проверим, что PostgreSQL и проект готовы к переезду.</p>
+
+      <p><a class="btn" href="00-start.html">Начать урок →</a></p>
+
+    </section>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.5 · «Хранилище»</span>
+      <span><a href="../index.html">Серия</a> · <a href="09-cheatsheet.html">Шпаргалка</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://cdn.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

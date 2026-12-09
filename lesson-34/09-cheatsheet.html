@@ -1,0 +1,650 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>📌 · Шпаргалка — 6.5</title>
+<meta name="description" content="Шпаргалка урока 6.5: настройки PostgreSQL и .env, поля моделей, ForeignKey, миграции, админка, ORM-запросы, фикстуры и кастомные команды. Таблицы и чек-лист.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="cheatsheet">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.5</span>
+      <span class="brand__title">Хранилище<small>Этап 6 · урок 6.5 · ORM, модели, миграции, админка и Django shell</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Шпаргалка · урок 6.5</div>
+
+      <h1>Шпаргалка: <span class="accent">весь склад на листе</span></h1>
+
+      <p class="hero__lead">Один лист на весь урок: подключение PostgreSQL, модели и связи, миграции, админка, shell-запросы, фикстуры и команды. Держи под рукой во время домашки.</p>
+
+      <div class="meta"><span class="chip">📌 9 таблиц</span><span class="chip">🧠 4 термина</span><span class="chip">🖨 Можно печатать</span></div>
+
+    </div>
+
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-cheatsheet.svg" alt="Иллюстрация: Шпаргалка" width="1200" height="800">
+      
+    </figure>
+
+  </header>
+
+  <div class="narrow">
+<div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+
+      <div><div class="analogy__label">Медянка объясняет</div>
+<p>Шпаргалка — это карточка смены на складе: где лежат ключи, как открыть ворота, что делать, если пришёл не тот груз.</p>
+<p>Пробеги таблицы глазами сейчас, а перед домашкой вернись к нужной. Три-четыре возвращения — и порядок запомнится без зубрёжки.</p>
+</div>
+
+    </div>
+
+<div class="term"><div class="term__word">ORM</div>
+<p>Технология связи базы данных и объектно-ориентированного кода. Позволяет работать с таблицами через объекты и методы.</p>
+<p class="term__example">Django ORM — встроенная ORM фреймворка.</p>
+</div>
+
+<div class="term"><div class="term__word">QuerySet</div>
+<p>Упорядоченный набор данных, представляющий запрос к базе. Его можно фильтровать, сортировать и комбинировать.</p>
+<p class="term__example"><code class="inl">Student.objects.filter(...)</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">Миграция</div>
+<p>Файл с инструкциями, который переносит изменения моделей в структуру базы.</p>
+<p class="term__example"><code class="inl">0001_initial.py</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">Фикстура</div>
+<p>Файл с данными для предварительного наполнения базы. Форматы: JSON, XML, YAML.</p>
+<p class="term__example"><code class="inl">students_fixture.json</code>.</p>
+</div>
+
+<section class="section" id="db"><h2 class="h2"><span class="badge">🐘</span>PostgreSQL и настройки</h2>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Параметр</th>
+<th>Значение для school</th>
+</tr>
+</thead>
+<tbody><tr><td><code>ENGINE</code></td>
+<td><code>django.db.backends.postgresql</code></td>
+</tr>
+<tr><td><code>NAME</code></td>
+<td><code>school_db</code></td>
+</tr>
+<tr><td><code>USER</code></td>
+<td><code>school_user</code></td>
+</tr>
+<tr><td><code>PASSWORD</code></td>
+<td>из <code>.env</code></td>
+</tr>
+<tr><td><code>HOST</code></td>
+<td><code>localhost</code></td>
+</tr>
+<tr><td><code>PORT</code></td>
+<td><code>5432</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">.env · имена переменных</span><span class="codecard__badge">env</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">DATABASE_NAME=school_db
+DATABASE_USER=school_user
+DATABASE_PASSWORD=change_me
+DATABASE_HOST=localhost
+DATABASE_PORT=5432</code></pre>
+    </div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">settings.py · подключение</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">import os
+from dotenv import load_dotenv
+
+load_dotenv()
+
+DATABASES = {
+    'default': {
+        'ENGINE': 'django.db.backends.postgresql',
+        'NAME': os.getenv('DATABASE_NAME'),
+        'USER': os.getenv('DATABASE_USER'),
+        'PASSWORD': os.getenv('DATABASE_PASSWORD'),
+        'HOST': os.getenv('DATABASE_HOST'),
+        'PORT': os.getenv('DATABASE_PORT', default='5432'),
+    }
+}</code></pre>
+    </div>
+
+<div class="note"><div class="callout__title">🧠 Важная мысль</div>
+<p>Ставь <code class="inl">psycopg2-binary</code> и <code class="inl">python-dotenv</code>. В git — <code class="inl">.env.example</code>, не <code class="inl">.env</code>.</p>
+</div>
+
+</section>
+
+<section class="section" id="fields"><h2 class="h2"><span class="badge">🧱</span>Поля моделей</h2>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Поле</th>
+<th>Для чего</th>
+<th>Важные параметры</th>
+</tr>
+</thead>
+<tbody><tr><td><code>CharField</code></td>
+<td>строки</td>
+<td><code>max_length</code>, <code>choices</code></td>
+</tr>
+<tr><td><code>IntegerField</code></td>
+<td>целые числа</td>
+<td><code>default</code></td>
+</tr>
+<tr><td><code>DateField</code></td>
+<td>дата</td>
+<td><code>auto_now_add</code></td>
+</tr>
+<tr><td><code>DateTimeField</code></td>
+<td>дата и время</td>
+<td><code>auto_now_add</code>, <code>auto_now</code></td>
+</tr>
+<tr><td><code>BooleanField</code></td>
+<td>истина/ложь</td>
+<td><code>default</code></td>
+</tr>
+<tr><td><code>TextField</code></td>
+<td>большие тексты</td>
+<td><code>blank</code></td>
+</tr>
+<tr><td><code>EmailField</code></td>
+<td>почта</td>
+<td><code>unique</code></td>
+</tr>
+<tr><td><code>ImageField</code></td>
+<td>изображения</td>
+<td>нужен <code>Pillow</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Параметр</th>
+<th>Смысл</th>
+</tr>
+</thead>
+<tbody><tr><td><code>null=True</code></td>
+<td>в базе может быть <code>NULL</code></td>
+</tr>
+<tr><td><code>blank=True</code></td>
+<td>поле можно не заполнять в форме</td>
+</tr>
+<tr><td><code>default</code></td>
+<td>значение по умолчанию</td>
+</tr>
+<tr><td><code>unique=True</code></td>
+<td>значение не повторяется</td>
+</tr>
+<tr><td><code>verbose_name</code></td>
+<td>читаемое имя поля</td>
+</tr>
+<tr><td><code>help_text</code></td>
+<td>подсказка в админке</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">Модель · скелет</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">class Group(models.Model):
+    name = models.CharField(max_length=100, verbose_name='Название')
+
+    def __str__(self):
+        return self.name
+
+    class Meta:
+        verbose_name = 'группа'
+        verbose_name_plural = 'группы'
+        ordering = ['name']</code></pre>
+    </div>
+
+</section>
+
+<section class="section" id="fk"><h2 class="h2"><span class="badge">🔗</span>Связи</h2>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">ForeignKey</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">group = models.ForeignKey(
+    Group,
+    on_delete=models.CASCADE,
+    related_name='students',
+    verbose_name='Группа',
+)</code></pre>
+    </div>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th><code>on_delete</code></th>
+<th>Поведение</th>
+</tr>
+</thead>
+<tbody><tr><td><code>CASCADE</code></td>
+<td>удалить связанные записи</td>
+</tr>
+<tr><td><code>PROTECT</code></td>
+<td>запретить удаление</td>
+</tr>
+<tr><td><code>SET_NULL</code></td>
+<td>поставить <code>NULL</code></td>
+</tr>
+<tr><td><code>SET_DEFAULT</code></td>
+<td>поставить значение по умолчанию</td>
+</tr>
+<tr><td><code>DO_NOTHING</code></td>
+<td>ничего не делать</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Доступ</th>
+<th>Что возвращает</th>
+</tr>
+</thead>
+<tbody><tr><td><code>student.group</code></td>
+<td>объект группы</td>
+</tr>
+<tr><td><code>group.students.all()</code></td>
+<td>QuerySet учеников</td>
+</tr>
+<tr><td><code>grade.student</code></td>
+<td>объект ученика</td>
+</tr>
+<tr><td><code>student.grades.all()</code></td>
+<td>QuerySet оценок</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+</section>
+
+<section class="section" id="commands"><h2 class="h2"><span class="badge">📜</span>Команды manage.py</h2>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Команда</th>
+<th>Что делает</th>
+</tr>
+</thead>
+<tbody><tr><td><code>runserver</code></td>
+<td>запускает сервер разработки</td>
+</tr>
+<tr><td><code>check</code></td>
+<td>проверяет настройки проекта</td>
+</tr>
+<tr><td><code>createsuperuser</code></td>
+<td>создаёт суперпользователя</td>
+</tr>
+<tr><td><code>makemigrations</code></td>
+<td>создаёт файлы миграций</td>
+</tr>
+<tr><td><code>migrate</code></td>
+<td>применяет миграции к базе</td>
+</tr>
+<tr><td><code>showmigrations</code></td>
+<td>показывает состояние миграций</td>
+</tr>
+<tr><td><code>shell</code></td>
+<td>открывает консоль Django</td>
+</tr>
+<tr><td><code>dumpdata</code></td>
+<td>экспортирует данные в фикстуру</td>
+</tr>
+<tr><td><code>loaddata</code></td>
+<td>загружает данные из фикстуры</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">PowerShell · порядок</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">poetry run python manage.py makemigrations students
+poetry run python manage.py migrate
+poetry run python manage.py createsuperuser
+poetry run python manage.py runserver</code></pre>
+    </div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">PowerShell · откат</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">poetry run python manage.py migrate students 0001
+poetry run python manage.py migrate students zero</code></pre>
+    </div>
+
+<div class="note"><div class="callout__title">🧠 Важная мысль</div>
+<p>После изменения модели всегда два шага: <code class="inl">makemigrations</code>, затем <code class="inl">migrate</code>. Одна команда без другой базу не обновит.</p>
+</div>
+
+</section>
+
+<section class="section" id="orm"><h2 class="h2"><span class="badge">💬</span>ORM-запросы</h2>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Метод</th>
+<th>Что делает</th>
+<th>Возвращает</th>
+</tr>
+</thead>
+<tbody><tr><td><code>all()</code></td>
+<td>все объекты</td>
+<td>QuerySet</td>
+</tr>
+<tr><td><code>filter()</code></td>
+<td>подходящие объекты</td>
+<td>QuerySet</td>
+</tr>
+<tr><td><code>exclude()</code></td>
+<td>неподходящие объекты</td>
+<td>QuerySet</td>
+</tr>
+<tr><td><code>get()</code></td>
+<td>ровно один объект</td>
+<td>объект или исключение</td>
+</tr>
+<tr><td><code>create()</code></td>
+<td>создать и сохранить</td>
+<td>объект</td>
+</tr>
+<tr><td><code>save()</code></td>
+<td>сохранить изменения</td>
+<td><code>None</code></td>
+</tr>
+<tr><td><code>update()</code></td>
+<td>массово обновить</td>
+<td>число записей</td>
+</tr>
+<tr><td><code>delete()</code></td>
+<td>удалить</td>
+<td>число записей</td>
+</tr>
+<tr><td><code>order_by()</code></td>
+<td>отсортировать</td>
+<td>QuerySet</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">shell · выборки</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">students = Student.objects.all()
+
+first_year = Student.objects.filter(year=Student.FIRST_YEAR)
+
+student = Student.objects.get(last_name='Иванов')
+
+grades = Grade.objects.filter(student__last_name='Иванов')
+
+Student.objects.filter(year=Student.FIRST_YEAR).update(
+    year=Student.SECOND_YEAR,
+)</code></pre>
+    </div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">shell · отношения</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">group = Group.objects.get(name='9А')
+for student in group.students.all():
+    print(student.first_name, student.last_name)
+
+student = Student.objects.get(last_name='Иванов')
+for grade in student.grades.all():
+    print(grade.subject, grade.value)</code></pre>
+    </div>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Lookup</th>
+<th>Смысл</th>
+</tr>
+</thead>
+<tbody><tr><td><code>field__lt</code></td>
+<td>меньше значения</td>
+</tr>
+<tr><td><code>field__gt</code></td>
+<td>больше значения</td>
+</tr>
+<tr><td><code>related__field</code></td>
+<td>поле связанной модели</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+</section>
+
+<section class="section" id="admin"><h2 class="h2"><span class="badge">🎛</span>Админка</h2>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Настройка</th>
+<th>Зачем</th>
+</tr>
+</thead>
+<tbody><tr><td><code>@admin.register(Model)</code></td>
+<td>зарегистрировать модель</td>
+</tr>
+<tr><td><code>list_display</code></td>
+<td>колонки списка</td>
+</tr>
+<tr><td><code>list_filter</code></td>
+<td>панель фильтров</td>
+</tr>
+<tr><td><code>search_fields</code></td>
+<td>поля поиска</td>
+</tr>
+<tr><td><code>ordering</code></td>
+<td>сортировка списка</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">admin.py · пример</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">@admin.register(Student)
+class StudentAdmin(admin.ModelAdmin):
+    list_display = ('first_name', 'last_name', 'year', 'group')
+    list_filter = ('year', 'group')
+    search_fields = ('first_name', 'last_name')</code></pre>
+    </div>
+
+<div class="note"><div class="callout__title">🧠 Важная мысль</div>
+<p>Поиск по связи — через двойное подчёркивание: <code class="inl">student__last_name</code>. Поля должны существовать в модели.</p>
+</div>
+
+</section>
+
+<section class="section" id="fixtures"><h2 class="h2"><span class="badge">🥫</span>Фикстуры</h2>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">PowerShell · экспорт и загрузка</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">poetry run python -Xutf8 manage.py dumpdata students.Group students.Student students.Grade --output students_fixture.json --indent 4
+poetry run python manage.py loaddata students_fixture.json --format json</code></pre>
+    </div>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Параметр</th>
+<th>Команда</th>
+<th>Смысл</th>
+</tr>
+</thead>
+<tbody><tr><td><code>--output</code></td>
+<td>dumpdata</td>
+<td>файл для записи</td>
+</tr>
+<tr><td><code>--indent</code></td>
+<td>dumpdata</td>
+<td>отступы JSON</td>
+</tr>
+<tr><td><code>-Xutf8</code></td>
+<td>обе</td>
+<td>кодировка на Windows</td>
+</tr>
+<tr><td><code>--format</code></td>
+<td>loaddata</td>
+<td>формат файла</td>
+</tr>
+<tr><td><code>--app</code></td>
+<td>loaddata</td>
+<td>только приложение</td>
+</tr>
+<tr><td><code>--database</code></td>
+<td>loaddata</td>
+<td>выбор базы</td>
+</tr>
+<tr><td><code>--ignorenonexistent</code></td>
+<td>loaddata</td>
+<td>игнор чужих полей</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div class="note"><div class="callout__title">🧠 Важная мысль</div>
+<p>Экспортируй связанные модели вместе: группа, ученик и оценка должны ехать в одном файле.</p>
+</div>
+
+</section>
+
+<section class="section" id="custom"><h2 class="h2"><span class="badge">🕹</span>Кастомные команды</h2>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/management/commands/ · структура</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">students/
+└── management/
+    ├── __init__.py
+    └── commands/
+        ├── __init__.py
+        └── add_students.py</code></pre>
+    </div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">add_students.py · скелет</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from django.core.management.base import BaseCommand
+from students.models import Group, Student
+
+class Command(BaseCommand):
+    help = 'Add test students'
+
+    def handle(self, *args, **kwargs):
+        group, _ = Group.objects.get_or_create(name='9А')
+        Student.objects.get_or_create(
+            first_name='Иван',
+            last_name='Иванов',
+            email='ivan@example.com',
+            year=Student.FIRST_YEAR,
+            group=group,
+        )
+        self.stdout.write(self.style.SUCCESS('Done'))</code></pre>
+    </div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">Вызов другой команды</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from django.core.management import call_command
+
+call_command('loaddata', 'students_fixture.json')</code></pre>
+    </div>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Элемент</th>
+<th>Смысл</th>
+</tr>
+</thead>
+<tbody><tr><td><code>management/</code></td>
+<td>пакет с <code>__init__.py</code></td>
+</tr>
+<tr><td><code>commands/</code></td>
+<td>пакет с <code>__init__.py</code></td>
+</tr>
+<tr><td><code>add_students.py</code></td>
+<td>файл команды</td>
+</tr>
+<tr><td><code>BaseCommand</code></td>
+<td>базовый класс</td>
+</tr>
+<tr><td><code>handle</code></td>
+<td>основная работа</td>
+</tr>
+<tr><td><code>call_command</code></td>
+<td>вызов стандартной команды</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+</section>
+
+<section class="section" id="checklist"><h2 class="h2"><span class="badge">✅</span>Чек-лист перед сдачей</h2>
+
+<ul><li>PostgreSQL подключён, SQLite удалён;</li>
+<li>секреты в <code class="inl">.env</code>, в git — <code class="inl">.env.example</code>;</li>
+<li>модели <code class="inl">Group</code>, <code class="inl">Student</code>, <code class="inl">Grade</code> с <code class="inl">Meta</code> и <code class="inl">__str__</code>;</li>
+<li>миграции созданы, применены и закоммичены;</li>
+<li>модели зарегистрированы в админке, настроены списки и поиск;</li>
+<li>shell-запросы выполнены, скриншоты приложены;</li>
+<li>фикстура создана и загружается;</li>
+<li>кастомная команда очищает данные и грузит фикстуру;</li>
+<li>PR открыт в <code class="inl">develop</code>, лишних файлов нет.</li>
+</ul>
+
+<div class="summary"><div class="summary__title">✓ Что ты теперь понимаешь</div>
+<ul><li>Модель описывает таблицу, миграция переносит изменения в базу.</li>
+<li>Админка и shell работают поверх моделей, а не вместо них.</li>
+<li>Фикстуры наполняют базу, команды автоматизируют повторяющиеся действия.</li>
+<li>Секреты — только в <code class="inl">.env</code>.</li>
+</ul>
+</div>
+
+</section>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.5 · «Хранилище»</span>
+      <span><a href="08-homework.html">Назад: Домашка</a> · <a href="index.html">Обложка</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

@@ -1,0 +1,474 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>📌 · Шпаргалка — 6.7</title>
+<meta name="description" content="Шпаргалка по FBV и CBV в Django: классы представлений, атрибуты, методы, маршруты через as_view, reverse_lazy и таблица CRUD.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="cheatsheet">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.7</span>
+      <span class="brand__title">Два способа<small>Этап 6 · урок 6.7 · FBV и CBV: функции и классы, CRUD на дженериках</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Шпаргалка</div>
+
+      <h1>Шпаргалка: <span class="accent">CBV</span></h1>
+
+      <p class="hero__lead">Одна страница на весь урок: классы, атрибуты, методы, маршруты и соответствие CRUD. Держи под рукой во время домашки.</p>
+
+      <div class="meta"><span class="chip">📌 Справочник</span><span class="chip">🧩 Django</span><span class="chip">🏫 school</span></div>
+
+    </div>
+
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-cheatsheet.svg" alt="Иллюстрация: Шпаргалка" width="1200" height="800">
+      
+    </figure>
+
+  </header>
+
+  <div class="narrow">
+<p>Здесь собраны конструкции урока. Каждая строка — рабочий код, а не псевдокод. Если забыл, какой метод переопределять, начни с таблицы методов.</p>
+
+<div class="term"><div class="term__word">CBV</div>
+<p>Class-Based Views — способ определения и обработки представлений с помощью классов.</p>
+<p class="term__example"><code class="inl">class StudentListView(ListView)</code></p>
+</div>
+
+<div class="term"><div class="term__word">Дженерик</div>
+<p>Готовый класс представления с логикой типовой операции.</p>
+<p class="term__example"><code class="inl">ListView</code>, <code class="inl">DetailView</code>, <code class="inl">CreateView</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">as_view()</div>
+<p>Метод, который превращает класс в контроллер для маршрута.</p>
+<p class="term__example"><code class="inl">StudentListView.as_view()</code></p>
+</div>
+
+<div class="term"><div class="term__word">reverse_lazy</div>
+<p>Отложенное построение адреса по имени маршрута — для атрибутов класса.</p>
+<p class="term__example"><code class="inl">success_url = reverse_lazy('students:student_list')</code></p>
+</div>
+
+<section class="section" id="crud"><h2 class="h2"><span class="badge">🔁</span>CRUD и HTTP</h2>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Операция</th>
+<th>HTTP-метод</th>
+<th>Класс</th>
+</tr>
+</thead>
+<tbody><tr><td>Create</td>
+<td>POST</td>
+<td><code>CreateView</code></td>
+</tr>
+<tr><td>Read</td>
+<td>GET</td>
+<td><code>ListView</code>, <code>DetailView</code></td>
+</tr>
+<tr><td>Update</td>
+<td>PUT/PATCH</td>
+<td><code>UpdateView</code></td>
+</tr>
+<tr><td>Delete</td>
+<td>DELETE</td>
+<td><code>DeleteView</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>В браузерных формах Django использует POST и для создания, и для обновления, и для удаления. Разделение по HTTP-методам важно на уровне смысла операции.</p>
+
+</section>
+
+<section class="section" id="classes"><h2 class="h2"><span class="badge">🏗</span>Классы представлений</h2>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Класс</th>
+<th>Для чего</th>
+<th>Главный метод</th>
+</tr>
+</thead>
+<tbody><tr><td><code>View</code></td>
+<td>базовый класс</td>
+<td><code>get</code>, <code>post</code></td>
+</tr>
+<tr><td><code>TemplateView</code></td>
+<td>статическая страница</td>
+<td><code>get</code></td>
+</tr>
+<tr><td><code>RedirectView</code></td>
+<td>перенаправление</td>
+<td><code>get</code></td>
+</tr>
+<tr><td><code>FormView</code></td>
+<td>форма</td>
+<td><code>get</code>, <code>post</code></td>
+</tr>
+<tr><td><code>DetailView</code></td>
+<td>один объект</td>
+<td><code>get</code></td>
+</tr>
+<tr><td><code>ListView</code></td>
+<td>список объектов</td>
+<td><code>get</code></td>
+</tr>
+<tr><td><code>CreateView</code></td>
+<td>создание</td>
+<td><code>get</code>, <code>post</code></td>
+</tr>
+<tr><td><code>UpdateView</code></td>
+<td>обновление</td>
+<td><code>get</code>, <code>post</code></td>
+</tr>
+<tr><td><code>DeleteView</code></td>
+<td>удаление</td>
+<td><code>get</code>, <code>post</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">Минимальный View и TemplateView</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">from django.shortcuts import render
+from django.views import View
+from django.views.generic import TemplateView
+
+class ContactView(View):
+    def get(self, request):
+        return render(request, 'students/contacts.html')
+
+class AboutView(TemplateView):
+    template_name = 'students/about.html'</code></pre>
+    </div>
+
+</section>
+
+<section class="section" id="attrs"><h2 class="h2"><span class="badge">⚙️</span>Атрибуты</h2>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Атрибут</th>
+<th>Классы</th>
+<th>Что задаёт</th>
+</tr>
+</thead>
+<tbody><tr><td><code>model</code></td>
+<td>все дженерики с моделью</td>
+<td>таблицу</td>
+</tr>
+<tr><td><code>template_name</code></td>
+<td><code>TemplateView</code>, <code>ListView</code>, <code>DetailView</code>, формы</td>
+<td>файл шаблона</td>
+</tr>
+<tr><td><code>context_object_name</code></td>
+<td><code>ListView</code>, <code>DetailView</code></td>
+<td>имя переменной</td>
+</tr>
+<tr><td><code>fields</code></td>
+<td><code>CreateView</code>, <code>UpdateView</code></td>
+<td>поля формы</td>
+</tr>
+<tr><td><code>success_url</code></td>
+<td><code>CreateView</code>, <code>UpdateView</code>, <code>DeleteView</code></td>
+<td>адрес после сохранения</td>
+</tr>
+<tr><td><code>app_name</code></td>
+<td>urls.py приложения</td>
+<td>пространство имён</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">ListView и DetailView</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">class StudentListView(ListView):
+    model = Student
+    template_name = 'students/student_list.html'
+    context_object_name = 'students'
+
+class StudentDetailView(DetailView):
+    model = Student
+    template_name = 'students/student_detail.html'
+    context_object_name = 'student'</code></pre>
+    </div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">CreateView и DeleteView</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">class StudentCreateView(CreateView):
+    model = Student
+    fields = ['first_name', 'last_name', 'email', 'year', 'group']
+    template_name = 'students/student_form.html'
+    success_url = reverse_lazy('students:student_list')
+
+class StudentDeleteView(DeleteView):
+    model = Student
+    template_name = 'students/student_confirm_delete.html'
+    success_url = reverse_lazy('students:student_list')</code></pre>
+    </div>
+
+</section>
+
+<section class="section" id="methods"><h2 class="h2"><span class="badge">🔧</span>Методы</h2>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Метод</th>
+<th>Когда</th>
+<th>Зачем переопределять</th>
+</tr>
+</thead>
+<tbody><tr><td><code>get</code></td>
+<td>GET-запрос</td>
+<td>своя логика ответа</td>
+</tr>
+<tr><td><code>post</code></td>
+<td>POST-запрос</td>
+<td>своя обработка формы</td>
+</tr>
+<tr><td><code>get_context_data</code></td>
+<td>перед рендером</td>
+<td>добавить данные в контекст</td>
+</tr>
+<tr><td><code>get_queryset</code></td>
+<td>получение списка</td>
+<td>фильтр и сортировка</td>
+</tr>
+<tr><td><code>get_object</code></td>
+<td>получение объекта</td>
+<td>проверка и изменение</td>
+</tr>
+<tr><td><code>form_valid</code></td>
+<td>форма валидна</td>
+<td>дополнить объект</td>
+</tr>
+<tr><td><code>form_invalid</code></td>
+<td>ошибки формы</td>
+<td>своё сообщение</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">Переопределение с super()</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">class StudentDetailView(DetailView):
+    model = Student
+    template_name = 'students/student_detail.html'
+    context_object_name = 'student'
+
+    def get_context_data(self, **kwargs):
+        context = super().get_context_data(**kwargs)
+        context['grades_count'] = Grade.objects.filter(student=self.object).count()
+        return context</code></pre>
+    </div>
+
+<div class="note"><div class="callout__title">🧠 Порядок в методе</div>
+<p>Сначала вызови <code class="inl">super()</code>, потом добавь своё, потом верни результат. В <code class="inl">form_valid</code> возврат <code class="inl">super().form_valid(form)</code> обязателен: он сохраняет объект и делает редирект.</p>
+</div>
+
+</section>
+
+<section class="section" id="urls"><h2 class="h2"><span class="badge">🔗</span>Маршруты</h2>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/urls.py</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">app_name = 'students'
+
+urlpatterns = [
+    path('', StudentListView.as_view(), name='student_list'),
+    path('new/', StudentCreateView.as_view(), name='student_create'),
+    path('&lt;int:pk&gt;/', StudentDetailView.as_view(), name='student_detail'),
+    path('&lt;int:pk&gt;/edit/', StudentUpdateView.as_view(), name='student_edit'),
+    path('&lt;int:pk&gt;/delete/', StudentDeleteView.as_view(), name='student_delete'),
+]</code></pre>
+    </div>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Где</th>
+<th>Что писать</th>
+<th>Зачем</th>
+</tr>
+</thead>
+<tbody><tr><td>Шаблон</td>
+<td><code>{% url 'students:student_list' %}</code></td>
+<td>ссылка по имени</td>
+</tr>
+<tr><td>Шаблон с pk</td>
+<td><code>{% url 'students:student_detail' student.pk %}</code></td>
+<td>аргумент маршрута</td>
+</tr>
+<tr><td>Функция</td>
+<td><code>reverse('students:student_list')</code></td>
+<td>адрес сразу</td>
+</tr>
+<tr><td>Атрибут класса</td>
+<td><code>reverse_lazy('students:student_list')</code></td>
+<td>адрес отложенно</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Шаблон по умолчанию</th>
+<th>Для чего</th>
+</tr>
+</thead>
+<tbody><tr><td><code>&lt;app&gt;/&lt;model&gt;_list.html</code></td>
+<td><code>ListView</code></td>
+</tr>
+<tr><td><code>&lt;app&gt;/&lt;model&gt;_detail.html</code></td>
+<td><code>DetailView</code></td>
+</tr>
+<tr><td><code>&lt;app&gt;/&lt;model&gt;_form.html</code></td>
+<td><code>CreateView</code>, <code>UpdateView</code></td>
+</tr>
+<tr><td><code>&lt;app&gt;/&lt;model&gt;_confirm_delete.html</code></td>
+<td><code>DeleteView</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Имя переменной по умолчанию</th>
+<th>Для чего</th>
+</tr>
+</thead>
+<tbody><tr><td><code>&lt;model&gt;_list</code></td>
+<td><code>ListView</code></td>
+</tr>
+<tr><td><code>&lt;model&gt;</code></td>
+<td><code>DetailView</code>, формы</td>
+</tr>
+</tbody>
+</table>
+</div>
+
+</section>
+
+<section class="section" id="templates"><h2 class="h2"><span class="badge">🧱</span>Шаблоны форм</h2>
+
+<p>Один шаблон формы обслуживает создание и редактирование. Для удаления нужен отдельный файл с подтверждением: объект удаляется только по POST.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/student_form.html</span><span class="codecard__badge">html</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-html">{% extends 'students/base.html' %}
+
+{% block content %}
+&lt;h1&gt;Студент&lt;/h1&gt;
+&lt;form method="post"&gt;
+    {% csrf_token %}
+    {{ form.as_p }}
+    &lt;button type="submit"&gt;Сохранить&lt;/button&gt;
+    &lt;a href="{% url 'students:student_list' %}"&gt;Отмена&lt;/a&gt;
+&lt;/form&gt;
+{% endblock %}</code></pre>
+    </div>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">students/student_confirm_delete.html</span><span class="codecard__badge">html</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-html">{% extends 'students/base.html' %}
+
+{% block content %}
+&lt;h1&gt;Удалить студента&lt;/h1&gt;
+&lt;p&gt;Удалить «{{ student.first_name }} {{ student.last_name }}»?&lt;/p&gt;
+&lt;form method="post"&gt;
+    {% csrf_token %}
+    &lt;button type="submit"&gt;Удалить&lt;/button&gt;
+    &lt;a href="{% url 'students:student_list' %}"&gt;Отмена&lt;/a&gt;
+&lt;/form&gt;
+{% endblock %}</code></pre>
+    </div>
+
+</section>
+
+<section class="section" id="steps"><h2 class="h2"><span class="badge">🪜</span>Порядок перевода</h2>
+
+<p>Когда переводишь готовый FBV на класс, держись одной последовательности. Она экономит время на поиске ошибок.</p>
+
+<ol class="steps"><li class="step"><div class="step__title">Определи тип страницы</div>
+<p>Список, карточка, создание, правка, удаление или статика — от этого зависит дженерик.</p>
+</li>
+<li class="step"><div class="step__title">Напиши класс</div>
+<p>Модель, шаблон, имя переменной. Пока не добавляй переопределения: сначала пусть работает типовой сценарий.</p>
+</li>
+<li class="step"><div class="step__title">Замени маршрут</div>
+<p>В <code class="inl">urls.py</code> функция становится классом с <code class="inl">.as_view()</code>.</p>
+</li>
+<li class="step"><div class="step__title">Проверь шаблон</div>
+<p>Имя переменной и ссылки. Если контекст раньше назывался иначе, поправь <code class="inl">context_object_name</code>.</p>
+</li>
+<li class="step"><div class="step__title">Добавь поведение</div>
+<p>Только теперь переопределяй методы: контекст, выборку, форму.</p>
+</li>
+</ol>
+
+</section>
+
+<section class="section" id="checklist"><h2 class="h2"><span class="badge">✅</span>Перед проверкой</h2>
+
+<ul><li>в маршруте стоит <code class="inl">.as_view()</code>;</li>
+<li>шаблон существует по указанному пути;</li>
+<li>имя переменной в шаблоне совпадает с <code class="inl">context_object_name</code>;</li>
+<li>в форме есть <code class="inl">method="post"</code> и <code class="inl">{% csrf_token %}</code>;</li>
+<li>у создания, правки и удаления задан <code class="inl">success_url</code>;</li>
+<li>все адреса заканчиваются на <code class="inl">/</code>;</li>
+<li>пройден сценарий: список → карточка → правка → сохранение → удаление.</li>
+</ul>
+
+</section>
+
+<div class="summary"><div class="summary__title">✓ Что ты теперь понимаешь</div>
+<ul><li>FBV — функция с <code class="inl">request</code>; CBV — класс с методами <code class="inl">get</code>/<code class="inl">post</code> и <code class="inl">as_view()</code>.</li>
+<li>TemplateView отдаёт шаблон, ListView и DetailView — список и детали объекта.</li>
+<li>CreateView, UpdateView и DeleteView закрывают CRUD; <code class="inl">success_url</code> задаёт адрес возврата.</li>
+<li>Переопределяй <code class="inl">get_queryset</code>, <code class="inl">get_context_data</code> и <code class="inl">form_valid</code>, когда стандартного поведения мало.</li>
+</ul>
+</div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.7 · «Два способа»</span>
+      <span><a href="08-homework.html">Назад: Домашка</a> · <a href="index.html">Обложка</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

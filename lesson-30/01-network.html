@@ -1,0 +1,320 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>1 · Как письмо находит адресата — 6.1</title>
+<meta name="description" content="IP-адреса и порты, домены и DNS, путь запроса от браузера до сервера. Команды ipconfig и tracert, loopback 127.0.0.1 и разбор URL.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="network">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.1</span>
+      <span class="brand__title">Невидимая сеть<small>Этап 6 · урок 6.1 · как работает веб: сеть, DNS, HTTP и сервер без фреймворка</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 1 · Сеть и DNS</div>
+
+      <h1>Как письмо находит <span class="accent">адресата</span></h1>
+
+      <p class="hero__lead">Сайт начинается не с кода, а с адреса. Пока браузер не поймёт, на какой компьютер и в какую дверь стучаться, никакой HTTP не начнётся. Разберём IP, порты, домены и DNS — и соберём путь одного запроса.</p>
+
+      <div class="meta"><span class="chip">⏱ ~30 минут</span><span class="chip">🌐 сеть</span><span class="chip">📮 DNS</span></div>
+
+    </div>
+
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-network.svg" alt="Иллюстрация: Сеть и DNS" width="1200" height="800">
+      
+    </figure>
+
+  </header>
+
+  <div class="narrow">
+<div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+
+      <div><div class="analogy__label">Медянка объясняет</div>
+<p>Чтобы отправить письмо, нужен адрес дома и номер квартиры. Дом — это IP-адрес, квартира — порт. А имя «школа на Ленина» — домен: людям удобнее помнить имя, чем цифры.</p>
+<p>DNS — справочная: по имени выдаёт точный адрес. Один раз сходил, запомнил — в следующий раз идёшь быстрее.</p>
+</div>
+
+    </div>
+
+<p><b>Сергей</b> вводит в браузер <code class="inl">sky.pro</code> и ждёт. <b>Алиса</b> спрашивает: «А как браузер понял, куда идти? Там же нет ни одной цифры».</p>
+
+<p><b>Денис</b> открывает терминал: «Сначала браузер узнаёт IP-адрес по имени, потом стучится в нужный порт, и только потом отправляет HTTP-запрос. Давай разложим по шагам».</p>
+
+<section class="section" id="ip"><h2 class="h2"><span class="badge">📮</span>IP-адрес: у каждого дома свой номер</h2>
+
+<p>В компьютерной сети каждый участник определяется <b>IP-адресом</b> — специальным адресом, который позволяет идентифицировать компьютер или сервер в глобальной сети.</p>
+
+<div class="term"><div class="term__word">IP-адрес</div>
+<p>Специальный адрес, который позволяет идентифицировать компьютер или сервер в глобальной сети. По нему пакет находит нужную машину.</p>
+<p class="term__example">Пример IPv4-адреса: <code class="inl">192.168.1.1</code>.</p>
+</div>
+
+<p>Основных версий две. <b>IPv4</b> — 32 бита, четыре числа от 0 до 255 через точку: <code class="inl">192.168.1.1</code>. <b>IPv6</b> — 128 бит, восемь групп шестнадцатеричных чисел: <code class="inl">2001:0db8:85a3:0000:0000:8a2e:0370:7334</code>.</p>
+
+<ul><li><b>Публичные</b> IP уникальны во всём интернете, <b>частные</b> — внутри локальной сети и глобально не уникальны.</li>
+<li><b>Статические</b> назначаются на постоянной основе, <b>динамические</b> — временно и могут меняться при подключении.</li>
+<li>У домашнего компьютера чаще «серый» (частный) адрес, у сервера — «белый» (публичный).</li>
+</ul>
+
+<p>На Windows адрес компьютера показывает встроенная команда <code class="inl">ipconfig</code>. Нас в её выводе интересует строка IPv4-адреса.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">Узнать свой IP</span><span class="codecard__badge">PowerShell</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">ipconfig</code></pre>
+    </div>
+
+<p>Отдельно стоит запомнить <code class="inl">127.0.0.1</code> — локальный адрес, который указывает на этот же компьютер. В Linux и macOS этот интерфейс называется <code class="inl">lo</code>, а в Windows <code class="inl">ipconfig</code> показывает <code class="inl">Loopback Pseudo-Interface 1</code>. Именно по этому адресу ты откроешь свой мини-сервер.</p>
+
+<div class="try">
+      <div class="try__label">Задача 1 · Читаем адрес</div>
+
+      <h3>Какой адрес куда ведёт?</h3>
+
+      <p>Перед тобой два адреса: <code class="inl">89.108.88.99</code> и <code class="inl">127.0.0.1</code>. Какой из них доступен из интернета, а какой — только с твоего компьютера?</p>
+
+      <details class="answer"><summary>Показать разбор</summary><p><code>89.108.88.99</code> — публичный («белый») адрес сервера, он может быть доступен из сети. <code>127.0.0.1</code> — петля на собственный компьютер: снаружи по нему не постучатся. Для локальной разработки это нормально и безопасно.</p>
+</details>
+      
+    </div>
+
+</section>
+
+<section class="section" id="ports"><h2 class="h2"><span class="badge">🚪</span>Порт: какая дверь в доме</h2>
+
+<p>IP приводит пакет к компьютеру, но на нём работает много программ. Чтобы понять, какому процессу отдать запрос, используется <b>порт</b> — числовой идентификатор конкретного процесса на сервере.</p>
+
+<div class="term"><div class="term__word">Порт</div>
+<p>Число, которое определяет, какому процессу на сервере предназначен запрос. Если порт в адресе не указан, HTTP использует 80, а HTTPS — 443.</p>
+<p class="term__example">В адресе <code class="inl">http://localhost:8000/</code> порт — <code class="inl">8000</code>.</p>
+</div>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Протокол</th>
+<th>Порт по умолчанию</th>
+<th>Когда указывать</th>
+</tr>
+</thead>
+<tbody><tr><td>HTTP</td>
+<td>80</td>
+<td>обычно не пишут; для локального сервера пишут явно</td>
+</tr>
+<tr><td>HTTPS</td>
+<td>443</td>
+<td>обычно не пишут, он подставляется сам</td>
+</tr>
+<tr><td>Свой сервер</td>
+<td>8000, 8080</td>
+<td>пишут всегда, если порт нестандартный: <code class="inl">127.0.0.1:8000</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>Один порт в один момент может занимать только один процесс. Если запустить второй сервер на том же <code class="inl">8000</code>, появится ошибка «адрес уже используется» — об этом подробнее на остановке про сервер.</p>
+
+<div class="try">
+      <div class="try__label">Задача 2 · Собери адрес</div>
+
+      <h3>Куда стучаться?</h3>
+
+      <p>Тебе нужен локальный сервер на порту <code class="inl">8000</code>, страница <code class="inl">/about</code>, протокол HTTP. Запиши адрес целиком.</p>
+
+      <details class="answer"><summary>Показать ответ</summary><p><code>http://127.0.0.1:8000/about</code>. Схема — <code>http</code>, хост — <code>127.0.0.1</code>, порт — <code>8000</code>, путь — <code>/about</code>. Если порт не указать, браузер попробует 80 и, скорее всего, получит отказ.</p>
+</details>
+      
+    </div>
+
+</section>
+
+<section class="section" id="dns"><h2 class="h2"><span class="badge">📖</span>Домен и DNS: справочная сети</h2>
+
+<p>Людям проще помнить <a href="https://google.com/" target="_blank">google.com</a>, чем <code class="inl">172.217.17.99</code>. За удобные имена отвечают домены, а за их связь с адресами — DNS.</p>
+
+<div class="term"><div class="term__word">Домен</div>
+<p>Уникальное имя для сервиса в глобальной сети. Оно используется для однозначного позиционирования веб-приложения и удобного обращения пользователей.</p>
+<p class="term__example"><code class="inl">sky.pro</code>, <code class="inl">google.com</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">DNS</div>
+<p>Domain Name System — распределённая система, которая хранит и распространяет информацию о доменных именах и чаще всего используется для определения IP-адреса по имени хоста.</p>
+<p class="term__example">Пользователь сначала попадает на DNS-сервер, а тот подсказывает адрес конечного сервера.</p>
+</div>
+
+<p>DNS — не один центральный сервер со всей информацией, а множество узлов. У системы три важных свойства:</p>
+
+<ul><li><b>Распределённая</b>: информация дублируется по узлам, при отказе одного подключается другой.</li>
+<li><b>Кешируемая</b>: найденный адрес временно хранится в кеше, чтобы не ходить в сеть каждый раз.</li>
+<li><b>Резервируемая</b>: для стран и регионов резервируются доменные имена и адреса.</li>
+</ul>
+
+<p>Проверить, через какие узлы идёт запрос до сервиса, помогает трассировка. В Windows команда называется <code class="inl">tracert</code>, в Linux и macOS — <code class="inl">traceroute</code>.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">Трассировка в Windows</span><span class="codecard__badge">PowerShell</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-bash">tracert google.com</code></pre>
+    </div>
+
+<p>В выводе будут строки с адресами и временем отклика. Звёздочки вместо адреса означают, что узел не ответил; это не всегда авария — часть узлов просто не отвечает на служебные пакеты.</p>
+
+<div class="predict"><p class="predict__q">Ты сменил DNS-сервер, но старый адрес сайта всё ещё открывается. Почему?</p>
+<details class="answer"><summary>Проверить себя</summary><p>Сработал кеш: DNS-ответы временно хранятся, чтобы не нагружать сеть. Старое значение живёт, пока не истечёт его время жизни. Помогает сброс кеша DNS и ожидание.</p>
+</details></div>
+
+</section>
+
+<section class="section" id="path"><h2 class="h2"><span class="badge">🧭</span>Путь запроса: собираем URL по частям</h2>
+
+<p>Когда адрес известен, браузер формирует URL. <b>URL</b> — адрес ресурса в интернете, который определяет, на какой сервер уходит запрос. У него есть постоянные части.</p>
+
+<div class="table-wrap"><table class="table--compact"><thead><tr><th>Часть</th>
+<th>Пример</th>
+<th>Что означает</th>
+</tr>
+</thead>
+<tbody><tr><td>Протокол</td>
+<td><code class="inl">https</code></td>
+<td>по какому правилу общаемся; HTTPS — защищённое соединение</td>
+</tr>
+<tr><td>Хост (домен)</td>
+<td><code class="inl">petstore.com</code></td>
+<td>на какой сервер идём</td>
+</tr>
+<tr><td>Порт</td>
+<td><code class="inl">8000</code></td>
+<td>какому процессу на сервере стучимся</td>
+</tr>
+<tr><td>Путь</td>
+<td><code class="inl">/store/orders</code></td>
+<td>какой ресурс просим</td>
+</tr>
+<tr><td>Параметры</td>
+<td><code class="inl">sort=desc&amp;group=client</code></td>
+<td>уточняют запрос после знака <code class="inl">?</code></td>
+</tr>
+</tbody>
+</table>
+</div>
+
+<p>Полный пример из источника: <code class="inl">https://petstore.com:8000/store/orders?sort=desc&amp;group=client</code>. Читается слева направо: протокол, хост, порт, путь, параметры. Параметры разделяются знаком <code class="inl">&amp;</code> и состоят из пар «ключ=значение».</p>
+
+<div class="try">
+      <div class="try__label">Задача 3 · Разбери URL</div>
+
+      <h3>Где здесь порт и путь?</h3>
+
+      <p>Разбери адрес <code class="inl">http://127.0.0.1:8000/students?group=21&amp;sort=name</code>. Назови протокол, хост, порт, путь и параметры.</p>
+
+      <details class="answer"><summary>Показать разбор</summary><p>Протокол — <code>http</code>, хост — <code>127.0.0.1</code>, порт — <code>8000</code>, путь — <code>/students</code>, параметры — <code>group=21</code> и <code>sort=name</code>. Порт здесь важен: без него браузер пошёл бы на 80.</p>
+</details>
+      
+    </div>
+
+<div class="note"><div class="callout__title">🧠 Адрес и запрос — разные вещи</div>
+<p>Адрес — это ещё не запрос. Браузер сначала находит IP через DNS, затем открывает соединение с нужным портом и только потом отправляет HTTP-запрос. Об этом — следующая остановка.</p>
+</div>
+
+</section>
+
+<div class="errors"><div class="error-card"><div class="error-card__title">Путаю домен и IP</div>
+<div class="error-card__row"><b>Причина:</b> Домен — имя для людей, IP — адрес для сети. Браузеру в итоге нужен IP, поэтому он идёт в DNS.</div>
+<div class="error-card__row"><b>Лечение:</b> Если сайт не открывается по имени, проверь DNS; если не открывается по IP — проверь порт и сам сервер.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Забыл порт у локального сервера</div>
+<div class="error-card__row"><b>Причина:</b> По умолчанию HTTP идёт на 80, а твой сервер слушает 8000.</div>
+<div class="error-card__row"><b>Лечение:</b> Пиши порт явно: <code class="inl">http://127.0.0.1:8000/</code>.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Жду, что 127.0.0.1 откроется у друга</div>
+<div class="error-card__row"><b>Причина:</b> Loopback-адрес всегда указывает на собственный компьютер.</div>
+<div class="error-card__row"><b>Лечение:</b> Для доступа по сети нужен адрес машины в локальной сети или публичный IP и настройка сервера.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Считаю, что DNS — один сервер</div>
+<div class="error-card__row"><b>Причина:</b> DNS распределена по множеству узлов и кешируется.</div>
+<div class="error-card__row"><b>Лечение:</b> Если запись не обновилась, дело может быть в кеше, а не в «поломке интернета».</div>
+</div>
+</div>
+
+<section class="section" id="check"><h2 class="h2"><span class="badge">✅</span>Проверь себя</h2>
+
+<div class="quiz" data-answer="c">
+        <p class="quiz__q">Что такое DNS?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">Программа для отправки писем</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">Единый сервер со всеми доменами</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">Распределённая система, которая по имени хоста находит IP-адрес</button>
+        </div>
+
+        <p class="quiz__why" hidden>DNS — распределённая система. Она хранит и распространяет информацию о доменных именах и чаще всего помогает определить IP-адрес по имени.</p>
+
+      </div>
+
+<div class="quiz" data-answer="a">
+        <p class="quiz__q">Сервер слушает порт 8000. Какой адрес откроет его на твоём компьютере?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">http://127.0.0.1:8000</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">http://8000.127.0.0.1</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">http://127.0.0.1</button>
+        </div>
+
+        <p class="quiz__why" hidden>Хост и порт разделяются двоеточием: <code>http://127.0.0.1:8000</code>. Без порта браузер пойдёт на 80.</p>
+
+      </div>
+
+</section>
+
+<div class="summary"><div class="summary__title">✓ Что ты теперь понимаешь</div>
+<ul><li>IP-адрес идентифицирует компьютер или сервер в сети, порт — конкретный процесс на нём.</li>
+<li>Домен — удобное имя, DNS — распределённая и кешируемая система, которая связывает имя с IP.</li>
+<li><code class="inl">127.0.0.1</code> — петля на собственный компьютер, по ней проверяют локальные серверы.</li>
+<li>URL состоит из протокола, хоста, порта, пути и параметров.</li>
+<li>Трассировка <code class="inl">tracert</code> показывает путь запроса по узлам сети.</li>
+</ul>
+</div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.1 · «Невидимая сеть»</span>
+      <span><a href="00-start.html">Назад: Подготовка</a> · <a href="02-http.html">Дальше: HTTP</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

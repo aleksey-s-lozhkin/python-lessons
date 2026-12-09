@@ -1,0 +1,280 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>7 · Статика — 6.4</title>
+<meta name="description" content="Статика Django-приложения: STATIC_URL, папка students/static/students, подключение CSS и картинок прямыми путями.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="static">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">6.4</span>
+      <span class="brand__title">Знакомство с Django<small>Этап 6 · урок 6.4 · Проект, приложение, маршруты и первый ответ</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+
+  <div class="lessonbar__progress" id="reading"></div>
+
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 7 · Статика</div>
+
+      <h1>Статика: <span class="accent">мебель и краска</span></h1>
+
+      <p class="hero__lead">Страница уже открывается, но выглядит как черновик: стили лежат мимо Django. Подключим статику приложения через <code class="inl">STATIC_URL</code> и папку <b>students/static/students</b>, чтобы Bootstrap и собственный CSS наконец применились.</p>
+
+      <div class="meta"><span class="chip">⏱ ~30 минут</span><span class="chip">🎨 статика</span><span class="chip">📁 students/static</span></div>
+
+    </div>
+
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-static.svg" alt="Иллюстрация: Статика" width="1200" height="800">
+      
+    </figure>
+
+  </header>
+
+  <div class="narrow">
+<div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+
+      <div><div class="analogy__label">Медянка объясняет</div>
+<p>Ты снял квартиру. Стены и проводка есть, но мебель никто не привозил: стоит только матрас.</p>
+<p>Статика — это мебель и краска: CSS, картинки и шрифты. Django отдаёт файлы как есть, без обработки, а браузер применяет их к странице.</p>
+</div>
+
+    </div>
+
+<p><b>Денис</b> открыл страницу: HTML на месте, а вместо стилей — голый текст. <b>Алиса</b> проверила адрес стилей и получила <b>404</b>. Проблема не в HTML, а в том, где Django ищет файлы.</p>
+
+<p>Статические файлы — это CSS, JavaScript, изображения и шрифты, которые не меняются для каждого запроса. Django отдаёт их отдельно от HTML, чтобы не собирать заново на каждый заход.</p>
+
+<section class="section" id="settings"><h2 class="h2"><span class="badge">⚙️</span>Настраиваем статику</h2>
+
+<p>За статику отвечает приложение <code class="inl">django.contrib.staticfiles</code>. Оно уже добавлено в <code class="inl">INSTALLED_APPS</code> при создании проекта — проверь, что не удалил.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">config/settings.py · статика</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">INSTALLED_APPS = [
+    # ...
+    'django.contrib.staticfiles',
+    # ...
+]
+
+STATIC_URL = '/static/'</code></pre>
+    </div>
+
+<div class="term"><div class="term__word">Статика</div>
+<p>Файлы, которые не меняются от запроса к запросу: CSS, JavaScript, картинки, шрифты.</p>
+<p class="term__example">Стили страницы и логотип школы.</p>
+</div>
+
+<div class="term"><div class="term__word">STATIC_URL</div>
+<p>Базовый URL, по которому статика доступна в браузере. Если файл лежит в <code class="inl">students/static/students/css/style.css</code>, он откроется по <code class="inl">/static/students/css/style.css</code>.</p>
+<p class="term__example"><code class="inl">STATIC_URL = '/static/'</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">Статика приложения</div>
+<p>Django сам находит папку <code class="inl">static</code> внутри приложения. Файл из <code class="inl">students/static/students/</code> доступен по адресу <code class="inl">/static/students/...</code>.</p>
+<p class="term__example"><code class="inl">students/static/students/css/style.css</code>.</p>
+</div>
+
+<div class="term"><div class="term__word">STATICFILES_DIRS</div>
+<p>Дополнительные папки для общих файлов вне приложений. В этом уроке не нужен: статику держим внутри <b>students</b>.</p>
+<p class="term__example"><code class="inl">BASE_DIR / 'static'</code> — только если появится общая папка.</p>
+</div>
+
+<div class="note"><div class="callout__title">🧠 Почему две students</div>
+<p>Первая <b>students</b> — папка приложения, вторая — пространство имён статики. Внутренняя папка защищает от конфликта: файл <code class="inl">css/style.css</code> из другого приложения не перезапишет твой.</p>
+</div>
+
+</section>
+
+<section class="section" id="folder"><h2 class="h2"><span class="badge">🗂</span>Структура папки static</h2>
+
+<p>Внутри приложения создай <code class="inl">students/static/students/css</code>. Первая <b>static</b> — место, где Django ищет файлы, вторая <b>students</b> — имя приложения в адресе.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">Структура проекта</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-python">school/
+├── manage.py
+├── config/
+└── students/
+    ├── views.py
+    └── static/
+        └── students/
+            ├── css/
+            │   └── style.css
+            └── images/
+                └── logo.png</code></pre>
+    </div>
+
+<p>В HTML путь начинается от <code class="inl">STATIC_URL</code>. Тег <code class="inl">{% static %}</code> понадобится, когда появятся шаблоны в 6.6; пока HTML живёт в строке контроллера, пишем прямой путь.</p>
+
+<div class="codecard">
+      <div class="codecard__bar"><span class="codecard__name">HTML · подключение статики</span><span class="codecard__badge">html</span><button class="copy" type="button">Копировать</button></div>
+
+      <pre><code class="lang-html">&lt;!-- CSS --&gt;
+&lt;link rel="stylesheet" href="/static/students/css/style.css"&gt;
+
+&lt;!-- Картинка --&gt;
+&lt;img src="/static/students/images/logo.png" alt="Логотип школы"&gt;</code></pre>
+    </div>
+
+<p>Путь начинается со слэша: <code class="inl">/static/students/css/style.css</code>. Без слэша браузер будет искать файл относительно текущей страницы и промахнётся.</p>
+
+<ol class="steps"><li class="step"><div class="step__title">Создай папку</div>
+<p>Внутри <b>students</b> создай <code class="inl">static/students/css</code>.</p>
+</li>
+<li class="step"><div class="step__title">Положи файл стилей</div>
+<p>Например, <code class="inl">style.css</code> с правилом <code class="inl">body { background: #f5f5dc; }</code>, чтобы изменения были заметны.</p>
+</li>
+<li class="step"><div class="step__title">Проверь STATIC_URL</div>
+<p>В <code class="inl">config/settings.py</code> должно быть <code class="inl">STATIC_URL = '/static/'</code>.</p>
+</li>
+<li class="step"><div class="step__title">Подключи в HTML</div>
+<p>Добавь <code class="inl">&lt;link rel="stylesheet" href="/static/students/css/style.css"&gt;</code> в <code class="inl">&lt;head&gt;</code>.</p>
+</li>
+</ol>
+
+<div class="note"><div class="callout__title">💡 Bootstrap</div>
+<p>Скачай Bootstrap с официального сайта, распакуй и положи <code class="inl">bootstrap.min.css</code> в <code class="inl">students/static/students/css</code>, а <code class="inl">bootstrap.bundle.min.js</code> — в <code class="inl">students/static/students/js</code>. Подключаются они теми же прямыми путями.</p>
+</div>
+
+</section>
+
+<section class="section" id="practice"><h2 class="h2"><span class="badge">🎯</span>Практика: стили</h2>
+
+<div class="try">
+      <div class="try__label">Задача 1 · статика</div>
+
+      <h3>Подключи стили</h3>
+
+      <p>Создай <code class="inl">students/static/students/css/style.css</code> и подключи файл в HTML-строке контроллера. Как проверить, что стиль действительно загрузился?</p>
+
+      <details class="answer"><summary>Показать разбор</summary><p>Открой страницу и посмотри на неё: если правило применилось — путь верный. Второй способ — открыть <code class="inl">http://127.0.0.1:8000/static/students/css/style.css</code> напрямую: должен отдаться текст CSS. Если 404, проверь <code class="inl">STATIC_URL</code>, расположение папки и путь в <code class="inl">&lt;link&gt;</code>.</p>
+</details>
+      
+    </div>
+
+<div class="quiz" data-answer="a">
+        <p class="quiz__q">Что задаёт <code class="inl">STATIC_URL</code>?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">Базовый адрес, по которому браузер запрашивает статику</button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">Список подключённых приложений</button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">Папку на диске, где лежат стили</button>
+        </div>
+
+        <p class="quiz__why" hidden>STATIC_URL — это адрес в браузере. Папку на диске задаёт расположение static внутри приложения, а не сам URL.</p>
+
+      </div>
+
+<div class="try">
+      <div class="try__label">Задача 2 · свой CSS</div>
+
+      <h3>Переопредели Bootstrap</h3>
+
+      <p>Создай файл <code class="inl">students/static/students/css/style.css</code> и подключи его после Bootstrap. Задай свой цвет фона или шрифт и убедись, что правило перекрывает чужой стиль.</p>
+
+      <details class="answer"><summary>Показать разбор</summary><p>Порядок подключения важен: твой <code class="inl">&lt;link&gt;</code> должен идти после <code class="inl">bootstrap.min.css</code>, иначе Bootstrap перебьёт твои правила. Проверь в DevTools, какой файл и какое правило применились.</p>
+</details>
+      
+    </div>
+
+<div class="quiz" data-answer="b">
+        <p class="quiz__q">Где должен лежать <code class="inl">style.css</code>, чтобы Django отдал его по адресу <code class="inl">/static/students/css/style.css</code>?</p>
+
+        <div class="quiz__opts">
+          <button class="quiz__opt" type="button" data-opt="a" data-letter="A">В корне проекта рядом с <code>manage.py</code></button>
+          <button class="quiz__opt" type="button" data-opt="b" data-letter="B">В <code class="inl">students/static/students/css/style.css</code></button>
+          <button class="quiz__opt" type="button" data-opt="c" data-letter="C">В <code>templates/css/style.css</code></button>
+        </div>
+
+        <p class="quiz__why" hidden>Путь после STATIC_URL повторяет структуру внутри students/static: файл students/css/style.css отдаётся как /static/students/css/style.css.</p>
+
+      </div>
+
+<div class="try">
+      <div class="try__label">Задача 3 · проверка в браузере</div>
+
+      <h3>Найди стиль в DevTools</h3>
+
+      <p>Открой DevTools → Network, обнови страницу и найди запрос <code class="inl">style.css</code>. Какой у него статус, адрес и размер? Если статус 404 — что проверишь первым?</p>
+
+      <details class="answer"><summary>Показать разбор</summary><p>У правильного запроса статус <b>200</b>, адрес <code class="inl">/static/students/css/style.css</code> и размер больше нуля. При 404 сначала сверь путь в <code class="inl">&lt;link&gt;</code> с расположением файла, затем проверь <code class="inl">STATIC_URL</code> и перезапусти сервер.</p>
+</details>
+      
+    </div>
+
+</section>
+
+<section class="section" id="trouble"><h2 class="h2"><span class="badge">⚠️</span>Ошибки со статикой</h2>
+
+<div class="errors"><div class="error-card"><div class="error-card__title">Стили не загрузились</div>
+<div class="error-card__row"><b>Причина:</b> Путь в <code class="inl">&lt;link&gt;</code> не совпадает с <code class="inl">STATIC_URL</code> и расположением файла.</div>
+<div class="error-card__row"><b>Лечение:</b> Сверь: файл <code class="inl">students/static/students/css/style.css</code> → адрес <code>/static/students/css/style.css</code>. Открой адрес в браузере напрямую.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Файл лежит не в той static-папке</div>
+<div class="error-card__row"><b>Причина:</b> Django ищет статику приложения в <code>students/static/</code>, а не в корне проекта или рядом с <code>views.py</code>.</div>
+<div class="error-card__row"><b>Лечение:</b> Перенеси файл в <code>students/static/students/...</code>. Внутренняя папка <code>students</code> задаёт имя приложения в URL.</div>
+</div>
+<div class="error-card"><div class="error-card__title">Браузер показывает старый CSS</div>
+<div class="error-card__row"><b>Причина:</b> Браузер закэшировал файл, поэтому изменения на диске не видны.</div>
+<div class="error-card__row"><b>Лечение:</b> Обнови страницу с <b>Ctrl + F5</b> или включи в DevTools → Network «Disable cache». Проверь, что сервер отдаёт статус 200.</div>
+</div>
+<div class="error-card"><div class="error-card__title">STATIC_URL без слэша</div>
+<div class="error-card__row"><b>Причина:</b> <code>STATIC_URL = 'static/'</code> ломает склейку адреса: путь может уйти относительно текущей страницы.</div>
+<div class="error-card__row"><b>Лечение:</b> Оставь <code>STATIC_URL = '/static/'</code>, а пути в HTML начинай со слэша.</div>
+</div>
+</div>
+
+</section>
+
+<div class="summary"><div class="summary__title">✓ Что ты теперь понимаешь</div>
+<ul><li>Статика — CSS, JS и картинки, которые не меняются от запроса к запросу.</li>
+<li><code class="inl">STATIC_URL</code> задаёт адрес статики в браузере.</li>
+<li>Статику приложения держим в <code>students/static/students/</code> — Django находит её без <code>STATICFILES_DIRS</code>.</li>
+<li>Файл <code class="inl">students/static/students/css/style.css</code> отдаётся по адресу <code>/static/students/css/style.css</code>.</li>
+<li>CSS подключается тегом <code class="inl">&lt;link&gt;</code> по прямому пути от <code class="inl">STATIC_URL</code>; тег <code>{% static %}</code> будет в 6.6.</li>
+</ul>
+</div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>6.4 · «Знакомство с Django»</span>
+      <span><a href="06-urls.html">Назад: URLs</a> · <a href="08-homework.html">Дальше: Домашка</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+
+  </div>
+
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>
