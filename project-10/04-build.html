@@ -1,0 +1,235 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Сборка и контроль — 9.Д</title>
+<meta name="description" content="Сборка диплома: Definition of Done по тегам, тесты, Docker, README, OpenAPI, демо-данные и управление объёмом.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/diploma.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<script defer src="assets/diploma.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="build">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">9.2</span>
+      <span class="brand__title">Сборка и контроль<small>Этап 9 · 9.2 · MVP, тесты, Docker и README</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки проекта"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="06-submit.html">✅ Чек-лист</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+<header class="hero">
+    <div>
+      <div class="hero__eyebrow">Остановка 4 · Сборка и контроль</div>
+
+      <h1>Собрать <span class="accent">и не утонуть</span></h1>
+
+      <p class="hero__lead">Сборка диплома — это не «написать как можно больше кода». Это каждый день приближать демо, проверять критерии приёмки и вовремя замечать, что объём вырос.</p>
+
+      <div class="meta"><span class="chip">🛠 MVP</span><span class="chip">✅ Definition of Done</span><span class="chip">🧪 тесты</span><span class="chip">🐳 Docker</span></div>
+    </div>
+
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/mascot-medyanka.webp" alt="Медянка — медная змейка, маскот серии «Python с нуля»" width="900" height="900" loading="lazy">
+    </figure>
+  </header>
+
+  <div class="narrow">
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>Сборка — как ремонт комнаты. Можно каждый день покупать красивую мебель, но если нет стен, проводки и двери, жить в комнате нельзя.</p>
+        <p>Сначала несущие вещи: сценарий работает, данные сохраняются, права проверяются. Потом — красота и бонусы.</p>
+      </div>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Definition of Done</div>
+      <p>Список условий, при которых задача считается завершённой.</p>
+      <p class="term__example">Для эндпоинта: код, тест, проверка прав, документация, ручная проверка в браузере.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Демо-данные</div>
+      <p>Заранее подготовленные записи, на которых ты показываешь сценарий.</p>
+      <p class="term__example">Три пользователя, пять объявлений, один документ для поиска. Не «пустая база».</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">Вертикальный срез</div>
+      <p>Одна функция, проходящая через все слои: модель, API, интерфейс, тест.</p>
+      <p class="term__example">Лучше один рабочий сценарий целиком, чем пять моделей без API.</p>
+    </div>
+
+    <section class="section" id="dod">
+      <div class="kicker">Стандарт</div>
+      <h2 class="h2"><span class="badge">✅</span>Definition of Done по тегам</h2>
+
+      <p>Теги из ТЗ превращаются в конкретные проверки. Ниже — минимальный набор, который стоит закрыть до защиты. Если тег не заявлен в твоём проекте, всё равно посмотри: что-то может быть общим требованием.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead>
+            <tr><th>Требование</th><th>Что должно быть в проекте</th><th>Как проверить</th></tr>
+          </thead>
+          <tbody>
+            <tr><td><b>Рабочий сценарий</b></td><td>Пользователь может пройти путь от входа до результата</td><td>Пройти сценарий в браузере на демо-данных</td></tr>
+            <tr><td><code class="inl">Tests</code></td><td>Тесты на модели, API и ключевые правила; покрытие выше 75%</td><td>Запустить тесты и открыть отчёт покрытия</td></tr>
+            <tr><td><code class="inl">PEP8</code></td><td>Читаемый код, понятные имена, импорты и отступы</td><td>Линтер, ревью диффа, отсутствие «мертвого» кода</td></tr>
+            <tr><td><code class="inl">README</code></td><td>Запуск, переменные, тесты, основные эндпоинты или страницы</td><td>Пройти README с нуля на чистой машине</td></tr>
+            <tr><td><code class="inl">OpenAPI</code></td><td>Документация API с примерами запросов и ответов</td><td>Открыть Swagger и выполнить один запрос</td></tr>
+            <tr><td><code class="inl">Docker</code></td><td>Dockerfile и compose, проект поднимается одной командой</td><td><code class="inl">docker compose up</code> и проверка основного сценария</td></tr>
+            <tr><td><code class="inl">Auth / JWT</code></td><td>Регистрация, вход, защита эндпоинтов</td><td>Проверить доступ без токена и с токеном другого пользователя</td></tr>
+            <tr><td><code class="inl">Permissions</code></td><td>Роли и владельцы; нельзя чужое изменить или удалить</td><td>Попробовать чужой объект и получить отказ</td></tr>
+            <tr><td><code class="inl">Parser / внешний API</code></td><td>Заглушка или кэш на случай недоступности источника</td><td>Отключить сеть и показать, что проект не падает</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">🧪 Тестируй сценарий, а не строки</div>
+        <p>Бессмысленно гнаться за 90% покрытия, если тесты проверяют только код ответа. Один тест на «чужой пользователь не может удалить объявление» полезнее десяти тестов на <code class="inl">GET /health</code>.</p>
+      </div>
+    </section>
+
+    <section class="section" id="scope">
+      <div class="kicker">Объём</div>
+      <h2 class="h2"><span class="badge">✂️</span>Как не раздуть проект</h2>
+
+      <div class="principles">
+        <div class="principle">
+          <div class="principle__icon">🧱</div>
+          <h3>Один главный сценарий</h3>
+          <p>Если демо распадается на три независимых истории, выбери одну. Остальные — бонусы, только если останется время.</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">📋</div>
+          <h3>Сверяйся с паспортом</h3>
+          <p>Новая идея проходит фильтр: это входит в MVP? Если нет — в список «после защиты».</p>
+        </div>
+        <div class="principle">
+          <div class="principle__icon">⏳</div>
+          <h3>Сначала критичное</h3>
+          <p>Права, сохранение данных, тесты и README важнее красивой анимации. Сначала то, без чего нельзя показать результат.</p>
+        </div>
+      </div>
+    </section>
+
+    <section class="section" id="daily">
+      <div class="kicker">Ритм</div>
+      <h2 class="h2"><span class="badge">🔁</span>Ежедневная проверка</h2>
+
+      <p>В конце каждого дня отвечай на четыре вопроса. Если на два из них «нет», следующий день начинай с них, а не с новой функции.</p>
+
+      <ul>
+        <li>Проект запускается с нуля по README?</li>
+        <li>Основной сценарий всё ещё проходит в браузере?</li>
+        <li>Тесты зелёные, а новые правила покрыты?</li>
+        <li>Есть ли коммит с понятным сообщением?</li>
+      </ul>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Не откладывай Docker и README на потом</div>
+        <p>Docker и README кажутся «финальной полировкой», но они часто ломаются из-за забытых переменных и зависимостей. Сделай черновик на второй неделе, а в третьей — только проверь.</p>
+      </div>
+    </section>
+
+    <div class="try">
+      <div class="try__label">Задача 1 · Тест</div>
+      <h3>Какой тест важнее</h3>
+      <p>Есть два теста: первый проверяет, что <code class="inl">GET /items</code> возвращает 200, второй — что пользователь не может удалить чужое объявление. Какой важнее и почему?</p>
+      <details class="answer"><summary>Показать ответ</summary><p>Второй. Он проверяет бизнес-правило и права доступа. Тест на 200 полезен, но не показывает, что система безопасна и логика работает правильно. Идеально — оба, но важнее второй.</p></details>
+    </div>
+
+    <div class="try">
+      <div class="try__label">Задача 2 · Docker</div>
+      <h3>Почему контейнер падает</h3>
+      <p>Локально проект работает, в Docker — нет. Назови три частые причины.</p>
+      <details class="answer"><summary>Показать ответ</summary><p>Забыл переменные окружения, неверный адрес базы (localhost вместо имени сервиса), не установлены зависимости или не выполнен вход в рабочую директорию. Ещё часто забывают миграции при старте.</p></details>
+    </div>
+
+    <div class="try">
+      <div class="try__label">Задача 3 · Демо</div>
+      <h3>Данные для показа</h3>
+      <p>Почему нельзя выходить на защиту с пустой базой?</p>
+      <details class="answer"><summary>Показать ответ</summary><p>Пустая база не даёт показать сценарий и ценность. Ты потратишь время на создание данных вживую, а если что-то пойдёт не так, демо развалится. Демо-данные готовятся заранее.</p></details>
+    </div>
+
+    <div class="quiz" data-answer="b">
+      <p class="quiz__q">Что важнее для критерия Tests?</p>
+      <div class="quiz__opts">
+        <button class="quiz__opt" type="button" data-opt="a" data-letter="А">100% покрытия любой ценой</button>
+        <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">Покрытие выше 75% и тесты на ключевые сценарии</button>
+        <button class="quiz__opt" type="button" data-opt="v" data-letter="В">Только тест на главную страницу</button>
+      </div>
+      <p class="quiz__why" hidden>Смысл не в числе, а в проверке правил и сценариев. Но порог 75% из ТЗ нужно закрыть.</p>
+    </div>
+
+    <div class="quiz" data-answer="a">
+      <p class="quiz__q">Когда лучше сделать черновик Docker и README?</p>
+      <div class="quiz__opts">
+        <button class="quiz__opt" type="button" data-opt="a" data-letter="А">На второй неделе, а в третьей проверить</button>
+        <button class="quiz__opt" type="button" data-opt="b" data-letter="Б">В последний час перед защитой</button>
+        <button class="quiz__opt" type="button" data-opt="v" data-letter="В">После защиты</button>
+      </div>
+      <p class="quiz__why" hidden>Черновик выявляет забытые зависимости и переменные заранее. В последний день это превращается в аврал.</p>
+    </div>
+
+    <div class="errors">
+      <div class="error-card">
+        <div class="error-card__title">Пять моделей, ноль сценариев</div>
+        <div class="error-card__row"><b>Причина:</b> хочется сначала описать всё, а потом собрать интерфейс.</div>
+        <div class="error-card__row"><b>Лечение:</b> сделай вертикальный срез: одна модель, один эндпоинт, одна страница, один тест. Пока сценарий не проходит, не расширяй список моделей.</div>
+      </div>
+      <div class="error-card">
+        <div class="error-card__title">Тесты только на код ответа</div>
+        <div class="error-card__row"><b>Причина:</b> так быстрее поднять покрытие.</div>
+        <div class="error-card__row"><b>Лечение:</b> добавь тесты на права, валидацию, чужие объекты и ключевые вычисления. Именно их интересно показывать на защите.</div>
+      </div>
+      <div class="error-card">
+        <div class="error-card__title">Демо зависит от интернета</div>
+        <div class="error-card__row"><b>Причина:</b> внешний API или парсинг без заглушки.</div>
+        <div class="error-card__row"><b>Лечение:</b> кэш, локальные данные и план Б. На защите покажи, что проект работает даже без внешнего источника.</div>
+      </div>
+    </div>
+
+    <div class="summary">
+      <div class="summary__title">✓ Что ты теперь понимаешь</div>
+      <ul>
+        <li>Сборка идёт вертикальными срезами, а не слоями «сначала всё, потом всё».</li>
+        <li>Definition of Done превращает теги ТЗ в конкретные проверки.</li>
+        <li>Тесты должны проверять права, валидацию и бизнес-правила.</li>
+        <li>Docker, README и демо-данные готовятся заранее.</li>
+        <li>Новая идея сначала проверяется по паспорту, а не сразу попадает в код.</li>
+      </ul>
+    </div>
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>9.2 · «Сборка и контроль»</span>
+      <span><a href="03-plan.html">Назад: План</a> · <a href="05-defense.html">Дальше: 9.3</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

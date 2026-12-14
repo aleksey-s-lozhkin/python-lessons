@@ -1,6 +1,6 @@
 // Сгенерировано tools/gen-series-sw.cjs — не править руками.
 // Пересобрать после любой правки страниц: node tools/gen-series-sw.cjs
-const VERSION = "162e9e7f";
+const VERSION = "e09544bb";
 const CACHE = "python-series-v" + VERSION;
 const MEDIA = "python-series-media-v1";
 const PRECACHE = [
@@ -736,6 +736,20 @@ const PRECACHE = [
   "./lesson-36/assets/style.css",
   "./lesson-36/index.html",
   "./manifest.webmanifest",
+  "./project-10/01-pick.html",
+  "./project-10/02-passport.html",
+  "./project-10/03-plan.html",
+  "./project-10/04-build.html",
+  "./project-10/05-defense.html",
+  "./project-10/06-submit.html",
+  "./project-10/assets/app.js",
+  "./project-10/assets/course.js",
+  "./project-10/assets/diploma.css",
+  "./project-10/assets/diploma.js",
+  "./project-10/assets/highlight.js",
+  "./project-10/assets/img/favicon.svg",
+  "./project-10/assets/style.css",
+  "./project-10/index.html",
   "./project-6/01-plan.html",
   "./project-6/02-models.html",
   "./project-6/03-crud.html",

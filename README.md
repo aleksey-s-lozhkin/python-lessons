@@ -3,8 +3,10 @@
 Статический сайт серии практических уроков по Python. Курс идёт по этапам:
 этап 1 готов целиком — уроки 1–8, этап 3 открыт уроком 18, этап 4 — уроками 19–20,
 этап 6 собран целиком — уроки 6.1–6.7 про Django и курсовой проект «Сервис рассылок»,
-этап 8 — уроки 21–26 про Django REST Framework, а этап 9 — уроки 28–29 про Docker
-и деплой с бонусным проектом «Трекер в контейнере».
+этап 7 — уроки 21–26 про Django REST Framework и проект «Трекер привычек»,
+этап 8 — уроки 28–29 про Docker и деплой с бонусным проектом «Трекер в контейнере»,
+этап 9 — дипломная работа: 9.1 «Компас диплома», 9.2 «Паспорт проекта», 9.3 «Защита»
+и проект 9.Д «Диплом: от темы до защиты».
 
 - **Сайт:** https://aleksey-s-lozhkin.github.io/python-lessons/
 - **Этап 1 · урок 1** — «Первая программа»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-01/
@@ -26,16 +28,20 @@
 - **Этап 6 · урок 6.6** — «Шаблон и слепок»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-35/
 - **Этап 6 · урок 6.7** — «Два способа»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-36/
 - **Курсовой проект этапа 6** — «Сервис рассылок»: https://aleksey-s-lozhkin.github.io/python-lessons/project-6/
-- **Этап 8 · урок 21** — «Официанты и меню»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-21/
-- **Этап 8 · урок 22** — «Блюда с начинкой»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-22/
-- **Этап 8 · урок 23** — «Пропуска и охрана»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-23/
-- **Этап 8 · урок 24** — «Контроль качества»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-24/
-- **Этап 8 · урок 25** — «Документация под ключ»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-25/
-- **Этап 8 · урок 26** — «Фоновая кухня»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-26/
-- **Курсовой проект этапа 8** — «Трекер привычек»: https://aleksey-s-lozhkin.github.io/python-lessons/project-8/
-- **Этап 9 · урок 28** — «Контейнер»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-28/
-- **Этап 9 · урок 29** — «Наружу»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-29/
-- **Курсовой проект этапа 9 · бонус** — «Трекер в контейнере»: https://aleksey-s-lozhkin.github.io/python-lessons/project-9/
+- **Этап 7 · урок 21** — «Официанты и меню»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-21/
+- **Этап 7 · урок 22** — «Блюда с начинкой»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-22/
+- **Этап 7 · урок 23** — «Пропуска и охрана»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-23/
+- **Этап 7 · урок 24** — «Контроль качества»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-24/
+- **Этап 7 · урок 25** — «Документация под ключ»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-25/
+- **Этап 7 · урок 26** — «Фоновая кухня»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-26/
+- **Курсовой проект этапа 7** — «Трекер привычек»: https://aleksey-s-lozhkin.github.io/python-lessons/project-8/
+- **Этап 8 · урок 28** — «Контейнер»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-28/
+- **Этап 8 · урок 29** — «Наружу»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-29/
+- **Курсовой проект этапа 8 · бонус** — «Трекер в контейнере»: https://aleksey-s-lozhkin.github.io/python-lessons/project-9/
+- **Этап 9 · 9.1** — «Компас диплома»: https://aleksey-s-lozhkin.github.io/python-lessons/project-10/01-pick.html
+- **Этап 9 · 9.2** — «Паспорт проекта»: https://aleksey-s-lozhkin.github.io/python-lessons/project-10/02-passport.html
+- **Этап 9 · 9.3** — «Защита»: https://aleksey-s-lozhkin.github.io/python-lessons/project-10/05-defense.html
+- **Дипломный проект этапа 9** — «Диплом: от темы до защиты»: https://aleksey-s-lozhkin.github.io/python-lessons/project-10/
 - Главная с оглавлением: `index.html`
 - Шаблон нового урока: `_template/`
 
