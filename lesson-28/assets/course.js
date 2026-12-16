@@ -29,5 +29,7 @@ window.COURSE = {
       short: "Домашка", emoji: "🏁", color: "green", stop: true },
     { id: "cheatsheet", desc: "Команды, инструкции Dockerfile, ключи compose и словарь.", file: "09-cheatsheet.html", num: "📌", title: "Шпаргалка",
       short: "Шпаргалка", emoji: "📌", color: "slate", stop: false },
+    { id: "builder", desc: "Бонус: конструктор Dockerfile и .dockerignore под свой Python-проект.", file: "10-builder.html", num: "🧪", title: "Конструктор Dockerfile",
+      short: "Конструктор", emoji: "🧪", color: "violet", stop: false },
   ],
 };

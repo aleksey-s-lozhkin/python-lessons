@@ -1,0 +1,207 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Конструктор CI/CD — бонус к уроку 8.2</title>
+<meta name="description" content="Интерактивный конструктор CI/CD для GitHub Actions: Django или FastAPI, pip/uv/Poetry, PostgreSQL и Redis в CI, сборка на сервере или через реестр GHCR/Docker Hub. Готовые ci.yml и deploy.yml с комментариями.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/cicd-builder.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<script defer src="assets/cicd-builder.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="cicd-builder">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">8.2</span>
+      <span class="brand__title">Наружу<small>Этап 8 · урок 8.2 · сервер, Nginx и CI/CD</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Бонус · после урока 8.2</div>
+      <h1>Собери CI/CD <span class="accent">под свой проект</span></h1>
+      <p class="hero__lead">Блоки по шагам GitHub Actions — и два готовых workflow: тесты, сборка и доставка образа на сервер. Меняешь проект, зависимости, реестр или сервер — YAML обновляется; комментарии объясняют, почему так.</p>
+      <div class="meta">
+        <span class="chip">🧪 Бонус</span>
+        <span class="chip">🧱 7 решений</span>
+        <span class="chip">⚙️ CI + CD</span>
+        <span class="chip">📦 Сервер или реестр</span>
+        <span class="chip">🔐 SSH</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-cicd.svg" alt="Иллюстрация: конвейер push, тесты, образ и деплой" width="640" height="440" loading="eager">
+      <figcaption>Сначала тесты, потом сборка — на сервере или в Actions с публикацией в реестр. Затем SSH-деплой.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>В уроке 8.2 мы написали <code class="inl">ci.yml</code> и <code class="inl">deploy.yml</code> для school-api. Это как один маршрут: тесты → SSH → сервер.</p>
+        <p>Конструктор разбивает маршрут на блоки. Выбираешь проект, зависимости, базу, Nginx и доставку образа — получаешь два workflow с комментариями. Секреты и сервер остаются твоими: конструктор их не выдумывает.</p>
+      </div>
+    </div>
+
+    <p>CI запускается на pull request и проверяет тесты. CD запускается на push в ветку деплоя, сначала вызывает CI, при выборе реестра собирает образ в Actions и только потом заходит на сервер. В GitHub Actions это два файла: <code class="inl">ci.yml</code> с <code class="inl">workflow_call</code> и <code class="inl">deploy.yml</code>, который вызывает CI и деплоит.</p>
+
+    <p>В конструкторе семь решений: проект, Python, менеджер зависимостей, база и Redis в CI, Nginx, способ доставки образа (сервер, GHCR или Docker Hub). Ниже — поля сервера и напоминание про секреты. Конструктор не заменяет урок: он собирает памятку под твой случай и подписывает, что там происходит.</p>
+
+    <div class="note">
+      <div class="callout__title">🧩 Как пользоваться</div>
+      <p>Иди сверху вниз: проект → зависимости → база и Redis → Nginx → доставка образа → сервер. В каждом блоке выбери вариант или прочитай, почему здесь нет выбора. Итог всегда внизу; к нему ведёт ссылка «К итоговым workflow», а при прокрутке — кнопка «Итог ↓». Выбор в блоке «Как доставить образ?» сразу открывает <code class="inl">deploy.yml</code>: именно там появляется job сборки.</p>
+      <p>Переключатель «Комментарии» прячет строки, начинающиеся с <code class="inl">#</code>, в том числе комментарии внутри SSH-скрипта. Это удобно перед копированием: код станет короче, а объяснения останутся в блоках «Почему так».</p>
+    </div>
+
+    <div class="note">
+      <div class="callout__title">📁 Два файла, а не один</div>
+      <p><code class="inl">ci.yml</code> — тесты на <code class="inl">pull_request</code> и переиспользуемый <code class="inl">workflow_call</code>. <code class="inl">deploy.yml</code> — <code class="inl">push</code> в ветку деплоя, вызов <code class="inl">ci.yml</code>, при выборе реестра job сборки с публикацией образа и SSH-команды на сервере. Поэтому тесты не дублируются: deploy просто вызывает уже знакомый CI.</p>
+      <p>Оба файла лежат в <code class="inl">.github/workflows/</code>. В YAML только ссылки на <code class="inl">secrets.*</code>; значения — в настройках репозитория.</p>
+    </div>
+
+  </div>
+
+  <section class="section" id="builder">
+    <div class="narrow">
+      <div class="kicker">Тренажёр</div>
+      <h2 class="h2"><span class="badge">🧪</span>Собери CI/CD по блокам</h2>
+      <p>Сначала проект и зависимости, потом сервисы в CI, затем доставка образа и сервер. Там, где есть выбор, покажу варианты и объясню разницу; поля сервера проверяются на лету. Это не экзамен: правильного ответа «вообще» нет, есть подходящий для твоего проекта.</p>
+
+      <div class="builder" id="builder-app">
+        <div class="builder__top">
+          <p class="builder__hint">Структура по умолчанию — как в уроке 8.2: Django, pip, PostgreSQL в CI, тесты на PR, deploy только после зелёного CI, SSH и сборка на сервере. Можно переключить доставку на GHCR или Docker Hub — тогда образ собирается в Actions.</p>
+          <div class="builder__actions">
+            <a class="builder__jump" href="#builder-final">К итоговым workflow ↓</a>
+            <button class="builder__reset" id="builder-reset" type="button">Собрать заново</button>
+          </div>
+        </div>
+
+        <div class="builder-blocks" id="builder-blocks"></div>
+
+        <div class="builder-final" id="builder-final">
+          <div class="builder-final__head">
+            <div>
+              <div class="builder-final__eyebrow">Итог</div>
+              <h3 class="builder-final__title">Готовые workflow</h3>
+              <p class="builder-final__desc">Два файла, собранные из выбранных блоков. Комментарии можно скрыть, а файлы — скопировать в проект.</p>
+            </div>
+            <a class="builder__back" href="#builder">↑ К началу</a>
+          </div>
+          <div class="builder__preview-bar">
+            <div class="builder-tabs" role="tablist" aria-label="Файлы">
+              <button class="builder-tab" id="builder-tab-ci" type="button" role="tab" tabindex="0" data-tab="ci" aria-selected="true" aria-controls="builder-code-panel">ci.yml</button>
+              <button class="builder-tab" id="builder-tab-deploy" type="button" role="tab" tabindex="-1" data-tab="deploy" aria-selected="false" aria-controls="builder-code-panel">deploy.yml</button>
+            </div>
+            <label class="builder-switch">
+              <input type="checkbox" id="builder-comments" checked>
+              <span>Комментарии</span>
+            </label>
+          </div>
+          <div class="codecard builder-codecard">
+            <div class="codecard__bar">
+              <span class="codecard__name" id="builder-filename">.github/workflows/ci.yml</span>
+              <span class="codecard__badge" id="builder-filetype">yaml</span>
+              <button class="copy" id="builder-copy" type="button">Копировать</button>
+            </div>
+            <div class="builder-code-panel" id="builder-code-panel" role="tabpanel" tabindex="0" aria-labelledby="builder-tab-ci">
+              <pre><code class="builder-code" id="builder-code"></code></pre>
+            </div>
+          </div>
+          <p class="builder__scroll-hint">↔ Код можно листать по горизонтали.</p>
+          <p class="builder__status" id="builder-status" aria-live="polite"></p>
+        </div>
+        <a class="builder__float" id="builder-float" href="#builder-final" aria-label="Перейти к итоговым workflow">Итог ↓</a>
+      </div>
+    </div>
+  </section>
+
+  <div class="narrow">
+
+    <div class="note">
+      <div class="callout__title">🧭 Что конструктор не умеет</div>
+      <p>Он не читает твои файлы, не проверяет сервер, не создаёт <code class="inl">docker-compose.prod.yml</code> и не добавляет секреты. Путь, ветка и имена сервисов должны существовать на сервере; ошибки увидишь в логе Actions.</p>
+      <p>В режиме реестра сервис <code class="inl">web</code> в compose должен ссылаться на выбранный образ: конструктор не меняет compose. Для приватного пакета на сервере нужен <code class="inl">docker login</code>; для публичного — нет.</p>
+      <p>Имена <code class="inl">DB_*</code> и <code class="inl">POSTGRES_*</code> — как в school-api. Если в твоём <code class="inl">settings.py</code> другие, поправь YAML. Для FastAPI конструктор не добавляет миграции и статику: если используешь Alembic, допиши <code class="inl">alembic upgrade head</code> в шаг деплоя.</p>
+      <p>Для pip нужен <code class="inl">requirements.txt</code>, для uv — <code class="inl">uv.lock</code>, для Poetry — <code class="inl">pyproject.toml</code> и <code class="inl">poetry.lock</code>. Версии actions закреплены на момент урока; со временем их стоит обновить.</p>
+    </div>
+
+    <div class="note">
+      <div class="callout__title">🚪 Если миграции уже в ENTRYPOINT</div>
+      <p>В уроке 8.2 <code class="inl">migrate</code> и <code class="inl">collectstatic</code> выполняет deploy-скрипт. Если твой Dockerfile уже делает это в <code class="inl">ENTRYPOINT</code>, убери обе команды из deploy: иначе они запустятся дважды. Конструктор по умолчанию делает как в уроке — явно, в конвейере.</p>
+    </div>
+
+    <div class="note">
+      <div class="callout__title">📦 Где собирать образ</div>
+      <p>По умолчанию образ собирается на сервере, как в уроке: меньше сущностей, не нужен реестр и логин. Можно выбрать GHCR или Docker Hub — тогда <code class="inl">deploy.yml</code> добавляет job сборки, публикует образ и сервер скачивает его через <code class="inl">docker compose pull</code>. Реестр удобнее, когда сервер слабый или образов много; но добавятся права или секреты, теги и настройка compose.</p>
+    </div>
+
+    <div class="warn">
+      <div class="callout__title">⚠️ Сторонний action</div>
+      <p><code class="inl">appleboy/ssh-action</code> — не официальный action GitHub. Версия в конструкторе закреплена, но перед использованием стоит прочитать его документацию и не давать лишних прав.</p>
+    </div>
+
+    <section class="section" id="check">
+      <h2 class="h2"><span class="badge">🚀</span>Проверь конвейер</h2>
+      <p>Скопируй <code class="inl">ci.yml</code> и <code class="inl">deploy.yml</code> в <code class="inl">.github/workflows/</code>, добавь SSH-секреты, а при Docker Hub — ещё <code class="inl">DOCKERHUB_USERNAME</code> и <code class="inl">DOCKERHUB_TOKEN</code>. Для сборки в GHCR отдельные секреты не нужны: <code class="inl">GITHUB_TOKEN</code> и права уже в workflow. Сделай push и открой вкладку Actions: сначала должен стать зелёным CI, затем — Deploy; в режиме реестра между ними будет job сборки.</p>
+      <div class="codecard">
+        <div class="codecard__bar">
+          <span class="codecard__name">PowerShell</span>
+          <span class="codecard__badge">bash</span>
+          <button class="copy" type="button">Копировать</button>
+        </div>
+        <pre><code class="lang-bash">git add .github/workflows
+git commit -m "ci: add GitHub Actions"
+git push</code></pre>
+      </div>
+      <p>Если CI красный, смотри шаг «Тесты» и лог установки зависимостей. Если упал deploy — проверь SSH-секреты и путь на сервере. Если deploy прошёл, а сайт старый, зайди на сервер и посмотри <code class="inl">git log -1</code>: возможно, <code class="inl">git pull</code> тянет другую ветку.</p>
+      <p>Подробности — в <a href="06-cicd.html">уроке про CI/CD</a> и <a href="09-cheatsheet.html">шпаргалке</a>. Если выбран реестр, проверь, что <code class="inl">web</code> в compose ссылается на нужный образ, а для приватного пакета сервер умеет <code class="inl">docker login</code>.</p>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Что запомнить из конструктора</div>
+      <ul>
+        <li>CI — тесты на PR; CD — push в ветку деплоя, только после зелёного CI.</li>
+        <li>PostgreSQL и Redis в CI — это <code class="inl">services</code> рядом с job, а не на твоём ноутбуке.</li>
+        <li>Тестам нужны dev-зависимости: uv/Poetry ставим без <code class="inl">--no-dev</code>/<code class="inl">--only main</code>, в отличие от прода.</li>
+        <li>SSH-секреты лежат в GitHub Secrets; в YAML только ссылки <code class="inl">secrets.*</code>.</li>
+        <li>Образ можно собрать на сервере или в Actions и положить в реестр; тогда сервер делает <code class="inl">docker compose pull</code>.</li>
+        <li>GHCR использует <code class="inl">GITHUB_TOKEN</code> и <code class="inl">packages: write</code>, Docker Hub — <code class="inl">DOCKERHUB_USERNAME</code> и <code class="inl">DOCKERHUB_TOKEN</code>.</li>
+        <li>Если миграции и статика уже в <code class="inl">ENTRYPOINT</code>, не дублируй их в deploy.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>8.2 · «Наружу» · бонус</span>
+      <span><a href="09-cheatsheet.html">Назад: шпаргалка</a> · <a href="index.html">Обложка</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

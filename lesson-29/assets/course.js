@@ -29,5 +29,7 @@ window.COURSE = {
       short: "Домашка", emoji: "🏁", color: "green", stop: true },
     { id: "cheatsheet", desc: "Команды сервера, Nginx, TLS, Docker и CI/CD.", file: "09-cheatsheet.html", num: "📌", title: "Шпаргалка",
       short: "Шпаргалка", emoji: "📌", color: "slate", stop: false },
+    { id: "cicd-builder", desc: "Бонус: конструктор CI/CD: Django/FastAPI, pip/uv/Poetry, PostgreSQL и Redis в CI, сборка на сервере или через GHCR/Docker Hub.", file: "10-cicd-builder.html", num: "🧪", title: "Конструктор CI/CD",
+      short: "Конструктор CI/CD", emoji: "🧪", color: "sky", stop: false },
   ],
 };

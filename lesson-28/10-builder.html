@@ -1,0 +1,195 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Конструктор Dockerfile — бонус к уроку 8.1</title>
+<meta name="description" content="Интерактивный конструктор Dockerfile для Python-проектов: Django или FastAPI, pip или uv, один этап или multi-stage, appuser, exec-форма CMD и .dockerignore. Готовый код с комментариями.">
+<link rel="stylesheet" href="assets/style.css">
+<link rel="stylesheet" href="assets/docker-builder.css">
+<link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
+<script defer src="assets/course.js"></script>
+<script defer src="assets/highlight.js"></script>
+<script defer src="assets/app.js"></script>
+<script defer src="assets/docker-builder.js"></script>
+<!-- PWA: офлайн-копия серии -->
+<link rel="manifest" href="../manifest.webmanifest">
+<meta name="theme-color" content="#faf5ea">
+<meta name="apple-mobile-web-app-title" content="Python с нуля">
+<link rel="apple-touch-icon" href="../icons/apple-touch-icon.png">
+<script defer src="../pwa.js"></script>
+</head>
+<body data-page="builder">
+<a class="skip-link" href="#main">К содержанию</a>
+
+<div class="lessonbar">
+  <div class="lessonbar__inner">
+    <a class="brand" href="index.html">
+      <span class="brand__num">8.1</span>
+      <span class="brand__title">Контейнер<small>Этап 8 · урок 8.1 · Docker и Docker Compose</small></span>
+    </a>
+    <div class="dots" id="dots" role="navigation" aria-label="Остановки урока"></div>
+    <a class="bar-link bar-link--hide-sm" href="../index.html">📚 Серия</a>
+    <a class="bar-link bar-link--hide-sm" href="09-cheatsheet.html">📌 Шпаргалка</a>
+  </div>
+  <div class="lessonbar__progress" id="reading"></div>
+</div>
+
+<main class="page" id="main">
+
+  <header class="hero">
+    <div>
+      <div class="hero__eyebrow">Бонус · после урока 8.1</div>
+      <h1>Собери Dockerfile <span class="accent">под свой проект</span></h1>
+      <p class="hero__lead">Блоки по инструкциям Dockerfile — и готовый файл с комментариями, которые объясняют каждый выбор. Меняешь вариант — итог обновляется, а файлы можно скопировать в проект.</p>
+      <div class="meta">
+        <span class="chip">🧪 Бонус</span>
+        <span class="chip">🧱 8 решений</span>
+        <span class="chip">📄 Dockerfile + .dockerignore</span>
+      </div>
+    </div>
+    <figure class="hero__art hero__art--soft">
+      <img src="assets/img/hero-dockerfile.svg" alt="Иллюстрация: Dockerfile и слои образа" width="640" height="440">
+      <figcaption>Итоговый код обновляется после каждого выбора.</figcaption>
+    </figure>
+  </header>
+
+  <div class="narrow">
+
+    <div class="analogy">
+      <div class="analogy__pic"><img src="assets/img/mascot-medyanka.gif" alt="Медянка — медная змейка" width="320" height="320" loading="lazy"></div>
+      <div>
+        <div class="analogy__label">Медянка объясняет</div>
+        <p>В уроке 8.1 мы собрали один Dockerfile для school-api. Это как приготовить одно блюдо по одному рецепту: получилось, но что делать с другим продуктом?</p>
+        <p>Конструктор разбивает Dockerfile на блоки. Ты выбираешь варианты — он пишет рецепт и подписывает, почему здесь именно так. В комментариях и будет ответ на вопрос «почему так, а не по-другому».</p>
+      </div>
+    </div>
+
+    <p>Хороший Dockerfile почти всегда устроен одинаково: база, окружение, зависимости, код, пользователь, запуск. А вот детали зависят от проекта. Django или FastAPI? Зависимости из <code class="inl">requirements.txt</code>, <code class="inl">uv.lock</code> или <code class="inl">poetry.lock</code>? Нужны ли компиляторы или зависимости уже собраны в готовые пакеты (wheels)?</p>
+
+    <div class="note">
+      <div class="callout__title">🧩 Что такое wheel</div>
+      <p>Wheel по-русски звучит как «колесо», но это не деталь машины, а готовый пакет Python — файл <code class="inl">.whl</code> с уже собранным кодом. Если готового wheel нет, pip скачивает исходники и собирает их сам: для этого нужны компиляторы. Поэтому <code class="inl">slim</code> хорош, когда зависимости приезжают готовыми, а полный образ выручает, если что-то нужно собирать из исходников.</p>
+    </div>
+
+    <p>Иди по блокам сверху вниз. В каждом выбери вариант или прочитай, почему здесь нет выбора. В конце — готовый Dockerfile и <code class="inl">.dockerignore</code>: их можно скопировать в проект. Комментарии в коде останутся с тобой и после закрытия страницы.</p>
+
+    <div class="note">
+      <div class="callout__title">🧭 Как пользоваться</div>
+      <p>Сначала — паспорт проекта, дальше блоки идут в порядке Dockerfile: <code class="inl">FROM</code>, <code class="inl">ENV</code>, <code class="inl">WORKDIR</code>, зависимости, <code class="inl">COPY</code>, <code class="inl">USER</code>, <code class="inl">EXPOSE</code>, <code class="inl">CMD</code>. Итог всегда внизу; к нему ведёт ссылка «К итоговому Dockerfile», а при прокрутке — кнопка «Итог ↓».</p>
+      <p>Переключатель «Комментарии» прячет строки, начинающиеся с <code class="inl">#</code>. Это удобно перед копированием: код станет короче, а объяснения останутся в блоках «Почему так».</p>
+    </div>
+
+  </div>
+
+  <section class="section" id="builder">
+    <div class="narrow">
+      <div class="kicker">Тренажёр</div>
+      <h2 class="h2"><span class="badge">🧪</span>Собери Dockerfile по блокам</h2>
+      <p>Сначала паспорт проекта, потом — блоки по инструкциям Dockerfile. Там, где есть выбор, покажу варианты и объясню разницу; там, где выбора нет, объясню, почему эта строка почти всегда одинакова. Это не экзамен: правильного ответа «вообще» нет, есть подходящий для твоего проекта.</p>
+
+      <div class="builder" id="builder-app">
+        <div class="builder__top">
+          <p class="builder__hint">Структура по умолчанию — как в уроке 8.1: Django, pip, slim, зависимости первыми, один этап, appuser, exec-форма и рабочий <code class="inl">.dockerignore</code>.</p>
+          <div class="builder__actions">
+            <a class="builder__jump" href="#builder-final">К итоговому Dockerfile ↓</a>
+            <button class="builder__reset" id="builder-reset" type="button">Собрать заново</button>
+          </div>
+        </div>
+
+        <div class="builder-blocks" id="builder-blocks"></div>
+
+        <div class="builder-final" id="builder-final">
+          <div class="builder-final__head">
+            <div>
+              <div class="builder-final__eyebrow">Итог</div>
+              <h3 class="builder-final__title">Готовый Dockerfile</h3>
+              <p class="builder-final__desc">Он собран из выбранных блоков. Комментарии можно скрыть, а файлы — скопировать в проект.</p>
+            </div>
+            <a class="builder__back" href="#builder">↑ К началу</a>
+          </div>
+          <div class="builder__preview-bar">
+            <div class="builder-tabs" role="tablist" aria-label="Файлы">
+              <button class="builder-tab" id="builder-tab-dockerfile" type="button" role="tab" tabindex="0" data-tab="dockerfile" aria-selected="true" aria-controls="builder-code-panel">Dockerfile</button>
+              <button class="builder-tab" id="builder-tab-dockerignore" type="button" role="tab" tabindex="-1" data-tab="dockerignore" aria-selected="false" aria-controls="builder-code-panel">.dockerignore</button>
+            </div>
+            <label class="builder-switch">
+              <input type="checkbox" id="builder-comments" checked>
+              <span>Комментарии</span>
+            </label>
+          </div>
+          <div class="codecard builder-codecard">
+            <div class="codecard__bar">
+              <span class="codecard__name" id="builder-filename">Dockerfile</span>
+              <span class="codecard__badge" id="builder-filetype">dockerfile</span>
+              <button class="copy" id="builder-copy" type="button">Копировать</button>
+            </div>
+            <div class="builder-code-panel" id="builder-code-panel" role="tabpanel" tabindex="0">
+              <pre><code class="builder-code" id="builder-code"></code></pre>
+            </div>
+          </div>
+          <p class="builder__scroll-hint">↔ Код можно листать по горизонтали.</p>
+          <p class="builder__status" id="builder-status" aria-live="polite"></p>
+        </div>
+        <a class="builder__float" id="builder-float" href="#builder-final" aria-label="Перейти к итоговому Dockerfile">Итог ↓</a>
+      </div>
+    </div>
+  </section>
+
+  <div class="narrow">
+
+    <div class="note">
+      <div class="callout__title">🧭 Что конструктор не умеет</div>
+      <p>Он не читает твои файлы и не проверяет, что модуль или порт существуют. В конструкторе только Django и FastAPI; для Flask команда запуска будет другой, но принципы те же.</p>
+      <p>Конструктор не устанавливает системные библиотеки вроде <code class="inl">libpq</code> и не добавляет healthcheck. Если зависимость собирается из исходников, начни с полного образа и двух этапов, а нужные <code class="inl">apt-get install</code> допиши в builder сам.</p>
+      <p>Для uv нужен <code class="inl">uv.lock</code>, для Poetry — <code class="inl">poetry.lock</code>: без них копирование манифеста или установка по lock-файлу не сработают. Для pip сервер ставится явно, как в уроке; для uv и Poetry он доустанавливается, если его нет в зависимостях, но правильнее добавить его в <code class="inl">pyproject.toml</code> и пересобрать lock.</p>
+      <p>Версии сервера и Poetry конструктор не фиксирует: в уроке 8.1 стоит <code class="inl">gunicorn==25.3.0</code>, а здесь ставится актуальная. Для повторяемости закрепи версии в <code class="inl">requirements.txt</code> или <code class="inl">pyproject.toml</code>.</p>
+    </div>
+
+    <div class="warn">
+      <div class="callout__title">⚠️ Почему в меню нет Alpine</div>
+      <p>Alpine меньше, но в нём musl вместо glibc. Часть готовых пакетов (wheels) — например, для <code class="inl">psycopg</code> — для него не собрана, и тогда приходится ставить компиляторы и собирать заново. Выигрыш по размеру съедается, а проблем становится больше.</p>
+    </div>
+
+    <section class="section" id="next">
+      <h2 class="h2"><span class="badge">🚀</span>Проверь сборку</h2>
+      <p>Скопируй файлы в корень проекта, запусти Docker Desktop и выполни две команды. Порт подставится из конструктора; имя образа <code class="inl">myapp</code> можно заменить на своё.</p>
+      <div class="codecard">
+        <div class="codecard__bar">
+          <span class="codecard__name">PowerShell</span>
+          <span class="codecard__badge">bash</span>
+          <button class="copy" type="button">Копировать</button>
+        </div>
+        <pre><code>docker build -t myapp .
+docker run --rm -p <span data-builder-port>8000</span>:<span data-builder-port>8000</span> myapp</code></pre>
+      </div>
+      <p>Если сборка упала на <code class="inl">pip install</code>, <code class="inl">uv sync</code> или <code class="inl">poetry install</code>, посмотри, какая зависимость не встала. Если контейнер запустился и сразу остановился — открой <code class="inl">docker logs</code>: чаще всего дело в команде <code class="inl">CMD</code> или в том, что приложение не слышит <code class="inl">0.0.0.0</code>.</p>
+      <p>Дальше — <a href="07-compose.html">Compose</a>, чтобы поднять приложение вместе с базой. А сервер, Nginx и CI/CD разбираем в <a href="../lesson-29/index.html">уроке 8.2 «Наружу»</a>.</p>
+    </section>
+
+    <div class="summary">
+      <div class="summary__title">✓ Что запомнить из конструктора</div>
+      <ul>
+        <li>Зависимости — перед кодом: так кэш живёт дольше.</li>
+        <li><code class="inl">slim</code> — для готовых пакетов (wheels); полный образ — если нужно собирать из исходников.</li>
+        <li><code class="inl">pip</code>, <code class="inl">uv</code> или <code class="inl">Poetry</code> — выбери то, что уже использует проект; версии фиксируй в lock-файле.</li>
+        <li>Два этапа оставляют компиляторы и менеджер зависимостей только в builder.</li>
+        <li><code class="inl">USER appuser</code> — привычка для прода.</li>
+        <li><code class="inl">CMD</code> в exec-форме — сигнал остановки доходит до сервера.</li>
+        <li>Секреты, venv и локальные данные — в <code class="inl">.dockerignore</code>.</li>
+        <li>Сервер (<code class="inl">gunicorn</code> или <code class="inl">uvicorn</code>) должен быть установлен.</li>
+        <li>Комментарии в Dockerfile объясняют «почему», а не пересказывают команду.</li>
+      </ul>
+    </div>
+
+    <nav class="pager" id="pager" aria-label="Переходы" hidden></nav>
+
+    <footer class="footer">
+      <span>8.1 · «Контейнер» · бонус</span>
+      <span><a href="09-cheatsheet.html">Назад: шпаргалка</a> · <a href="index.html">Обложка</a> · <a href="../index.html">Серия</a></span>
+    </footer>
+  </div>
+</main>
+  <!-- Cloudflare Web Analytics --><script type='module' src='https://static.cloudflareinsights.com/beacon.min.js' data-cf-beacon='{"token": "015279fcf9f04f0f93cbac29076f8819"}'></script><!-- End Cloudflare Web Analytics -->
+</body>
+</html>

@@ -76,7 +76,7 @@
     box.hidden = false;
     box.href = last.file;
     box.innerHTML = `<span class="continue-card__emoji" aria-hidden="true">${last.emoji || "📖"}</span>
-      <span class="continue-card__text">Продолжить чтение<b>${last.title || "Урок 18"}</b></span>
+      <span class="continue-card__text">Продолжить чтение<b>${last.title || "8.1"}</b></span>
       <span class="continue-card__go" aria-hidden="true">→</span>`;
   }
 

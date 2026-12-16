@@ -4,7 +4,7 @@
 этап 1 готов целиком — уроки 1–8, этап 3 открыт уроком 18, этап 4 — уроками 19–20,
 этап 6 собран целиком — уроки 6.1–6.7 про Django и курсовой проект «Сервис рассылок»,
 этап 7 — уроки 21–26 про Django REST Framework и проект «Трекер привычек»,
-этап 8 — уроки 28–29 про Docker и деплой с бонусным проектом «Трекер в контейнере»,
+этап 8 — уроки 8.1–8.2 про Docker и деплой с бонусным проектом «Трекер в контейнере» и конструкторами Dockerfile и CI/CD,
 этап 9 — дипломная работа: 9.1 «Компас диплома», 9.2 «Паспорт проекта», 9.3 «Защита»
 и проект 9.Д «Диплом: от темы до защиты».
 
@@ -35,8 +35,10 @@
 - **Этап 7 · урок 25** — «Документация под ключ»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-25/
 - **Этап 7 · урок 26** — «Фоновая кухня»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-26/
 - **Курсовой проект этапа 7** — «Трекер привычек»: https://aleksey-s-lozhkin.github.io/python-lessons/project-8/
-- **Этап 8 · урок 28** — «Контейнер»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-28/
-- **Этап 8 · урок 29** — «Наружу»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-29/
+- **Этап 8 · урок 8.1** — «Контейнер»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-28/
+- **Этап 8 · урок 8.2** — «Наружу»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-29/
+- **Этап 8 · бонус к уроку 8.1** — «Конструктор Dockerfile»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-28/10-builder.html
+- **Этап 8 · бонус к уроку 8.2** — «Конструктор CI/CD»: https://aleksey-s-lozhkin.github.io/python-lessons/lesson-29/10-cicd-builder.html
 - **Курсовой проект этапа 8 · бонус** — «Трекер в контейнере»: https://aleksey-s-lozhkin.github.io/python-lessons/project-9/
 - **Этап 9 · 9.1** — «Компас диплома»: https://aleksey-s-lozhkin.github.io/python-lessons/project-10/01-pick.html
 - **Этап 9 · 9.2** — «Паспорт проекта»: https://aleksey-s-lozhkin.github.io/python-lessons/project-10/02-passport.html
