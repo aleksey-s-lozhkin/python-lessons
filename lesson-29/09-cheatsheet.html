@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Шпаргалка урока 8.2 — сервер, Nginx, TLS, CI/CD</title>
-<meta name="description" content="Шпаргалка по деплою Django: SSH и UFW, Docker на Ubuntu, Nginx и доступ по IP, TLS по желанию, .env на сервере, статика, обновления, GitHub Actions и диагностика.">
+<meta name="description" content="Шпаргалка по деплою Django: SSH и UFW, Docker на Ubuntu, Nginx и доступ по IP, TLS по желанию, .env на сервере, статика, обновления, GitHub Actions, линтеры, ветки и PR, диагностика.">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <script defer src="assets/course.js"></script>
@@ -146,6 +146,7 @@ docker compose -f docker-compose.prod.yml config</code></pre>
             <tr><td><code>DB_NAME</code>, <code>DB_USER</code>, <code>DB_PASSWORD</code></td><td>те же, что <code>POSTGRES_*</code></td></tr>
             <tr><td><code>DB_HOST</code></td><td><code>db</code></td></tr>
             <tr><td><code>CELERY_BROKER_URL</code></td><td><code>redis://redis:6379/0</code></td></tr>
+            <tr><td><code>TELEGRAM_BOT_TOKEN</code>, <code>OPENAI_API_KEY</code></td><td>если используются; только на сервере</td></tr>
           </tbody>
         </table>
       </div>
@@ -187,12 +188,29 @@ docker compose -f docker-compose.prod.yml exec nginx ls /app/staticfiles</code><
         <table class="table--compact">
           <thead><tr><th>Ключ</th><th>Зачем</th></tr></thead>
           <tbody>
-            <tr><td><code>on.push.branches</code></td><td>когда запускать</td></tr>
+            <tr><td><code>on.push.branches</code></td><td>когда запускать deploy</td></tr>
+            <tr><td><code>pull_request</code></td><td>CI на PR; deploy не запускает</td></tr>
+            <tr><td><code>workflow_call</code></td><td>вызвать CI из deploy</td></tr>
             <tr><td><code>services</code></td><td>PostgreSQL рядом с тестами</td></tr>
             <tr><td><code>needs</code></td><td>деплой после тестов</td></tr>
             <tr><td><code>secrets</code></td><td>ключи и хост</td></tr>
             <tr><td><code>actions/checkout</code></td><td>код в раннер</td></tr>
             <tr><td><code>setup-python</code></td><td>Python 3.12</td></tr>
+            <tr><td><code>flake8</code>, <code>isort</code></td><td>стиль и порядок импортов</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 class="h3">Ветка и PR</h3>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Команда или событие</th><th>Что делает</th></tr></thead>
+          <tbody>
+            <tr><td><code>git switch -c feature/deploy</code></td><td>создать рабочую ветку от <code>develop</code></td></tr>
+            <tr><td><code>git push -u origin feature/deploy</code></td><td>отправить ветку и запомнить upstream</td></tr>
+            <tr><td>PR <code>feature/deploy</code> → <code>develop</code></td><td>запускает CI, но не deploy</td></tr>
+            <tr><td><code>git switch main &amp;&amp; git pull</code></td><td>обновить main после merge</td></tr>
+            <tr><td><code>git merge develop &amp;&amp; git push origin main</code></td><td>push в main запускает deploy</td></tr>
           </tbody>
         </table>
       </div>

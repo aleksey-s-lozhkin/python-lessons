@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Конструктор CI/CD — бонус к уроку 8.2</title>
-<meta name="description" content="Интерактивный конструктор CI/CD для GitHub Actions: Django или FastAPI, pip/uv/Poetry, PostgreSQL и Redis в CI, сборка на сервере или через реестр GHCR/Docker Hub. Готовые ci.yml и deploy.yml с комментариями.">
+<meta name="description" content="Интерактивный конструктор CI/CD для GitHub Actions: Django или FastAPI, pip/uv/Poetry, линтеры flake8+isort, PostgreSQL и Redis в CI, сборка на сервере или через реестр GHCR/Docker Hub. Готовые ci.yml и deploy.yml с комментариями.">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="stylesheet" href="assets/cicd-builder.css">
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
@@ -63,17 +63,17 @@
       <div>
         <div class="analogy__label">Медянка объясняет</div>
         <p>В уроке 8.2 мы написали <code class="inl">ci.yml</code> и <code class="inl">deploy.yml</code> для school-api. Это как один маршрут: тесты → SSH → сервер.</p>
-        <p>Конструктор разбивает маршрут на блоки. Выбираешь проект, зависимости, базу, Nginx и доставку образа — получаешь два workflow с комментариями. Секреты и сервер остаются твоими: конструктор их не выдумывает.</p>
+        <p>Конструктор разбивает маршрут на блоки. Выбираешь проект, зависимости, линтеры, базу, Nginx и доставку образа — получаешь два workflow с комментариями. Секреты и сервер остаются твоими: конструктор их не выдумывает.</p>
       </div>
     </div>
 
-    <p>CI запускается на pull request и проверяет тесты. CD запускается на push в ветку деплоя, сначала вызывает CI, при выборе реестра собирает образ в Actions и только потом заходит на сервер. В GitHub Actions это два файла: <code class="inl">ci.yml</code> с <code class="inl">workflow_call</code> и <code class="inl">deploy.yml</code>, который вызывает CI и деплоит.</p>
+    <p>CI запускается на pull request и проверяет линтеры и тесты. CD запускается на push в ветку деплоя, сначала вызывает CI, при выборе реестра собирает образ в Actions и только потом заходит на сервер. В GitHub Actions это два файла: <code class="inl">ci.yml</code> с <code class="inl">workflow_call</code> и <code class="inl">deploy.yml</code>, который вызывает CI и деплоит.</p>
 
-    <p>В конструкторе семь решений: проект, Python, менеджер зависимостей, база и Redis в CI, Nginx, способ доставки образа (сервер, GHCR или Docker Hub). Ниже — поля сервера и напоминание про секреты. Конструктор не заменяет урок: он собирает памятку под твой случай и подписывает, что там происходит.</p>
+    <p>В конструкторе восемь решений: проект, Python, менеджер зависимостей, проверка стиля (flake8 + isort), база и Redis в CI, Nginx, способ доставки образа (сервер, GHCR или Docker Hub). Ниже — поля сервера и напоминание про секреты. Конструктор не заменяет урок: он собирает памятку под твой случай и подписывает, что там происходит.</p>
 
     <div class="note">
       <div class="callout__title">🧩 Как пользоваться</div>
-      <p>Иди сверху вниз: проект → зависимости → база и Redis → Nginx → доставка образа → сервер. В каждом блоке выбери вариант или прочитай, почему здесь нет выбора. Итог всегда внизу; к нему ведёт ссылка «К итоговым workflow», а при прокрутке — кнопка «Итог ↓». Выбор в блоке «Как доставить образ?» сразу открывает <code class="inl">deploy.yml</code>: именно там появляется job сборки.</p>
+      <p>Иди сверху вниз: проект → зависимости → проверка стиля → база и Redis → Nginx → доставка образа → сервер. В каждом блоке выбери вариант или прочитай, почему здесь нет выбора. Итог всегда внизу; к нему ведёт ссылка «К итоговым workflow», а при прокрутке — кнопка «Итог ↓». Выбор в блоке «Как доставить образ?» сразу открывает <code class="inl">deploy.yml</code>: именно там появляется job сборки.</p>
       <p>Переключатель «Комментарии» прячет строки, начинающиеся с <code class="inl">#</code>, в том числе комментарии внутри SSH-скрипта. Это удобно перед копированием: код станет короче, а объяснения останутся в блоках «Почему так».</p>
     </div>
 
@@ -93,7 +93,7 @@
 
       <div class="builder" id="builder-app">
         <div class="builder__top">
-          <p class="builder__hint">Структура по умолчанию — как в уроке 8.2: Django, pip, PostgreSQL в CI, тесты на PR, deploy только после зелёного CI, SSH и сборка на сервере. Можно переключить доставку на GHCR или Docker Hub — тогда образ собирается в Actions.</p>
+          <p class="builder__hint">Структура по умолчанию — как в уроке 8.2: Django, pip, линтеры flake8+isort, PostgreSQL в CI, линтеры и тесты на PR, deploy только после зелёного CI, SSH и сборка на сервере. Можно переключить доставку на GHCR или Docker Hub — тогда образ собирается в Actions.</p>
           <div class="builder__actions">
             <a class="builder__jump" href="#builder-final">К итоговым workflow ↓</a>
             <button class="builder__reset" id="builder-reset" type="button">Собрать заново</button>
@@ -147,6 +147,7 @@
       <p>В режиме реестра сервис <code class="inl">web</code> в compose должен ссылаться на выбранный образ: конструктор не меняет compose. Для приватного пакета на сервере нужен <code class="inl">docker login</code>; для публичного — нет.</p>
       <p>Имена <code class="inl">DB_*</code> и <code class="inl">POSTGRES_*</code> — как в school-api. Если в твоём <code class="inl">settings.py</code> другие, поправь YAML. Для FastAPI конструктор не добавляет миграции и статику: если используешь Alembic, допиши <code class="inl">alembic upgrade head</code> в шаг деплоя.</p>
       <p>Для pip нужен <code class="inl">requirements.txt</code>, для uv — <code class="inl">uv.lock</code>, для Poetry — <code class="inl">pyproject.toml</code> и <code class="inl">poetry.lock</code>. Версии actions закреплены на момент урока; со временем их стоит обновить.</p>
+      <p>Линтеры запускаются с параметрами из урока: строки до 100 символов, <code class="inl">migrations</code> исключены. Если в проекте другие настройки, поправь шаг или добавь <code class="inl">setup.cfg</code>; конструктор не угадывает конфиг.</p>
     </div>
 
     <div class="note">
@@ -166,7 +167,7 @@
 
     <section class="section" id="check">
       <h2 class="h2"><span class="badge">🚀</span>Проверь конвейер</h2>
-      <p>Скопируй <code class="inl">ci.yml</code> и <code class="inl">deploy.yml</code> в <code class="inl">.github/workflows/</code>, добавь SSH-секреты, а при Docker Hub — ещё <code class="inl">DOCKERHUB_USERNAME</code> и <code class="inl">DOCKERHUB_TOKEN</code>. Для сборки в GHCR отдельные секреты не нужны: <code class="inl">GITHUB_TOKEN</code> и права уже в workflow. Сделай push и открой вкладку Actions: сначала должен стать зелёным CI, затем — Deploy; в режиме реестра между ними будет job сборки.</p>
+      <p>Скопируй <code class="inl">ci.yml</code> и <code class="inl">deploy.yml</code> в <code class="inl">.github/workflows/</code>, добавь SSH-секреты, а при Docker Hub — ещё <code class="inl">DOCKERHUB_USERNAME</code> и <code class="inl">DOCKERHUB_TOKEN</code>. Для сборки в GHCR отдельные секреты не нужны: <code class="inl">GITHUB_TOKEN</code> и права уже в workflow. Сделай push в рабочую ветку и открой PR в <code class="inl">develop</code>: CI проверит линтеры и тесты. После merge PR в develop влей develop в <code class="inl">main</code> — этот push запустит Deploy; в режиме реестра перед деплоем будет job сборки.</p>
       <div class="codecard">
         <div class="codecard__bar">
           <span class="codecard__name">PowerShell</span>
@@ -175,19 +176,21 @@
         </div>
         <pre><code class="lang-bash">git add .github/workflows
 git commit -m "ci: add GitHub Actions"
-git push</code></pre>
+git push -u origin feature/deploy</code></pre>
       </div>
-      <p>Если CI красный, смотри шаг «Тесты» и лог установки зависимостей. Если упал deploy — проверь SSH-секреты и путь на сервере. Если deploy прошёл, а сайт старый, зайди на сервер и посмотри <code class="inl">git log -1</code>: возможно, <code class="inl">git pull</code> тянет другую ветку.</p>
-      <p>Подробности — в <a href="06-cicd.html">уроке про CI/CD</a> и <a href="09-cheatsheet.html">шпаргалке</a>. Если выбран реестр, проверь, что <code class="inl">web</code> в compose ссылается на нужный образ, а для приватного пакета сервер умеет <code class="inl">docker login</code>.</p>
+      <p>Если CI красный, смотри шаг «Линтеры» (стиль и импорты), шаг «Тесты» и лог установки зависимостей. Если isort просит порядок импортов, локально запусти <code class="inl">isort --line-length=100 .</code>. Если упал deploy — проверь SSH-секреты и путь на сервере. Если deploy прошёл, а сайт старый, зайди на сервер и посмотри <code class="inl">git log -1</code>: возможно, <code class="inl">git pull</code> тянет другую ветку.</p>
+      <p>Подробности — в <a href="06-cicd.html#branch">маршруте ветки</a>, <a href="06-cicd.html#linters">уроке про линтеры</a> и <a href="09-cheatsheet.html">шпаргалке</a>. Если выбран реестр, проверь, что <code class="inl">web</code> в compose ссылается на нужный образ, а для приватного пакета сервер умеет <code class="inl">docker login</code>.</p>
     </section>
 
     <div class="summary">
       <div class="summary__title">✓ Что запомнить из конструктора</div>
       <ul>
-        <li>CI — тесты на PR; CD — push в ветку деплоя, только после зелёного CI.</li>
+        <li>CI — линтеры и тесты на PR; CD — push в ветку деплоя, только после зелёного CI.</li>
+        <li>PR не запускает deploy: нужен merge в <code class="inl">main</code> (или другую ветку деплоя).</li>
+        <li>Линтеры flake8+isort ловят стиль и порядок импортов до тестов.</li>
         <li>PostgreSQL и Redis в CI — это <code class="inl">services</code> рядом с job, а не на твоём ноутбуке.</li>
         <li>Тестам нужны dev-зависимости: uv/Poetry ставим без <code class="inl">--no-dev</code>/<code class="inl">--only main</code>, в отличие от прода.</li>
-        <li>SSH-секреты лежат в GitHub Secrets; в YAML только ссылки <code class="inl">secrets.*</code>.</li>
+        <li>SSH-секреты лежат в GitHub Secrets; в YAML только ссылки <code class="inl">secrets.*</code>. Секреты приложения — в <code class="inl">.env</code> на сервере.</li>
         <li>Образ можно собрать на сервере или в Actions и положить в реестр; тогда сервер делает <code class="inl">docker compose pull</code>.</li>
         <li>GHCR использует <code class="inl">GITHUB_TOKEN</code> и <code class="inl">packages: write</code>, Docker Hub — <code class="inl">DOCKERHUB_USERNAME</code> и <code class="inl">DOCKERHUB_TOKEN</code>.</li>
         <li>Если миграции и статика уже в <code class="inl">ENTRYPOINT</code>, не дублируй их в deploy.</li>

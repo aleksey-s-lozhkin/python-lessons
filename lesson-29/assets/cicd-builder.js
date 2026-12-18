@@ -21,6 +21,7 @@
     test: "python manage.py test",
     python: "3.12",
     pkg: "pip",
+    linters: "flake8",
     db: "postgres",
     redis: "no",
     nginx: "yes",
@@ -111,6 +112,30 @@
           why:
             "<p>Нужны <code>pyproject.toml</code> и <code>poetry.lock</code>. CI ставит Poetry через pip, выполняет <code>poetry install --no-root</code> и запускает тесты через <code>poetry run</code>.</p>" +
             "<p>В CI ставим все группы, включая dev, — тестам нужны pytest и инструменты. В Dockerfile для прода — <code>--only main</code>.</p>",
+        },
+      ],
+    },
+    {
+      id: "linters",
+      stateKey: "linters",
+      title: "Проверять стиль?",
+      desc: "Линтеры ловят стиль и порядок импортов до тестов. В серии уже есть flake8 и isort; можно выключить, если проект ещё не готов.",
+      options: [
+        {
+          value: "flake8",
+          title: "flake8 + isort",
+          hint: "как в уроке 18",
+          why:
+            "<p>В CI добавим шаг: <code>pip install flake8 isort</code>, затем <code>flake8 --max-line-length=100 --exclude=.venv,migrations .</code> и <code>isort --check-only --line-length=100 .</code>.</p>" +
+            "<p>Это инструменты проверки, а не зависимости приложения: ставим их отдельно от проекта. Если CI красный, локально запусти <code>isort --line-length=100 .</code> и повтори проверку.</p>",
+        },
+        {
+          value: "no",
+          title: "Не проверять",
+          hint: "без линтеров",
+          why:
+            "<p>Шаг не добавляем: CI проверит только миграции и тесты. Это удобно, если стиль ещё не настроен, но перепутанные импорты и опечатки останутся незамеченными.</p>" +
+            "<p>В уроке 18 flake8 и isort уже используются; для нового проекта лучше включить проверку.</p>",
         },
       ],
     },
@@ -232,11 +257,12 @@
   const INFO_BLOCKS = {
     secrets: {
       badge: "SECRETS",
-      title: "Что положить в GitHub Secrets",
-      desc: "YAML ссылается на секреты, но не хранит их. Значения добавляются в Settings → Secrets and variables → Actions.",
+      title: "GitHub Secrets и .env на сервере",
+      desc: "YAML ссылается на секреты, но не хранит их. Значения для workflow добавляются в Settings → Secrets and variables → Actions; секреты приложения живут в .env на сервере.",
       why:
         "<p><code>SSH_HOST</code> — IP или домен сервера, <code>SSH_USER</code> — пользователь для входа, <code>SSH_KEY</code> — приватный ключ, <code>SSH_FINGERPRINT</code> — отпечаток ключа сервера.</p>" +
         "<p>Docker Hub: <code>DOCKERHUB_USERNAME</code> и <code>DOCKERHUB_TOKEN</code> — для сборки. GHCR: <code>GITHUB_TOKEN</code> выдаётся Actions автоматически; для приватного пакета на сервере нужен PAT с <code>read:packages</code>.</p>" +
+        "<p><code>SECRET_KEY</code>, пароли базы, <code>TELEGRAM_BOT_TOKEN</code> и ключи внешних API — это <code>.env</code> на сервере, а не GitHub Secrets. Workflow не передаёт их в контейнер автоматически; для тестов используй тестовые значения.</p>" +
         "<p>Никогда не вставляй значения в YAML и не печатай их в логах. Публичный ключ добавляется на сервер в <code>~/.ssh/authorized_keys</code>; отпечаток можно получить через <code>ssh-keyscan</code>.</p>",
     },
   };
@@ -247,6 +273,7 @@
     const test = String(source.test == null ? "" : source.test).trim() || FRAMEWORKS[framework].test;
     const python = source.python === "3.13" ? "3.13" : "3.12";
     const pkg = ["pip", "uv", "poetry"].includes(source.pkg) ? source.pkg : DEFAULTS.pkg;
+    const linters = source.linters === "no" ? "no" : "flake8";
     const db = source.db === "none" ? "none" : "postgres";
     const redis = source.redis === "yes" ? "yes" : "no";
     const nginx = source.nginx === "no" ? "no" : "yes";
@@ -262,6 +289,7 @@
       test,
       python,
       pkg,
+      linters,
       db,
       redis,
       nginx,
@@ -399,6 +427,17 @@
         "        run: |",
         "          pip install poetry",
         "          poetry install --no-interaction --no-ansi --no-root"
+      );
+    }
+
+    if (state.linters === "flake8") {
+      note(6, "Линтеры: стиль и порядок импортов. Инструменты ставим отдельно от проекта.");
+      out.push(
+        "      - name: Линтеры",
+        "        run: |",
+        "          pip install flake8 isort",
+        "          flake8 --max-line-length=100 --exclude=.venv,migrations .",
+        "          isort --check-only --line-length=100 ."
       );
     }
 
@@ -648,7 +687,7 @@
       '<label class="builder-field builder-field--full">' +
       '<span class="builder-field__label">Ветка деплоя</span>' +
       '<input class="builder-input" id="builder-branch" type="text" spellcheck="false" autocomplete="off" value="' + escapeAttr(DEFAULTS.branch) + '">' +
-      '<span class="builder-field__hint">Push в эту ветку запускает deploy. Сервер должен быть на ней же.</span>' +
+      '<span class="builder-field__hint">Push в эту ветку запускает deploy. PR в любую ветку запускает CI, но не deploy. Сервер должен быть на ней же.</span>' +
       '<span class="builder-field__error" id="builder-branch-error" hidden></span>' +
       '</label>' +
       '<label class="builder-field builder-field--full">' +
@@ -704,6 +743,7 @@
       project: "ПАСПОРТ",
       python: "PYTHON",
       pkg: "ЗАВИСИМОСТИ",
+      linters: "СТИЛЬ",
       db: "CI · БАЗА",
       redis: "CI · REDIS",
       nginx: "ДЕПЛОЙ · NGINX",
@@ -714,6 +754,7 @@
       { type: "step", id: "project" },
       { type: "step", id: "python" },
       { type: "step", id: "pkg" },
+      { type: "step", id: "linters" },
       { type: "step", id: "db" },
       { type: "step", id: "redis" },
       { type: "step", id: "nginx" },

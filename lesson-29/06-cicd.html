@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>06 · CI/CD и GitHub Actions — 8.2</title>
-<meta name="description" content="GitHub Actions для Django: тесты с PostgreSQL service, деплой по SSH, secrets, workflow-файл, проверка перед пушем и типичные ошибки конвейера.">
+<meta name="description" content="GitHub Actions для Django: тесты с PostgreSQL service, линтеры flake8/isort, деплой по SSH, ветка → PR → main, secrets, workflow-файл и типичные ошибки конвейера.">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <script defer src="assets/course.js"></script>
@@ -39,7 +39,7 @@
     <div>
       <div class="hero__eyebrow">Остановка 6 · CI/CD</div>
       <h1>Кнопка <span class="accent">«выпустить»</span></h1>
-      <p class="hero__lead">Ручной деплой работает, пока ты один и помнишь порядок. Конвейер делает то же самое по push в <code class="inl">main</code>: сначала тесты, потом сервер. Плохой код просто не доезжает до прода.</p>
+      <p class="hero__lead">Ручной деплой работает, пока ты один и помнишь порядок. Конвейер делает то же самое по push в <code class="inl">main</code>: сначала линтеры и тесты, потом сервер. PR только проверяет, push в <code class="inl">main</code> выпускает. Плохой код просто не доезжает до прода.</p>
       <div class="meta">
         <span class="chip">⏱ ~45 минут</span>
         <span class="chip">⚙️ Actions</span>
@@ -72,7 +72,7 @@
     <div class="term">
       <div class="term__word">Job и step</div>
       <p>Job — набор шагов на одном раннере. Step — одна команда или action.</p>
-      <p class="term__example">Job <code class="inl">test</code>: checkout → Python → зависимости → миграции → manage.py test.</p>
+      <p class="term__example">Job <code class="inl">test</code>: checkout → Python → зависимости → линтеры → миграции → manage.py test.</p>
     </div>
 
     <div class="term">
@@ -89,7 +89,7 @@
 
     <section class="section" id="ci">
       <div class="kicker">Часть 1</div>
-      <h2 class="h2"><span class="badge">🧪</span>CI: тесты с базой</h2>
+      <h2 class="h2"><span class="badge">🧪</span>CI: линтеры и тесты с базой</h2>
       <p>Локально тесты шли на твоём PostgreSQL. На раннере его нет. GitHub поднимает сервис-контейнер и передаёт к нему доступ через <code class="inl">localhost</code>.</p>
 
       <div class="codecard">
@@ -153,6 +153,13 @@ jobs:
       - name: Зависимости
         run: pip install -r requirements.txt
 
+      # Линтеры: стиль и порядок импортов; инструменты ставим отдельно от проекта
+      - name: Линтеры
+        run: |
+          pip install flake8 isort
+          flake8 --max-line-length=100 --exclude=.venv,migrations .
+          isort --check-only --line-length=100 .
+
       # Проверяем, что миграции применяются на чистой базе
       - name: Миграции
         run: python manage.py migrate
@@ -168,12 +175,109 @@ jobs:
         <li><code class="inl">options</code> с healthcheck — job не начнёт шаги, пока база не готова;</li>
         <li><code class="inl">DB_HOST=localhost</code> — потому что порт проброшен на раннер;</li>
         <li><code class="inl">cache: pip</code> — зависимости ставятся быстрее;</li>
+        <li>линтеры идут до тестов: стиль и импорты проверяются первыми;</li>
         <li>секреты тестовые, не боевые.</li>
       </ul>
 
       <div class="warn">
         <div class="callout__title">⚠️ Redis в CI</div>
         <p>Если тесты используют Celery или Redis, добавь второй сервис <code class="inl">redis:7</code> с портом 6379. Без него тесты упадут на подключении, хотя локально всё работало.</p>
+      </div>
+    </section>
+
+    <section class="section" id="linters">
+      <div class="kicker">Качество</div>
+      <h2 class="h2"><span class="badge">🧹</span>Линтеры: стиль до тестов</h2>
+      <p>Тесты проверяют поведение, но не замечают длинных строк, опечаток и перепутанных импортов. Для этого есть линтеры. В серии уже используются <code class="inl">flake8</code> и <code class="inl">isort</code> (урок 18), поэтому новый стек не добавляем — ставим их в тот же CI.</p>
+
+      <p>Шаг идёт после зависимостей и до миграций. Маленькая хитрость: CI ставит линтеры отдельно от проекта, в системный Python раннера. Тесты всё равно запускаются через pip, uv или Poetry — зависимости приложения не меняются.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">.github/workflows/ci.yml · фрагмент</span><span class="codecard__badge">yaml</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-yaml"># Линтеры: стиль и порядок импортов; инструменты ставим отдельно от проекта
+- name: Линтеры
+  run: |
+    pip install flake8 isort
+    flake8 --max-line-length=100 --exclude=.venv,migrations .
+    isort --check-only --line-length=100 .</code></pre>
+      </div>
+
+      <ul>
+        <li><code class="inl">flake8</code> проверяет стиль и очевидные ошибки; лимит 100 символов — как в уроке 18;</li>
+        <li><code class="inl">isort --check-only</code> проверяет порядок импортов и ничего не меняет в файлах;</li>
+        <li><code class="inl">migrations</code> исключены: это сгенерированные файлы, их обычно не проверяют линтером;</li>
+        <li>если шаг красный, CI не доходит до тестов — сначала исправляем стиль.</li>
+      </ul>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ isort: Imports are incorrectly sorted</div>
+        <p>Это не поломка CI, а просьба привести импорты в порядок. Локально запусти <code class="inl">isort --line-length=100 .</code>, затем повтори проверку. Шаг не отключай: в следующий раз ошибка просто вернётся.</p>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Terminal</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash"># те же команды локально
+pip install flake8 isort
+flake8 --max-line-length=100 --exclude=.venv,migrations .
+isort --check-only --line-length=100 .
+# если isort ругается — дай ему исправить
+isort --line-length=100 .</code></pre>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">🧹 Почему flake8, а не black</div>
+        <p><code>black</code> — это форматтер, а <code>flake8</code> — проверка стиля. В уроке 18 уже стоят flake8 и isort, поэтому мы продолжаем тот же стек. Если позже добавишь black, настрой isort с <code>profile = "black"</code>, иначе инструменты начнут спорить о переносах строк.</p>
+      </div>
+    </section>
+
+    <section class="section" id="branch">
+      <div class="kicker">Мост</div>
+      <h2 class="h2"><span class="badge">🌿</span>Ветка → PR → main</h2>
+      <p>Самое частое место, где всё останавливается: ты запушил <code class="inl">feature/deploy</code>, CI зелёный, а сайт не обновился. Это нормально: <code class="inl">ci.yml</code> слушает <code class="inl">pull_request</code>, а <code class="inl">deploy.yml</code> — <code class="inl">push</code> в <code class="inl">main</code>. Фича должна попасть в <code>main</code> через PR и merge.</p>
+
+      <ol>
+        <li>Закоммить изменения в <code class="inl">feature/deploy</code> и отправь ветку на GitHub:</li>
+      </ol>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">git add .
+git commit -m "deploy: production config"
+git push -u origin feature/deploy</code></pre>
+      </div>
+
+      <ol start="2">
+        <li>Открой на GitHub <b>Pull requests → New pull request</b>: base — <code class="inl">develop</code>, compare — <code class="inl">feature/deploy</code>. PR запускает CI: линтеры и тесты.</li>
+        <li>Когда проверки зелёные, нажми <b>Merge pull request</b>: изменения попадут в <code class="inl">develop</code>. Деплоя ещё нет.</li>
+        <li>Теперь влей <code class="inl">develop</code> в <code class="inl">main</code>. Это можно сделать вторым PR или локально:</li>
+      </ol>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">git switch main
+git pull
+git merge develop
+git push origin main</code></pre>
+      </div>
+
+      <p>Push в <code class="inl">main</code> запускает <code class="inl">deploy.yml</code>; внутри он снова вызовет CI и только после зелёных проверок зайдёт на сервер.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Событие</th><th>Что запускается</th></tr></thead>
+          <tbody>
+            <tr><td>push в <code>feature/deploy</code></td><td>если открыт PR — CI перезапустится; сам по себе deploy не стартует</td></tr>
+            <tr><td>PR <code>feature/deploy</code> → <code>develop</code></td><td>CI: линтеры и тесты</td></tr>
+            <tr><td>merge в <code>develop</code></td><td>deploy не запускается</td></tr>
+            <tr><td>merge <code>develop</code> → <code>main</code></td><td>push в main: deploy, который снова вызывает CI</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">🧭 Если ветка деплоя другая</div>
+        <p>В конструкторе можно поменять ветку деплоя. Тогда финальный merge делай именно в неё: deploy слушает то, что записано в <code class="inl">on.push.branches</code>. Для school-api в этом уроке это <code class="inl">main</code>.</p>
+        <p>Если в твоём репозитории нет <code class="inl">develop</code>, работай от <code class="inl">main</code>: PR из feature-ветки в main и merge — это тот же маршрут, только без промежуточной ветки.</p>
       </div>
     </section>
 
@@ -232,9 +336,22 @@ jobs:
       <p><code class="inl">uses: ./.github/workflows/ci.yml</code> вызывает CI как переиспользуемый workflow. Если тесты красные, <code class="inl">deploy</code> не стартует. У <code class="inl">ci.yml</code> нет своего <code class="inl">push</code>: иначе на push в main тесты запускались бы дважды — отдельно и внутри деплоя.</p>
 
       <div class="note">
-        <div class="callout__title">🧠 Почему не собираем образ в Actions</div>
-        <p>Можно собрать и запушить в GHCR, а на сервере сделать <code class="inl">pull</code>. Это быстрее и надёжнее для больших проектов, но добавляет registry, логин и теги. Для первого конвейера сборка на сервере проще: меньше секретов и движущихся частей.</p>
+        <div class="callout__title">📦 Где собирать образ</div>
+        <p>В уроке образ собирается на сервере: меньше сущностей, не нужен реестр и логин. В Actions тоже можно: тогда сервер скачивает готовый образ через <code class="inl">docker compose pull</code>. Для первого конвейера проще сервер; реестр выбирай, если сервер слабый или образов много.</p>
       </div>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Где собирать</th><th>Что нужно</th><th>Когда удобно</th></tr></thead>
+          <tbody>
+            <tr><td>На сервере</td><td><code>SSH_*</code>, Docker на сервере</td><td>первый конвейер, простой проект</td></tr>
+            <tr><td>GHCR</td><td><code>packages: write</code>, автоматический <code>GITHUB_TOKEN</code>; для приватного образа на сервере — PAT</td><td>GitHub-репозиторий, тяжёлая сборка</td></tr>
+            <tr><td>Docker Hub</td><td><code>DOCKERHUB_USERNAME</code>, <code>DOCKERHUB_TOKEN</code>; для приватного — <code>docker login</code> на сервере</td><td>привычный реестр, публичные образы</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p>В режиме реестра сервис <code class="inl">web</code> в compose должен ссылаться на тот же образ. В <a href="10-cicd-builder.html">бонусном конструкторе</a> можно переключить доставку и увидеть, как меняются <code>deploy.yml</code> и секреты. При сборке на сервере реестр и его секреты не нужны.</p>
 
       <div class="warn">
         <div class="callout__title">⚠️ Сторонний action</div>
@@ -244,7 +361,10 @@ jobs:
 
     <section class="section" id="secrets">
       <div class="kicker">Секреты</div>
-      <h2 class="h2"><span class="badge">🔐</span>Что положить в GitHub Secrets</h2>
+      <h2 class="h2"><span class="badge">🔐</span>Секреты: GitHub и сервер</h2>
+      <p>GitHub Secrets — это то, что читает workflow. В приложение на сервере они сами не попадают. Поэтому секреты делятся на две группы: одни нужны CI/CD, другие — контейнеру приложения.</p>
+
+      <h3 class="h3">GitHub Secrets: что читает workflow</h3>
       <div class="table-wrap">
         <table class="table--compact">
           <thead><tr><th>Secret</th><th>Значение</th></tr></thead>
@@ -266,6 +386,37 @@ ssh-keyscan -t ed25519 203.0.113.10 | ssh-keygen -lf - | awk '{print $2}'</code>
       </div>
 
       <p>В секрет <code class="inl">SSH_FINGERPRINT</code> идёт строка <code class="inl">SHA256:…</code> из вывода, а не сам публичный ключ. Сверь её с тем, что показывает провайдер или <code class="inl">ssh-keygen -lf</code> на сервере. Это защищает от подключения к подменённому хосту.</p>
+
+      <h3 class="h3">Если образ собирается в реестр</h3>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Secret</th><th>Когда нужен</th></tr></thead>
+          <tbody>
+            <tr><td><code>DOCKERHUB_USERNAME</code></td><td>только для Docker Hub: логин</td></tr>
+            <tr><td><code>DOCKERHUB_TOKEN</code></td><td>только для Docker Hub: токен с правом Read &amp; Write</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Для GHCR отдельный секрет для публикации не нужен: workflow использует автоматический <code class="inl">GITHUB_TOKEN</code> и право <code class="inl">packages: write</code>. Если пакет в GHCR приватный и сервер скачивает его, на сервере понадобится <code class="inl">docker login</code> с PAT, у которого есть <code class="inl">read:packages</code>. Это уже ручной логин на сервере, а не секрет workflow.</p>
+
+      <h3 class="h3">А это — <code>.env</code> на сервере</h3>
+      <p>Эти значения читает приложение или база. Они лежат в <code class="inl">.env</code> на сервере, а не в GitHub Secrets: workflow не передаёт их в контейнер автоматически.</p>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что</th><th>Кто читает</th><th>Зачем</th></tr></thead>
+          <tbody>
+            <tr><td><code>SECRET_KEY</code></td><td>Django</td><td>подпись сессий и CSRF</td></tr>
+            <tr><td><code>DB_PASSWORD</code>, <code>POSTGRES_PASSWORD</code></td><td>Django и PostgreSQL</td><td>доступ к базе</td></tr>
+            <tr><td><code>TELEGRAM_BOT_TOKEN</code>, <code>OPENAI_API_KEY</code>, <code>EMAIL_HOST_PASSWORD</code></td><td>код приложения</td><td>внешние сервисы, если используются</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Не перепутай две коробки</div>
+        <p>SSH-ключ нужен только для деплоя — это GitHub Secret. Telegram-токен и ключ внешнего API нужны приложению — это <code class="inl">.env</code> на сервере. Если CI тоже вызывает Telegram, используй тестовый бот или мок, а не боевой токен.</p>
+      </div>
+      <p>Подробнее про серверные переменные — в <a href="03-env.html">уроке про <code class="inl">.env</code></a>.</p>
     </section>
 
     <section class="section" id="check">
@@ -314,6 +465,8 @@ ssh-keyscan -t ed25519 203.0.113.10 | ssh-keygen -lf - | awk '{print $2}'</code>
         <details class="answer"><summary>Показать ответ</summary><p>Секрет <code class="inl">SSH_KEY</code> должен содержать закрытый ключ целиком, с переводами строк; пользователь — <code class="inl">deploy</code>; открытый ключ — в <code class="inl">authorized_keys</code>. Проверь также fingerprint.</p></details>
       </div>
 
+
+
       <div class="quiz" data-answer="b">
         <p class="quiz__q">Зачем <code>services</code> в CI-job?</p>
         <div class="quiz__opts">
@@ -351,16 +504,18 @@ ssh-keyscan -t ed25519 203.0.113.10 | ssh-keygen -lf - | awk '{print $2}'</code>
           <div class="error-card__title">Деплой прошёл, сайт старый</div>
           <p>Сервер собрал старый коммит: <code class="inl">git pull</code> не тот репозиторий/ветка. Проверь <code class="inl">git log -1</code> на сервере.</p>
         </div>
+
       </div>
     </section>
 
     <div class="summary">
       <div class="summary__title">✓ Что теперь работает</div>
       <ul>
-        <li>Push в <code class="inl">main</code> запускает тесты с PostgreSQL.</li>
-        <li>Красные тесты блокируют деплой.</li>
+        <li>PR запускает линтеры и тесты; push в <code class="inl">main</code> запускает тесты и deploy.</li>
+        <li>Линтеры ловят стиль и порядок импортов до тестов.</li>
+        <li>Красные проверки блокируют деплой.</li>
         <li>Зелёный CI заходит на сервер и выполняет тот же ручной порядок.</li>
-        <li>Секреты лежат в GitHub, а не в YAML.</li>
+        <li>SSH-секреты лежат в GitHub, а не в YAML; секреты приложения — в <code class="inl">.env</code> на сервере.</li>
         <li>Есть способ проверить, что на сервере именно новый коммит.</li>
       </ul>
     </div>

@@ -21,7 +21,7 @@ window.COURSE = {
       short: "Статика", emoji: "🎨", color: "violet", stop: true },
     { id: "deploy", desc: "Первый деплой: clone, build, migrate, collectstatic, health.", file: "05-deploy.html", num: "5", title: "Первый деплой",
       short: "Деплой", emoji: "🚀", color: "blue", stop: true },
-    { id: "cicd", desc: "GitHub Actions: тесты, сборка на сервере и деплой по SSH.", file: "06-cicd.html", num: "6", title: "Конвейер",
+    { id: "cicd", desc: "GitHub Actions: линтеры, тесты, ветки/PR, сборка на сервере и деплой по SSH.", file: "06-cicd.html", num: "6", title: "Конвейер",
       short: "CI/CD", emoji: "⚙️", color: "sky", stop: true },
     { id: "ops", desc: "Логи, бэкапы, обновления, диск и разбор инцидентов.", file: "07-ops.html", num: "7", title: "Жизнь после",
       short: "Эксплуатация", emoji: "🩺", color: "amber", stop: true },
@@ -29,7 +29,7 @@ window.COURSE = {
       short: "Домашка", emoji: "🏁", color: "green", stop: true },
     { id: "cheatsheet", desc: "Команды сервера, Nginx, TLS, Docker и CI/CD.", file: "09-cheatsheet.html", num: "📌", title: "Шпаргалка",
       short: "Шпаргалка", emoji: "📌", color: "slate", stop: false },
-    { id: "cicd-builder", desc: "Бонус: конструктор CI/CD: Django/FastAPI, pip/uv/Poetry, PostgreSQL и Redis в CI, сборка на сервере или через GHCR/Docker Hub.", file: "10-cicd-builder.html", num: "🧪", title: "Конструктор CI/CD",
+    { id: "cicd-builder", desc: "Бонус: конструктор CI/CD: Django/FastAPI, pip/uv/Poetry, линтеры flake8+isort, PostgreSQL и Redis в CI, сборка на сервере или через GHCR/Docker Hub.", file: "10-cicd-builder.html", num: "🧪", title: "Конструктор CI/CD",
       short: "Конструктор CI/CD", emoji: "🧪", color: "sky", stop: false },
   ],
 };
