@@ -145,7 +145,9 @@ docker compose -f docker-compose.prod.yml config</code></pre>
             <tr><td><code>CSRF_TRUSTED_ORIGINS</code></td><td><code>http://IP</code> или <code>https://домен</code></td></tr>
             <tr><td><code>DB_NAME</code>, <code>DB_USER</code>, <code>DB_PASSWORD</code></td><td>те же, что <code>POSTGRES_*</code></td></tr>
             <tr><td><code>DB_HOST</code></td><td><code>db</code></td></tr>
-            <tr><td><code>CELERY_BROKER_URL</code></td><td><code>redis://redis:6379/0</code></td></tr>
+            <tr><td><code>CELERY_BROKER_URL</code>, <code>CELERY_RESULT_BACKEND</code></td><td><code>redis://redis:6379/0</code></td></tr>
+            <tr><td><code>NGINX_CONF</code></td><td><code>default.conf</code>, <code>default.http.conf</code> или <code>default.tls.conf</code></td></tr>
+            <tr><td><code>DOCKERHUB_USERNAME</code>, <code>IMAGE_TAG</code></td><td>только для варианта с Docker Hub: Docker ID и тег образа</td></tr>
             <tr><td><code>TELEGRAM_BOT_TOKEN</code>, <code>OPENAI_API_KEY</code></td><td>если используются; только на сервере</td></tr>
           </tbody>
         </table>
@@ -191,11 +193,12 @@ docker compose -f docker-compose.prod.yml exec nginx ls /app/staticfiles</code><
             <tr><td><code>on.push.branches</code></td><td>когда запускать deploy</td></tr>
             <tr><td><code>pull_request</code></td><td>CI на PR; deploy не запускает</td></tr>
             <tr><td><code>workflow_call</code></td><td>вызвать CI из deploy</td></tr>
-            <tr><td><code>services</code></td><td>PostgreSQL рядом с тестами</td></tr>
+            <tr><td><code>services</code></td><td>PostgreSQL и Redis рядом с тестами</td></tr>
             <tr><td><code>needs</code></td><td>деплой после тестов</td></tr>
             <tr><td><code>secrets</code></td><td>ключи и хост</td></tr>
             <tr><td><code>actions/checkout</code></td><td>код в раннер</td></tr>
             <tr><td><code>setup-python</code></td><td>Python 3.12</td></tr>
+            <tr><td><code>docker/build-push-action</code></td><td>собрать и запушить образ в реестр</td></tr>
             <tr><td><code>flake8</code>, <code>isort</code></td><td>стиль и порядок импортов</td></tr>
           </tbody>
         </table>
@@ -214,6 +217,18 @@ docker compose -f docker-compose.prod.yml exec nginx ls /app/staticfiles</code><
           </tbody>
         </table>
       </div>
+      <h3 class="h3">Образ: сервер или Docker Hub</h3>
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Где собирать</th><th>Что помнить</th></tr></thead>
+          <tbody>
+            <tr><td>На сервере (основной пример)</td><td><code>build: .</code> в compose; deploy — <code>build web</code>; откат — вернуть коммит и пересобрать</td></tr>
+            <tr><td>Docker Hub</td><td><code>image: ${DOCKERHUB_USERNAME}/school-api:${IMAGE_TAG}</code>; секреты <code>DOCKERHUB_USERNAME</code>, <code>DOCKERHUB_TOKEN</code>; deploy — <code>pull</code>; откат — вернуть <code>IMAGE_TAG</code></td></tr>
+            <tr><td>GHCR</td><td>то же, что Docker Hub, но <code>ghcr.io</code> и <code>GITHUB_TOKEN</code> с правом <code>packages: write</code></td></tr>
+          </tbody>
+        </table>
+      </div>
+      <p>Полный второй <code class="inl">deploy.yml</code> и сборка в Actions — в <a href="06-cicd.html#registry">уроке 06</a>.</p>
     </section>
 
     <section class="section" id="debug">

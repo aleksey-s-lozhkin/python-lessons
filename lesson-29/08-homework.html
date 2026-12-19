@@ -74,10 +74,15 @@
         <li>Создать <code class="inl">.env</code> на сервере, настроить <code class="inl">.env.example</code>.</li>
         <li>По желанию: настроить HTTPS через Let's Encrypt, если есть домен.</li>
         <li>Добиться работающей статики и админки.</li>
-        <li>Настроить GitHub Actions: тесты и деплой по <code class="inl">main</code>.</li>
+        <li>Настроить GitHub Actions: тесты и деплой по <code class="inl">main</code>; способ доставки образа выбери в <a href="06-cicd.html#registry">разделе о доставке образа</a>.</li>
         <li>Описать в README развёртывание, обновление и откат.</li>
         <li>Сделать PR в <code class="inl">develop</code>, затем смержить <code class="inl">develop</code> в <code class="inl">main</code> и проверить деплой — по <a href="06-cicd.html#branch">маршруту ветки</a>.</li>
       </ol>
+
+      <div class="note">
+        <div class="callout__title">🎯 Образ и реестр</div>
+        <p>В основном примере урока образ собирается на сервере. Если по ДЗ 35.2 нужен Docker Hub — используй вариант B из <a href="06-cicd.html#registry">раздела «Образ: сервер или Docker Hub»</a>: образ собирается в Actions, пушится тегом <code class="inl">github.sha</code>, а сервер делает <code class="inl">pull</code>. В этом случае добавь секреты <code class="inl">DOCKERHUB_USERNAME</code> и <code class="inl">DOCKERHUB_TOKEN</code>.</p>
+      </div>
 
       <div class="warn">
         <div class="callout__title">⚠️ Границы</div>
@@ -108,7 +113,7 @@
             <tr><td>8</td><td><code>.env</code> на сервере, права 600, не в git</td><td><code>ls -l</code>, <code>git status</code></td></tr>
             <tr><td>9</td><td><code>DEBUG=0</code>, <code>ALLOWED_HOSTS</code>, <code>CSRF_TRUSTED_ORIGINS</code></td><td><code>exec web env</code> после <code>up</code></td></tr>
             <tr><td>10</td><td>Статика — 200; админка до входа — 302 на логин, после входа — 200</td><td><code>curl.exe -I /static/…</code></td></tr>
-            <tr><td>11</td><td>CI: линтеры и тесты с PostgreSQL; деплой только после зелёного CI</td><td>вкладка Actions</td></tr>
+            <tr><td>11</td><td>CI: линтеры и тесты с PostgreSQL (и Redis, если используется); деплой только после зелёного CI</td><td>вкладка Actions</td></tr>
             <tr><td>12</td><td>Повторный push обновляет сайт; есть README и план отката</td><td>Actions, README</td></tr>
           </tbody>
         </table>
@@ -163,7 +168,7 @@
         <li><b>Без домена.</b> Сайт по <code>http://IP</code> — это нормально; HTTPS не обязателен. Если делаешь — сначала HTTP-01 на 80, потом HTTPS-конфиг.</li>
         <li><b>Статика.</b> Один том в web и nginx, одинаковый путь, слэши в alias.</li>
         <li><b>Секреты.</b> <code>.env</code> на сервере, <code>.env.example</code> в git, 600 и deploy.</li>
-        <li><b>Actions.</b> Сначала CI: линтеры и тесты с Postgres, потом отдельный deploy с <code>needs</code>.</li>
+        <li><b>Actions.</b> Сначала CI: линтеры и тесты с Postgres (и Redis, если используется), потом отдельный deploy с <code>needs</code>.</li>
         <li><b>Откат.</b> Тег релиза + дамп базы; проверь восстановление заранее.</li>
       </ul>
     </section>
@@ -182,7 +187,7 @@
         <label class="check"><input type="checkbox" data-check="hw-08"><span><b>HTTPS <span class="muted">(бонус)</span>.</b> Если есть домен: валидный сертификат и продление. Без домена пункт пропускается.</span></label>
         <label class="check"><input type="checkbox" data-check="hw-09"><span><b>.env.</b> Создан на сервере, 600, не в git; <code>.env.example</code> в git.</span></label>
         <label class="check"><input type="checkbox" data-check="hw-10"><span><b>Статика.</b> <code>collectstatic</code> выполнен, CSS — 200; админка до входа — 302, после входа — 200.</span></label>
-        <label class="check"><input type="checkbox" data-check="hw-11"><span><b>CI/CD.</b> Линтеры и тесты с Postgres; деплой только после зелёного CI.</span></label>
+        <label class="check"><input type="checkbox" data-check="hw-11"><span><b>CI/CD.</b> Линтеры и тесты с Postgres (и Redis, если используются); деплой только после зелёного CI; образ — по выбранному маршруту.</span></label>
         <label class="check"><input type="checkbox" data-check="hw-12"><span><b>Повторяемость.</b> Push обновляет сайт; README и план отката есть.</span></label>
       </div>
     </section>

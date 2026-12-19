@@ -97,12 +97,14 @@
 sudo mkdir -p /srv/school-api
 sudo chown deploy:deploy /srv/school-api
 # клонируем по SSH; нужен deploy key из остановки 5
-git clone git@github.com:USERNAME/school-api.git /srv/school-api
+git clone -b feature/deploy git@github.com:USERNAME/school-api.git /srv/school-api
 cd /srv/school-api
+# проверяем, что приехала рабочая ветка, а не main/develop
+git branch --show-current
 # .env нужен compose уже сейчас; значения заполним в остановке 3
 if [ -f .env.example ]; then cp .env.example .env; else cp .env.sample .env; fi</code></pre>
       </div>
-      <p>Дальше все команды выполняются из <code class="inl">/srv/school-api</code>. <code class="inl">.env</code> пока с примерами (в проекте может быть <code class="inl">.env.sample</code> вместо <code class="inl">.env.example</code>) — заполнишь его в остановке 3, но файл уже нужен compose, иначе проверка конфигурации ругнётся на отсутствующий <code class="inl">env_file</code>. Если папка уже существует и не пуста, <code class="inl">git clone</code> откажется — не удаляй её вслепую, проверь <code class="inl">ls -la</code>.</p>
+      <p>Дальше все команды выполняются из <code class="inl">/srv/school-api</code>. Сервер клонирует <code class="inl">feature/deploy</code>: конфиги из остановок 2–4 ещё не в <code class="inl">main</code>. Перед первым деплоем в остановке 5 ты отправишь их в эту ветку, а сервер подтянет через <code class="inl">git pull</code>. <code class="inl">.env</code> пока с примерами (в проекте может быть <code class="inl">.env.sample</code> вместо <code class="inl">.env.example</code>) — заполнишь его в остановке 3, но файл уже нужен compose, иначе проверка конфигурации ругнётся на отсутствующий <code class="inl">env_file</code>. Если папка уже существует и не пуста, <code class="inl">git clone</code> откажется — не удаляй её вслепую, проверь <code class="inl">ls -la</code>.</p>
     </section>
 
     <section class="section" id="compose">
@@ -119,7 +121,8 @@ if [ -f .env.example ]; then cp .env.example .env; else cp .env.sample .env; fi<
       - "80:80"              # HTTP: сайт по IP
       # - "443:443"          # HTTPS: включи после выпуска сертификата
     volumes:
-      - ./deploy/nginx/default.conf:/etc/nginx/conf.d/default.conf:ro
+      # активный конфиг выбирается в .env: NGINX_CONF
+      - ./deploy/nginx/${NGINX_CONF:-default.conf}:/etc/nginx/conf.d/default.conf:ro
       - static:/app/staticfiles:ro   # nginx читает статику
       - media:/app/media:ro          # и media
       # ACME-проверка: нужна и для HTTP-выпуска сертификата
@@ -154,7 +157,7 @@ volumes:
       <ul>
         <li><code class="inl">expose</code> документирует 8000, но не публикует его на хост;</li>
         <li><code class="inl">static</code> и <code class="inl">media</code> — общие тома: web пишет, nginx читает;</li>
-        <li>конфиг Nginx монтируется read-only;</li>
+        <li>какой конфиг Nginx монтируется, решает <code class="inl">NGINX_CONF</code> из <code class="inl">.env</code>: по умолчанию <code class="inl">default.conf</code>; для выпуска сертификата — <code class="inl">default.http.conf</code>, для HTTPS — <code class="inl">default.tls.conf</code>; файл монтируется read-only;</li>
         <li>порт 80 и HTTP-конфиг — обязательный минимум;</li>
         <li><code class="inl">certbot/www</code> — для ACME-проверки, уже включён; <code class="inl">/etc/letsencrypt</code> — только для HTTPS.</li>
       </ul>
@@ -168,7 +171,7 @@ volumes:
     <section class="section" id="conf">
       <div class="kicker">Конфиг по умолчанию</div>
       <h2 class="h2"><span class="badge">📄</span><code>default.conf</code>: сайт по IP</h2>
-      <p>Файл лежит в <code class="inl">deploy/nginx/default.conf</code> и заменяет дефолтный конфиг Nginx. Этого конфига достаточно, чтобы открыть сайт по <code class="inl">http://IP</code>: без домена, сертификата и certbot.</p>
+      <p>Файл лежит в <code class="inl">deploy/nginx/default.conf</code> и заменяет дефолтный конфиг Nginx, пока в <code class="inl">.env</code> стоит <code class="inl">NGINX_CONF=default.conf</code>. Этого конфига достаточно, чтобы открыть сайт по <code class="inl">http://IP</code>: без домена, сертификата и certbot.</p>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">deploy/nginx/default.conf · HTTP по IP</span><span class="codecard__badge">nginx</span><button class="copy" type="button">Копировать</button></div>
@@ -226,7 +229,7 @@ server {
     <section class="section" id="tls">
       <div class="kicker">Необязательный бонус</div>
       <h2 class="h2"><span class="badge">🔒</span>Если есть домен: HTTPS</h2>
-      <p>Этот блок можно пропустить. По IP сайт уже работает по HTTP. HTTPS нужен, если хочешь замок в браузере и не хочешь гонять пароль админки открытым текстом. Для него понадобится <b>домен</b>: Let's Encrypt выдаёт сертификаты на имена, а не на IP.</p>
+      <p>Этот блок можно пропустить. По IP сайт заработает после первого деплоя; HTTPS можно подготовить сейчас, а включить после него. HTTPS нужен, если хочешь замок в браузере и не хочешь гонять пароль админки открытым текстом. Для него понадобится <b>домен</b>: Let's Encrypt выдаёт сертификаты на имена, а не на IP.</p>
 
       <div class="table-wrap">
         <table class="table--compact">
@@ -296,7 +299,7 @@ server {
         <li>добавь A-запись домена на IP и дождись DNS;</li>
         <li>поставь временный HTTP-конфиг только с ACME-локацией;</li>
         <li>подними nginx, выпусти сертификат;</li>
-        <li>верни обычный HTTP-конфиг из <code class="inl">.http</code>; TLS включишь после первого деплоя, когда web уже работает (остановка 5).</li>
+        <li>верни <code class="inl">NGINX_CONF=default.conf</code>; TLS включишь после первого деплоя, когда web уже работает (остановка 5).</li>
       </ol>
 
       <div class="codecard">
@@ -317,6 +320,21 @@ server {
 }</code></pre>
       </div>
 
+      <div class="note">
+        <div class="callout__title">📤 Конфиги должны попасть на сервер</div>
+        <p>Теперь у тебя есть все три конфига Nginx, но сервер клонировал ветку до этих правок. Отправь их в <code class="inl">feature/deploy</code> и подтяни на сервере — иначе certbot ниже не найдёт <code class="inl">default.http.conf</code>, а первый деплой — остальные конфиги. Перед первым деплоем это всё равно понадобится.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">Ноутбук → сервер</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-bash"># на ноутбуке, в папке проекта
+git add .
+git commit -m "deploy: nginx и compose"
+git push -u origin feature/deploy
+# на сервере
+cd /srv/school-api
+git pull</code></pre>
+        </div>
+      </div>
+
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
         <pre><code class="lang-bash">cd /srv/school-api
@@ -324,10 +342,10 @@ server {
 sudo apt install -y certbot
 # папка для ACME-проверки, владелец deploy
 sudo install -d -o deploy -g deploy /srv/school-api/certbot/www
-# на время выпуска — временный HTTP-конфиг
-# (том certbot/www уже смонтирован в compose)
-cp deploy/nginx/default.conf deploy/nginx/default.conf.http
-cp deploy/nginx/default.http.conf deploy/nginx/default.conf
+# на время выпуска включаем временный ACME-конфиг
+# (том certbot/www уже смонтирован, а NGINX_CONF читает compose)
+sed -i 's/^NGINX_CONF=.*/NGINX_CONF=default.http.conf/' .env
+grep -q '^NGINX_CONF=' .env || echo 'NGINX_CONF=default.http.conf' >> .env
 # поднимаем только nginx, без web и базы
 docker compose -f docker-compose.prod.yml up -d --no-deps nginx
 # выпускаем сертификат на домен и www
@@ -336,7 +354,7 @@ sudo certbot certonly --webroot -w /srv/school-api/certbot/www \
 # HTTPS-конфиг применим на первом деплое, когда web уже поднят (остановка 5)</code></pre>
       </div>
 
-      <p>Пока стоит временный конфиг, <code class="inl">location /</code> отдаёт <code class="inl">503</code> — это нормально. Главное, что порт 80 живой и ACME-файл доступен. <code class="inl">--no-deps</code> не даёт compose поднимать web раньше времени.</p>
+      <p>Пока стоит временный конфиг, <code class="inl">location /</code> отдаёт <code class="inl">503</code> — это нормально. Главное, что порт 80 живой и ACME-файл доступен. <code class="inl">--no-deps</code> не даёт compose поднимать web раньше времени. В git при этом ничего не меняется: конфиги остаются отслеживаемыми, а выбор делает <code class="inl">NGINX_CONF</code> в <code class="inl">.env</code>.</p>
 
       <p>Certbot спросит email и согласие. Если порт 80 закрыт или DNS ещё не обновился — проверка упадёт. Сначала убедись, что <code class="inl">http://school.example/</code> отвечает <code class="inl">503</code> (временный конфиг), порт 80 открыт, а DNS уже указывает на IP. Сам ACME-путь certbot проверит при выпуске.</p>
 

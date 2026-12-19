@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>05 · Первый деплой — 8.2</title>
-<meta name="description" content="Ручной деплой school-api на VPS по шагам: deploy key, git clone, .env, build, migrate, collectstatic, up, health, superuser, обновления и откат.">
+<meta name="description" content="Ручной деплой school-api на VPS по шагам: deploy key, git clone, структура сервера и файлов, .env, build, migrate, collectstatic, up, health, superuser, обновления и откат.">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <script defer src="assets/course.js"></script>
@@ -87,6 +87,18 @@
       <p class="term__example">Миграции назад откатывать сложно: сначала бэкап, потом изменения.</p>
     </div>
 
+    <div class="note">
+      <div class="callout__title">📤 Перед деплоем: конфиги в GitHub</div>
+      <p>Если ты уже отправлял конфиги после остановки 2, здесь остались только правки из остановок 3–4. Если нет — этот push отправит всё сразу. Сервер клонирует <code class="inl">feature/deploy</code>, а в шаге 2 подтянет свежие коммиты через <code class="inl">git pull</code>.</p>
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">git status
+git add .
+git commit -m "deploy: конфиги сервера и nginx"
+git push -u origin feature/deploy</code></pre>
+      </div>
+    </div>
+
     <section class="section" id="key">
       <div class="kicker">Шаг 1</div>
       <h2 class="h2"><span class="badge">🔑</span>Доступ к репозиторию</h2>
@@ -121,12 +133,56 @@ Host github.com
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-bash"># проверяем, что мы в папке проекта и видим git-репозиторий
+        <pre><code class="lang-bash"># проверяем папку, ветку и git-репозиторий
 cd /srv/school-api
-git status</code></pre>
+git branch --show-current
+git status
+# забираем конфиги, которые ты запушил с ноутбука
+git pull</code></pre>
       </div>
 
-      <p>Клонирование уже было в остановке 2, здесь только проверка. Если папки нет: <code class="inl">cd /srv &amp;&amp; git clone git@github.com:USERNAME/school-api.git school-api &amp;&amp; cd school-api</code>. Не удаляй <code class="inl">.env</code>, если он уже создан.</p>
+      <p>Клонирование уже было в остановке 2, сервер работает в ветке <code class="inl">feature/deploy</code>. Если папки нет: <code class="inl">cd /srv &amp;&amp; git clone -b feature/deploy git@github.com:USERNAME/school-api.git school-api &amp;&amp; cd school-api</code>. Не удаляй <code class="inl">.env</code>, если он уже создан.</p>
+
+      <h3 class="h3">Что лежит на сервере</h3>
+      <p>Вот итоговая структура <code class="inl">/srv/school-api</code> к концу урока. Compose и конфиги Nginx приезжают из <code class="inl">feature/deploy</code>, <code class="inl">.env</code> создаётся на сервере, а <code class="inl">deploy.yml</code> появится в остановке 6.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Структура /srv/school-api</span><span class="codecard__badge">text</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-text">/srv/school-api/
+├── .env                        # не в git; 600, deploy:deploy
+├── .env.example                # в git
+├── docker-compose.prod.yml
+├── Dockerfile
+├── requirements.txt
+├── manage.py
+├── &lt;django-проект&gt;/...
+├── deploy/
+│   └── nginx/
+│       ├── default.conf        # HTTP по IP; активный выбирает NGINX_CONF
+│       ├── default.http.conf   # временный конфиг для certbot
+│       └── default.tls.conf    # HTTPS
+├── certbot/www/                # только для HTTPS
+└── .github/workflows/          # ci.yml; deploy.yml — в остановке 6</code></pre>
+      </div>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Файл</th><th>Как попадает на сервер</th></tr></thead>
+          <tbody>
+            <tr><td><code>docker-compose.prod.yml</code>, <code>Dockerfile</code></td><td>из git: <code>git clone</code> и <code>git pull</code></td></tr>
+            <tr><td><code>deploy/nginx/default.conf</code>, <code>default.http.conf</code>, <code>default.tls.conf</code></td><td>из git; compose монтирует тот, что указан в <code>NGINX_CONF</code> в <code>.env</code>. После правки — <code>nginx -t</code> и reload.</td></tr>
+            <tr><td><code>.env</code></td><td>только на сервере: <code>cp .env.example .env</code>, затем <code>nano .env</code>. В git не коммитится, права 600; здесь же <code>NGINX_CONF</code>.</td></tr>
+            <tr><td><code>certbot/www/</code></td><td>создаётся на сервере, только если делаешь HTTPS.</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <p><code class="inl">static</code>, <code class="inl">media</code> и данные Postgres — это тома Docker, а не папки внутри проекта.</p>
+
+      <div class="note">
+        <div class="callout__title">📤 SCP не нужен</div>
+        <p>Штатный сценарий: меняешь <code class="inl">default.conf</code> и compose в локальном репозитории, коммитишь, пушишь — сервер забирает их через <code class="inl">git pull</code>. Чтобы включить другой конфиг Nginx (ACME или HTTPS), меняешь <code class="inl">NGINX_CONF</code> в <code class="inl">.env</code>, а не перезаписываешь файлы на сервере. <code class="inl">.env</code> с ноутбука не копируют: его создают на сервере. Если всё же переносишь файл вручную через <code class="inl">scp</code> или WinSCP, помни: правка файла, который отслеживает git, на сервере разойдётся с <code class="inl">git pull</code>, а <code class="inl">.env</code> должен остаться с владельцем <code class="inl">deploy</code> и правами <code class="inl">600</code>.</p>
+      </div>
 
       <p>Дальше — <code class="inl">.env</code> по инструкции остановки 3. Без него compose не поднимется, а <code class="inl">config</code> покажет пустые переменные.</p>
     </section>
@@ -158,12 +214,13 @@ docker compose -f docker-compose.prod.yml run --rm web python manage.py migrate<
       <div class="kicker">Шаг 4</div>
       <h2 class="h2"><span class="badge">🎨</span>Статика и запуск</h2>
 
-      <p>Для доступа по IP ничего дополнительно настраивать не нужно: в <code class="inl">default.conf</code> стоит HTTP-конфиг из остановки 2. Если ты уже выпускал сертификат, там остался временный ACME-конфиг — верни обычный HTTP-файл перед запуском.</p>
+      <p>Для доступа по IP ничего дополнительно настраивать не нужно: в <code class="inl">.env</code> должен стоять <code class="inl">NGINX_CONF=default.conf</code>. Если ты уже выпускал сертификат, там остался <code class="inl">default.http.conf</code> — верни обычный HTTP-конфиг перед запуском.</p>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-bash"># если выпускал сертификат — верни обычный HTTP-конфиг с сайтом
-if [ -f deploy/nginx/default.conf.http ]; then cp deploy/nginx/default.conf.http deploy/nginx/default.conf; fi
+        <pre><code class="lang-bash"># для HTTP по IP активен обычный конфиг с сайтом
+sed -i 's/^NGINX_CONF=.*/NGINX_CONF=default.conf/' .env
+grep -q '^NGINX_CONF=' .env || echo 'NGINX_CONF=default.conf' >> .env
 # собираем CSS/JS админки и приложений в общий том
 docker compose -f docker-compose.prod.yml run --rm web python manage.py collectstatic --noinput
 # поднимаем nginx, web и остальные сервисы
@@ -192,7 +249,8 @@ docker compose -f docker-compose.prod.yml logs --tail=50 web nginx</code></pre>
         <div class="codecard">
           <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
           <pre><code class="lang-bash"># только для варианта с доменом и готовым сертификатом
-cp deploy/nginx/default.tls.conf deploy/nginx/default.conf
+sed -i 's/^NGINX_CONF=.*/NGINX_CONF=default.tls.conf/' .env
+grep -q '^NGINX_CONF=' .env || echo 'NGINX_CONF=default.tls.conf' >> .env
 docker compose -f docker-compose.prod.yml up -d nginx
 docker compose -f docker-compose.prod.yml exec nginx nginx -t
 docker compose -f docker-compose.prod.yml exec nginx nginx -s reload</code></pre>
@@ -235,7 +293,7 @@ docker compose -f docker-compose.prod.yml exec web python manage.py createsuperu
     <section class="section" id="update">
       <div class="kicker">Обновления</div>
       <h2 class="h2"><span class="badge">🔁</span>Как выпускать новую версию</h2>
-      <p>Порядок тот же, но добавляется бэкап и сборка. Не делай <code class="inl">down -v</code>: это удалит базу и статику.</p>
+      <p>Порядок тот же, но добавляется бэкап и сборка. Не делай <code class="inl">down -v</code>: это удалит базу и статику. На первом деплое сервер стоит на <code class="inl">feature/deploy</code>; после остановки 6 он переключается на <code class="inl">main</code>, и дальше <code class="inl">git pull</code> тянет основную ветку.</p>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>

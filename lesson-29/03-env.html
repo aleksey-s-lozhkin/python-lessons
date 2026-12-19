@@ -101,10 +101,13 @@
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
         <pre><code class="lang-bash">cd /srv/school-api
-# берём шаблон из репозитория; .env.sample — частый вариант
-if [ -f .env.example ]; then cp .env.example .env
-elif [ -f .env.sample ]; then cp .env.sample .env
-else touch .env; fi
+# берём шаблон из репозитория, только если .env ещё нет
+# (в остановке 2 он уже мог появиться; не перезаписываем значения)
+if [ ! -f .env ]; then
+  if [ -f .env.example ]; then cp .env.example .env
+  elif [ -f .env.sample ]; then cp .env.sample .env
+  else touch .env; fi
+fi
 # читать и менять может только deploy
 chmod 600 .env
 # вписываем реальные значения
@@ -137,7 +140,15 @@ DB_PORT=5432
 
 # --- Redis / Celery ---
 CELERY_BROKER_URL=redis://redis:6379/0
-CELERY_RESULT_BACKEND=redis://redis:6379/0</code></pre>
+CELERY_RESULT_BACKEND=redis://redis:6379/0
+
+# --- Nginx ---
+# default.conf — HTTP, default.http.conf — выпуск сертификата, default.tls.conf — HTTPS
+NGINX_CONF=default.conf
+
+# --- Docker Hub (только если образ собирается в Actions) ---
+DOCKERHUB_USERNAME=change-me
+IMAGE_TAG=latest</code></pre>
       </div>
     </section>
 
@@ -157,6 +168,8 @@ CELERY_RESULT_BACKEND=redis://redis:6379/0</code></pre>
             <tr><td><code>POSTGRES_DB</code>, <code>POSTGRES_USER</code>, <code>POSTGRES_PASSWORD</code></td><td>новый пароль, не тот, что локально; их читает образ PostgreSQL</td></tr>
             <tr><td><code>DB_HOST</code></td><td><code>db</code> — имя сервиса compose</td></tr>
             <tr><td><code>CELERY_BROKER_URL</code>, <code>CELERY_RESULT_BACKEND</code></td><td><code>redis://redis:6379/0</code> для обоих значений; если хочешь разделить, результат можно положить в <code>…/1</code></td></tr>
+            <tr><td><code>NGINX_CONF</code></td><td><code>default.conf</code> для HTTP; <code>default.http.conf</code> — только на выпуск сертификата; <code>default.tls.conf</code> — HTTPS</td></tr>
+            <tr><td><code>DOCKERHUB_USERNAME</code>, <code>IMAGE_TAG</code></td><td>только для варианта с Docker Hub: Docker ID и начальный тег <code>latest</code>; дальше тег обновляет workflow</td></tr>
             <tr><td><code>TELEGRAM_BOT_TOKEN</code>, <code>OPENAI_API_KEY</code>, <code>EMAIL_HOST_PASSWORD</code> <span class="muted">(если используешь)</span></td><td>токены внешних сервисов; только в <code>.env</code>, не в GitHub Secrets</td></tr>
           </tbody>
         </table>

@@ -175,14 +175,14 @@
           hint: "без сервиса",
           why:
             "<p>Сервис не поднимаем, если тесты не используют Celery, кэш и очереди. Это экономит время старта job.</p>" +
-            "<p>Для Django <code>CELERY_*</code> всё равно оставим в env, как в уроке: settings может обращаться к ним. Сервис при этом не поднимаем — тесты, которые реально ходят в Redis, нужно включить.</p>",
+            "<p>Для Django <code>CELERY_*</code> и <code>REDIS_URL</code> всё равно оставим в env, как в уроке: settings может обращаться к ним. Сервис при этом не поднимаем — тесты, которые реально ходят в Redis, нужно включить.</p>",
         },
         {
           value: "yes",
           title: "Поднять",
           hint: "redis:7 + Celery env",
           why:
-            "<p>GitHub поднимает <code>redis:7</code> рядом с job. В env добавим <code>CELERY_BROKER_URL</code> и <code>CELERY_RESULT_BACKEND</code> на <code>localhost:6379</code>.</p>" +
+            "<p>GitHub поднимает <code>redis:7</code> рядом с job. В env добавим <code>CELERY_BROKER_URL</code>, <code>CELERY_RESULT_BACKEND</code> и <code>REDIS_URL</code> на <code>localhost:6379</code>.</p>" +
             "<p>Healthcheck <code>redis-cli ping</code> ждёт готовности. Если тесты используют Redis напрямую, а не через Celery, поправь имена переменных под свой код.</p>",
         },
       ],
@@ -338,6 +338,7 @@
     if (state.redis === "yes" || state.framework === "django") {
       env.push("CELERY_BROKER_URL: redis://localhost:6379/0");
       env.push("CELERY_RESULT_BACKEND: redis://localhost:6379/0");
+      env.push("REDIS_URL: redis://localhost:6379/0");
     }
     return env;
   }

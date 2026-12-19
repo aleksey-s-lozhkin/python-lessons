@@ -4,7 +4,7 @@
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>06 · CI/CD и GitHub Actions — 8.2</title>
-<meta name="description" content="GitHub Actions для Django: тесты с PostgreSQL service, линтеры flake8/isort, деплой по SSH, ветка → PR → main, secrets, workflow-файл и типичные ошибки конвейера.">
+<meta name="description" content="GitHub Actions для Django: тесты с PostgreSQL и Redis service, линтеры flake8/isort, деплой по SSH, сборка образа на сервере или в Docker Hub, ветка → PR → main, secrets и типичные ошибки конвейера.">
 <link rel="stylesheet" href="assets/style.css">
 <link rel="icon" href="assets/img/favicon.svg" type="image/svg+xml">
 <script defer src="assets/course.js"></script>
@@ -123,6 +123,17 @@ jobs:
           --health-timeout 3s
           --health-retries 10
 
+      # Redis рядом с job: без него тесты с Celery не достанут result store
+      redis:
+        image: redis:7
+        ports:
+          - 6379:6379
+        options: &gt;-
+          --health-cmd "redis-cli ping"
+          --health-interval 5s
+          --health-timeout 3s
+          --health-retries 10
+
     # Переменные для Django и тестов; это тестовые значения, не боевые
     env:
       SECRET_KEY: test-secret-key-for-ci-only-32-chars-minimum
@@ -138,6 +149,7 @@ jobs:
       DB_PORT: "5432"
       CELERY_BROKER_URL: redis://localhost:6379/0
       CELERY_RESULT_BACKEND: redis://localhost:6379/0
+      REDIS_URL: redis://localhost:6379/0
 
     steps:
       # Клонируем репозиторий в раннер
@@ -171,17 +183,18 @@ jobs:
 
       <p>Что здесь важно:</p>
       <ul>
-        <li><code class="inl">services.postgres</code> — отдельный контейнер рядом с job;</li>
-        <li><code class="inl">options</code> с healthcheck — job не начнёт шаги, пока база не готова;</li>
-        <li><code class="inl">DB_HOST=localhost</code> — потому что порт проброшен на раннер;</li>
+        <li><code class="inl">services</code> — контейнеры PostgreSQL и Redis рядом с job; на раннере своих нет;</li>
+        <li><code class="inl">options</code> с healthcheck — job не начнёт шаги, пока база и Redis не готовы;</li>
+        <li><code class="inl">DB_HOST=localhost</code> и <code class="inl">redis://localhost:6379</code> — потому что порты проброшены на раннер;</li>
         <li><code class="inl">cache: pip</code> — зависимости ставятся быстрее;</li>
         <li>линтеры идут до тестов: стиль и импорты проверяются первыми;</li>
         <li>секреты тестовые, не боевые.</li>
       </ul>
 
-      <div class="warn">
-        <div class="callout__title">⚠️ Redis в CI</div>
-        <p>Если тесты используют Celery или Redis, добавь второй сервис <code class="inl">redis:7</code> с портом 6379. Без него тесты упадут на подключении, хотя локально всё работало.</p>
+      <div class="note">
+        <div class="callout__title">🧠 Redis в CI: включай, если тесты ходят в Celery</div>
+        <p>В примере Redis уже поднят. Если тесты его не трогают, сервис и три переменные с <code class="inl">redis://localhost:6379/0</code> можно убрать — будет быстрее. Если трогают, оставляй: без Redis Celery падает с <code class="inl">Retry limit exceeded while trying to reconnect to the Celery result store</code>, даже когда локально всё работало.</p>
+        <p>Обрати внимание на имена: в compose это <code class="inl">redis://redis:6379/0</code> (имя сервиса), в CI — <code class="inl">redis://localhost:6379/0</code> (проброс порта на раннер). Если <code class="inl">settings.py</code> читает <code class="inl">REDIS_URL</code>, а не <code class="inl">CELERY_*</code>, задай именно её. Для тестов без настоящего брокера есть <code class="inl">CELERY_TASK_ALWAYS_EAGER=1</code>, но тогда проверяется логика задач, а не связка с Redis.</p>
       </div>
     </section>
 
@@ -249,6 +262,21 @@ git push -u origin feature/deploy</code></pre>
       <ol start="2">
         <li>Открой на GitHub <b>Pull requests → New pull request</b>: base — <code class="inl">develop</code>, compare — <code class="inl">feature/deploy</code>. PR запускает CI: линтеры и тесты.</li>
         <li>Когда проверки зелёные, нажми <b>Merge pull request</b>: изменения попадут в <code class="inl">develop</code>. Деплоя ещё нет.</li>
+      </ol>
+
+      <div class="note">
+        <div class="callout__title">🖥 Перед push в main: сервер на main</div>
+        <p>Сервер клонировал <code class="inl">feature/deploy</code> для первого деплоя. Перед push в <code class="inl">main</code> переключи его на <code class="inl">main</code>, иначе <code class="inl">deploy.yml</code> сделает <code class="inl">git pull</code> не в той ветке. Если локальной <code class="inl">main</code> ещё нет, <code class="inl">git switch main</code> создаст её из <code class="inl">origin/main</code>.</p>
+        <div class="codecard">
+          <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+          <pre><code class="lang-bash">cd /srv/school-api
+git switch main
+git pull
+git branch --show-current</code></pre>
+        </div>
+      </div>
+
+      <ol start="4">
         <li>Теперь влей <code class="inl">develop</code> в <code class="inl">main</code>. Это можно сделать вторым PR или локально:</li>
       </ol>
 
@@ -337,26 +365,143 @@ jobs:
 
       <div class="note">
         <div class="callout__title">📦 Где собирать образ</div>
-        <p>В уроке образ собирается на сервере: меньше сущностей, не нужен реестр и логин. В Actions тоже можно: тогда сервер скачивает готовый образ через <code class="inl">docker compose pull</code>. Для первого конвейера проще сервер; реестр выбирай, если сервер слабый или образов много.</p>
+        <p>В уроке образ собирается на сервере: меньше сущностей, не нужен реестр и логин. Второй маршрут — собрать в Actions и скачать с Docker Hub — разобран целиком в <a href="#registry">следующем разделе</a>: там полный <code class="inl">deploy.yml</code>, compose и откат. Выбери один маршрут и не смешивай их.</p>
       </div>
 
-      <div class="table-wrap">
-        <table class="table--compact">
-          <thead><tr><th>Где собирать</th><th>Что нужно</th><th>Когда удобно</th></tr></thead>
-          <tbody>
-            <tr><td>На сервере</td><td><code>SSH_*</code>, Docker на сервере</td><td>первый конвейер, простой проект</td></tr>
-            <tr><td>GHCR</td><td><code>packages: write</code>, автоматический <code>GITHUB_TOKEN</code>; для приватного образа на сервере — PAT</td><td>GitHub-репозиторий, тяжёлая сборка</td></tr>
-            <tr><td>Docker Hub</td><td><code>DOCKERHUB_USERNAME</code>, <code>DOCKERHUB_TOKEN</code>; для приватного — <code>docker login</code> на сервере</td><td>привычный реестр, публичные образы</td></tr>
-          </tbody>
-        </table>
-      </div>
 
-      <p>В режиме реестра сервис <code class="inl">web</code> в compose должен ссылаться на тот же образ. В <a href="10-cicd-builder.html">бонусном конструкторе</a> можно переключить доставку и увидеть, как меняются <code>deploy.yml</code> и секреты. При сборке на сервере реестр и его секреты не нужны.</p>
 
       <div class="warn">
         <div class="callout__title">⚠️ Сторонний action</div>
         <p><code class="inl">appleboy/ssh-action</code> — не официальный action GitHub. Закрепляй версию, читай исходники и не давай ему лишних прав. Альтернатива — обычный <code class="inl">ssh</code> в <code class="inl">run</code> с ключом из секрета.</p>
       </div>
+    </section>
+
+    <section class="section" id="registry">
+      <div class="kicker">Доставка</div>
+      <h2 class="h2"><span class="badge">📦</span>Образ: сервер или Docker Hub</h2>
+
+      <p>Образ <code class="inl">web</code> можно собрать в двух местах. В основном примере урока он собирается на сервере — так проще начать. Второй маршрут — собрать в GitHub Actions и складывать в Docker Hub; он нужен, если по заданию конвейер публикует образ или серверу нельзя давать сборку. После сборки сервер в обоих случаях запускает compose одинаково.</p>
+
+      <div class="table-wrap">
+        <table class="table--compact">
+          <thead><tr><th>Что</th><th>Сборка на сервере</th><th>Docker Hub</th></tr></thead>
+          <tbody>
+            <tr><td>Сервис <code>web</code> в compose</td><td><code>build: .</code></td><td><code>image: ${DOCKERHUB_USERNAME}/school-api:${IMAGE_TAG}</code></td></tr>
+            <tr><td>Секреты GitHub</td><td>только SSH</td><td>SSH и <code>DOCKERHUB_USERNAME</code>, <code>DOCKERHUB_TOKEN</code></td></tr>
+            <tr><td>Deploy</td><td><code>git pull</code> → <code>build web</code> → <code>up</code></td><td><code>git pull</code> → <code>pull</code> → <code>up</code></td></tr>
+            <tr><td>Откат</td><td>вернуть прежний коммит и пересобрать</td><td>вернуть прежний <code>IMAGE_TAG</code> и сделать <code>pull</code></td></tr>
+            <tr><td>Нагрузка</td><td>сборка идёт на сервере</td><td>сборка идёт на раннере GitHub</td></tr>
+            <tr><td>Что нужно</td><td>Docker на сервере</td><td>аккаунт Docker Hub и токен; для приватного образа — <code>docker login</code> на сервере</td></tr>
+          </tbody>
+        </table>
+      </div>
+
+      <h3 class="h3">Вариант A. Сборка на сервере</h3>
+      <p>Этот путь уже показан выше: в <code class="inl">docker-compose.prod.yml</code> у <code>web</code> стоит <code class="inl">build: .</code>, а job <code class="inl">deploy</code> после <code class="inl">git pull</code> выполняет <code class="inl">docker compose -f docker-compose.prod.yml build web</code>. Образ остаётся на сервере, реестр и его секреты не нужны.</p>
+
+      <h3 class="h3">Вариант B. Сборка в Actions и Docker Hub</h3>
+      <div class="note">
+        <div class="callout__title">🎯 Если в ДЗ 35.2 нужен Docker Hub</div>
+        <p>Этот маршрут даёт отдельный job сборки, публикацию тега <code class="inl">github.sha</code> и секреты реестра. Если в задании реестр не требуется, можно остаться на варианте A — остальные шаги конвейера те же.</p>
+      </div>
+      <p>Сначала заменяем в compose сборку на готовый образ. Тег <code class="inl">IMAGE_TAG</code> задаётся на сервере в <code class="inl">.env</code>: workflow при каждом деплое записывает туда <code class="inl">github.sha</code>, а <code class="inl">latest</code> остаётся начальным значением до первого деплоя.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">docker-compose.prod.yml · фрагмент</span><span class="codecard__badge">yaml</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-yaml">services:
+  web:
+    image: ${DOCKERHUB_USERNAME}/school-api:${IMAGE_TAG}
+    # build: . больше не нужен
+
+  # worker и beat, если они есть, используют тот же образ:
+  # image: ${DOCKERHUB_USERNAME}/school-api:${IMAGE_TAG}</code></pre>
+      </div>
+
+      <p>В <code class="inl">.env</code> на сервере добавляем логин и начальный тег. Токен в <code class="inl">.env</code> не кладём — он живёт в GitHub Secrets:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">.env на сервере · фрагмент</span><span class="codecard__badge">env</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">DOCKERHUB_USERNAME=твой-логин
+IMAGE_TAG=latest</code></pre>
+      </div>
+
+      <p>Затем добавляем в <code class="inl">deploy.yml</code> job <code class="inl">build</code> и меняем deploy с <code class="inl">build web</code> на <code class="inl">pull</code>. <code class="inl">git pull</code> остаётся: из репозитория приходят compose, конфиг Nginx и <code class="inl">.env.example</code>, даже если код уже в образе. Полный файл:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">.github/workflows/deploy.yml · вариант с Docker Hub</span><span class="codecard__badge">yaml</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-yaml">name: Deploy
+
+on:
+  push:
+    branches: [main]
+
+jobs:
+  test:
+    # Сначала тесты: если красные, сборка и деплой не начнутся
+    uses: ./.github/workflows/ci.yml
+
+  build:
+    needs: test
+    runs-on: ubuntu-latest
+    env:
+      IMAGE: ${{ secrets.DOCKERHUB_USERNAME }}/school-api
+    steps:
+      - uses: actions/checkout@v4
+      - uses: docker/setup-buildx-action@v3
+      - name: Login to Docker Hub
+        uses: docker/login-action@v3
+        with:
+          registry: docker.io
+          username: ${{ secrets.DOCKERHUB_USERNAME }}
+          password: ${{ secrets.DOCKERHUB_TOKEN }}
+      - name: Build and push
+        uses: docker/build-push-action@v6
+        with:
+          context: .
+          push: true
+          tags: |
+            ${{ env.IMAGE }}:${{ github.sha }}
+            ${{ env.IMAGE }}:latest
+          cache-from: type=gha
+          cache-to: type=gha,mode=max
+
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    steps:
+      - name: Deploy over SSH
+        uses: appleboy/ssh-action@v1.2.0
+        with:
+          host: ${{ secrets.SSH_HOST }}
+          username: ${{ secrets.SSH_USER }}
+          key: ${{ secrets.SSH_KEY }}
+          fingerprint: ${{ secrets.SSH_FINGERPRINT }}
+          script: |
+            set -e
+            cd /srv/school-api
+            git pull
+            # фиксируем тег образа в .env: его прочитает compose
+            sed -i '/^IMAGE_TAG=/d' .env
+            echo "IMAGE_TAG=${{ github.sha }}" >> .env
+            docker compose -f docker-compose.prod.yml pull
+            docker compose -f docker-compose.prod.yml run --rm web python manage.py migrate
+            docker compose -f docker-compose.prod.yml run --rm web python manage.py collectstatic --noinput
+            docker compose -f docker-compose.prod.yml up -d
+            docker compose -f docker-compose.prod.yml exec nginx nginx -t
+            docker compose -f docker-compose.prod.yml exec nginx nginx -s reload
+            docker compose -f docker-compose.prod.yml ps</code></pre>
+      </div>
+
+      <p>Если <code class="inl">worker</code> и <code class="inl">beat</code> есть, в compose они должны ссылаться на тот же <code class="inl">image</code>; иначе останутся на старом образе или продолжат собираться. В <a href="10-cicd-builder.html">конструкторе</a> этот маршрут включается переключателем доставки: он тоже собирает в Actions и пушит <code class="inl">latest</code> и <code class="inl">sha</code>, но не добавляет <code class="inl">IMAGE_TAG</code> — откат по тегу описан здесь. GHCR — это тот же вариант B, только вместо Docker Hub используется <code class="inl">ghcr.io</code> и автоматический <code class="inl">GITHUB_TOKEN</code>.</p>
+
+      <h3 class="h3">Что меняется при переходе на Docker Hub</h3>
+      <ol>
+        <li>В compose: <code class="inl">build: .</code> → <code class="inl">image: ${DOCKERHUB_USERNAME}/school-api:${IMAGE_TAG}</code>; то же для worker и beat.</li>
+        <li>В GitHub Secrets: <code class="inl">DOCKERHUB_USERNAME</code> и <code class="inl">DOCKERHUB_TOKEN</code>. Локальный <code class="inl">.env</code> и репозиторий токен не видят.</li>
+        <li>В workflow: job <code class="inl">build</code> после тестов, deploy после build; <code class="inl">build web</code> заменяется на <code class="inl">pull</code>.</li>
+        <li>Откат: в <code class="inl">.env</code> вернуть старый <code class="inl">IMAGE_TAG</code> (обычно <code class="inl">github.sha</code>), выполнить <code class="inl">docker compose -f docker-compose.prod.yml pull</code> и <code class="inl">up -d</code>.</li>
+      </ol>
+      <p>Миграции и <code class="inl">collectstatic</code> остаются в deploy-скрипте: образ — это код, а база и статика меняются шагом деплоя. <code class="inl">git pull</code> в маршруте с реестром не лишний: он обновляет не код, а файлы запуска.</p>
     </section>
 
     <section class="section" id="secrets">
@@ -392,12 +537,29 @@ ssh-keyscan -t ed25519 203.0.113.10 | ssh-keygen -lf - | awk '{print $2}'</code>
         <table class="table--compact">
           <thead><tr><th>Secret</th><th>Когда нужен</th></tr></thead>
           <tbody>
-            <tr><td><code>DOCKERHUB_USERNAME</code></td><td>только для Docker Hub: логин</td></tr>
+            <tr><td><code>DOCKERHUB_USERNAME</code></td><td>только для Docker Hub: Docker ID (логин), не email</td></tr>
             <tr><td><code>DOCKERHUB_TOKEN</code></td><td>только для Docker Hub: токен с правом Read &amp; Write</td></tr>
           </tbody>
         </table>
       </div>
+
+      <p>Как получить токен:</p>
+      <ol>
+        <li>Docker Hub → <b>Account settings → Security → New access token</b>.</li>
+        <li>Название — например, <code class="inl">github-actions</code>; права — <b>Read &amp; Write</b>. Токен показывают один раз, скопируй сразу.</li>
+        <li><code class="inl">DOCKERHUB_USERNAME</code> — это твой Docker ID, а не email. <code class="inl">DOCKERHUB_TOKEN</code> — сам токен.</li>
+        <li>Добавь оба значения в GitHub: <b>Settings → Secrets and variables → Actions → New repository secret</b>.</li>
+      </ol>
+
       <p>Для GHCR отдельный секрет для публикации не нужен: workflow использует автоматический <code class="inl">GITHUB_TOKEN</code> и право <code class="inl">packages: write</code>. Если пакет в GHCR приватный и сервер скачивает его, на сервере понадобится <code class="inl">docker login</code> с PAT, у которого есть <code class="inl">read:packages</code>. Это уже ручной логин на сервере, а не секрет workflow.</p>
+      <p>Если выбираешь GHCR вместо Docker Hub, в job <code class="inl">build</code> нужны ещё:</p>
+      <ul>
+        <li><code class="inl">permissions: contents: read</code> и <code class="inl">packages: write</code>;</li>
+        <li>логин в <code class="inl">ghcr.io</code> как <code class="inl">github.actor</code> с паролем <code class="inl">${{ secrets.GITHUB_TOKEN }}</code>;</li>
+        <li>образ <code class="inl">ghcr.io/&lt;owner&gt;/school-api:${IMAGE_TAG}</code>, имя пакета и owner — в нижнем регистре;</li>
+        <li>в compose — <code class="inl">image: ghcr.io/&lt;owner&gt;/school-api:${IMAGE_TAG}</code>; <code class="inl">DOCKERHUB_USERNAME</code> не нужен, <code class="inl">IMAGE_TAG</code> остаётся.</li>
+      </ul>
+      <p>Полный GHCR-рецепт — в <a href="10-cicd-builder.html#builder">конструкторе CI/CD</a>.</p>
 
       <h3 class="h3">А это — <code>.env</code> на сервере</h3>
       <p>Эти значения читает приложение или база. Они лежат в <code class="inl">.env</code> на сервере, а не в GitHub Secrets: workflow не передаёт их в контейнер автоматически.</p>
