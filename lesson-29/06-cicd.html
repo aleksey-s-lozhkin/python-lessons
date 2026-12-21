@@ -228,7 +228,7 @@ jobs:
       </div>
 
       <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">Terminal</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <div class="codecard__bar"><span class="codecard__name">Ноутбук · терминал</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
         <pre><code class="lang-bash"># те же команды локально
 pip install flake8 isort
 flake8 --max-line-length=100 --exclude=.venv,migrations .
@@ -253,7 +253,7 @@ isort --line-length=100 .</code></pre>
       </ol>
 
       <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <div class="codecard__bar"><span class="codecard__name">Ноутбук · PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
         <pre><code class="lang-bash">git add .
 git commit -m "deploy: production config"
 git push -u origin feature/deploy</code></pre>
@@ -281,7 +281,7 @@ git branch --show-current</code></pre>
       </ol>
 
       <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <div class="codecard__bar"><span class="codecard__name">Ноутбук · PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
         <pre><code class="lang-bash">git switch main
 git pull
 git merge develop
@@ -338,7 +338,7 @@ jobs:
         with:
           host: ${{ secrets.SSH_HOST }}          # IP или домен сервера
           username: ${{ secrets.SSH_USER }}      # deploy
-          key: ${{ secrets.SSH_KEY }}            # закрытый SSH-ключ
+          key: ${{ secrets.SSH_KEY }}            # закрытый ключ ноутбука
           fingerprint: ${{ secrets.SSH_FINGERPRINT }}
           script: |
             # остановить деплой при первой ошибке
@@ -348,7 +348,7 @@ jobs:
             git pull
             # пересобираем образ
             docker compose -f docker-compose.prod.yml build web
-            # применяем миграции
+            # применяем миграции (на реальных данных — сначала pg_dump)
             docker compose -f docker-compose.prod.yml run --rm web python manage.py migrate
             # обновляем статику
             docker compose -f docker-compose.prod.yml run --rm web python manage.py collectstatic --noinput
@@ -359,6 +359,11 @@ jobs:
             docker compose -f docker-compose.prod.yml exec nginx nginx -s reload
             # показываем статус в логе Actions
             docker compose -f docker-compose.prod.yml ps</code></pre>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">💾 Бэкап базы</div>
+        <p>В учебных скриптах деплоя <code class="inl">migrate</code> идёт без бэкапа: база учебная. На реальных данных перед миграцией сначала делай <code class="inl">pg_dump</code> — как в <a href="05-deploy.html#first">ручном деплое</a>. Иначе неудачная миграция может оставить базу без данных.</p>
       </div>
 
       <p><code class="inl">uses: ./.github/workflows/ci.yml</code> вызывает CI как переиспользуемый workflow. Если тесты красные, <code class="inl">deploy</code> не стартует. У <code class="inl">ci.yml</code> нет своего <code class="inl">push</code>: иначе на push в main тесты запускались бы дважды — отдельно и внутри деплоя.</p>
@@ -474,7 +479,7 @@ jobs:
         with:
           host: ${{ secrets.SSH_HOST }}
           username: ${{ secrets.SSH_USER }}
-          key: ${{ secrets.SSH_KEY }}
+          key: ${{ secrets.SSH_KEY }}            # ключ ноутбука
           fingerprint: ${{ secrets.SSH_FINGERPRINT }}
           script: |
             set -e
@@ -484,6 +489,7 @@ jobs:
             sed -i '/^IMAGE_TAG=/d' .env
             echo "IMAGE_TAG=${{ github.sha }}" >> .env
             docker compose -f docker-compose.prod.yml pull
+            # применяем миграции (на реальных данных — сначала pg_dump)
             docker compose -f docker-compose.prod.yml run --rm web python manage.py migrate
             docker compose -f docker-compose.prod.yml run --rm web python manage.py collectstatic --noinput
             docker compose -f docker-compose.prod.yml up -d
@@ -516,16 +522,23 @@ jobs:
           <tbody>
             <tr><td><code>SSH_HOST</code></td><td>IP или домен сервера</td></tr>
             <tr><td><code>SSH_USER</code></td><td><code>deploy</code></td></tr>
-            <tr><td><code>SSH_KEY</code></td><td>закрытый ключ целиком, включая строки BEGIN/END</td></tr>
+            <tr><td><code>SSH_KEY</code></td><td>закрытый ключ ноутбука <code>id_ed25519</code> целиком, включая строки BEGIN/END</td></tr>
             <tr><td><code>SSH_FINGERPRINT</code></td><td>отпечаток ключа сервера (защита от подмены)</td></tr>
           </tbody>
         </table>
       </div>
 
+      <div class="note">
+        <div class="callout__title">🔑 Какой именно SSH-ключ</div>
+        <p>В уроке в Actions кладём закрытый ключ ноутбука <code class="inl">id_ed25519</code> — тот самый, который создан в <a href="00-start.html#vps">начале</a>. Его открытая часть уже добавлена на сервер, поэтому GitHub сможет подключиться.</p>
+        <p><code class="inl">github_deploy</code> — другой ключ: он лежит на сервере и нужен только для <code class="inl">git clone</code> и <code class="inl">git pull</code> из GitHub. В Actions его не используем.</p>
+        <p>Для учебного стенда так проще. В боевом проекте лучше отдельный ключ <code class="inl">actions_deploy</code>: открытую часть добавляешь на сервер, закрытую — в GitHub Secrets. Тогда личный ключ ноутбука не хранится в GitHub.</p>
+      </div>
+
       <p>Путь: репозиторий → <b>Settings → Secrets and variables → Actions → New repository secret</b>. Секреты не выводятся в логах, но их можно случайно напечатать командой — не делай <code class="inl">echo $SSH_KEY</code>.</p>
 
       <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">Ноутбук</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <div class="codecard__bar"><span class="codecard__name">Ноутбук · PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
         <pre><code class="lang-bash"># получаем отпечаток ключа сервера для SSH_FINGERPRINT
 ssh-keyscan -t ed25519 203.0.113.10 | ssh-keygen -lf - | awk '{print $2}'</code></pre>
       </div>

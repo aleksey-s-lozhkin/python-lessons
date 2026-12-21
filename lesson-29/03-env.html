@@ -95,26 +95,25 @@
 
     <section class="section" id="create">
       <div class="kicker">Шаг 1</div>
-      <h2 class="h2"><span class="badge">📝</span>Создать файл на сервере</h2>
-      <p>Проект уже клонирован в остановке 2. Файл <code class="inl">.env</code> создаётся рядом с <code class="inl">docker-compose.prod.yml</code>, вручную. Если в проекте лежит <code class="inl">.env.sample</code>, скопируй его: <code class="inl">cp .env.sample .env</code>.</p>
+      <h2 class="h2"><span class="badge">📝</span>Заполнить <code>.env</code> на сервере</h2>
+      <p>Проект уже клонирован в остановке 2. Файл <code class="inl">.env</code> там уже создан из <code class="inl">.env.example</code> и лежит рядом с <code class="inl">docker-compose.prod.yml</code>. Сейчас заполним в нём реальные значения.</p>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
         <pre><code class="lang-bash">cd /srv/school-api
-# берём шаблон из репозитория, только если .env ещё нет
-# (в остановке 2 он уже мог появиться; не перезаписываем значения)
+# .env уже создан в остановке 2; копируем шаблон, только если его нет
 if [ ! -f .env ]; then
-  if [ -f .env.example ]; then cp .env.example .env
-  elif [ -f .env.sample ]; then cp .env.sample .env
-  else touch .env; fi
+  cp .env.example .env
 fi
+# выбираем активный конфиг Nginx (сейчас — HTTP по IP)
+grep -q '^NGINX_CONF=' .env || echo 'NGINX_CONF=default.conf' >> .env
 # читать и менять может только deploy
 chmod 600 .env
 # вписываем реальные значения
 nano .env</code></pre>
       </div>
 
-      <p>Если <code class="inl">.env.example</code> в репозитории нет — создай его локально и закоммить. Это часть задания: без шаблона следующий человек не соберёт проект.</p>
+      <p>Если <code class="inl">.env.example</code> в репозитории нет — создай его локально и закоммить. В любом случае добавь туда <code class="inl">NGINX_CONF=default.conf</code> — он уже есть в примере ниже. Это часть задания: без шаблона следующий человек не соберёт проект.</p>
 
       <p>Для HTTP по IP настройка <code class="inl">SECURE_PROXY_SSL_HEADER</code> не нужна. Если позже включишь HTTPS, добавь её в <code class="inl">settings.py</code>: без неё Django не поверит <code class="inl">X-Forwarded-Proto</code> от nginx, <code class="inl">request.is_secure()</code> останется <code class="inl">False</code>, а <code class="inl">SECURE_SSL_REDIRECT</code> устроит бесконечный редирект.</p>
 
@@ -123,7 +122,7 @@ nano .env</code></pre>
         <pre><code class="lang-bash"># --- Django ---
 SECRET_KEY=change-me
 DEBUG=0
-# Адрес(а), по которым открывается сайт: IP или домен
+# Публичный IP сервера; если есть домен — ещё домен и www
 ALLOWED_HOSTS=203.0.113.10,localhost,127.0.0.1
 # Для HTTP по IP — http://..., для HTTPS с доменом — https://...
 CSRF_TRUSTED_ORIGINS=http://203.0.113.10
@@ -162,7 +161,7 @@ IMAGE_TAG=latest</code></pre>
           <tbody>
             <tr><td><code>SECRET_KEY</code></td><td>длинная случайная строка, уникальная для прода</td></tr>
             <tr><td><code>DEBUG</code></td><td><code>0</code> — ни в коем случае не <code>True</code></td></tr>
-            <tr><td><code>ALLOWED_HOSTS</code></td><td>IP сервера; если есть домен — ещё домен и <code>www</code>, через запятую без пробелов</td></tr>
+            <tr><td><code>ALLOWED_HOSTS</code></td><td>публичный IP сервера; если есть домен — ещё домен и <code>www</code>, через запятую без пробелов</td></tr>
             <tr><td><code>CSRF_TRUSTED_ORIGINS</code></td><td><code>http://IP</code> для HTTP; <code>https://домен</code> — если включил HTTPS</td></tr>
             <tr><td><code>DB_NAME</code>, <code>DB_USER</code>, <code>DB_PASSWORD</code></td><td>те же значения, что ниже; их читает Django</td></tr>
             <tr><td><code>POSTGRES_DB</code>, <code>POSTGRES_USER</code>, <code>POSTGRES_PASSWORD</code></td><td>новый пароль, не тот, что локально; их читает образ PostgreSQL</td></tr>
@@ -173,6 +172,11 @@ IMAGE_TAG=latest</code></pre>
             <tr><td><code>TELEGRAM_BOT_TOKEN</code>, <code>OPENAI_API_KEY</code>, <code>EMAIL_HOST_PASSWORD</code> <span class="muted">(если используешь)</span></td><td>токены внешних сервисов; только в <code>.env</code>, не в GitHub Secrets</td></tr>
           </tbody>
         </table>
+      </div>
+
+      <div class="note">
+        <div class="callout__title">🌍 Какой именно IP</div>
+        <p>Публичный IP VPS — тот, что в панели провайдера и в команде <code class="inl">ssh deploy@IP</code>. В примерах <code class="inl">203.0.113.10</code> — заглушка: подставь свой. <code class="inl">localhost</code> и <code class="inl">127.0.0.1</code> нужны только для проверок на самом сервере; снаружи сайт открывается по публичному IP. Если есть домен, добавь и его, а в <code class="inl">CSRF_TRUSTED_ORIGINS</code> — тот же адрес с <code class="inl">http://</code>.</p>
       </div>
 
       <div class="note">

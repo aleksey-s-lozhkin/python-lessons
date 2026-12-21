@@ -90,15 +90,36 @@
     <section class="section" id="user">
       <div class="kicker">Шаг 1</div>
       <h2 class="h2"><span class="badge">👤</span>Пользователь вместо root</h2>
-      <p>Заходим под root (или пользователем из панели) и создаём <code class="inl">deploy</code>. Сразу копируем открытый ключ — иначе после отключения пароля можно остаться без входа.</p>
+      <p>Заходим под root (или пользователем из панели). Некоторые панели VPS умеют создать пользователя ещё при заказе сервера — например, если в форме было поле «Username» и ты указал <code class="inl">deploy</code>. Тогда <code class="inl">deploy</code> уже может существовать, и <code class="inl">adduser</code> не нужен. Сначала проверь, кем ты вошёл и есть ли уже такой пользователь.</p>
+
+      <div class="note">
+        <div class="callout__title">🖥 # — root, $ — обычный пользователь</div>
+        <p>В настоящем терминале приглашение root обычно заканчивается на <code class="inl">#</code>, а обычного пользователя — на <code class="inl">$</code>: <code class="inl">root@server:~#</code> и <code class="inl">deploy@server:~$</code>. Это приглашение, а не часть команды.</p>
+        <p>В карточках урока приглашения нет: строки, начинающиеся с <code class="inl">#</code>, — комментарии, их не вводят. Смотри на подпись карточки: «Сервер · root» или «Сервер · deploy».</p>
+      </div>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · текущий пользователь</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash"># кем ты вошёл сейчас?
+whoami
+# есть ли уже пользователь deploy?
+id deploy</code></pre>
+      </div>
+
+      <p>Если <code class="inl">id deploy</code> вывел строку вроде <code class="inl">uid=1000(deploy) ... groups=...sudo</code>, пользователь уже есть. Если в его группах есть <code class="inl">sudo</code>, пропускай <code class="inl">adduser</code> и <code class="inl">usermod</code>. Если пользователь есть, но <code class="inl">sudo</code> в группах нет — <code class="inl">adduser</code> не нужен, выполни только <code class="inl">usermod</code>. Если ответил <code class="inl">no such user</code> — создавай. Если <code class="inl">whoami</code> уже показывает <code class="inl">deploy</code>, системные команды ниже выполняй через <code class="inl">sudo</code>. Команду <code class="inl">install -d</code> можно запускать в любом случае: она безопасно создаст <code class="inl">~/.ssh</code>, если папки ещё нет.</p>
+
+      <div class="note">
+        <div class="callout__title">👤 Если имя пользователя другое</div>
+        <p>Дальше в уроке все команды, пути и SSH-вход написаны для <code class="inl">deploy</code>. Если панель создала пользователя с другим именем, проще создать <code class="inl">deploy</code> и работать под ним. Если хочешь остаться под своим именем, его нужно подставить во всех командах и путях, включая <code class="inl">usermod</code>, <code class="inl">chown</code>, <code class="inl">/home/...</code> и <code class="inl">ssh</code>: иначе часть команд будет менять не того пользователя. Если ты вошёл не под root, а под другим пользователем с sudo, команды создания выполняй через <code class="inl">sudo</code> или после <code class="inl">sudo -i</code>.</p>
+      </div>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">Сервер · root</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-bash"># создаём отдельного пользователя для деплоя
+        <pre><code class="lang-bash"># только если id deploy не нашёл пользователя
 adduser deploy
-# разрешаем ему sudo
+# если deploy ещё не в группе sudo
 usermod -aG sudo deploy
-# готовим папку для SSH-ключей с правами 700
+# папка для SSH-ключей; можно запускать всегда
 install -d -m 700 -o deploy -g deploy /home/deploy/.ssh</code></pre>
       </div>
 
@@ -128,14 +149,14 @@ chmod 600 /home/deploy/.ssh/authorized_keys</code></pre>
       <p>Проверь вход <b>в новом окне</b>, не закрывая текущую сессию:</p>
 
       <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <div class="codecard__bar"><span class="codecard__name">Ноутбук · PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
         <pre><code class="lang-bash"># новый вход под deploy — проверяем ключ, не закрывая текущую сессию
 ssh deploy@203.0.113.10
 # должно ответить root: sudo работает
 sudo whoami</code></pre>
       </div>
 
-      <p>Ожидаемый ответ на вторую команду — <code class="inl">root</code>. Если просит пароль deploy — это нормально для sudo, пароль ты задал при <code class="inl">adduser</code>.</p>
+      <p>Ожидаемый ответ на вторую команду — <code class="inl">root</code>. Если просит пароль deploy — это нормально для sudo. Если пользователя создала панель и пароля ты не знаешь, зайди под root и задай его: <code class="inl">passwd deploy</code>.</p>
 
       <div class="warn">
         <div class="callout__title">⚠️ Не отключай пароль root, пока не проверил ключ</div>
@@ -144,9 +165,14 @@ sudo whoami</code></pre>
     </section>
 
     <section class="section" id="ssh">
-      <div class="kicker">Шаг 2</div>
+      <div class="kicker">Шаг 2 · бонус</div>
       <h2 class="h2"><span class="badge">🔑</span>Порядок в SSH</h2>
       <p>Когда вход по ключу работает, можно ужесточить настройки. Файл — <code class="inl">/etc/ssh/sshd_config.d/00-hardening.conf</code>. Имя с <code class="inl">00-</code> важно: sshd берёт первое встреченное значение, а cloud-образы часто кладут <code class="inl">PasswordAuthentication yes</code> в <code class="inl">50-cloud-init.conf</code>.</p>
+
+      <div class="note">
+        <div class="callout__title">🎁 Бонус, а не обязательный шаг</div>
+        <p>Отключение входа по паролю и под root — полезная практика для сервера, который останется надолго. Но для учебного деплоя этот раздел можно пропустить: ни сайт, ни Docker, ни CI от него не зависят. Если сомневаешься или впервые работаешь по SSH — пропусти и вернись позже.</p>
+      </div>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">conf</span><button class="copy" type="button">Копировать</button></div>
@@ -155,7 +181,7 @@ sudo nano /etc/ssh/sshd_config.d/00-hardening.conf</code></pre>
       </div>
 
       <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">00-hardening.conf</span><span class="codecard__badge">conf</span><button class="copy" type="button">Копировать</button></div>
+        <div class="codecard__bar"><span class="codecard__name">Сервер · 00-hardening.conf</span><span class="codecard__badge">conf</span><button class="copy" type="button">Копировать</button></div>
         <pre><code class="lang-bash"># root по SSH запрещён
 PermitRootLogin no
 # вход только по ключу, без пароля
@@ -179,7 +205,18 @@ sudo systemctl reload ssh</code></pre>
     <section class="section" id="ufw">
       <div class="kicker">Шаг 3</div>
       <h2 class="h2"><span class="badge">🧱</span>Firewall: сначала себя, потом закрывать</h2>
-      <p>Самая частая катастрофа новичка — включить UFW, не разрешив SSH. Поэтому порядок строгий: <b>разрешить 22 → включить → проверить</b>.</p>
+      <p>Главная ошибка при работе с UFW — включить его, не разрешив SSH. Но сначала убедись, что UFW установлен: в обычной Ubuntu он обычно есть и выключен, а в некоторых минимальных облачных образах его может не быть.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash"># ставим UFW на всякий случай: если он уже есть, apt это подтвердит
+sudo apt update
+sudo apt install -y ufw
+# проверяем, что команда появилась
+ufw --version</code></pre>
+      </div>
+
+      <p>Теперь правила. Порядок строгий: <b>разрешить 22 → включить → проверить</b>.</p>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
@@ -195,7 +232,26 @@ sudo ufw enable
 sudo ufw status verbose</code></pre>
       </div>
 
-      <p>В статусе должны быть <code class="inl">22/tcp</code> и <code class="inl">80/tcp</code> с пометкой <code class="inl">ALLOW IN</code>. <code class="inl">443/tcp</code> нужен только для HTTPS: раскомментируй команду, если планируешь домен. Порт 8000, 5432 и 6379 в списке быть не должно.</p>
+      <p>В статусе должны быть строки <code class="inl">22/tcp (OpenSSH)</code> и <code class="inl">80/tcp</code> с пометкой <code class="inl">ALLOW IN</code>. <code class="inl">443/tcp</code> появится, только если раскомментировал команду для HTTPS. Записей будет вдвое больше, чем правил: UFW показывает и IPv4, и IPv6. С включённым 443 это шесть строк.</p>
+
+      <div class="output">
+        <div class="output__label">Пример: sudo ufw status verbose (443 включён)</div>
+        <pre><code>Status: active
+Logging: on (low)
+Default: deny (incoming), allow (outgoing), deny (routed)
+New profiles: skip
+
+To                         Action      From
+--                         ------      ----
+22/tcp (OpenSSH)           ALLOW IN    Anywhere
+80/tcp                     ALLOW IN    Anywhere
+443/tcp                    ALLOW IN    Anywhere
+22/tcp (OpenSSH (v6))      ALLOW IN    Anywhere (v6)
+80/tcp (v6)                ALLOW IN    Anywhere (v6)
+443/tcp (v6)               ALLOW IN    Anywhere (v6)</code></pre>
+      </div>
+
+      <p>Строк с 22 и 80 по две: обычная — IPv4, с пометкой <code class="inl">(v6)</code> — IPv6. Если 443 не включаешь, двух строк с ним не будет. Порт 8000, 5432 и 6379 в списке быть не должно.</p>
 
       <div class="note">
         <div class="callout__title">🧠 Почему не 8000</div>
@@ -230,7 +286,7 @@ sudo apt update
 sudo apt install -y docker-ce docker-ce-cli containerd.io docker-buildx-plugin docker-compose-plugin</code></pre>
       </div>
 
-      <p>Добавь <code class="inl">deploy</code> в группу docker, чтобы не писать <code class="inl">sudo</code> перед каждой командой. Группа даёт фактически root-доступ к хосту — это осознанный компромисс.</p>
+      <p>Добавь в группу docker пользователя, под которым работаешь (в уроке — <code class="inl">deploy</code>), чтобы не писать <code class="inl">sudo</code> перед каждой командой. Группа даёт фактически root-доступ к хосту — это осознанный компромисс. Если ты создал пользователя с другим именем, сначала вернись к пояснению в шаге 1: в уроке везде используется <code class="inl">deploy</code>.</p>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
@@ -258,7 +314,7 @@ docker run --rm hello-world</code></pre>
     <section class="section" id="project">
       <div class="kicker">Шаг 5</div>
       <h2 class="h2"><span class="badge">📁</span>Папка проекта</h2>
-      <p>Создай каталог, владельцем которого будет <code class="inl">deploy</code>. Туда будем клонировать репозиторий.</p>
+      <p>Создай каталог, владельцем которого будет пользователь из шага 1 (в уроке — <code class="inl">deploy</code>). Туда будем клонировать репозиторий. Если у тебя другое имя, подставь его в <code class="inl">chown</code> и в проверке ниже.</p>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
@@ -270,7 +326,13 @@ sudo chown deploy:deploy /srv/school-api
 ls -ld /srv/school-api</code></pre>
       </div>
 
-      <p>Ожидаемо: <code class="inl">drwxr-xr-x 2 deploy deploy … /srv/school-api</code>. Если владелец root — <code class="inl">git clone</code> и <code class="inl">.env</code> будут падать с <code class="inl">Permission denied</code>.</p>
+      <p>Ожидаемо: <code class="inl">drwxr-xr-x 2 deploy deploy … /srv/school-api</code> (если ты выбрал другое имя — там будет оно). Если владелец root — <code class="inl">git clone</code> и <code class="inl">.env</code> будут падать с <code class="inl">Permission denied</code>.</p>
+
+      <div class="note">
+        <div class="callout__title">📁 deploy на сервере ≠ appuser в контейнере</div>
+        <p><code class="inl">deploy</code> — пользователь VPS. Он владеет <code class="inl">/srv/school-api</code>, входит по SSH, делает <code class="inl">git pull</code> и запускает <code class="inl">docker compose</code>. <code class="inl">appuser</code> — отдельный пользователь, которого <a href="../lesson-28/03-dockerfile.html#file">Dockerfile из урока 8.1</a> создаёт внутри образа. От него работают gunicorn и <code class="inl">manage.py</code>. Внутри контейнера нет пользователя <code class="inl">deploy</code>, а на сервере нет <code class="inl">appuser</code>: это разные системы.</p>
+        <p>При сборке код копируется в образ и там переходит в собственность <code class="inl">appuser</code>. Каталог <code class="inl">/srv/school-api</code> на хосте остаётся за <code class="inl">deploy</code>: <code class="inl">chown deploy</code> его не меняет. Именованные тома <code class="inl">static</code> и <code class="inl">media</code> получают владельца из образа — поэтому в Dockerfile папки заранее создают и отдают <code class="inl">appuser</code> до <code class="inl">USER appuser</code>.</p>
+      </div>
 
       <div class="tip">
         <div class="callout__title">💡 Swap на 1 ГБ</div>
@@ -346,7 +408,7 @@ ls -ld /srv/school-api</code></pre>
       <div class="summary__title">✓ Что настроено</div>
       <ul>
         <li>Пользователь <code class="inl">deploy</code> с sudo и SSH-ключом.</li>
-        <li>Root и пароли по SSH отключены после проверки.</li>
+        <li>Если делал бонус — root и пароли по SSH отключены после проверки.</li>
         <li>UFW: открыты 22 и 80; 443 — если планируешь HTTPS.</li>
         <li>Docker Engine и Compose установлены, <code class="inl">hello-world</code> работает.</li>
         <li>Папка <code class="inl">/srv/school-api</code> принадлежит <code class="inl">deploy</code>.</li>

@@ -64,6 +64,18 @@
     </div>
 
     <div class="term">
+      <div class="term__word">Deploy key</div>
+      <p>Отдельный SSH-ключ только для чтения репозитория на сервере.</p>
+      <p class="term__example">Добавляется в GitHub → Settings → Deploy keys. Не даёт доступ к другим репозиториям.</p>
+    </div>
+
+    <div class="term">
+      <div class="term__word">git clone</div>
+      <p>Скачать репозиторий на сервер. Дальше обновления — через <code class="inl">git pull</code>.</p>
+      <p class="term__example">Клонируем в <code class="inl">/srv/school-api</code>, не в домашнюю папку.</p>
+    </div>
+
+    <div class="term">
       <div class="term__word">Reverse proxy</div>
       <p>Сервер, который принимает запрос снаружи и передаёт его внутреннему приложению.</p>
       <p class="term__example">Браузер → nginx:80 → web:8000. Браузер не знает про gunicorn.</p>
@@ -82,29 +94,81 @@
     </div>
 
     <div class="term">
-      <div class="term__word">Let's Encrypt <span class="muted">(нужен домен)</span></div>
-      <p>Бесплатный CA, выдающий TLS-сертификаты на 90 дней по протоколу ACME. На IP сертификат не выдают.</p>
+      <div class="term__word">Let's Encrypt <span class="muted">(в уроке — для домена)</span></div>
+      <p>Бесплатный CA, выдающий TLS-сертификаты по протоколу ACME. Для домена обычный сертификат живёт 90 дней; короткоживущие IP-сертификаты в уроке не используем.</p>
       <p class="term__example">Проверка владения доменом — HTTP-01: файл в <code class="inl">/.well-known/acme-challenge/</code>.</p>
     </div>
 
-    <section class="section" id="code">
+    <section class="section" id="git">
       <div class="kicker">Шаг 0</div>
-      <h2 class="h2"><span class="badge">📥</span>Сначала код на сервере</h2>
-      <p>Nginx живёт рядом с проектом, поэтому сначала клонируй репозиторий. Если deploy key ещё не добавлен — сделай это сейчас по инструкции из остановки 5, иначе <code class="inl">git clone</code> попросит пароль. Сертификат понадобится только на необязательном шаге HTTPS.</p>
+      <h2 class="h2"><span class="badge">🧰</span>Git на сервере</h2>
+      <p>Серверу нужно уметь забирать код из GitHub. В обычной Ubuntu git часто уже стоит, но в минимальных образах его может не быть. Проверь и поставь на всякий случай:</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash"># git нужен для clone и pull; если уже есть, apt это подтвердит
+sudo apt update
+sudo apt install -y git
+# проверяем, что команда появилась
+git --version</code></pre>
+      </div>
+
+      <p>Ожидаемо: <code class="inl">git version 2.x</code>. Без git команда <code class="inl">git clone</code> упадёт с <code class="inl">command not found</code>.</p>
+    </section>
+
+    <section class="section" id="key">
+      <div class="kicker">Шаг 1</div>
+      <h2 class="h2"><span class="badge">🔑</span>Сначала доступ к GitHub</h2>
+      <p>Чтобы сервер мог забрать приватный репозиторий, создай на сервере отдельный ключ и добавь его в GitHub как deploy key с правом read-only.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash"># отдельный ключ только для чтения репозитория
+ssh-keygen -t ed25519 -C "school-api deploy key" -f ~/.ssh/github_deploy
+# печатаем открытую часть — её вставляем в GitHub
+cat ~/.ssh/github_deploy.pub</code></pre>
+      </div>
+
+      <p>Скопируй вывод в GitHub: репозиторий → <b>Settings → Deploy keys → Add deploy key</b>. Галочку «Allow write access» не ставь: серверу достаточно читать.</p>
+
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · ~/.ssh/config</span><span class="codecard__badge">conf</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash"># ~/.ssh/config: какой ключ использовать для github.com
+Host github.com
+    HostName github.com
+    User git
+    IdentityFile ~/.ssh/github_deploy
+    IdentitiesOnly yes</code></pre>
+      </div>
+
+      <p>Проверка: <code class="inl">ssh -T git@github.com</code> должен ответить приветствием GitHub, а не запросить пароль.</p>
+    </section>
+
+    <section class="section" id="code">
+      <div class="kicker">Шаг 2</div>
+      <h2 class="h2"><span class="badge">📥</span>Код на сервере</h2>
+      <p>Nginx живёт рядом с проектом, поэтому сначала клонируй репозиторий. Deploy key уже добавлен в предыдущем шаге — теперь клонируем репозиторий. Сертификат понадобится только на необязательном шаге HTTPS.</p>
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
         <pre><code class="lang-bash"># каталог проекта на сервере; владелец — deploy
 sudo mkdir -p /srv/school-api
 sudo chown deploy:deploy /srv/school-api
-# клонируем по SSH; нужен deploy key из остановки 5
+# клонируем по SSH; deploy key уже настроен в предыдущем шаге
 git clone -b feature/deploy git@github.com:USERNAME/school-api.git /srv/school-api
 cd /srv/school-api
 # проверяем, что приехала рабочая ветка, а не main/develop
 git branch --show-current
 # .env нужен compose уже сейчас; значения заполним в остановке 3
-if [ -f .env.example ]; then cp .env.example .env; else cp .env.sample .env; fi</code></pre>
+cp .env.example .env</code></pre>
       </div>
-      <p>Дальше все команды выполняются из <code class="inl">/srv/school-api</code>. Сервер клонирует <code class="inl">feature/deploy</code>: конфиги из остановок 2–4 ещё не в <code class="inl">main</code>. Перед первым деплоем в остановке 5 ты отправишь их в эту ветку, а сервер подтянет через <code class="inl">git pull</code>. <code class="inl">.env</code> пока с примерами (в проекте может быть <code class="inl">.env.sample</code> вместо <code class="inl">.env.example</code>) — заполнишь его в остановке 3, но файл уже нужен compose, иначе проверка конфигурации ругнётся на отсутствующий <code class="inl">env_file</code>. Если папка уже существует и не пуста, <code class="inl">git clone</code> откажется — не удаляй её вслепую, проверь <code class="inl">ls -la</code>.</p>
+      <p>Ожидаемый вывод <code class="inl">git branch --show-current</code> — <code class="inl">feature/deploy</code>.</p>
+
+      <p>Дальше все команды — из <code class="inl">/srv/school-api</code>. Работаем в ветке <code class="inl">feature/deploy</code>.</p>
+
+      <div class="warn">
+        <div class="callout__title">📁 Папка уже существует</div>
+        <p>Если <code class="inl">git clone</code> ругается, что каталог не пуст, не удаляй его. Сначала посмотри, что там: <code class="inl">ls -la</code>.</p>
+      </div>
     </section>
 
     <section class="section" id="compose">
@@ -122,6 +186,7 @@ if [ -f .env.example ]; then cp .env.example .env; else cp .env.sample .env; fi<
       # - "443:443"          # HTTPS: включи после выпуска сертификата
     volumes:
       # активный конфиг выбирается в .env: NGINX_CONF
+      # если переменной нет — сработает default.conf
       - ./deploy/nginx/${NGINX_CONF:-default.conf}:/etc/nginx/conf.d/default.conf:ro
       - static:/app/staticfiles:ro   # nginx читает статику
       - media:/app/media:ro          # и media
@@ -157,7 +222,7 @@ volumes:
       <ul>
         <li><code class="inl">expose</code> документирует 8000, но не публикует его на хост;</li>
         <li><code class="inl">static</code> и <code class="inl">media</code> — общие тома: web пишет, nginx читает;</li>
-        <li>какой конфиг Nginx монтируется, решает <code class="inl">NGINX_CONF</code> из <code class="inl">.env</code>: по умолчанию <code class="inl">default.conf</code>; для выпуска сертификата — <code class="inl">default.http.conf</code>, для HTTPS — <code class="inl">default.tls.conf</code>; файл монтируется read-only;</li>
+        <li>какой конфиг Nginx монтируется, решает <code class="inl">NGINX_CONF</code> из <code class="inl">.env</code>. Если переменной ещё нет, compose берёт <code class="inl">default.conf</code>; добавишь её в остановке 3. Для выпуска сертификата — <code class="inl">default.http.conf</code>, для HTTPS — <code class="inl">default.tls.conf</code>; файл монтируется read-only;</li>
         <li>порт 80 и HTTP-конфиг — обязательный минимум;</li>
         <li><code class="inl">certbot/www</code> — для ACME-проверки, уже включён; <code class="inl">/etc/letsencrypt</code> — только для HTTPS.</li>
       </ul>
@@ -216,6 +281,11 @@ server {
       </ul>
 
       <div class="note">
+        <div class="callout__title">🧭 Если HTML открылся, а JS/CSS нет</div>
+        <p><code class="inl">location /</code> статику не отдаёт — только проксирует в gunicorn. Если CSS или JS дают 404, проверь <code class="inl">location /static/</code>, <code class="inl">collectstatic</code> и файл в томе. При <code class="inl">DEBUG=0</code> Django сам статику не отдаёт.</p>
+      </div>
+
+      <div class="note">
         <div class="callout__title">🧭 IP в Django</div>
         <p>Запрос придёт с <code class="inl">Host: 203.0.113.10</code>. Добавь этот IP в <code class="inl">ALLOWED_HOSTS</code>, иначе Django ответит <code class="inl">400 DisallowedHost</code>. Домен, если появится, добавляется туда же.</p>
       </div>
@@ -224,26 +294,60 @@ server {
         <div class="callout__title">⚠️ <code>alias</code> и слэши</div>
         <p><code class="inl">location /static/</code> и <code class="inl">alias /app/staticfiles/</code> должны заканчиваться слэшем. Без него Nginx склеит путь неправильно, и все файлы дадут 404.</p>
       </div>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Nginx не проверяет права Django</div>
+        <p><code class="inl">/static/</code> и <code class="inl">/media/</code> nginx отдаёт прямо с диска, не спрашивая Django, вошёл ли пользователь. Для публичных CSS, JS и аватарок это нормально. Но приватные файлы в эти папки не клади: кто знает URL, тот получит файл. Закрытые файлы — отдельная тема, в этом уроке её не настраиваем.</p>
+      </div>
     </section>
 
     <section class="section" id="tls">
       <div class="kicker">Необязательный бонус</div>
       <h2 class="h2"><span class="badge">🔒</span>Если есть домен: HTTPS</h2>
-      <p>Этот блок можно пропустить. По IP сайт заработает после первого деплоя; HTTPS можно подготовить сейчас, а включить после него. HTTPS нужен, если хочешь замок в браузере и не хочешь гонять пароль админки открытым текстом. Для него понадобится <b>домен</b>: Let's Encrypt выдаёт сертификаты на имена, а не на IP.</p>
+      <p>Этот блок можно пропустить: сайт по IP работает и без него. HTTPS пригодится, если хочешь замок в браузере и не хочешь гонять пароль админки открытым текстом. Для него нужен <b>домен</b>.</p>
+
+      <div class="note">
+        <div class="callout__title">📌 Когда что делать</div>
+        <p>Сертификат выпускаем сейчас, в остановке 2: для этого нужен только Nginx. Включать HTTPS будем после первого деплоя, когда web уже работает (остановка 5). Если домена нет — пропускай весь блок.</p>
+      </div>
+
+      <p>В примерах ниже домен — <code class="inl">school.example</code>. Замени его на свой. Если <code class="inl">www</code> не нужен, убери его из DNS, конфигов и команды certbot.</p>
 
       <div class="table-wrap">
         <table class="table--compact">
           <thead><tr><th>Что</th><th>Зачем</th></tr></thead>
           <tbody>
-            <tr><td>Домен + A-запись на IP</td><td>Let's Encrypt должен проверить, что домен твой</td></tr>
+            <tr><td>Домен и A-запись на IP</td><td>Let's Encrypt должен проверить, что домен твой</td></tr>
             <tr><td>Порт 80 снаружи</td><td>HTTP-01 проверка и редирект на HTTPS</td></tr>
-            <tr><td>Certbot на хосте</td><td>выпуск и продление сертификата</td></tr>
-            <tr><td>Полный конфиг с 443</td><td>Nginx начнёт слушать HTTPS</td></tr>
+            <tr><td>Certbot на хосте</td><td>Выпуск и продление сертификата</td></tr>
+            <tr><td>443 в compose и UFW</td><td>Nginx начнёт принимать HTTPS</td></tr>
           </tbody>
         </table>
       </div>
 
-      <p>Сначала — полный конфиг <code class="inl">deploy/nginx/default.tls.conf</code>. Он пока не применяется: в нём есть ссылки на файлы, которых ещё нет.</p>
+      <h3 class="h3">Шаг 1. A-запись и проверка DNS</h3>
+      <p>Открой панель, где куплен домен, и найди DNS-записи. Добавь:</p>
+      <ul>
+        <li><b>@</b> (сам домен) → <b>A</b> → публичный IP сервера;</li>
+        <li><b>www</b> → <b>A</b> → тот же IP или <b>CNAME</b> на <code class="inl">school.example</code>.</li>
+      </ul>
+      <p>Если у домена остались старые A или AAAA-записи на другой сервер, убери их: Let's Encrypt пойдёт по DNS и должен попасть именно на твой VPS.</p>
+
+      <p>Проверь с ноутбука в PowerShell:</p>
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Ноутбук · PowerShell</span><span class="codecard__badge">powershell</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">Resolve-DnsName school.example -Type A
+Resolve-DnsName www.school.example -Type A</code></pre>
+      </div>
+      <p>Ожидаемо: в поле <code class="inl">IPAddress</code> — IP твоего сервера. DNS может обновляться от нескольких минут до пары часов.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ DNS ещё не обновился</div>
+        <p>Если в ответе не IP сервера, не запускай certbot. Он придёт проверять домен и попадёт не туда. Дождись обновления DNS или поправь запись.</p>
+      </div>
+
+      <h3 class="h3">Шаг 2. Подготовить конфиги и compose</h3>
+      <p>Полный HTTPS-конфиг <code class="inl">deploy/nginx/default.tls.conf</code> пока не применяется: в нём есть ссылки на файлы сертификата, которых ещё нет.</p>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">deploy/nginx/default.tls.conf · HTTPS</span><span class="codecard__badge">nginx</span><button class="copy" type="button">Копировать</button></div>
@@ -294,13 +398,7 @@ server {
 }</code></pre>
       </div>
 
-      <p>Порядок выпуска:</p>
-      <ol>
-        <li>добавь A-запись домена на IP и дождись DNS;</li>
-        <li>поставь временный HTTP-конфиг только с ACME-локацией;</li>
-        <li>подними nginx, выпусти сертификат;</li>
-        <li>верни <code class="inl">NGINX_CONF=default.conf</code>; TLS включишь после первого деплоя, когда web уже работает (остановка 5).</li>
-      </ol>
+      <p>Для выпуска сертификата нужен временный <code class="inl">deploy/nginx/default.http.conf</code>: он слушает только 80 и отдаёт ACME-файл.</p>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">deploy/nginx/default.http.conf · только на выпуск</span><span class="codecard__badge">nginx</span><button class="copy" type="button">Копировать</button></div>
@@ -320,14 +418,27 @@ server {
 }</code></pre>
       </div>
 
+      <p>В <code class="inl">docker-compose.prod.yml</code> раскомментируй порт 443 и том с сертификатами:</p>
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">docker-compose.prod.yml · блок nginx</span><span class="codecard__badge">yaml</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-yaml">    ports:
+      - "80:80"
+      - "443:443"
+    volumes:
+      - ./deploy/nginx/${NGINX_CONF:-default.conf}:/etc/nginx/conf.d/default.conf:ro
+      - ./certbot/www:/var/www/certbot:ro
+      - /etc/letsencrypt:/etc/letsencrypt:ro</code></pre>
+      </div>
+      <p>Остальные тома не меняются. Для выпуска сертификата 443 ещё не нужен, но пусть будет готов — пригодится при включении HTTPS.</p>
+
       <div class="note">
         <div class="callout__title">📤 Конфиги должны попасть на сервер</div>
-        <p>Теперь у тебя есть все три конфига Nginx, но сервер клонировал ветку до этих правок. Отправь их в <code class="inl">feature/deploy</code> и подтяни на сервере — иначе certbot ниже не найдёт <code class="inl">default.http.conf</code>, а первый деплой — остальные конфиги. Перед первым деплоем это всё равно понадобится.</p>
+        <p>Отправь три конфига Nginx и изменённый compose в <code class="inl">feature/deploy</code>, а на сервере сделай <code class="inl">git pull</code>. Иначе certbot не найдёт <code class="inl">default.http.conf</code>, а первый деплой — остальные конфиги.</p>
         <div class="codecard">
           <div class="codecard__bar"><span class="codecard__name">Ноутбук → сервер</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
           <pre><code class="lang-bash"># на ноутбуке, в папке проекта
 git add .
-git commit -m "deploy: nginx и compose"
+git commit -m "deploy: nginx, compose и HTTPS"
 git push -u origin feature/deploy
 # на сервере
 cd /srv/school-api
@@ -335,12 +446,13 @@ git pull</code></pre>
         </div>
       </div>
 
+      <h3 class="h3">Шаг 3. Временный HTTP-конфиг и Nginx</h3>
+      <p>Сейчас поднимаем только Nginx, без web и базы. Он должен отдавать ACME-файл и отвечать <code class="inl">503</code> на остальные запросы.</p>
+
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
         <pre><code class="lang-bash">cd /srv/school-api
-# ставим certbot на хост
-sudo apt install -y certbot
-# папка для ACME-проверки, владелец deploy
+# папка для ACME-файлов; её же монтирует nginx
 sudo install -d -o deploy -g deploy /srv/school-api/certbot/www
 # на время выпуска включаем временный ACME-конфиг
 # (том certbot/www уже смонтирован, а NGINX_CONF читает compose)
@@ -348,28 +460,111 @@ sed -i 's/^NGINX_CONF=.*/NGINX_CONF=default.http.conf/' .env
 grep -q '^NGINX_CONF=' .env || echo 'NGINX_CONF=default.http.conf' >> .env
 # поднимаем только nginx, без web и базы
 docker compose -f docker-compose.prod.yml up -d --no-deps nginx
-# выпускаем сертификат на домен и www
-sudo certbot certonly --webroot -w /srv/school-api/certbot/www \
-  -d school.example -d www.school.example
-# HTTPS-конфиг применим на первом деплое, когда web уже поднят (остановка 5)</code></pre>
+# проверяем, что порт 80 отвечает временным конфигом
+curl -I http://school.example/
+curl -I http://www.school.example/</code></pre>
       </div>
 
-      <p>Пока стоит временный конфиг, <code class="inl">location /</code> отдаёт <code class="inl">503</code> — это нормально. Главное, что порт 80 живой и ACME-файл доступен. <code class="inl">--no-deps</code> не даёт compose поднимать web раньше времени. В git при этом ничего не меняется: конфиги остаются отслеживаемыми, а выбор делает <code class="inl">NGINX_CONF</code> в <code class="inl">.env</code>.</p>
+      <p>На обоих адресах должна быть <code class="inl">503</code>. Это нормально: <code class="inl">location /</code> временного конфига так и задуман. <code class="inl">--no-deps</code> не даёт compose поднимать web раньше времени. Порт 80 должен быть открыт в UFW — он уже добавлен в остановке 1; если сомневаешься, проверь <code class="inl">sudo ufw status</code> и строку <code class="inl">80/tcp ALLOW</code>.</p>
 
-      <p>Certbot спросит email и согласие. Если порт 80 закрыт или DNS ещё не обновился — проверка упадёт. Сначала убедись, что <code class="inl">http://school.example/</code> отвечает <code class="inl">503</code> (временный конфиг), порт 80 открыт, а DNS уже указывает на IP. Сам ACME-путь certbot проверит при выпуске.</p>
+      <p>Теперь проверь сам ACME-путь: создай тестовый файл и попроси его через Nginx.</p>
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">sudo install -d -o deploy -g deploy /srv/school-api/certbot/www/.well-known/acme-challenge
+echo ok | sudo tee /srv/school-api/certbot/www/.well-known/acme-challenge/test
+curl http://school.example/.well-known/acme-challenge/test
+# убираем тестовый файл
+sudo rm /srv/school-api/certbot/www/.well-known/acme-challenge/test</code></pre>
+      </div>
+      <p>Ожидаемо: <code class="inl">ok</code>. Если тут 404 или 503, не запускай certbot: проблема в DNS, временном конфиге или томе <code class="inl">certbot/www</code>.</p>
 
-      <figure class="art">
-        <img src="assets/maps/tls.svg" alt="Путь сертификата: DNS, HTTP-01, проверка Let's Encrypt, файлы сертификата, HTTPS" width="1040" height="340" loading="lazy">
-        <figcaption>Сертификат подтверждает домен, а не сервер: без A-записи HTTPS не выпустить.</figcaption>
-      </figure>
+      <h3 class="h3">Шаг 4. Выпустить сертификат</h3>
+      <p>Certbot ставится на хост. При первом запуске он спросит email и согласие с правилами Let's Encrypt.</p>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-bash"># проверяем, что продление сработает, но ничего не выпускаем
-sudo certbot renew --dry-run</code></pre>
+        <pre><code class="lang-bash"># ставим certbot на хост
+sudo apt update
+sudo apt install -y certbot
+# выпускаем сертификат на домен и www
+sudo certbot certonly --webroot -w /srv/school-api/certbot/www \
+  -d school.example -d www.school.example \
+  --deploy-hook "docker compose -f /srv/school-api/docker-compose.prod.yml exec -T nginx nginx -s reload"</code></pre>
       </div>
 
-      <p>Dry-run проверяет продление без реального запроса. Настрой reload после продления: hook <code class="inl">deploy-hook</code> или cron. Без этого через 90 дней браузер покажет истёкший сертификат.</p>
+      <p><code class="inl">--deploy-hook</code> сохранится в настройках продления: после каждого продления certbot перечитает конфиг Nginx в контейнере. Сейчас hook просто перечитает временный HTTP-конфиг.</p>
+
+      <p>Проверь, что сертификат появился:</p>
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">sudo certbot certificates
+sudo ls -l /etc/letsencrypt/live/school.example/</code></pre>
+      </div>
+      <p>В списке должен быть <code class="inl">school.example</code> с доменами <code class="inl">school.example</code> и <code class="inl">www.school.example</code>, а в папке — <code class="inl">fullchain.pem</code> и <code class="inl">privkey.pem</code>. Пути в <code class="inl">default.tls.conf</code> должны совпадать с этим путём.</p>
+
+      <p><b>Не переключай Nginx на <code class="inl">default.tls.conf</code> сейчас:</b> web ещё не запущен. Сертификат лежит на диске и ждёт окончания остановки 5.</p>
+
+      <h3 class="h3">Шаг 5. После первого деплоя: включить HTTPS</h3>
+      <p>К этому шагу web уже работает по HTTP, а в <code class="inl">.env</code> стоит <code class="inl">NGINX_CONF=default.conf</code>. Добавь домен в Django и переключи Nginx.</p>
+
+      <p>В <code class="inl">.env</code> добавь домен и <code class="inl">www</code> к IP и поправь доверенные origin:</p>
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">.env · фрагмент</span><span class="codecard__badge">text</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">ALLOWED_HOSTS=203.0.113.10,school.example,www.school.example
+CSRF_TRUSTED_ORIGINS=https://school.example,https://www.school.example</code></pre>
+      </div>
+
+      <p>В <code class="inl">config/settings.py</code> добавь строку, чтобы Django поверил заголовку от Nginx:</p>
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">config/settings.py</span><span class="codecard__badge">python</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-python">SECURE_PROXY_SSL_HEADER = ("HTTP_X_FORWARDED_PROTO", "https")</code></pre>
+      </div>
+      <p>После правки <code class="inl">settings.py</code> пересобери web: на ноутбуке закоммить и запушь, на сервере сделай <code class="inl">git pull</code>, затем <code class="inl">docker compose -f docker-compose.prod.yml build web</code> и <code class="inl">docker compose -f docker-compose.prod.yml up -d web</code>.</p>
+
+      <p>Теперь переключи Nginx и открой порт 443:</p>
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">cd /srv/school-api
+# включаем TLS-конфиг
+sed -i 's/^NGINX_CONF=.*/NGINX_CONF=default.tls.conf/' .env
+grep -q '^NGINX_CONF=' .env || echo 'NGINX_CONF=default.tls.conf' >> .env
+# пересоздаём nginx с новым конфигом
+docker compose -f docker-compose.prod.yml up -d nginx
+docker compose -f docker-compose.prod.yml exec nginx nginx -t
+docker compose -f docker-compose.prod.yml exec nginx nginx -s reload
+# открываем 443 снаружи
+sudo ufw allow 443/tcp</code></pre>
+      </div>
+
+      <p>Проверка снаружи:</p>
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash">curl -I http://school.example/
+curl -I https://school.example/
+curl -I https://www.school.example/</code></pre>
+      </div>
+      <p>Ожидаемо: HTTP отвечает <code class="inl">301</code> на HTTPS, HTTPS открывает сайт. В браузере у <code class="inl">https://school.example/admin/</code> появится замок. После переключения сайт живёт по домену; <code class="inl">http://IP</code> больше не рабочий сценарий.</p>
+
+      <div class="warn">
+        <div class="callout__title">⚠️ Если после переключения ошибка</div>
+        <p><code class="inl">400 DisallowedHost</code> — домена нет в <code class="inl">ALLOWED_HOSTS</code>. <code class="inl">nginx: cannot load certificate</code> — не совпали путь или домен, или не смонтирован <code class="inl">/etc/letsencrypt</code>. <code class="inl">ERR_TOO_MANY_REDIRECTS</code> — проверь <code class="inl">SECURE_PROXY_SSL_HEADER</code> и не включён ли <code class="inl">SECURE_SSL_REDIRECT</code> без заголовка.</p>
+      </div>
+
+      <h3 class="h3">Шаг 6. Продление</h3>
+      <p>Certbot сам обновляет сертификат по таймеру. Проверь, что продление и hook работают:</p>
+      <div class="codecard">
+        <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <pre><code class="lang-bash"># проверяем продление, ничего не выпуская
+sudo certbot renew --dry-run
+# смотрим, есть ли таймер certbot
+systemctl list-timers | grep certbot</code></pre>
+      </div>
+      <p>Без работающего hook через 90 дней браузер покажет истёкший сертификат. Наш <code class="inl">--deploy-hook</code> перезагружает Nginx в контейнере после успешного продления.</p>
+
+      <figure class="art">
+        <img src="assets/maps/tls.svg" alt="Путь сертификата: DNS, HTTP-01, проверка Let's Encrypt, файлы сертификата, HTTPS" width="1040" height="340" loading="lazy">
+        <figcaption>Сертификат привязан к имени: в уроке — к домену, поэтому нужна A-запись.</figcaption>
+      </figure>
     </section>
 
     <section class="section" id="check">
@@ -461,7 +656,7 @@ sudo certbot renew --dry-run</code></pre>
         <li><code class="inl">proxy_pass</code> передаёт запросы в <code class="inl">web:8000</code>.</li>
         <li>Статика и media отдаются напрямую из общих томов.</li>
         <li>По IP сайт открывается по HTTP; HTTPS — необязательный бонус с доменом.</li>
-        <li>Есть проверка конфига; для HTTPS — план выпуска и продления.</li>
+        <li>Есть проверка конфига; для HTTPS — подробный план выпуска и продления.</li>
       </ul>
     </div>
 

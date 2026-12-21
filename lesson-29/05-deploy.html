@@ -64,18 +64,6 @@
     </div>
 
     <div class="term">
-      <div class="term__word">Deploy key</div>
-      <p>Отдельный SSH-ключ только для чтения репозитория на сервере.</p>
-      <p class="term__example">Добавляется в GitHub → Settings → Deploy keys. Не даёт доступ к другим репозиториям.</p>
-    </div>
-
-    <div class="term">
-      <div class="term__word">git clone</div>
-      <p>Скачать репозиторий на сервер. Дальше обновления — через <code class="inl">git pull</code>.</p>
-      <p class="term__example">Клонируем в <code class="inl">/srv/school-api</code>, не в домашнюю папку.</p>
-    </div>
-
-    <div class="term">
       <div class="term__word">migrate</div>
       <p>Применить миграции Django к боевой базе.</p>
       <p class="term__example">До запуска новой версии web, иначе код обратится к несуществующим таблицам.</p>
@@ -91,7 +79,7 @@
       <div class="callout__title">📤 Перед деплоем: конфиги в GitHub</div>
       <p>Если ты уже отправлял конфиги после остановки 2, здесь остались только правки из остановок 3–4. Если нет — этот push отправит всё сразу. Сервер клонирует <code class="inl">feature/deploy</code>, а в шаге 2 подтянет свежие коммиты через <code class="inl">git pull</code>.</p>
       <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
+        <div class="codecard__bar"><span class="codecard__name">Ноутбук · PowerShell</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
         <pre><code class="lang-bash">git status
 git add .
 git commit -m "deploy: конфиги сервера и nginx"
@@ -101,30 +89,16 @@ git push -u origin feature/deploy</code></pre>
 
     <section class="section" id="key">
       <div class="kicker">Шаг 1</div>
-      <h2 class="h2"><span class="badge">🔑</span>Доступ к репозиторию</h2>
-      <p>На сервере создай отдельный ключ. Публичную часть добавь в GitHub как deploy key с правом read-only.</p>
+      <h2 class="h2"><span class="badge">🔑</span>Проверка доступа к репозиторию</h2>
+      <p>Ключ <code class="inl">github_deploy</code> и <code class="inl">~/.ssh/config</code> уже настроены в остановке 2. Проверь, что GitHub узнаёт ключ:</p>
 
       <div class="codecard">
         <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-bash"># отдельный ключ только для чтения репозитория
-ssh-keygen -t ed25519 -C "school-api deploy key" -f ~/.ssh/github_deploy
-# печатаем открытую часть — её вставляем в GitHub
-cat ~/.ssh/github_deploy.pub</code></pre>
+        <pre><code class="lang-bash"># GitHub должен ответить приветствием, а не спросить пароль
+ssh -T git@github.com</code></pre>
       </div>
 
-      <p>Скопируй вывод в GitHub: репозиторий → <b>Settings → Deploy keys → Add deploy key</b>. Галочку «Allow write access» не ставь: серверу достаточно читать.</p>
-
-      <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">~/.ssh/config</span><span class="codecard__badge">conf</span><button class="copy" type="button">Копировать</button></div>
-        <pre><code class="lang-bash"># ~/.ssh/config: какой ключ использовать для github.com
-Host github.com
-    HostName github.com
-    User git
-    IdentityFile ~/.ssh/github_deploy
-    IdentitiesOnly yes</code></pre>
-      </div>
-
-      <p>Проверка: <code class="inl">ssh -T git@github.com</code> должен ответить приветствием GitHub, а не запросить пароль.</p>
+      <p>Если вместо приветствия просят пароль или пишут <code class="inl">Permission denied</code>, вернись к <a href="02-nginx.html#key">разделу «Доступ к репозиторию» в остановке 2</a>.</p>
     </section>
 
     <section class="section" id="clone">
@@ -135,6 +109,7 @@ Host github.com
         <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
         <pre><code class="lang-bash"># проверяем папку, ветку и git-репозиторий
 cd /srv/school-api
+# должно вывести feature/deploy
 git branch --show-current
 git status
 # забираем конфиги, которые ты запушил с ноутбука
@@ -147,7 +122,7 @@ git pull</code></pre>
       <p>Вот итоговая структура <code class="inl">/srv/school-api</code> к концу урока. Compose и конфиги Nginx приезжают из <code class="inl">feature/deploy</code>, <code class="inl">.env</code> создаётся на сервере, а <code class="inl">deploy.yml</code> появится в остановке 6.</p>
 
       <div class="codecard">
-        <div class="codecard__bar"><span class="codecard__name">Структура /srv/school-api</span><span class="codecard__badge">text</span><button class="copy" type="button">Копировать</button></div>
+        <div class="codecard__bar"><span class="codecard__name">Сервер · структура /srv/school-api</span><span class="codecard__badge">text</span><button class="copy" type="button">Копировать</button></div>
         <pre><code class="lang-text">/srv/school-api/
 ├── .env                        # не в git; 600, deploy:deploy
 ├── .env.example                # в git
@@ -245,7 +220,7 @@ docker compose -f docker-compose.prod.yml logs --tail=50 web nginx</code></pre>
 
       <div class="note">
         <div class="callout__title">🔒 Если делаешь HTTPS</div>
-        <p>После того как сертификат выпущен по остановке 2, а web уже работает, переключи Nginx на TLS-конфиг. В compose для этого должны быть раскомментированы порт 443 и том с сертификатами.</p>
+        <p>Подробный порядок — в <a href="02-nginx.html#tls">остановке 2</a>: DNS, выпуск сертификата, <code class="inl">.env</code>, <code class="inl">SECURE_PROXY_SSL_HEADER</code> и переключение Nginx. Коротко: после того как сертификат выпущен, а web уже работает, переключи Nginx на TLS-конфиг. В compose для этого должны быть раскомментированы порт 443 и том с сертификатами.</p>
         <div class="codecard">
           <div class="codecard__bar"><span class="codecard__name">Сервер · deploy</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
           <pre><code class="lang-bash"># только для варианта с доменом и готовым сертификатом
@@ -286,7 +261,7 @@ docker compose -f docker-compose.prod.yml exec web python manage.py createsuperu
 
       <div class="tip">
         <div class="callout__title">💡 Проверь с телефона</div>
-        <p>Открой <code class="inl">http://IP/admin/</code> с мобильного интернета, не из той же Wi-Fi-сети. Так видно, что порт 80 и адрес работают снаружи, а не только на сервере. Если настроил домен и HTTPS — проверь <code class="inl">https://домен/admin/</code>.</p>
+        <p>Открой <code class="inl">http://IP/admin/</code> с мобильного интернета, не из той же Wi-Fi-сети. Так видно, что порт 80 и адрес работают снаружи, а не только на сервере. Браузер покажет «Не защищено» — для <code>http://IP</code> это ожидаемо. Если настроил домен и HTTPS — проверь <code class="inl">https://домен/admin/</code>.</p>
       </div>
     </section>
 

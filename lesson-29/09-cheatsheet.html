@@ -65,6 +65,7 @@
             <tr><td><code>ssh-keygen -t ed25519</code></td><td>создать пару ключей</td></tr>
             <tr><td><code>ssh deploy@IP</code></td><td>войти на сервер</td></tr>
             <tr><td><code>ssh -T git@github.com</code></td><td>проверить deploy key</td></tr>
+            <tr><td><code>sudo apt install -y ufw</code></td><td>поставить UFW, если его нет в образе</td></tr>
             <tr><td><code>sudo ufw status verbose</code></td><td>правила firewall</td></tr>
             <tr><td><code>sudo ufw allow OpenSSH</code></td><td>разрешить SSH до включения</td></tr>
             <tr><td><code>sudo reboot</code></td><td>перезагрузка (после бэкапа)</td></tr>
@@ -117,11 +118,12 @@
         <div class="codecard__bar"><span class="codecard__name">Сервер</span><span class="codecard__badge">bash</span><button class="copy" type="button">Копировать</button></div>
         <pre><code class="lang-bash"># выпускаем сертификат; домен должен уже смотреть на IP
 sudo certbot certonly --webroot -w /srv/school-api/certbot/www \
-  -d school.example -d www.school.example
+  -d school.example -d www.school.example \
+  --deploy-hook "docker compose -f /srv/school-api/docker-compose.prod.yml exec -T nginx nginx -s reload"
 # проверяем, что автопродление сработает
 sudo certbot renew --dry-run</code></pre>
       </div>
-      <p>Сертификат на 90 дней. Продление — timer/cron + reload Nginx.</p>
+      <p>Сертификат на 90 дней. Продление — timer/cron, а <code class="inl">--deploy-hook</code> перезагружает Nginx в контейнере.</p>
     </section>
 
     <section class="section" id="env">
